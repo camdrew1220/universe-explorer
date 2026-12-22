@@ -54,7 +54,7 @@ export const FACTS = Object.freeze({
   },
   ceres: {
     summary: 'The largest object in the asteroid belt and the closest dwarf planet. The bright spots in Occator Crater are salts left behind by salty water that rose from below.',
-    temperature: [-143, -33], where: 'night to day', gravity: 0.27, moons: 0,
+    temperature: [-163, -38], where: 'coldest to warmest', gravity: 0.27, moons: 0,
     seen: 'NASA’s Dawn spacecraft mapped it from orbit between 2015 and 2018.',
   },
   jupiter: {

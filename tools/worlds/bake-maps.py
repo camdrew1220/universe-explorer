@@ -120,7 +120,9 @@ def craters(w, count, seed, small, large, fresh=0.12, power=2.0, depth=0.18):
         old = rng.uniform(0.35, 1)
         block = np.ix_(range(y0, y1), xs % w)
         inside = np.clip(1 - d / 0.95, 0, 1) ** 0.3 * 0.6
-        height[block] = height[block] * (1 - inside) + (bowl + rim * smooth(2.2, 1.2, d) + peak) * r * old
+        level0 = height[min(w // 2 - 1, int((np.pi / 2 - lat0) / px)), int((lon0 + np.pi) / px) % w]  # dig from the local ground
+        bowl = bowl * min(1, (0.03 / r) ** 0.4)  # wide craters are shallower for their size
+        height[block] = mix(height[block], level0, inside) + (bowl + rim * smooth(2.2, 1.2, d) + peak) * r * old
         if is_fresh:
             angle = np.arctan2(dlon[None] * np.cos(lat0), lat[:, None] - lat0)
             streak = 0.55 + 0.45 * np.sin(angle * rng.integers(7, 15) + 3 * np.sin(angle * 3 + rng.random() * 6))
@@ -439,13 +441,15 @@ def neptune():
 def cratered(name, tint, count, base_noise=.12, ray=.5, fresh=.1, large=.16, relief=1.0, extra=None, width=2048):
     seed = zlib.crc32(name.encode()) % 100000
     lon, lat, p = sphere(width)
-    h, rays = craters(width, count, seed, .005, large, fresh, power=1.75)
-    h += noise(p, 5, seed + 1, 8, .6) * .006
+    h, rays = craters(width, count, seed, .004, large, fresh, power=1.95)
+    # Old ground is never flat between craters: broad swells, then rough hummocks.
+    h += noise(p, 3, seed + 1, 9, .56) * .020 + noise(p, 24, seed + 4, 6, .62) * .0022
     tone = 0.5 + noise(p, 2.2, seed + 2, 8, .65) * base_noise * 1.9 + noise(p, 30, seed + 3, 5) * .06
     tone += rays * ray * .5
     tint = np.broadcast_to(np.array(tint, np.float32), tone.shape + (3,))
     if extra: h, tone, tint = extra(lon, lat, p, h, tone, tint)
     save(name, np.clip(tone, .03, 1)[..., None] * tint, width)
+    print(name, 'mean', luma(np.clip(tone, .03, 1)[..., None] * tint).mean(axis=1) @ np.cos(lat[:, 0]) / np.cos(lat[:, 0]).sum())
     e, n = slopes(h * relief); save_slopes(name, e, n, width)
 
 
@@ -460,11 +464,11 @@ def canyon(lon, lat, p, a, b, width, seed, wobble=.07):
     A, B = v(a), v(b); N = np.cross(A, B); N /= np.linalg.norm(N); M = (A + B) / np.linalg.norm(A + B)
     off = np.abs(np.tensordot(N, p, 1) + noise(p, 5, seed, 5) * wobble)
     along = np.arccos(np.clip(np.tensordot(M, p, 1), -1, 1)); reach = np.arccos(np.clip(A @ B, -1, 1)) / 2
-    return smooth(width, width * .55, off) * smooth(reach, reach * .85, along)
+    return smooth(width, width * .35, off) * smooth(reach, reach * .6, along)
 
 
 def deimos():
-    cratered('deimos', (1, .93, .85), 700, .10, .25, .2, .2, .5, width=1024)
+    cratered('deimos', (1, .93, .85), 1500, .10, .25, .1, .2, .35, width=1024)
     _, _, p = sphere(180)
     lon, lat, _ = sphere(180); a, b, c = 7.8, 6.0, 5.1
     r = 1 / np.sqrt((np.cos(lat) * np.cos(lon) / a) ** 2 + (np.cos(lat) * np.sin(lon) / b) ** 2 + (np.sin(lat) / c) ** 2)
@@ -475,7 +479,7 @@ def proteus():
     def basin(lon, lat, p, h, tone, tint):
         d = angle_to(lon, lat, -10, -20) / np.radians(35)  # the great crater Pharos
         return h - .05 * smooth(1.05, .7, d) + .02 * np.exp(-((d - 1.05) / .12) ** 2), tone, tint
-    cratered('proteus', (1, .96, .92), 6000, .08, .2, .04, .2, .8, basin)
+    cratered('proteus', (1, .96, .92), 9000, .08, .2, .04, .2, .8, basin)
     lon, lat, p = sphere(180); a, b, c = 218, 208, 201
     r = 1 / np.sqrt((np.cos(lat) * np.cos(lon) / a) ** 2 + (np.cos(lat) * np.sin(lon) / b) ** 2 + (np.sin(lat) / c) ** 2)
     d = angle_to(lon, lat, -10, -20) / np.radians(35)
@@ -484,41 +488,56 @@ def proteus():
 
 def miranda():
     def coronae(lon, lat, p, h, tone, tint):
-        for lon0, lat0, size, square, seed in ((30, -72, .42, .0, 1), (75, -28, .5, .55, 2), (-105, -30, .55, .35, 3), (-40, 48, .46, .5, 4), (110, 40, .5, .3, 5)):  # the last two are invented
+        # Each oval: place, size, how square, and a rough bright middle. The last two are invented.
+        for lon0, lat0, size, square, jumble, seed in ((30, -72, .40, .10, 1, 1), (75, -28, .52, .30, .3, 2), (-105, -30, .56, .22, .6, 3), (-40, 48, .46, .28, .5, 4), (110, 40, .5, .15, .8, 5)):
             d = angle_to(lon, lat, lon0, lat0)
-            turn = np.arctan2(lon - np.radians(lon0), lat - np.radians(lat0))
-            d = d * (1 + square * .22 * np.cos(4 * turn)) + noise(p, 4, seed + 70, 4) * .05
-            inside = smooth(size, size * .93, d)
-            ridges = np.sin(d * 88 + noise(p, 7, seed + 73, 4) * 2.2)
-            h = mix(h, h * .25 + ridges * .0045 - .006, inside)
-            tone = mix(tone, .5 + ridges * .10 + .10 * np.sin(d * 23) + noise(p, 20, seed + 76, 4) * .05, inside)
-        tone = tone + .33 * smooth(.075, .02, np.abs(angle_to(lon, lat, 60, -78) - .16)) * smooth(.3, .1, angle_to(lon, lat, 66, -72))
-        gorge = np.maximum(canyon(lon, lat, p, (-20, -10), (50, 55), .05, 79), canyon(lon, lat, p, (150, 5), (60, 70), .035, 78))
-        return h - gorge * .035, tone + gorge * .06, tint
-    cratered('miranda', (1, .985, .97), 8000, .07, .3, .02, .10, 1.0, coronae)
+            a, b = np.radians(lon0), np.radians(lat0)
+            east = np.cos(lat) * np.sin(lon - a)
+            north = np.cos(b) * np.sin(lat) - np.sin(b) * np.cos(lat) * np.cos(lon - a)
+            turn = np.arctan2(east, north)
+            d = d * (1 + square * .5 * np.cos(4 * turn + seed) ** 3 + .10 * np.cos(turn * 2 + seed * 2)) + noise(p, 3, seed + 70, 5, .55) * .07
+            inside = smooth(size * 1.03, size * .95, d); belt = smooth(size * .42, size * .62, d + noise(p, 5, seed + 60, 4) * .08)
+            # Grooves of uneven width and height, broken along their length.
+            rng = np.random.default_rng(seed + 900); s = np.linspace(0, 1.2, 1200)
+            line = nd.gaussian_filter1d(rng.normal(size=1200), 5); line += .8 * nd.gaussian_filter1d(rng.normal(size=1200), 11) * 1.5
+            line = (line / line.std()).clip(-2, 2); shade = nd.gaussian_filter1d(rng.normal(size=1200), 14); shade /= shade.std()
+            groove = np.interp(d + noise(p, 16, seed + 73, 4) * .006, s, line) * (.65 + .5 * noise(p, 6, seed + 74, 4))
+            rough = noise(p, 13, seed + 75, 6, .62, ridged=True)
+            floor = groove * .0032 * belt + rough * .006 * jumble * (1 - belt) + noise(p, 24, seed + 77, 5, .6) * .002 - .010
+            h = mix(h, h * .30 + floor, inside)
+            tone = mix(tone, .50 + np.interp(d, s, shade) * .075 * belt + groove * .04 * belt + rough * .07 * jumble * (1 - belt) + noise(p, 20, seed + 76, 5) * .06, inside * .9)
+        # The bright chevron in Inverness Corona.
+        ax, ay = np.degrees(lat) + 74, (np.degrees(lon) - 40) * np.cos(lat)
+        chevron = smooth(1.6, .5, np.abs(ax + np.abs(ay) * .9 - 3 + noise(p, 12, 88, 4) * 1.2)) * smooth(9, 6, np.abs(ay))
+        tone = tone + .22 * chevron
+        gorge = np.maximum(canyon(lon, lat, p, (-20, -10), (50, 55), .06, 79), canyon(lon, lat, p, (150, 5), (60, 70), .045, 78))
+        gorge = np.maximum(gorge, .6 * canyon(lon, lat, p, (-28, -14), (44, 60), .03, 77))
+        return h - gorge * .020, tone + gorge * (.05 + noise(p, 26, 90, 4) * .05), tint
+    cratered('miranda', (1, .985, .97), 14000, .07, .3, .02, .10, 1.0, coronae)
 
 
 def ariel():
     def rifts(lon, lat, p, h, tone, tint):
         for k, (a, b, w) in enumerate([((-40, -10), (60, -35), .045), ((0, 20), (30, -60), .035), ((60, 10), (130, -40), .05), ((-120, -30), (-50, 25), .04), ((150, 30), (-150, -40), .04), ((20, 50), (100, 30), .03), ((-90, 50), (-20, 10), .035), ((-10, 62), (70, 15), .04), ((120, 65), (175, 5), .035), ((-170, 55), (-95, 18), .04), ((10, 35), (55, 60), .022), ((-60, 40), (0, 68), .025)]):
-            c = canyon(lon, lat, p, a, b, w, 800 + k); h = h * (1 - .8 * c) - c * .014; tone = mix(tone, .60, c * .7)
+            c = canyon(lon, lat, p, a, b, w * 1.5, 800 + k, .09); floor = noise(p, 14, 840 + k, 4) * .0012 + .0022 * smooth(.7, 1, c) * smooth(.4, 1, noise(p, 5, 860 + k, 3) + .6)
+            h = mix(h, floor - .013, c); tone = mix(tone, .56 + noise(p, 18, 880 + k, 4) * .05, c * .7)
         return h, tone, tint
-    cratered('ariel', (1, .985, .965), 8000, .07, .75, .05, .07, 1.0, rifts)
+    cratered('ariel', (1, .985, .965), 15000, .07, .75, .05, .07, 1.0, rifts)
 
 
 def umbriel():
     def wunda(lon, lat, p, h, tone, tint):
         d = angle_to(lon, lat, 86, -8) / np.radians(6.5)
         return h, tone + .5 * np.exp(-((d - .7) / .22) ** 2) * (1 + noise(p, 25, 82, 3) * .5), tint
-    cratered('umbriel', (1, .985, .98), 12000, .05, .12, .015, .18, 1.0, wunda)
+    cratered('umbriel', (1, .985, .98), 20000, .05, .12, .015, .18, 1.0, wunda)
 
 
 def titania():
     def messina(lon, lat, p, h, tone, tint):
         for k, (a, b, w) in enumerate([((-50, 10), (20, -55), .04), ((10, 20), (60, -20), .03), ((-150, 40), (-90, -30), .035), ((-20, 60), (50, 15), .04), ((90, 20), (150, 55), .03), ((-110, 65), (-50, 25), .028)]):
-            c = canyon(lon, lat, p, a, b, w, 830 + k); h = h * (1 - .8 * c) - c * .012; tone = mix(tone, .62, c * .6)
+            c = canyon(lon, lat, p, a, b, w * 1.4, 830 + k, .09); h = h * (1 - .7 * c) - c * .011; tone = mix(tone, .60 + noise(p, 18, 870 + k, 4) * .06, c * .6)
         return h, tone, tint
-    cratered('titania', (1, .945, .90), 10000, .09, .5, .04, .13, 1.0, messina)
+    cratered('titania', (1, .945, .90), 18000, .09, .5, .04, .13, 1.0, messina)
 
 
 def oberon():
@@ -529,7 +548,7 @@ def oberon():
             h = h - .35 * np.radians(r) * .4 * smooth(1.05, .7, d) + .05 * np.radians(r) * np.exp(-((d - 1.05) / .15) ** 2)
             dark = np.maximum(dark, smooth(.85, .5, d + noise(p, 14, 85, 4) * .3)); tone = tone + .28 * np.exp(-((d - 1.4) / .7) ** 2)
         return h, mix(tone, .16, dark), tint
-    cratered('oberon', (1, .90, .83), 12000, .08, .6, .04, .17, 1.0, dark_floors)
+    cratered('oberon', (1, .90, .83), 20000, .08, .6, .04, .17, 1.0, dark_floors)
 
 
 ALL = 'moon mercury mars io europa ganymede callisto ceres pluto charon triton mimas enceladus tethys dione rhea iapetus phobos earth jupiter saturn venus titan uranus neptune deimos proteus miranda ariel umbriel titania oberon'.split()

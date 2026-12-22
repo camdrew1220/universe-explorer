@@ -28,10 +28,10 @@ export function createMilkyWay(renderer) {
         float light = dot(c, vec3(0.2126, 0.7152, 0.0722));
         // The map's bright parts are strongly tinted. Ease that toward what a
         // long exposure shows, and lift the faint outer haze a little.
-        c = mix(vec3(light), c, 0.72) * (0.75 + 0.5 / (1.0 + 12.0 * light));
+        c = mix(vec3(light), c, 0.62) * (0.75 + 0.5 / (1.0 + 12.0 * light));
         // Its brightest clouds were clipped to flat white. Give them back some
         // brightness and the warm color of the old stars there.
-        c *= mix(vec3(1.0), vec3(2.6, 2.25, 1.8), light * light);
+        c *= mix(vec3(1.0), vec3(1.6, 1.36, 1.06), light * light);
         gl_FragColor = vec4(c * brightness, 1.0);
       }`,
   });

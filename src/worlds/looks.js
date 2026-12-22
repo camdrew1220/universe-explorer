@@ -3,6 +3,8 @@
 // albedo:   measured geometric albedo. `mean` is the average brightness of the
 //           baked map, so the shader can scale the map to the real albedo.
 // contrast: under 1 evens out maps whose contrast was stretched to show detail.
+// vivid:    under 1 tones down maps whose color was stretched.
+// relief:   under 1 softens slopes that were overdone when guessed from photos.
 // tint:     color for maps stored in plain gray.
 // widths:   largest baked color map and slope map, in pixels.
 // surface:  'rock' (airless ground), 'cloud' (thick gas) or 'earth'.
@@ -51,9 +53,9 @@ export const LOOKS = Object.freeze({
     note: 'Color follows recent measurements: Neptune is only a little bluer than Uranus. The dark spot and white clouds are in the style of what Voyager 2 and Hubble saw. The faint rings are shown brighter than the eye would see.',
   },
   pluto: {
-    surface: 'rock', albedo: 0.52, mean: 0.237, contrast: 0.88, map: 4096, slopes: 2048, detail: 0.7, label: REAL,
+    surface: 'rock', albedo: 0.52, mean: 0.237, contrast: 1.12, vivid: 0.62, tint: [1.01, 1, 0.95], map: 4096, slopes: 2048, detail: 0.7, label: REAL,
     air: { topKm: 210, scaleKm: 50, scatter: [0.0010, 0.0017, 0.0032], haze: 0.007, hazeKm: 45, hazeColor: [0.55, 0.78, 1], forward: 0.8, absorb: [0, 0, 0] },
-    note: 'New Horizons photo map and heights. The far south was in winter darkness in 2015 and has never been seen, so that part is filled in.',
+    note: 'New Horizons photo map and heights. The side that faces Charon was only seen from far away, so it is blurry. The far south was in winter darkness in 2015 and has never been seen, so that part is filled in.',
   },
   ceres: {
     surface: 'rock', albedo: 0.09, mean: 0.292, tint: [1.03, 1, 0.96], map: 4096, slopes: 4096, detail: 1, label: REAL,
@@ -72,7 +74,7 @@ export const LOOKS = Object.freeze({
     note: 'Size, overall shape and brightness are measured. The surface is a stand-in, because no free map was available.',
   },
   io: {
-    surface: 'rock', albedo: 0.63, mean: 0.35, contrast: 1.1, map: 4096, slopes: 2048, detail: 0.6, label: REAL,
+    surface: 'rock', albedo: 0.63, mean: 0.35, contrast: 1.2, vivid: 0.85, tint: [1.07, 0.975, 0.92], map: 4096, slopes: 2048, detail: 0.6, label: REAL,
     note: `${USGS} It is from Galileo and Voyager. Volcanoes have changed parts of it since. ${GUESSED_RELIEF}`,
   },
   europa: {
@@ -88,23 +90,23 @@ export const LOOKS = Object.freeze({
     note: `${USGS} It is from Galileo and Voyager. The tint is added to match color photos. ${GUESSED_RELIEF}`,
   },
   mimas: {
-    surface: 'rock', albedo: 0.96, mean: 0.218, tint: [1.01, 1, 0.98], contrast: 0.6, map: 4096, slopes: 2048, detail: 0.7, label: REAL,
+    surface: 'rock', albedo: 0.96, mean: 0.218, tint: [1.01, 1, 0.98], contrast: 0.6, relief: 0.55, map: 4096, slopes: 2048, detail: 0.7, label: REAL,
     note: `${USGS} It is from Cassini. ${GUESSED_RELIEF}`,
   },
   enceladus: {
-    surface: 'rock', albedo: 1.0, mean: 0.216, contrast: 0.5, map: 4096, slopes: 2048, detail: 0.5, plumes: true, label: REAL,
+    surface: 'rock', albedo: 1.0, mean: 0.216, contrast: 0.7, map: 4096, slopes: 2048, detail: 0.5, plumes: true, label: REAL,
     note: `${USGS} It is from Cassini, with its boosted color toned down. ${GUESSED_RELIEF} Water jets do rise from the south pole; their shapes here are modeled and brightened.`,
   },
   tethys: {
-    surface: 'rock', albedo: 0.98, mean: 0.229, contrast: 0.6, map: 4096, slopes: 2048, detail: 0.7, label: REAL,
+    surface: 'rock', albedo: 0.98, mean: 0.229, contrast: 0.7, vivid: 0.7, map: 4096, slopes: 2048, detail: 0.7, label: REAL,
     note: `${USGS} It is from Cassini, with its boosted color toned down. ${GUESSED_RELIEF}`,
   },
   dione: {
-    surface: 'rock', albedo: 0.9, mean: 0.243, contrast: 0.75, map: 4096, slopes: 2048, detail: 0.7, label: REAL,
+    surface: 'rock', albedo: 0.9, mean: 0.243, contrast: 0.9, vivid: 0.4, map: 4096, slopes: 2048, detail: 0.7, label: REAL,
     note: `${USGS} It is from Cassini, with its boosted color toned down. ${GUESSED_RELIEF}`,
   },
   rhea: {
-    surface: 'rock', albedo: 0.85, mean: 0.194, contrast: 0.65, map: 4096, slopes: 2048, detail: 0.7, label: REAL,
+    surface: 'rock', albedo: 0.85, mean: 0.194, contrast: 0.7, vivid: 0.4, relief: 0.7, map: 4096, slopes: 2048, detail: 0.7, label: REAL,
     note: `${USGS} It is from Cassini, with its boosted color toned down. ${GUESSED_RELIEF}`,
   },
   titan: {
@@ -146,7 +148,7 @@ export const LOOKS = Object.freeze({
     note: `${USGS} It is from Voyager 2, with color adjusted toward natural. The far north was dark then and is filled in. ${GUESSED_RELIEF}`,
   },
   charon: {
-    surface: 'rock', albedo: 0.41, mean: 0.227, contrast: 0.9, map: 4096, slopes: 2048, detail: 0.8, label: REAL,
+    surface: 'rock', albedo: 0.41, mean: 0.227, contrast: 1, relief: 0.65, map: 4096, slopes: 2048, detail: 0.8, label: REAL,
     note: `New Horizons photo map. The far south was in darkness and is filled in. ${GUESSED_RELIEF}`,
   },
 });
@@ -160,7 +162,7 @@ export const BELT_NOTE = 'The belt overlay shows where asteroids and icy bodies 
  * ice is held a little below the point where the picture would turn plain white.
  * The order never changes, and dark worlds stay dark.
  */
-export const shownAlbedo = (albedo) => 0.62 * albedo ** 0.85;
+export const shownAlbedo = (albedo) => 0.5 * albedo ** 0.75;
 
 /** Picks the largest baked width that is useful at this size on screen. */
 export function wantedWidth(largest, limit, radiusPx) {

@@ -1,4 +1,4 @@
-// Measures jitter in the real rendered picture at Earth, Saturn and Pluto.
+// Measures jitter in the real rendered picture at Mercury, Earth, Saturn and Pluto.
 // Usage: node tools/jitter.mjs
 //
 // 1. Still: with the ship parked, every frame must be pixel-for-pixel identical.
@@ -49,7 +49,7 @@ const results = await page.evaluate(async () => {
   };
 
   const report = [];
-  for (const id of ['earth', 'saturn', 'pluto']) {
+  for (const id of ['mercury', 'earth', 'saturn', 'pluto']) {
     const body = system.get(id);
     flight.jumpTo(id);
     flight.setCameraMode('chase');

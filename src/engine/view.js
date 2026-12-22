@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { FRAMES } from '../core/frames.js';
 import { relativeToCamera } from '../core/floating-origin.js';
 import { addScaled, vec, quatIdentity } from '../core/vec3.js';
+import { createPace } from './pace.js';
 import { createBasicPost } from './post.js';
 import { getQuality } from './quality.js';
 
@@ -34,6 +35,8 @@ export function createView(canvas, settings, events) {
   const size = { width: 1, height: 1, pixelRatio: 1 };
   let target = null;
   let post = createBasicPost();
+  const pace = createPace();
+  let pixelRatioWanted = 0; // before slower computers get fewer pixels
 
   function addLayer({ name, order, kmPerUnit = 1, near, far }) {
     const layer = {
@@ -60,11 +63,14 @@ export function createView(canvas, settings, events) {
   /** Camera-relative vector in km, computed in double precision. */
   const relativeKm = (position) => relativeToCamera(camera, position);
 
-  function resize() {
+  function resize(sharp = false) {
     const width = Math.max(1, canvas.clientWidth);
     const height = Math.max(1, canvas.clientHeight);
     const quality = getQuality(settings);
-    const pixelRatio = Math.min(globalThis.devicePixelRatio || 1, quality.pixelRatio);
+    const wanted = Math.min(globalThis.devicePixelRatio || 1, quality.pixelRatio);
+    if (width !== size.width || height !== size.height || wanted !== pixelRatioWanted || target?.samples !== quality.msaa) pace.reset();
+    pixelRatioWanted = wanted;
+    const pixelRatio = wanted * (sharp ? 1 : pace.scale);
     if (target && width === size.width && height === size.height
       && pixelRatio === size.pixelRatio && target.samples === quality.msaa) return;
     Object.assign(size, { width, height, pixelRatio });
@@ -80,8 +86,9 @@ export function createView(canvas, settings, events) {
     events.emit('view:resized', { ...size });
   }
 
-  function render(frame) {
-    resize();
+  function render(frame, sharp = false) {
+    if (frame && !sharp) pace.add(frame.dt);
+    resize(sharp);
     renderer.info.reset();
     renderer.setRenderTarget(target);
     renderer.setClearColor(0x000000, 1);
@@ -101,6 +108,8 @@ export function createView(canvas, settings, events) {
     renderer.setRenderTarget(null);
     post.render(renderer, target, frame);
   }
+
+  resize(); // so the first frame already knows how big worlds look
 
   return {
     renderer,
@@ -167,11 +176,11 @@ export function createView(canvas, settings, events) {
       if (target) post.setSize(target.width, target.height);
     },
 
-    render,
+    render: (frame) => render(frame),
 
-    /** Render one frame and return it as a PNG Blob. */
+    /** Render one frame at full sharpness and return it as a PNG Blob. */
     capture(frame) {
-      render(frame);
+      render(frame, true);
       return new Promise((resolve, reject) => {
         canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Could not save the image'))), 'image/png');
       });

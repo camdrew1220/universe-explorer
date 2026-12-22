@@ -9,7 +9,8 @@ export const HONEST_NOTES = Object.freeze([
   ['Sizes and distances are true.', 'Nothing is enlarged or moved closer. That is why most worlds look like points until you are near.'],
   ['The planets are where they are today.', 'Their places come from NASA orbit data for the moment you opened the app, then hold still while you fly, though they still spin. Moons use simpler orbits, so their places are marked Modeled.'],
   ['Trip clocks show time as measured from Earth.', 'Near light speed, a real crew would feel less time pass. This app ignores relativity, and it ignores how the view would warp and change color.'],
-  ['Your view adapts, like an eye.', 'Sunlight at Pluto is about a thousand times weaker than at Earth. The picture brightens so you can see it.'],
+  ['Your view adapts, like an eye.', 'Sunlight at Pluto is about a thousand times weaker than at Earth. The picture brightens so you can see it. Bright ice and dark rock are also brought closer together, always in the right order.'],
+  ['Space is silent.', 'What you hear is music and the sounds inside your ship.'],
   ['Faster than light is impossible.', 'Those speeds are here because space is too big to wait for.'],
 ]);
 

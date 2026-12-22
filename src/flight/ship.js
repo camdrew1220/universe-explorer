@@ -127,6 +127,38 @@ function buildHull(materials) {
   return { group, outsideOnly: [glass, canopyFrames, fuselage] };
 }
 
+/** The inside of a nozzle: a hot center, dark rings and thin vanes. */
+function createCoreMap() {
+  const size = 256;
+  const pen = Object.assign(document.createElement('canvas'), { width: size, height: size }).getContext('2d');
+  const middle = size / 2;
+  const heat = pen.createRadialGradient(middle, middle, 0, middle, middle, middle);
+  for (const [at, level] of [[0, 255], [0.16, 235], [0.3, 120], [0.62, 62], [0.86, 34], [1, 8]]) {
+    heat.addColorStop(at, `rgb(${level}, ${level}, ${level})`);
+  }
+  pen.fillStyle = heat;
+  pen.fillRect(0, 0, size, size);
+  pen.strokeStyle = 'rgba(0, 0, 0, 0.6)';
+  for (const [radius, width] of [[0.34, 4], [0.6, 5], [0.84, 7]]) {
+    pen.lineWidth = width;
+    pen.beginPath();
+    pen.arc(middle, middle, radius * middle, 0, Math.PI * 2);
+    pen.stroke();
+  }
+  pen.lineWidth = 3;
+  for (let i = 0; i < 18; i++) {
+    const angle = (i / 18) * Math.PI * 2;
+    pen.beginPath();
+    pen.moveTo(middle + Math.cos(angle) * middle * 0.34, middle + Math.sin(angle) * middle * 0.34);
+    pen.lineTo(middle + Math.cos(angle) * middle, middle + Math.sin(angle) * middle);
+    pen.stroke();
+  }
+  const map = new THREE.CanvasTexture(pen.canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 4;
+  return map;
+}
+
 export function createShip(renderer) {
   const materials = createShipMaterials(renderer);
   const root = new THREE.Group();
@@ -146,7 +178,7 @@ export function createShip(renderer) {
     ...PLUME, uniforms: plumeUniforms, transparent: true, depthWrite: false,
     blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
   });
-  const coreMaterial = new THREE.MeshBasicMaterial({ color: 0x000000 });
+  const coreMaterial = new THREE.MeshBasicMaterial({ color: 0x000000, map: createCoreMap() });
   const plumeGeometry = new THREE.CylinderGeometry(0.16, 0.5, 1, 32, 12, true);
   plumeGeometry.translate(0, 0.5, 0).rotateX(Math.PI / 2); // uv.y is 0 at the nozzle after this flip
   const uv = plumeGeometry.getAttribute('uv');
@@ -185,7 +217,7 @@ export function createShip(renderer) {
       engine.power += (power - engine.power) * approach(dt, power > engine.power ? 0.22 : 0.45);
       engine.color.lerp(ftl ? FTL_GLOW : SUBLIGHT_GLOW, approach(dt, 0.4));
       const p = engine.power;
-      coreMaterial.color.copy(engine.color).lerp(new THREE.Color(1, 1, 1), 0.35 * p).multiplyScalar(0.7 + 9 * p);
+      coreMaterial.color.copy(engine.color).lerp(new THREE.Color(1, 1, 1), 0.35 * p).multiplyScalar(1.3 + 14 * p);
       plumeUniforms.uPower.value = 0.25 + 4.2 * p;
       plumeUniforms.uTime.value = time % 1000;
       for (const { plume, size } of plumes) plume.scale.set(size, size, size * (0.7 + 6.5 * p));
