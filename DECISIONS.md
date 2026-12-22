@@ -152,6 +152,6 @@ Choices made along the way, and why. Each area writes under its own heading.
 - **In narrow windows the camera backs off**, so the ship is smaller and stays above the speed controls, which take two rows there.
 - **Saturn's name keeps off its rings**, where it was hard to read.
 - **Pluto's tint moved slightly from green to tan.**
-- **`?fps` shows the frame rate, the slowest frames and the sharpness.** The cloud computers that test this app have no graphics card, so only a real computer can show whether it holds 60. It is off by default.
+- **`?fps` shows the frame rate, small and under the menus.** Safari shows at most 60 even on a faster screen. The cloud computers that test this app have no graphics card, so only a real computer can show whether it holds 60. It is off by default.
 - **Frame rate was measured on a real MacBook Pro (M2 Pro, 1512 by 860 window) at Medium.** Every planet and moon holds 120 frames a second, the most its screen can show, and the Sun about 90 from the usual distance. Low over the Sun it was 43, so its shader was made cheaper again: simpler noise bends the pattern, layers stop at the detail that shows, and flames are worked out only where they stand. Its spots moved, but the look is the same.
 - **Edges are smoothed once a frame instead of twice, and the check for a hidden Sun runs once a frame instead of in every pixel.** Planets look exactly the same.

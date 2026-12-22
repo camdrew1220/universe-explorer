@@ -4,7 +4,6 @@ import { createSolarSystem } from '../../src/core/solar-system.js';
 import { LIGHT_SPEED_KM_S } from '../../src/core/units.js';
 import { sunlitPoint } from '../../src/core/navigation.js';
 import { currentPlace } from '../../src/ui/place.js';
-import { summarize } from '../../src/ui/frame-rate.js';
 import { edgeArrow, isCovered, labelSpots, placeLabels, ringCover } from '../../src/ui/label-layout.js';
 import { parseInline, parseMarkdown } from '../../src/ui/markdown.js';
 import { cruiseTopSpeed, isMovingAway, tripReadout } from '../../src/ui/trip-readout.js';
@@ -123,9 +122,4 @@ test('a name keeps off bright rings around its own world', () => {
   assert.ok(rings(...box(bare)), 'without the rule it would sit on them');
   const [name] = placeLabels([{ ...saturn, rings }], { width: 1280, height: 720 });
   assert.ok(!rings(...box(name)));
-});
-
-test('the frame rate counts whole frames and names the slow ones', () => {
-  assert.deepEqual(summarize(Array(120).fill(1 / 60)), { fps: 60, slowMs: 17 });
-  assert.equal(summarize([...Array(95).fill(1 / 60), ...Array(5).fill(0.05)]).slowMs, 50);
 });
