@@ -1,12 +1,9 @@
 // Ship sounds, as heard from inside the cabin: space itself is silent.
 // A steady engine that follows speed, and short cues for things that happen.
 
-const FLOOR_KM_S = 0.05;
-const TOP_KM_S = 3e8;
+import { speedEffort as engineEffort } from '../core/speeds.js';
 
-/** 0 at rest to 1 at the top speed. Speed spans ten powers of ten, so use its log. */
-export const engineEffort = (speedKmS) =>
-  Math.min(1, Math.log10(1 + speedKmS / FLOOR_KM_S) / Math.log10(1 + TOP_KM_S / FLOOR_KM_S));
+export { engineEffort };
 
 function createNoise(context, seconds = 4) {
   const length = context.sampleRate * seconds;

@@ -105,15 +105,16 @@ test('a planet hides the Sun from its night side only', () => {
 
 test('the camera stays within meters of the ship and holds still when paused', () => {
   const cameras = createCameras(50);
+  const framing = { chase: { up: 7, back: 25, side: 12 }, eye: { x: 0, y: 1, z: -3 } };
   const orientation = quatFromAxisAngle(vec(0, 1, 0), 0.4);
   for (const mode of ['chase', 'cockpit']) {
     cameras.snap();
     cameras.look(5, 5);
-    const first = cameras.update(0, orientation, mode, 1);
-    assert.deepEqual(cameras.update(0, orientation, mode, 1), first);
+    const first = cameras.update(0, orientation, mode, 1, framing);
+    assert.deepEqual(cameras.update(0, orientation, mode, 1, framing), first);
     for (let i = 0; i < 60; i++) {
       cameras.zoom(200);
-      assert.ok(length(cameras.update(1 / 60, orientation, mode, 1).offset) < 0.2);
+      assert.ok(length(cameras.update(1 / 60, orientation, mode, 1, framing).offset) < 0.2);
     }
   }
 });
