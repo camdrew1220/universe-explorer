@@ -121,7 +121,7 @@ test('backing into any body stops at its limit, even at the highest speeds', () 
   }
 });
 
-const framing = { chase: { up: 7, back: 25, side: 12 }, eye: { x: 0, y: 1, z: -3 } };
+const framing = { chase: { up: 7, back: 25, side: 12 }, eye: { x: 0, y: 1, z: -3 }, hull: { radius: 5, halfLength: 12 } };
 const forwardOf = (view) => rotate(view.orientation, vec(0, 0, -1));
 
 test('the camera stays within meters of the ship and holds still when paused', () => {

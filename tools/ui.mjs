@@ -48,7 +48,7 @@ try {
   await see('.selector .stop').nth(9).click();
   assert.deepEqual([(await state()).mode, (await state()).speedId], ['autopilot', 'c10']);
   await see('.selector .stop').nth(8).click();
-  for (const [width, height] of [[1728, 1000], [1280, 720], [1190, 720], [900, 700], [700, 700]]) {
+  for (const [width, height] of [[1728, 1000], [1280, 720], [1240, 720], [1070, 700], [1050, 700], [900, 700], [700, 700]]) {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(250);
     const outside = await page.evaluate(() => [...document.querySelectorAll('#ui .dash *, #ui .top *, #ui .place *')]

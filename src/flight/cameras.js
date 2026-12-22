@@ -170,10 +170,13 @@ export function createCameras(baseFov) {
       const aside = Math.min(1, Math.hypot(Math.sin(look.yaw / 2) * 2, look.pitch));
       const beside = zoom * (1 - 0.8 * aside);
       // In a narrow window the ship must not slide off the side.
-      const widest = 0.5 * aspect * Math.tan((fov * Math.PI) / 360) * framing.chase.back;
-      const side = Math.min(widest, Math.max(-widest, framing.chase.side));
+      const halfWidth = aspect * Math.tan((fov * Math.PI) / 360) * framing.chase.back;
+      const side = Math.min(0.5 * halfWidth, Math.max(-0.5 * halfWidth, framing.chase.side));
+      // Seen from the side or the front, its tail reaches toward the world in the middle, so it moves over.
+      const tail = rotate(conjugate(view), rotate(orientation, vec(0, 0, 1))).x * Math.sign(side);
+      const over = Math.sign(side) * Math.max(0, Math.min(tail * framing.hull.halfLength, 0.64 * halfWidth - Math.abs(side)));
       return {
-        offset: rotate(view, scale(vec(side * beside + drift.x, framing.chase.up * beside + drift.y, back), METER)),
+        offset: rotate(view, scale(vec((side + over) * beside + drift.x, framing.chase.up * beside + drift.y, back), METER)),
         orientation: view, fov,
       };
     },

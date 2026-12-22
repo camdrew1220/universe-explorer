@@ -276,10 +276,16 @@
 #ui.is-photo > .notices { display: flex; }
 #ui.is-photo .guide { display: none; }
 
-/* Narrower windows: the speed scale moves above the readings */
+/* Narrower windows: first the fine speeds go (the [ and ] keys still reach them),
+   then the speed scale moves above the readings */
 @media (max-width: 1240px) {
+  #ui .dash { grid-template-columns: 215px minmax(0, 660px) 275px; gap: 18px; justify-content: space-between; }
+  #ui .fine { display: none; }
+}
+@media (max-width: 1060px) {
   #ui { --dash: 262px; }
-  #ui .dash { grid-template-columns: 1fr 290px; gap: 8px 24px; }
+  #ui .dash { grid-template-columns: 1fr 290px; gap: 8px 24px; background: linear-gradient(transparent, rgb(4 5 8 / .82) 22%); }
+  #ui .fine { display: block; }
   #ui .selector { grid-column: 1 / -1; grid-row: 1; width: 100%; max-width: 700px; justify-self: center; }
 }
 @media (max-width: 760px) {
