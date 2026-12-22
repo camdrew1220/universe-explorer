@@ -1,0 +1,92 @@
+// Renders the music and ship sounds faster than real time and checks loudness.
+// Usage: node tools/sound.mjs [file.wav]
+import { writeFileSync } from 'node:fs';
+import { openApp } from './browser.mjs';
+
+const RATE = 48000;
+const { page, problems, close } = await openApp('paused');
+const rendered = await page.evaluate(async ({ rate, wantWav }) => {
+  const { createMixer } = await import('./src/audio/mixer.js');
+  const { createMusic } = await import('./src/audio/music.js');
+  const { createShipSound } = await import('./src/audio/ship.js');
+  const { MOODS } = await import('./src/audio/score.js');
+  const volumes = explorer.settings.all();
+
+  async function render(seconds, volumesUsed, perStep) {
+    const context = new OfflineAudioContext(2, rate * seconds, rate);
+    const mixer = createMixer(context);
+    mixer.setVolumes(volumesUsed);
+    const music = createMusic(context, mixer.music);
+    const ship = createShipSound(context, mixer.effects);
+    const step = (time) => perStep({ time, music, ship });
+    step(0);
+    for (let time = 0.5; time < seconds; time += 0.5) {
+      context.suspend(time).then(() => { step(time); context.resume(); });
+    }
+    const buffer = await context.startRendering();
+    return [buffer.getChannelData(0), buffer.getChannelData(1)];
+  }
+  const measure = ([left, right], from = 0) => {
+    let peak = 0;
+    let sum = 0;
+    const start = from * rate;
+    for (let i = start; i < left.length; i++) {
+      peak = Math.max(peak, Math.abs(left[i]), Math.abs(right[i]));
+      sum += (left[i] ** 2 + right[i] ** 2) / 2;
+    }
+    const decibels = (value) => 20 * Math.log10(Math.max(value, 1e-9));
+    return { peak: decibels(peak), average: decibels(Math.sqrt(sum / (left.length - start))) };
+  };
+
+  const cues = ['speed', 'target', 'departed', 'camera', 'arrived', 'canceled', 'blocked', 'jumped'];
+  const report = {};
+  const music = await render(60, volumes, (s) => s.music.update(MOODS.earth));
+  report.music = measure(music, 10);
+  report.deep = measure(await render(40, volumes, (s) => s.music.update(MOODS.deep)), 10);
+  report.idle = measure(await render(12, volumes, (s) => s.ship.setEngine(0, false)), 4);
+  report.engine = measure(await render(12, volumes, (s) => s.ship.setEngine(3e5, false)), 4);
+  const play = (s) => { if (s.time % 3 === 1 && cues[(s.time - 1) / 3]) s.ship.cue(cues[(s.time - 1) / 3]); };
+  const effects = await render(26, volumes, play);
+  report.cues = measure(effects);
+  report.muted = measure(await render(6, { ...volumes, muted: true }, (s) => { s.music.update(MOODS.earth); s.ship.setEngine(3e8, true); }), 1);
+  report.loudest = measure(await render(26, { masterVolume: 1, musicVolume: 1, effectsVolume: 1, muted: false },
+    (s) => { s.music.update(MOODS.sun); s.ship.setEngine(3e8, true); play(s); }));
+
+  let wav = '';
+  if (wantWav) {
+    const samples = new Int16Array((music[0].length + effects[0].length) * 2);
+    [music, effects].reduce((at, [left, right]) => {
+      for (let i = 0; i < left.length; i++) { samples[at++] = left[i] * 32767; samples[at++] = right[i] * 32767; }
+      return at;
+    }, 0);
+    const bytes = new Uint8Array(samples.buffer);
+    for (let i = 0; i < bytes.length; i += 32768) wav += String.fromCharCode(...bytes.subarray(i, i + 32768));
+    wav = btoa(wav);
+  }
+  return { report, wav };
+}, { rate: RATE, wantWav: Boolean(process.argv[2]) });
+await close();
+
+if (process.argv[2]) {
+  const data = Buffer.from(rendered.wav, 'base64');
+  const header = Buffer.alloc(44);
+  header.write('RIFF', 0); header.writeUInt32LE(36 + data.length, 4); header.write('WAVEfmt ', 8);
+  header.writeUInt32LE(16, 16); header.writeUInt16LE(1, 20); header.writeUInt16LE(2, 22);
+  header.writeUInt32LE(RATE, 24); header.writeUInt32LE(RATE * 4, 28); header.writeUInt16LE(4, 32);
+  header.writeUInt16LE(16, 34); header.write('data', 36); header.writeUInt32LE(data.length, 40);
+  writeFileSync(process.argv[2], Buffer.concat([header, data]));
+}
+
+// Decibels below full scale: quiet by default, silent when muted, never clipping.
+const limits = {
+  music: { average: [-40, -22] }, deep: { average: [-42, -22] }, idle: { average: [-60, -30] },
+  engine: { average: [-46, -24] }, cues: { peak: [-30, -6] }, muted: { peak: [-200, -80] }, loudest: { peak: [-20, -0.1] },
+};
+let failed = problems.length > 0;
+if (failed) console.error(problems.join('\n'));
+for (const [name, values] of Object.entries(rendered.report)) {
+  const ok = Object.entries(limits[name]).every(([key, [low, high]]) => values[key] >= low && values[key] <= high);
+  failed ||= !ok;
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${name.padEnd(8)} average ${values.average.toFixed(1)} dB, peak ${values.peak.toFixed(1)} dB`);
+}
+process.exitCode = failed ? 1 : 0;
