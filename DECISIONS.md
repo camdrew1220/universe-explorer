@@ -49,4 +49,16 @@ _Nothing yet._
 
 ## Sky and sound
 
-_Nothing yet._
+- **The Milky Way is a real map, not a painting.** It is drawn from Gaia's measurements with the nearby stars removed, so the star catalog can be added on top without counting stars twice. NASA's and ESO's panoramas were blocked, and this one suits a star layer better.
+- **All 118,216 Hipparcos stars are included**, down to about magnitude 8 with some fainter. Low quality draws the brightest 9,000 (every star you could see without a telescope), Medium 41,000 and High 118,000. The catalog thins out past magnitude 8, so faint stars are real but not complete.
+- **Star brightness is squeezed.** Sirius is really over a million times brighter than the faintest star here, more than a screen can show. The order is always right; the ratio is not.
+- **The sky is shown far brighter than your eyes would see it** beside a sunlit planet. A true exposure would leave it black. It does dim when the Sun or a large sunlit planet is in view, and it is at its best on a planet's night side.
+- **Stars do not twinkle and do not shift.** Twinkling comes from Earth's air. From Pluto, the nearest star appears to move by only about a hundredth of a degree.
+- **Star places are for the year 2000** (J2000 axes). Even the fastest star moves only about 0.1° in 30 years.
+- **Sun glare is computed, not taken from the picture**, so it is steady even where the Sun is smaller than a pixel. It uses the exact covered share of the Sun's disk, so it fades smoothly as the Sun sets behind a planet. The streaks are a lens effect, not part of the Sun.
+- **Glare is as strong at Pluto as at Earth** because exposure already follows distance. Only the Sun's size changes.
+- **Bloom starts at 2**, above any sunlit surface (1.6), so planets stay crisp. It is off on Low.
+- **Sound is what you hear inside the ship.** Space is silent, and the info screen should say so. Everything is generated in the browser, so there are no audio files.
+- **Each planet has its own scale and key**, and open space has a darker one. The change comes with the next chord, up to 24 seconds later.
+- **Engine pitch follows the logarithm of speed**, because speeds here span ten powers of ten.
+- **Sound starts at the first click or key press**, as browsers require, and pauses while the tab is hidden.

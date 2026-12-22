@@ -25,6 +25,12 @@ try {
   assert.ok(Math.abs(live.km - live.elapsed * 299792.458) < 1e-3, 'speed is exact on the trip clock');
   assert.ok(Math.abs(live.elapsed - live.wall) < 0.4, `trip clock ${live.elapsed} s against ${live.wall} s`);
 
+  // Sound waits for the first key press, then starts.
+  assert.equal(await page.evaluate(() => explorer.audio.running), false);
+  await page.keyboard.press('KeyC');
+  await page.waitForFunction(() => explorer.audio.running, null, { timeout: 5000 });
+  await page.keyboard.press('KeyC');
+
   // From here on, step by hand so the results do not depend on this machine's speed.
   const stepped = await page.evaluate(() => {
     const { flight, loop, system, events, settings } = explorer;
