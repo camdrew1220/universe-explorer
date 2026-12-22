@@ -1,76 +1,184 @@
 // Chase and cockpit cameras. The camera is always an offset from the ship, a few
 // meters long, so nothing here can shake however far from the Sun the ship is.
+//
+// The view is built in three steps: follow the ship or stay locked on a world
+// ("Keep in view"), then add free look on top. Sway only slides the camera and
+// never turns it, so the ship moves a little on screen but planets hold still.
 
-import { quatFromAxisAngle, quatMultiply, rotate, scale, vec } from '../core/vec3.js';
+import {
+  cross, dot, length, normalize, quatFromAxisAngle, quatLookAlong, quatMultiply, quatNormalize, rotate, scale, sub, vec,
+} from '../core/vec3.js';
 import { approach, turnBetween, turnBy } from './handling.js';
 
 const METER = 0.001;
-const CHASE = Object.freeze({ lag: 0.16 });
+const CHASE = Object.freeze({ lag: 0.16, maxPitch: 1.35 });
 const COCKPIT = Object.freeze({ lag: 0.035, maxYaw: 1.9, maxPitch: 0.75 });
 const MAX_LAG_ANGLE = 0.35; // the ship may swing this far from the middle of the chase view
 const SPEED_FOV = 5; // extra degrees at full power, a gentle sense of push
+const SURGE = 0.45; // how far the ship pulls ahead when it speeds up, as a share of the camera distance
+const SWAY_M = 0.16; // meters at top speed
+const LOOK_REST = 0.5; // seconds after letting go before the view eases back
+const LOCK_SECONDS = 1.1; // to swing onto a world or back behind the ship
+const FORWARD = vec(0, 0, -1);
+const UP = vec(0, 1, 0);
+
+const conjugate = (q) => ({ x: -q.x, y: -q.y, z: -q.z, w: q.w });
+const smooth = (t) => t * t * (3 - 2 * t);
+
+/** Yaw and pitch from the nose to a direction, in radians. */
+export function bearing(orientation, direction) {
+  const local = rotate(conjugate(orientation), normalize(direction));
+  return { yaw: Math.atan2(-local.x, -local.z), pitch: Math.asin(Math.max(-1, Math.min(1, local.y))) };
+}
+
+/** Can the pilot turn their head far enough to see it from the cockpit? */
+export function inCockpitView(orientation, direction) {
+  const { yaw, pitch } = bearing(orientation, direction);
+  return Math.abs(yaw) <= COCKPIT.maxYaw && Math.abs(pitch) <= COCKPIT.maxPitch;
+}
+
+/**
+ * Turn a view so it looks exactly along `direction`, by the shortest way, then
+ * ease its roll toward the ship's up. Roll waits while the ship's up points at
+ * the world, where "up" has no meaning, so the picture never spins.
+ */
+export function holdDirection(view, direction, shipUp, dt) {
+  const forward = rotate(view, FORWARD);
+  const axis = cross(forward, direction);
+  const sine = length(axis);
+  const angle = Math.atan2(sine, dot(forward, direction));
+  const turnAxis = sine > 1e-9 ? scale(axis, 1 / sine) : rotate(view, UP);
+  let next = angle > 1e-12 ? quatNormalize(quatMultiply(quatFromAxisAngle(turnAxis, angle), view)) : view;
+  const flat = sub(shipUp, scale(direction, dot(shipUp, direction)));
+  const weight = dot(flat, flat);
+  if (dt > 0 && weight > 1e-6) {
+    const local = rotate(conjugate(next), flat);
+    const roll = Math.atan2(-local.x, local.y);
+    next = quatMultiply(next, quatFromAxisAngle(vec(0, 0, 1), roll * weight * approach(dt, 0.7)));
+  }
+  return quatNormalize(next);
+}
 
 /** @param baseFov the app's normal field of view in degrees */
 export function createCameras(baseFov) {
   let base = null; // orientation following the ship
+  let locked = null; // orientation looking at the kept world
+  let wasLocked = false;
+  let leftover = null; // { turn, seconds } while swinging between the two
+  let lastView = null; // without free look
   let push = 0; // 0 to 1, eased engine power
+  // The ship pulls ahead when it speeds up: a quick average of effort minus a slow one.
+  let quick = 0;
+  let slow = 0;
+  let sway = 0;
   let zoom = 1;
   let zoomGoal = 1;
   let look = { yaw: 0, pitch: 0 };
-  let recentering = false;
+  let restSeconds = 0; // since the mouse let go
 
   return {
-    /** Cut straight behind the ship, after a jump or a change of view. */
+    /** Cut straight to the right view, after a jump or a change of view. */
     snap() {
       base = null;
+      locked = null;
       look = { yaw: 0, pitch: 0 };
-      recentering = false;
     },
-    recenter() { recentering = true; },
-    look(yaw, pitch) {
-      if (!yaw && !pitch) return;
-      recentering = false;
+    /** Start easing free look back now. */
+    recenter() { restSeconds = Math.max(restSeconds, LOOK_REST); },
+    /** Free look. @param held true while the mouse button is down */
+    look(yaw, pitch, held) {
+      if (yaw || pitch || held) restSeconds = 0;
       look = { yaw: look.yaw + yaw, pitch: look.pitch + pitch };
     },
+    get isLooking() { return Math.hypot(look.yaw, look.pitch) > 0.02; },
     zoom(wheel) { zoomGoal = Math.min(5, Math.max(0.6, zoomGoal * Math.exp(wheel * 0.0015))); },
 
     /**
+     * @param mode 'chase' | 'cockpit'
      * @param framing from the ship: `chase` is how far up, back and to the right of
-     *   the ship the camera sits (a camera to the right shows the ship on the left), and `eye` is the pilot's eye, all in meters
+     *   the ship the camera sits (a camera to the right shows the ship on the left), and
+     *   `eye` is the pilot's eye, all in meters
+     * @param lookDirection unit vector to the world kept in view, or null
+     * @param effort 0 to 1, how fast; `backward` is true in reverse
      * @returns {{offset, orientation, fov}} for view.setCamera
      */
-    update(dt, orientation, mode, power, framing, aspect = 16 / 9) {
+    update(dt, orientation, {
+      mode, framing, power = 0, effort = 0, backward = false, time = 0, lookDirection = null, aspect = 16 / 9,
+      reducedMotion = false,
+    }) {
       const cockpit = mode === 'cockpit';
+      const cut = base === null;
       base ??= orientation;
       const lag = turnBetween(base, orientation);
-      const angle = Math.hypot(lag.x, lag.y, lag.z);
+      const angle = length(lag);
       let follow = approach(dt, cockpit ? COCKPIT.lag : CHASE.lag);
       if (angle > MAX_LAG_ANGLE) follow = Math.max(follow, 1 - MAX_LAG_ANGLE / angle);
       base = turnBy(base, scale(lag, follow));
 
-      push += (power - push) * approach(dt, 0.7);
-      zoom += (zoomGoal - zoom) * approach(dt, 0.12);
-      if (recentering) {
+      // Keep in view. When it goes on or off, the turn left over from the old view melts away.
+      const shipUp = rotate(orientation, UP);
+      if (lookDirection) locked = holdDirection(locked ?? quatLookAlong(lookDirection, shipUp), lookDirection, shipUp, dt);
+      else locked = null;
+      const steady = locked ?? base;
+      if (cut) leftover = null;
+      else if (Boolean(locked) !== wasLocked) leftover = { turn: turnBetween(steady, lastView), seconds: 0 };
+      wasLocked = Boolean(locked);
+      let view = steady;
+      if (leftover) {
+        leftover.seconds += dt;
+        const share = 1 - smooth(Math.min(1, leftover.seconds / LOCK_SECONDS));
+        view = turnBy(steady, scale(leftover.turn, share));
+        if (share === 0) leftover = null;
+      }
+      lastView = view;
+
+      // Free look
+      restSeconds += dt;
+      if (restSeconds > LOOK_REST) {
         const keep = 1 - approach(dt, 0.35);
         look.yaw = Math.atan2(Math.sin(look.yaw), Math.cos(look.yaw)) * keep;
         look.pitch *= keep;
       }
-      const limit = cockpit ? COCKPIT.maxPitch : 1.35;
+      const limit = cockpit ? COCKPIT.maxPitch : CHASE.maxPitch;
       look.pitch = Math.min(limit, Math.max(-limit, look.pitch));
       if (cockpit) look.yaw = Math.min(COCKPIT.maxYaw, Math.max(-COCKPIT.maxYaw, look.yaw));
+      view = quatMultiply(view, quatMultiply(
+        quatFromAxisAngle(UP, look.yaw), quatFromAxisAngle(vec(1, 0, 0), look.pitch)));
 
-      const view = quatMultiply(base, quatMultiply(
-        quatFromAxisAngle(vec(0, 1, 0), look.yaw), quatFromAxisAngle(vec(1, 0, 0), look.pitch)));
-      const fov = baseFov + SPEED_FOV * push;
-      if (cockpit) return { offset: rotate(orientation, scale(framing.eye, METER)), orientation: view, fov };
-      const back = framing.chase.back * METER * zoom * (1 + 0.12 * push);
-      // Straight behind, the ship sits low so the way ahead is clear. Looking around centers it.
+      // Sense of motion
+      const calm = reducedMotion ? 0 : 1;
+      if (dt > 0) {
+        quick += (effort * calm - quick) * approach(dt, 0.25);
+        slow += (effort * calm - slow) * approach(dt, 1.2);
+        push += (power * calm - push) * approach(dt, 0.7);
+        sway += (effort * calm - sway) * approach(dt, 0.8);
+      }
+      zoom += (zoomGoal - zoom) * approach(dt, 0.12);
+      const fov = baseFov + SPEED_FOV * push * (backward ? -0.5 : 1);
+      const swayM = SWAY_M * sway * sway * (cockpit ? 0.12 : 1);
+      const drift = vec(
+        swayM * (Math.sin(time * 2.3) + 0.6 * Math.sin(time * 5.1 + 1)),
+        swayM * (Math.sin(time * 2.9 + 2) + 0.5 * Math.sin(time * 6.7)),
+        0);
+      if (cockpit) {
+        return { offset: rotate(orientation, scale(sub(framing.eye, drift), METER)), orientation: view, fov };
+      }
+
+      const reach = framing.chase.back * zoom;
+      const back = reach * (1 + 0.12 * push + SURGE * (quick - slow) * (backward ? -0.5 : 1));
+      // Straight behind, the ship sits aside so the way ahead is clear. Looking around centers it.
       const aside = Math.min(1, Math.hypot(Math.sin(look.yaw / 2) * 2, look.pitch));
-      const beside = METER * zoom * (1 - 0.8 * aside);
+      const beside = zoom * (1 - 0.8 * aside);
       // In a narrow window the ship must not slide off the side.
-      const widest = 0.5 * aspect * Math.tan((fov * Math.PI) / 360) * framing.chase.back;
-      const side = Math.min(widest, Math.max(-widest, framing.chase.side));
-      return { offset: rotate(view, vec(side * beside, framing.chase.up * beside, back)), orientation: view, fov };
+      const halfWidth = aspect * Math.tan((fov * Math.PI) / 360) * framing.chase.back;
+      const side = Math.min(0.5 * halfWidth, Math.max(-0.5 * halfWidth, framing.chase.side));
+      // Seen from the side or the front, its tail reaches toward the world in the middle, so it moves over.
+      const tail = rotate(conjugate(view), rotate(orientation, vec(0, 0, 1))).x * Math.sign(side);
+      const over = Math.sign(side) * Math.max(0, Math.min(tail * framing.hull.halfLength, 0.64 * halfWidth - Math.abs(side)));
+      return {
+        offset: rotate(view, scale(vec((side + over) * beside + drift.x, framing.chase.up * beside + drift.y, back), METER)),
+        orientation: view, fov,
+      };
     },
   };
 }

@@ -14,6 +14,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   muted: false,
   mouseSensitivity: 1,
   invertY: false,
+  drag: 'look', // what a plain drag does: 'look' | 'steer'; a right-drag does the other
+  cruiseSeconds: 0, // autopilot trip length, or 0 to hold the selected speed exactly
   ship: 'tree', // 'tree' | 'wren'
   reducedMotion: false, // starts on if the computer asks for less motion
   guideSeen: false,

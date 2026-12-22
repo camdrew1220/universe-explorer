@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatGravity, formatPeriod, formatShipSpeed, formatTemperature, formatTripTime, photoName, splitUnit } from '../../src/ui/format.js';
+import { formatGravity, formatPeriod, formatShipSpeed, formatTemperature, formatTripTime, formatTrueSpeed, photoName, splitUnit } from '../../src/ui/format.js';
 import { SPEEDS, FINE_SPEEDS } from '../../src/core/speeds.js';
 
 test('slow speeds are shown per hour and fast ones per second', () => {
@@ -8,6 +8,15 @@ test('slow speeds are shown per hour and fast ones per second', () => {
   assert.equal(formatShipSpeed(0.05, 'km'), '180 km/h');
   assert.equal(formatShipSpeed(0), '0 mi/s');
   assert.equal(formatShipSpeed(SPEEDS.find(({ id }) => id === 'c1').kmPerSecond), '186,282 mi/s');
+});
+
+test('speeds above 1x read as multiples of light speed', () => {
+  const c = 299792.458;
+  assert.deepEqual(formatTrueSpeed(870 * c), ['870×', 'light speed']);
+  assert.deepEqual(formatTrueSpeed(c), ['186,282', 'mi/s']);
+  assert.deepEqual(formatTrueSpeed(1.001 * c), ['1.1×', 'light speed']);
+  assert.deepEqual(formatTrueSpeed(1000 * c), ['1,000×', 'light speed']);
+  assert.deepEqual(formatTrueSpeed(10 * c), ['10×', 'light speed']);
 });
 
 test('facts read naturally in both unit systems', () => {

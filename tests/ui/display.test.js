@@ -4,9 +4,9 @@ import { createSolarSystem } from '../../src/core/solar-system.js';
 import { LIGHT_SPEED_KM_S } from '../../src/core/units.js';
 import { sunlitPoint } from '../../src/core/navigation.js';
 import { currentPlace } from '../../src/ui/place.js';
-import { edgeArrow, isCovered, placeLabels } from '../../src/ui/label-layout.js';
+import { edgeArrow, isCovered, labelSpots, placeLabels } from '../../src/ui/label-layout.js';
 import { parseInline, parseMarkdown } from '../../src/ui/markdown.js';
-import { tripReadout } from '../../src/ui/trip-readout.js';
+import { cruiseTopSpeed, isMovingAway, tripReadout } from '../../src/ui/trip-readout.js';
 
 const system = createSolarSystem(new Date('2026-12-22T19:00:00Z'));
 const sun = system.get('sun');
@@ -48,6 +48,42 @@ test('names never overlap, and the most important one wins', () => {
       assert.ok(a.left + a.width <= b.left || b.left + b.width <= a.left || a.top + a.height <= b.top || b.top + b.height <= a.top);
     }
   }
+});
+
+test('names stay close to their world at any size', () => {
+  for (const radiusPx of [0.5, 5, 40, 176, 400]) {
+    for (const frame of [0, Math.max(13, radiusPx + Math.min(radiusPx * 0.1, 10))]) {
+      for (const [left, top] of labelSpots({ x: 0, y: 0, radiusPx, width: 50, height: 20, frame })) {
+        const nearX = Math.max(left, Math.min(0, left + 50));
+        const nearY = Math.max(top, Math.min(0, top + 20));
+        const gap = Math.hypot(nearX, nearY) - radiusPx;
+        assert.ok(gap > 3 && gap < 32, `${gap} px from a disk of ${radiusPx}`);
+      }
+    }
+  }
+});
+
+test('names avoid the face of another world when they can', () => {
+  const disk = { x: 400, y: 200, radiusPx: 100 };
+  const [name] = placeLabels([{ x: 295, y: 200, radiusPx: 1, width: 60, height: 20, priority: 1 }], { width: 800, height: 400 }, [], [disk]);
+  assert.ok(name.left + 60 < 300, `${name.left}`);
+});
+
+test('a Cruise shows its chosen length, and a true top speed', () => {
+  const state = { position: sunlitPoint(system.get('earth'), sun), speedKmS: 0, trip: null };
+  const saturn = system.get('saturn');
+  const readout = tripReadout(state, saturn, 8, 20);
+  assert.equal(readout.arriveSeconds, 20);
+  assert.ok(cruiseTopSpeed(state, saturn, system.bodies, 20) > readout.remainingKm / 20, 'faster than the average');
+  assert.equal(tripReadout({ ...state, speedKmS: 8 }, saturn, 8, 20).arriveSeconds, readout.remainingKm / 8, 'by hand, the real speed');
+});
+
+test('backing toward a world counts as getting closer', () => {
+  const target = { position: { x: 0, y: 0, z: -100 } };
+  const state = { position: { x: 0, y: 0, z: 0 }, orientation: { x: 0, y: 0, z: 0, w: 1 }, speedKmS: 1, trip: null };
+  assert.equal(isMovingAway({ ...state, reverse: false }, target), false);
+  assert.equal(isMovingAway({ ...state, reverse: true }, target), true);
+  assert.equal(isMovingAway({ ...state, reverse: true, speedKmS: 0 }, target), false);
 });
 
 test('a world behind a nearer disk is covered', () => {

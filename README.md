@@ -10,8 +10,8 @@ You can visit the Sun, all eight planets, Pluto, Ceres, our Moon and 21 other mo
 
 ## First trip
 
-1. Press `O`, choose the Moon, and pick a speed. At light speed it takes just over a second.
-2. Press `G` to let the autopilot fly, or `J` to jump there at once.
+1. Press `O` and choose a world. Pick a Cruise of 10 to 60 seconds, or an exact speed. At light speed the Moon takes just over a second.
+2. Press `Enter` to fly there, or use Jump to appear there at once.
 3. Press `I` to read about the place and see what is real.
 
 ## Controls
@@ -19,7 +19,8 @@ You can visit the Sun, all eight planets, Pluto, Ceres, our Moon and 21 other mo
 | Fly | |
 | --- | --- |
 | `Space` | Go or stop |
-| `W` `S` | Throttle up or down |
+| `W` `S` | Throttle up or down. Keep holding `S` to back up |
+| `B` | Flip between forward and reverse |
 | `1` to `9` | Pick a speed |
 | `[` `]` | Slower or faster, including fine speeds |
 | `Shift` | Hold for fine control |
@@ -27,7 +28,7 @@ You can visit the Sun, all eight planets, Pluto, Ceres, our Moon and 21 other mo
 
 | Steer | |
 | --- | --- |
-| Drag, arrow keys, `A` `D` | Turn the ship |
+| Arrow keys, `A` `D`, right-drag or Option-drag | Turn the ship |
 | `Q` `E` | Roll |
 | `F` | Face your target |
 | `R` | Level the ship |
@@ -37,12 +38,14 @@ You can visit the Sun, all eight planets, Pluto, Ceres, our Moon and 21 other mo
 | `O` | Choose a destination |
 | `T`, `Shift`+`T` | Next or previous target |
 | `G` | Autopilot on or off |
+| `N` | Trip style: exact speed, or a Cruise of 10, 20, 30 or 60 seconds |
 | `J` | Jump there instantly |
 
 | Look | |
 | --- | --- |
+| Drag | Look around, then the view eases back |
+| `V` | Keep a world in view while you fly any direction |
 | `C` | Chase or cockpit view |
-| Right-drag | Look around |
 | Wheel | Zoom the chase view |
 | `P` | Photo mode |
 | `I` | About this place |

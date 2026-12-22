@@ -44,7 +44,9 @@ export function createControls(canvas, input, settings, onKey) {
     if (pointer.id !== null) return;
     canvas.focus();
     canvas.setPointerCapture(event.pointerId);
-    Object.assign(pointer, { id: event.pointerId, look: event.button === 2, x: event.clientX, y: event.clientY });
+    const swap = event.button === 2 || event.altKey || event.ctrlKey;
+    const look = (settings.get('drag') === 'look') !== swap;
+    Object.assign(pointer, { id: event.pointerId, look, x: event.clientX, y: event.clientY });
   });
   canvas.addEventListener('pointermove', (event) => {
     if (event.pointerId !== pointer.id) return;
@@ -80,6 +82,8 @@ export function createControls(canvas, input, settings, onKey) {
         fine: shift && !input.blocked,
         dragYaw: -moved.x * gain, dragPitch: -moved.y * gain * flip,
         lookYaw: -moved.lookX * gain, lookPitch: -moved.lookY * gain * flip,
+        looking: pointer.id !== null && pointer.look && !input.blocked,
+        dragging: pointer.id !== null && !input.blocked,
         wheel: moved.wheel,
       };
       Object.assign(moved, { x: 0, y: 0, lookX: 0, lookY: 0, wheel: 0 });

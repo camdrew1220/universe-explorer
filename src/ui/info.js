@@ -11,7 +11,8 @@ export const HONEST_NOTES = Object.freeze([
   ['Trip clocks show time as measured from Earth.', 'Near light speed, a real crew would feel less time pass. This app ignores relativity, and it ignores how the view would warp and change color.'],
   ['Your view adapts, like an eye.', 'Sunlight at Pluto is about a thousand times weaker than at Earth. The picture brightens so you can see it. Bright ice and dark rock are also brought closer together, always in the right order.'],
   ['Space is silent.', 'What you hear is music and the sounds inside your ship.'],
-  ['Faster than light is impossible.', 'Those speeds are here because space is too big to wait for.'],
+  ['Faster than light is impossible.', 'Those speeds are here because space is too big to wait for. A Cruise picks whatever speed gets you there on time, and always shows it.'],
+  ['The drifting dust is a visual effect.', 'Real space is so empty that nothing would stream past you, even at light speed. The specks, the camera’s sway and the wider view are here so speed can be felt. The dust gets livelier as you go faster, but it does not move at your true speed. Reduced motion in Settings turns it all off.'],
 ]);
 
 export const TRUTH_MEANINGS = Object.freeze([

@@ -12,11 +12,12 @@
   --panel: rgb(11 12 16 / .92);
   --amber: #ffbd59;
   --hot: #ff8363;
+  --back: #7fe3e6;
   --real: #8bdcb6;
   --modeled: #a5cbff;
   --imagined: #eaa8f5;
   --edge: 20px;
-  --dash: 176px;
+  --dash: 192px;
   color: var(--ink);
   font: 13px/1.45 B612, system-ui, sans-serif;
   user-select: none; -webkit-user-select: none;
@@ -32,7 +33,7 @@
 #ui a { color: var(--amber); }
 
 /* Controls */
-#ui button, #ui input, #ui select { font: inherit; color: inherit; pointer-events: auto; }
+#ui button, #ui input { font: inherit; color: inherit; pointer-events: auto; }
 #ui button {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 32px; padding: 4px 11px;
   background: rgb(11 12 16 / .6); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; white-space: nowrap;
@@ -66,6 +67,7 @@
 #ui .place h1 { font-size: 34px; letter-spacing: -.01em; }
 #ui .truth-button { margin: 8px 0 0; padding-left: 9px; text-shadow: none; background: rgb(11 12 16 / .78); }
 #ui .more { display: inline-flex; gap: 7px; align-items: center; color: var(--dim); }
+#ui .kept { display: flex; margin: 8px 0 0; border-color: var(--amber); color: var(--amber); background: rgb(11 12 16 / .78); text-shadow: none; }
 #ui .belt-note { margin-top: 8px !important; color: var(--amber); white-space: nowrap; }
 #ui .top { position: absolute; right: var(--edge); top: 16px; display: flex; gap: 6px; }
 
@@ -78,14 +80,21 @@
 #ui .speed .reading { display: flex; align-items: baseline; gap: 7px; white-space: nowrap; }
 #ui .number { font-size: 32px; line-height: 1.1; font-variant-numeric: tabular-nums; }
 #ui .unit { color: var(--dim); font-size: 14px; }
-#ui .is-ftl .speed .number { color: var(--hot); }
+#ui .is-ftl .speed .number, #ui .impossible { color: var(--hot); }
+#ui .impossible { min-height: 19px; font-weight: 700; white-space: nowrap; }
+#ui .reverse {
+  align-self: center; margin-left: 4px; padding: 1px 8px; border-radius: 3px; background: var(--back); color: #0a1a1c;
+  font-weight: 700; font-size: 14px; text-shadow: none;
+}
 #ui .throttle { position: relative; height: 18px; width: 100%; max-width: 230px; pointer-events: auto; cursor: pointer; touch-action: none; }
 #ui .throttle::before, #ui .throttle i { content: ""; position: absolute; inset: 7px 0; border-radius: 2px; }
 #ui .throttle::before { background: var(--line); }
-#ui .throttle i { background: var(--ink); transform-origin: left; }
+#ui .throttle::after { content: ""; position: absolute; left: calc(50% - 1px); top: 3px; bottom: 3px; width: 2px; background: var(--dim); }
+#ui .throttle i { left: 50%; background: var(--ink); transform-origin: left; }
 #ui .throttle.locked { pointer-events: none; }
 #ui .throttle.locked i { background: var(--amber); }
 #ui .is-ftl .throttle i { background: var(--hot); }
+#ui .is-reverse .throttle i { background: var(--back); }
 #ui .status { color: var(--dim); white-space: nowrap; }
 
 #ui .selector { display: flex; gap: 10px; align-items: end; }
@@ -122,6 +131,13 @@
 #ui .numbers dd { text-align: right; font-variant-numeric: tabular-nums; }
 #ui .target .numbers { line-height: 1.35; }
 #ui .target .actions { margin-top: 7px; }
+#ui .target-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#ui .keep { min-height: 24px; padding: 1px 7px; font-size: 12px; }
+#ui .stop-trip { flex: 1; border-color: var(--amber); color: var(--amber); }
+#ui .trip-style { display: flex; align-items: center; gap: 4px; margin-top: 4px; }
+#ui .trip-style button { flex: 1 1 auto; min-height: 26px; padding: 1px 5px; font-size: 12px; }
+#ui .trip-style span { margin: 0 1px 0 4px; font-size: 12px; }
+#ui .is-cruising .selector { opacity: .55; }
 #ui .target .actions .primary { flex: 1; }
 #ui .progress { height: 3px; margin: 5px 0 2px; background: var(--line); border-radius: 2px; overflow: hidden; }
 #ui .progress i { display: block; height: 100%; background: var(--amber); transform-origin: left; }
@@ -176,11 +192,10 @@
 #ui details .notes { margin-top: 10px; }
 
 #ui .destinations { right: var(--edge); top: 62px; bottom: calc(var(--dash) + 4px); width: 370px; padding: 14px 16px; gap: 10px; }
-#ui input[type="search"], #ui select {
+#ui input[type="search"] {
   width: 100%; height: 34px; padding: 0 10px; background: #15171d; border: 1px solid var(--line); border-radius: 4px;
 }
 #ui input[type="search"]::placeholder { color: var(--dim); }
-#ui select option { background: #15171d; color: var(--ink); }
 #ui .worlds { flex: 1; min-height: 60px; overflow-y: auto; margin-right: -10px; padding-right: 10px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 #ui .system { padding: 3px 0 5px; border-top: 1px solid var(--line); }
 #ui .world { width: 100%; justify-content: space-between; padding: 2px 6px; background: none; border-color: transparent; font: 400 17px/1.2 Jost, system-ui, sans-serif; }
@@ -192,6 +207,20 @@
 #ui .picked { display: grid; gap: 9px; padding-top: 10px; border-top: 1px solid var(--line); }
 #ui .picked-head { display: flex; justify-content: space-between; align-items: baseline; }
 #ui .picked .actions .primary { flex: 1; }
+#ui .speed-picker { position: relative; }
+#ui .speed-picker button { width: 100%; justify-content: space-between; min-height: 28px; font-variant-numeric: tabular-nums; }
+#ui .speed-open { background: #15171d; }
+#ui .speed-open::after { content: ""; width: 7px; height: 7px; margin: -3px 2px 0 4px; border: solid var(--dim); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+#ui .speed-open .dim { margin-left: auto; }
+#ui .speed-list {
+  position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); max-height: 292px; overflow-y: auto; padding: 4px; z-index: 1;
+  background: #15171d; border: 1px solid var(--dim); border-radius: 6px;
+}
+#ui .speed-list button { min-height: 25px; padding: 2px 8px; border-color: transparent; background: none; }
+#ui .speed-list button:hover { background: rgb(243 238 227 / .1); }
+#ui .speed-list button[aria-selected="true"] { background: rgb(255 189 89 / .16); color: var(--amber); }
+#ui .ftl-line { margin: 4px 0 0 !important; padding: 5px 8px 2px !important; border-top: 1px dashed var(--hot); color: var(--hot); font-weight: 700; }
+#ui .is-ftl-row, #ui .top-speed.is-hot { color: var(--hot); }
 
 #ui .notices { position: absolute; left: 0; right: 0; top: 72px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 #ui .guide { position: static; width: 400px; padding: 16px 18px 12px; gap: 6px; }
@@ -247,15 +276,21 @@
 #ui.is-photo > .notices { display: flex; }
 #ui.is-photo .guide { display: none; }
 
-/* Narrower windows: the speed scale moves above the readings */
-@media (max-width: 1180px) {
-  #ui { --dash: 250px; }
-  #ui .dash { grid-template-columns: 1fr 290px; gap: 8px 24px; }
+/* Narrower windows: first the fine speeds go (the [ and ] keys still reach them),
+   then the speed scale moves above the readings */
+@media (max-width: 1240px) {
+  #ui .dash { grid-template-columns: 215px minmax(0, 660px) 275px; gap: 18px; justify-content: space-between; }
+  #ui .fine { display: none; }
+}
+@media (max-width: 1060px) {
+  #ui { --dash: 262px; }
+  #ui .dash { grid-template-columns: 1fr 290px; gap: 8px 24px; background: linear-gradient(transparent, rgb(4 5 8 / .82) 22%); }
+  #ui .fine { display: block; }
   #ui .selector { grid-column: 1 / -1; grid-row: 1; width: 100%; max-width: 700px; justify-self: center; }
 }
 @media (max-width: 760px) {
-  #ui { --edge: 12px; --dash: 226px; }
-  #ui .top kbd, #ui .more, #ui .fine, #ui .stop-key, #ui .actions kbd { display: none; }
+  #ui { --edge: 12px; --dash: 262px; }
+  #ui .top kbd, #ui .more, #ui .fine, #ui .stop-key, #ui .actions kbd, #ui .keep kbd { display: none; }
   #ui .top { top: 10px; gap: 4px; flex-wrap: wrap; justify-content: flex-end; max-width: 60%; }
   #ui .top button { min-height: 28px; padding: 2px 7px; font-size: 12px; }
   #ui .place h1 { font-size: 26px; }
@@ -270,6 +305,7 @@
   #ui .guide { width: calc(100% - 2 * var(--edge)); }
   #ui .menu .columns { columns: 1; }
 }
+#ui.is-calm * { transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
   #ui * { transition: none !important; }
 }

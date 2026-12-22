@@ -1,6 +1,6 @@
 // Display wording that only the interface needs. Pure, so Node can test it.
 
-import { formatDuration, formatQuantity, formatSpeed, kmToMiles } from '../core/units.js';
+import { LIGHT_SPEED_KM_S, formatDuration, formatQuantity, formatSpeed, kmToMiles } from '../core/units.js';
 
 const SECONDS_PER_HOUR = 3600;
 
@@ -14,6 +14,14 @@ export function formatShipSpeed(kmPerSecond, units = 'mi') {
     return `${formatQuantity(Math.round(value * SECONDS_PER_HOUR))} ${units === 'km' ? 'km/h' : 'mph'}`;
   }
   return value === 0 ? `0 ${units === 'km' ? 'km/s' : 'mi/s'}` : formatSpeed(kmPerSecond, units);
+}
+
+/** Above 1x, how many times light speed: ["870×", "light speed"]. Otherwise miles or kilometers. */
+export function formatTrueSpeed(kmPerSecond, units = 'mi') {
+  const times = kmPerSecond / LIGHT_SPEED_KM_S;
+  if (times <= 1 + 1e-9) return splitUnit(formatShipSpeed(kmPerSecond, units));
+  // Rounded up below 10x, so a speed just over 1x never reads as a legal "1.0×".
+  return [`${times < 10 ? (Math.ceil(times * 10 - 1e-6) / 10).toFixed(1) : trim(times, 0)}×`, 'light speed'];
 }
 
 /** Splits "93.0 million mi" into a number and a unit, so they can be styled apart. */
