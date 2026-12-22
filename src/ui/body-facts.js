@@ -1,0 +1,78 @@
+// Turns the catalog and the fact list into one card per place. Pure.
+
+import { AU_KM, LIGHT_SPEED_KM_S, formatDistance, formatDuration } from '../core/units.js';
+import { distance } from '../core/vec3.js';
+import { FACTS } from './facts.js';
+import { formatGravity, formatPeriod, formatTemperature } from './format.js';
+
+/** One trip around the Sun or planet, in days. Null for the Sun. */
+export function orbitDays(body) {
+  const { orbit } = body;
+  if (!orbit) return null;
+  if (orbit.type === 'jpl') return (360 / orbit.rates[3]) * 36525;
+  if (orbit.type === 'osculating') return 365.25 * orbit.a ** 1.5; // Kepler's third law
+  if (orbit.type === 'earth-moon') return 27.321661;
+  return 360 / orbit.rate;
+}
+
+/** One full turn against the stars, in days. Locked moons turn once per orbit. */
+export const spinDays = (body) => (body.spin.locked ? orbitDays(body) : 360 / Math.abs(body.spin.rate));
+
+export function surfaceGravity(body) {
+  const { gravity, gm } = FACTS[body.id];
+  const meanRadiusKm = Math.cbrt(body.radiiKm[0] * body.radiiKm[1] * body.radiiKm[2]);
+  return gravity ?? (gm / meanRadiusKm ** 2) * 1000;
+}
+
+export function kindOf(body, system) {
+  if (body.kind === 'star') return 'Our star';
+  if (body.kind === 'planet') return 'Planet';
+  if (body.kind === 'dwarf') return 'Dwarf planet';
+  const parent = system.get(body.parent).name;
+  return body.id === 'moon' ? 'Earth’s moon' : `Moon of ${parent}`;
+}
+
+/** @returns {{summary: string, rows: [string, string][], truth: {label: string, text: string}[]}} */
+export function buildCard(body, system, units, look) {
+  const facts = FACTS[body.id];
+  const { radiiKm } = body;
+  const rows = [];
+  const add = (name, value) => rows.push([name, value]);
+
+  const lumpy = Math.min(...radiiKm) / Math.max(...radiiKm) < 0.85;
+  add(lumpy ? 'Longest width' : 'Width', formatDistance(radiiKm[0] * 2, units));
+  if (body.id !== 'sun') {
+    const sunKm = distance(body.position, system.get('sun').position);
+    if (body.kind === 'moon') {
+      const parent = system.get(body.parent);
+      add(`From ${parent.name}`, formatDistance(distance(body.position, parent.position), units));
+    } else {
+      add('From the Sun today', `${formatDistance(sunKm, units)} (${(sunKm / AU_KM).toFixed(2)} au)`);
+    }
+    add('Sunlight gets here in', formatDuration(sunKm / LIGHT_SPEED_KM_S));
+  }
+  const turn = formatPeriod(spinDays(body));
+  if (body.kind === 'moon') add('Orbits and turns once in', turn);
+  else {
+    add('Turns once in', turn);
+    if (body.orbit) add('Orbits the Sun in', formatPeriod(orbitDays(body)));
+  }
+  add('Gravity', formatGravity(surfaceGravity(body)));
+  if (facts.temperature) add('Temperature', `${formatTemperature(facts.temperature, units)} ${facts.where}`);
+  if (facts.moons) add('Known moons', facts.moons.toLocaleString('en-US'));
+
+  const truth = [{ label: 'real', text: 'Size, shape and tilt are measured.' }];
+  if (body.kind === 'moon') {
+    truth.push({ label: 'modeled', text: 'Its place comes from a simplified orbit, so it can be off by a little.' });
+  } else if (body.id !== 'sun') {
+    truth[0].text += ' Its place is calculated from NASA orbit data for the moment you opened the app.';
+  }
+  truth.push({ label: look.label, text: look.note, isLook: true });
+
+  return {
+    summary: (units === 'km' && facts.metricSummary) || facts.summary,
+    rows,
+    truth,
+    seen: facts.seen,
+  };
+}

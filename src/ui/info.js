@@ -1,0 +1,85 @@
+// The fact card for a place, and what is real about it.
+
+import { buildCard, kindOf } from './body-facts.js';
+import { MOON_COUNT_DATE } from './facts.js';
+import { h, key, setHidden, truthMark } from './dom.js';
+import { currentPlace } from './place.js';
+
+export const HONEST_NOTES = Object.freeze([
+  ['Sizes and distances are true.', 'Nothing is enlarged or moved closer. That is why most worlds look like points until you are near.'],
+  ['The planets are where they are today.', 'Their places come from NASA orbit data for the moment you opened the app, then hold still while you fly, though they still spin. Moons use simpler orbits, so their places are marked Modeled.'],
+  ['Trip clocks show time as measured from Earth.', 'Near light speed, a real crew would feel less time pass. This app ignores relativity, and it ignores how the view would warp and change color.'],
+  ['Your view adapts, like an eye.', 'Sunlight at Pluto is about a thousand times weaker than at Earth. The picture brightens so you can see it.'],
+  ['Faster than light is impossible.', 'Those speeds are here because space is too big to wait for.'],
+]);
+
+export const TRUTH_MEANINGS = Object.freeze([
+  ['real', 'Measured positions, properties and pictures.'],
+  ['modeled', 'Based on science, with the details filled in.'],
+  ['imagined', 'Made up, inspired by real telescope images.'],
+]);
+
+export const notesList = () => h('dl.notes', {}, ...HONEST_NOTES.map(([title, text]) =>
+  h('div', {}, h('dt', {}, title), h('dd', {}, text))));
+
+export function createInfo({ flight, system, settings, worlds }, { close }) {
+  const { state } = flight;
+  let follow = 'nearest'; // or 'target'
+  let shown = '';
+
+  const tabs = h('div.tabs', { role: 'group', 'aria-label': 'Which place' });
+  const tabButtons = ['nearest', 'target'].map((id) => {
+    const button = h('button', { onclick: () => { follow = id; draw(); } });
+    tabs.append(button);
+    return { id, button };
+  });
+  const title = h('h2', {});
+  const kind = h('p.dim', {});
+  const body = h('div.scroll', {});
+  const panel = h('section.panel.info', { hidden: true, 'aria-label': 'About this place' },
+    h('header', {}, h('div', {}, title, kind), h('button.close', { onclick: close, 'aria-label': 'Close' }, key('I'))),
+    tabs, body);
+
+  function draw() {
+    const nearestId = currentPlace(state, system).body.id;
+    const { targetId } = state;
+    const both = Boolean(targetId) && targetId !== nearestId;
+    const place = system.get(both && follow === 'target' ? targetId : nearestId);
+    const look = worlds.accuracyOf(place);
+    const units = settings.get('units');
+    const stamp = [place.id, both, nearestId, targetId, units, look.label, look.note].join('|');
+    if (stamp === shown) return;
+    const samePlace = shown.startsWith(`${place.id}|`);
+    shown = stamp;
+
+    setHidden(tabs, !both);
+    for (const { id, button } of tabButtons) {
+      button.textContent = id === 'nearest' ? `Nearest: ${system.get(nearestId).name}` : `Target: ${targetId ? system.get(targetId).name : ''}`;
+      button.setAttribute('aria-pressed', String(id === (place.id === nearestId ? 'nearest' : 'target')));
+    }
+    title.textContent = place.name;
+    kind.textContent = kindOf(place, system);
+    const card = buildCard(place, system, units, look);
+    const { scrollTop } = body;
+    body.replaceChildren(
+      h('p.summary', {}, card.summary),
+      h('h3', {}, 'What’s real here'),
+      h('ul.truths', {}, ...card.truth.map(({ label, text, isLook }) =>
+        h('li', {}, truthMark(label), h('p', {}, isLook ? `How it looks: ${text}` : text)))),
+      h('dl.numbers', {}, ...card.rows.map(([name, value]) => h('div', {}, h('dt', {}, name), h('dd', {}, value)))),
+      h('h3', {}, 'What we have seen'),
+      h('p', {}, card.seen),
+      h('details', {}, h('summary', {}, 'About everything you see'), notesList()),
+      h('p.dim.small', {}, card.rows.some(([name]) => name === 'Known moons') ? `Moon count from NASA’s JPL, ${MOON_COUNT_DATE}.` : ''),
+    );
+    body.scrollTop = samePlace ? scrollTop : 0;
+  }
+
+  return {
+    panel,
+    draw,
+    open(which = follow) { follow = which; setHidden(panel, false); draw(); },
+    close: () => setHidden(panel, true),
+    get isOpen() { return !panel.hidden; },
+  };
+}

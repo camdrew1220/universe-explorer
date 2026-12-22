@@ -42,7 +42,19 @@ _Nothing yet._
 
 ## Interface
 
-_Nothing yet._
+- **One accuracy label, for the look of the world you are at.** It stays on screen at all times, photo mode included. The mark matches the meaning: a full disc for Real data, a half disc for Modeled, an empty dashed ring for Imagined. The info panel then splits size, place and look into separate labels.
+- **"Where you are" goes by size, not only distance.** At Jupiter, Io's surface can be closer than Jupiter's. The display names the world being visited (within 10 radii), then the largest-looking one, then "Open space".
+- **Arrival time and light-speed time cover the same path**, from the ship to where autopilot stops, so they are identical at 1x. The distance shown is to the target's center. The fact card's "Sunlight gets here in" is center to center, which is the 8:10 to 8:27 figure for Earth.
+- **Arrival time uses the real speed while moving by hand**, and the selected speed when stopped, as a preview.
+- **The speed selector is split into groups**, and everything above 1x sits on a dashed red line under the words "Impossible: faster than light."
+- **Speeds under 1 mi/s are shown per hour** (112 mph, not 0.03 mi/s). Temperatures follow the units setting: Fahrenheit with miles, Celsius with kilometers.
+- **Names mark points of light with a thin ring**, never a bigger dot, so nothing looks larger than it is. Moons are named only once they separate from their planet on screen. Names hidden behind a nearer world are not drawn.
+- **The destination picker does nothing until you choose an action**, so looking around in it can't cancel a trip in progress.
+- **Only the picker and the menu block flying.** The info panel stays open while you fly.
+- **The guide moves on when you do what it asks.** It appears once, and Settings can show it again. `?paused` skips it, so automated screenshots stay clear.
+- **Years, days and moon gravity are calculated** from the same catalog that places the worlds, and tests compare them with NASA's figures. Moon counts are JPL's as of December 2026 and will go out of date.
+- **No blur behind panels.** Browsers redo it every frame over a 3D view, which costs a lot. Panels are nearly solid instead.
+- **Fonts:** B612, designed for Airbus cockpit displays, for readings. Jost, in the style of the lettering on the Apollo plaques, for names. Both are in the repo.
 
 ## Sky and sound
 

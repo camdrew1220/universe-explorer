@@ -1,0 +1,114 @@
+// Names, the target marker and the off-screen arrow, drawn over the 3D view.
+
+import { formatDistance } from '../core/units.js';
+import { addScaled, rotate, vec } from '../core/vec3.js';
+import { h, setHidden, setText } from './dom.js';
+import { edgeArrow, isClear, isCovered, placeLabels } from './label-layout.js';
+
+const RANK = { star: 700, planet: 600, dwarf: 400, moon: 200 };
+const FORWARD = vec(0, 0, -1);
+const reticleSize = (spot) => Math.max(26, spot.radiusPx * 2.2);
+const move = (node, x, y) => { node.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; };
+
+export function createLabels({ view, system, flight, settings }) {
+  const layer = h('div.labels', {});
+  const names = new Map(system.bodies.map((body) => {
+    const node = h('button.name', {
+      hidden: true, tabIndex: -1, title: `Set ${body.name} as your target`, onclick: () => flight.setTarget(body.id),
+    }, body.name);
+    const ring = h('i.spot', { hidden: true });
+    layer.append(ring, node);
+    return [body.id, { body, node, ring, width: 0, height: 0, slot: 0 }];
+  }));
+  const heading = h('i.heading', { hidden: true });
+  const reticle = h('div.reticle', { hidden: true }, h('i', {}), h('i', {}), h('i', {}), h('i', {}));
+  const arrowTip = h('i', {});
+  const arrowText = h('span', {});
+  const arrow = h('div.arrow', { hidden: true }, arrowTip, arrowText);
+  layer.append(heading, reticle, arrow);
+
+  // Names are measured again once the real font has loaded.
+  document.fonts?.ready.then(() => { for (const entry of names.values()) entry.width = 0; });
+
+  /** Separate from its planet on screen, or close enough to see as a disk. */
+  function isApart(body, spot, spots) {
+    if (body.kind !== 'moon' || spot.radiusPx > 1.5) return true;
+    const parent = spots.get(body.parent);
+    return Math.hypot(parent.x - spot.x, parent.y - spot.y) > Math.max(26, parent.radiusPx * 1.05);
+  }
+
+  function drawNames(spots, blockers, taken) {
+    const wanted = [];
+    if (settings.get('labels')) {
+      for (const entry of names.values()) {
+        const { body } = entry;
+        const spot = spots.get(body.id);
+        const isTarget = body.id === flight.state.targetId;
+        if (!spot.onScreen || isCovered(spot, blockers) || !(isTarget || isApart(body, spot, spots))) continue;
+        if (!entry.width) {
+          entry.node.hidden = false;
+          entry.width = entry.node.offsetWidth;
+          entry.height = entry.node.offsetHeight;
+        }
+        wanted.push({
+          entry, x: spot.x, y: spot.y, radiusPx: spot.radiusPx, width: entry.width, height: entry.height, slot: entry.slot,
+          gap: isTarget && settings.get('markers') ? reticleSize(spot) / 2 + 5 : undefined,
+          priority: isTarget ? 1e4 : RANK[body.kind] + Math.min(150, spot.radiusPx) + Math.log10(body.radiusKm),
+        });
+      }
+    }
+    const kept = new Map(placeLabels(wanted, view.size, taken).map((item) => [item.entry, item]));
+    for (const entry of names.values()) {
+      const item = kept.get(entry);
+      setHidden(entry.node, !item);
+      setHidden(entry.ring, !item || item.radiusPx > 3 || entry.body.id === flight.state.targetId);
+      if (!item) continue;
+      entry.slot = item.slot;
+      move(entry.node, item.left, item.top);
+      if (!entry.ring.hidden) move(entry.ring, item.x, item.y);
+      const isTarget = entry.body.id === flight.state.targetId;
+      if (entry.isTarget !== isTarget) entry.node.classList.toggle('is-target', entry.isTarget = isTarget);
+    }
+  }
+
+  function drawMarkers(spots, blockers, area) {
+    const on = settings.get('markers');
+    const { state } = flight;
+    const ahead = view.project(addScaled(state.position, rotate(state.orientation, FORWARD), 1e6));
+    setHidden(heading, !on || !ahead.onScreen);
+    if (!heading.hidden) move(heading, ahead.x, ahead.y);
+
+    const target = on && state.targetId ? system.get(state.targetId) : null;
+    const spot = target && spots.get(target.id);
+    const size = spot ? reticleSize(spot) : 0;
+    const visible = Boolean(spot) && isClear(spot, area);
+    setHidden(reticle, !visible || size > view.size.height * 1.1);
+    if (!reticle.hidden) {
+      move(reticle, spot.x - size / 2, spot.y - size / 2);
+      reticle.style.width = reticle.style.height = `${size.toFixed(1)}px`;
+      reticle.classList.toggle('is-covered', isCovered(spot, blockers));
+    }
+    // No arrow while the target's disk still reaches into view.
+    const inView = spot && spot.inFront && spot.x + spot.radiusPx > area.left && spot.x - spot.radiusPx < area.right
+      && spot.y + spot.radiusPx > area.top && spot.y - spot.radiusPx < area.bottom;
+    setHidden(arrow, !spot || Boolean(inView));
+    if (!arrow.hidden) {
+      const edge = edgeArrow(spot, area);
+      move(arrow, edge.x, edge.y);
+      arrow.dataset.side = edge.x > (area.left + area.right) / 2 ? 'right' : 'left';
+      arrowTip.style.transform = `rotate(${edge.angle.toFixed(3)}rad)`;
+      setText(arrowText, `${target.name}, ${formatDistance(spot.distanceKm, settings.get('units'))}`);
+    }
+  }
+
+  return {
+    layer,
+    /** @param area the part of the screen with no panels, @param taken boxes that names must avoid */
+    draw(area, taken) {
+      const spots = new Map(system.bodies.map((body) => [body.id, view.project(body.position, body.radiusKm)]));
+      const blockers = [...spots.values()].filter((spot) => spot.inFront && spot.radiusPx > 2);
+      drawNames(spots, blockers, taken);
+      drawMarkers(spots, blockers, area);
+    },
+  };
+}

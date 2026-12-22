@@ -25,7 +25,13 @@ _Nothing yet._
 
 ## Interface
 
-_Nothing yet._
+- **B612 typeface**, by the B612 Project Authors. SIL Open Font License 1.1. https://github.com/polarsys/b612
+- **Jost typeface**, by the Jost Project Authors. SIL Open Font License 1.1. https://github.com/indestructible-type/Jost
+- **Planet and dwarf planet gravity:** NASA/JPL Planetary Physical Parameters. https://ssd.jpl.nasa.gov/planets/phys_par.html
+- **Moon gravity:** calculated from NASA/JPL Planetary Satellite Physical Parameters. https://ssd.jpl.nasa.gov/sats/phys_par/
+- **Moon counts:** NASA/JPL list of planetary satellites, December 2026. https://ssd.jpl.nasa.gov/sats/discovery.html
+- **Planet temperatures:** NASA Planetary Fact Sheet. https://nssdc.gsfc.nasa.gov/planetary/factsheet/
+- **Fact cards:** written for this app from general reference knowledge, with some figures checked against NASA's pages for the moons of Mars, Jupiter, Saturn, Uranus and Neptune. https://science.nasa.gov/solar-system/moons/
 
 ## Sky and sound
 
