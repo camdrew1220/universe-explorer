@@ -1,50 +1,89 @@
-// Phase 1 keyboard and mouse input. Owned by the flight thread.
+// Keyboard and mouse input for flying. Meanings of the keys are in index.js.
 
-const KEYS = {
+const AXES = {
   ArrowUp: ['pitch', -1], ArrowDown: ['pitch', 1],
   ArrowLeft: ['yaw', 1], ArrowRight: ['yaw', -1],
+  KeyA: ['yaw', 1], KeyD: ['yaw', -1],
   KeyQ: ['roll', 1], KeyE: ['roll', -1],
   KeyW: ['throttle', 1], KeyS: ['throttle', -1],
 };
+const RADIANS_PER_PIXEL = 0.0025;
 
 const isTyping = (target) => target instanceof Element && target.closest('input, select, textarea, [contenteditable]');
+// Space and Enter press a focused button, so the ship must leave them alone there.
+const pressesControl = (event) => event.code === 'Space'
+  && event.target instanceof Element && event.target.closest('button, a, summary, [role="button"]');
 
-/** @param onKey called once per press with the KeyboardEvent code */
+/** @param onKey called once per press with the KeyboardEvent */
 export function createControls(canvas, input, settings, onKey) {
   const held = new Set();
-  const drag = { x: 0, y: 0 };
+  const pointer = { id: null, look: false, x: 0, y: 0 };
+  const moved = { x: 0, y: 0, lookX: 0, lookY: 0, wheel: 0 };
+  let shift = false;
 
   addEventListener('keydown', (event) => {
+    shift = event.shiftKey;
     if (input.blocked || isTyping(event.target) || event.metaKey || event.ctrlKey || event.altKey) return;
-    if (KEYS[event.code]) {
-      held.add(event.code);
-      event.preventDefault();
-    }
-    if (!event.repeat) onKey(event.code);
+    if (pressesControl(event)) return;
+    if (AXES[event.code]) held.add(event.code);
+    if (AXES[event.code] || event.code === 'Space') event.preventDefault(); // no page scrolling
+    if (!event.repeat) onKey(event);
   });
-  addEventListener('keyup', (event) => held.delete(event.code));
-  addEventListener('blur', () => held.clear());
-  canvas.addEventListener('pointerdown', (event) => {
-    canvas.focus();
-    canvas.setPointerCapture(event.pointerId);
+  addEventListener('keyup', (event) => {
+    shift = event.shiftKey;
+    held.delete(event.code);
+    // macOS sends no keyup for keys released while Command is down.
+    if (event.key === 'Meta') held.clear();
   });
-  canvas.addEventListener('pointermove', (event) => {
-    if (!canvas.hasPointerCapture(event.pointerId) || input.blocked) return;
-    drag.x += event.movementX;
-    drag.y += event.movementY;
+  addEventListener('blur', () => {
+    held.clear();
+    shift = false;
   });
 
+  canvas.addEventListener('pointerdown', (event) => {
+    if (pointer.id !== null) return;
+    canvas.focus();
+    canvas.setPointerCapture(event.pointerId);
+    Object.assign(pointer, { id: event.pointerId, look: event.button === 2, x: event.clientX, y: event.clientY });
+  });
+  canvas.addEventListener('pointermove', (event) => {
+    if (event.pointerId !== pointer.id) return;
+    if (!input.blocked) {
+      moved[pointer.look ? 'lookX' : 'x'] += event.clientX - pointer.x;
+      moved[pointer.look ? 'lookY' : 'y'] += event.clientY - pointer.y;
+    }
+    pointer.x = event.clientX;
+    pointer.y = event.clientY;
+  });
+  const release = (event) => { if (event.pointerId === pointer.id) pointer.id = null; };
+  canvas.addEventListener('pointerup', release);
+  canvas.addEventListener('pointercancel', release);
+  canvas.addEventListener('lostpointercapture', release);
+  canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+  canvas.addEventListener('wheel', (event) => {
+    event.preventDefault();
+    const pixels = event.deltaY * [1, 16, 400][event.deltaMode];
+    if (!input.blocked) moved.wheel += Math.max(-200, Math.min(200, pixels));
+  }, { passive: false });
+
   return {
-    /** Held keys as -1..1 axes, plus mouse drag in radians since the last read. */
+    /** Held keys as -1..1 axes, and mouse movement in radians since the last read. */
     read() {
+      if (input.blocked) held.clear(); // a key released inside a panel must not stick
       const axes = { pitch: 0, yaw: 0, roll: 0, throttle: 0 };
-      if (!input.blocked) for (const code of held) axes[KEYS[code][0]] += KEYS[code][1];
-      const gain = 0.0025 * settings.get('mouseSensitivity');
-      axes.dragYaw = -drag.x * gain;
-      axes.dragPitch = -drag.y * gain * (settings.get('invertY') ? -1 : 1);
-      drag.x = 0;
-      drag.y = 0;
-      return axes;
+      for (const code of held) axes[AXES[code][0]] += AXES[code][1];
+      for (const name of Object.keys(axes)) axes[name] = Math.max(-1, Math.min(1, axes[name]));
+      const gain = RADIANS_PER_PIXEL * settings.get('mouseSensitivity');
+      const flip = settings.get('invertY') ? -1 : 1;
+      const result = {
+        ...axes,
+        fine: shift && !input.blocked,
+        dragYaw: -moved.x * gain, dragPitch: -moved.y * gain * flip,
+        lookYaw: -moved.lookX * gain, lookPitch: -moved.lookY * gain * flip,
+        wheel: moved.wheel,
+      };
+      Object.assign(moved, { x: 0, y: 0, lookX: 0, lookY: 0, wheel: 0 });
+      return result;
     },
   };
 }
