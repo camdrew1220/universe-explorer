@@ -29,12 +29,45 @@ _Nothing yet._
 
 ## Flight
 
-_Nothing yet._
+- **Autopilot bends around anything in the way.** A route is straight lines joined by arcs that stay about 15% of a radius above the surface. Progress is speed times elapsed time along that path, so arrival stays exact however it bends. If the speed changes on the way, the path stays the same and only the remaining time is worked out again.
+- **Autopilot stops on the day side.** It takes the approach side, but swings around by as much as needed to keep the Sun within 65° behind the viewpoint. Arriving at an unlit disk would be accurate but dull. The path is slightly longer and the trip clock includes it.
+- **Speed changes at once, with no ramp.** A ramp would make the shown speed wrong for a moment. The sense of push comes from the camera easing back, a slightly wider view and brighter engines.
+- **Fine control is Shift**, a tenth of the selected speed with gentler steering, on top of the three fine speeds.
+- **Slow, shallow passes slide along the safety limit** (up to 192 km/s and 30° down) so low flight over a planet works. Anything faster or steeper stops there. While sliding, the display shows the real, slightly lower speed.
+- **The ship can fly through rings.** Real ring particles are far apart compared with a small ship, and only planets, moons and the Sun are solid.
+- **The ship is Imagined**: an original 13 m scout called the Wren, built in code with no outside model or texture. Its engine glow turns violet above light speed purely for looks.
+- **Ship lighting is in the ship's own materials:** a dim starlight reflection, light bounced from the nearest world, and darkness when a planet hides the Sun. The Sun stays the only light in the scene.
+- **No streaks or dust fly past.** Space is empty enough that nothing would, even at light speed.
+- **The cockpit console shows no readouts**, because the interface owns every number.
 
 ## Interface
 
-_Nothing yet._
+- **One accuracy label, for the look of the world you are at.** It stays on screen at all times, photo mode included. The mark matches the meaning: a full disc for Real data, a half disc for Modeled, an empty dashed ring for Imagined. The info panel then splits size, place and look into separate labels.
+- **"Where you are" goes by size, not only distance.** At Jupiter, Io's surface can be closer than Jupiter's. The display names the world being visited (within 10 radii), then the largest-looking one, then "Open space".
+- **Arrival time and light-speed time cover the same path**, from the ship to where autopilot stops, so they are identical at 1x. The distance shown is to the target's center. The fact card's "Sunlight gets here in" is center to center, which is the 8:10 to 8:27 figure for Earth.
+- **Arrival time uses the real speed while moving by hand**, and the selected speed when stopped, as a preview.
+- **The speed selector is split into groups**, and everything above 1x sits on a dashed red line under the words "Impossible: faster than light."
+- **Speeds under 1 mi/s are shown per hour** (112 mph, not 0.03 mi/s). Temperatures follow the units setting: Fahrenheit with miles, Celsius with kilometers.
+- **Names mark points of light with a thin ring**, never a bigger dot, so nothing looks larger than it is. Moons are named only once they separate from their planet on screen. Names hidden behind a nearer world are not drawn.
+- **The destination picker does nothing until you choose an action**, so looking around in it can't cancel a trip in progress.
+- **Only the picker and the menu block flying.** The info panel stays open while you fly.
+- **The guide moves on when you do what it asks.** It appears once, and Settings can show it again. `?paused` skips it, so automated screenshots stay clear.
+- **Years, days and moon gravity are calculated** from the same catalog that places the worlds, and tests compare them with NASA's figures. Moon counts are JPL's as of December 2026 and will go out of date.
+- **No blur behind panels.** Browsers redo it every frame over a 3D view, which costs a lot. Panels are nearly solid instead.
+- **Fonts:** B612, designed for Airbus cockpit displays, for readings. Jost, in the style of the lettering on the Apollo plaques, for names. Both are in the repo.
 
 ## Sky and sound
 
-_Nothing yet._
+- **The Milky Way is a real map, not a painting.** It is drawn from Gaia's measurements with the nearby stars removed, so the star catalog can be added on top without counting stars twice. NASA's and ESO's panoramas were blocked, and this one suits a star layer better.
+- **All 118,216 Hipparcos stars are included**, down to about magnitude 8 with some fainter. Low quality draws the brightest 9,000 (every star you could see without a telescope), Medium 41,000 and High 118,000. The catalog thins out past magnitude 8, so faint stars are real but not complete.
+- **Star brightness is squeezed.** Sirius is really over a million times brighter than the faintest star here, more than a screen can show. The order is always right; the ratio is not.
+- **The sky is shown far brighter than your eyes would see it** beside a sunlit planet. A true exposure would leave it black. It does dim when the Sun or a large sunlit planet is in view, and it is at its best on a planet's night side.
+- **Stars do not twinkle and do not shift.** Twinkling comes from Earth's air. From Pluto, the nearest star appears to move by only about a hundredth of a degree.
+- **Star places are for the year 2000** (J2000 axes). Even the fastest star moves only about 0.1° in 30 years.
+- **Sun glare is computed, not taken from the picture**, so it is steady even where the Sun is smaller than a pixel. It uses the exact covered share of the Sun's disk, so it fades smoothly as the Sun sets behind a planet. The streaks are a lens effect, not part of the Sun.
+- **Glare is as strong at Pluto as at Earth** because exposure already follows distance. Only the Sun's size changes.
+- **Bloom starts at 2**, above any sunlit surface (1.6), so planets stay crisp. It is off on Low.
+- **Sound is what you hear inside the ship.** Space is silent, and the info screen should say so. Everything is generated in the browser, so there are no audio files.
+- **Each planet has its own scale and key**, and open space has a darker one. The change comes with the next chord, up to 24 seconds later.
+- **Engine pitch follows the logarithm of speed**, because speeds here span ten powers of ten.
+- **Sound starts at the first click or key press**, as browsers require, and pauses while the tab is hidden.

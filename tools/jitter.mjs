@@ -14,7 +14,10 @@ const { page, problems, close } = await openApp('paused&date=2026-12-22T19:00:00
 const results = await page.evaluate(async () => {
   const { view, flight, system, loop } = explorer;
   const { state } = flight;
+  const { createBasicPost } = await import('./src/engine/post.js');
+  const { createSkyPost } = await import('./src/sky/post.js');
   loop.step(0); // sizes the view
+  await explorer.sky.ready;
   const canvas2d = Object.assign(document.createElement('canvas'), { width: view.size.width, height: view.size.height });
   const pen = canvas2d.getContext('2d', { willReadFrequently: true });
   const grab = () => {
@@ -50,6 +53,8 @@ const results = await page.evaluate(async () => {
     const body = system.get(id);
     flight.jumpTo(id);
     flight.setCameraMode('chase');
+    view.getLayer('sky').scene.visible = true;
+    view.setPost(createSkyPost());
     grab();
     await explorer.worlds.whenReady?.(); // maps must not arrive mid-measurement
     grab();
@@ -73,6 +78,9 @@ const results = await page.evaluate(async () => {
       }
       return measured;
     };
+    // The rest looks at one object alone, so take away the sky and its glow.
+    view.getLayer('sky').scene.visible = false;
+    view.setPost(createBasicPost());
     showOnly((object) => object.name === id);
     const spot = view.project(body.position, body.radiusKm);
     const pixelKm = body.radiusKm / spot.radiusPx;

@@ -1,0 +1,175 @@
+// The menu: controls, accuracy notes, settings and credits.
+
+import { h, key, truthMark } from './dom.js';
+import { TRUTH_MEANINGS, notesList } from './info.js';
+import { parseMarkdown } from './markdown.js';
+
+const CONTROLS = [
+  ['Fly', [
+    [['Space'], 'Go or stop'],
+    [['W', 'S'], 'Throttle up or down'],
+    [['1', '–', '9'], 'Pick a speed'],
+    [['[', ']'], 'Slower or faster, including fine speeds'],
+    [['Shift'], 'Hold for fine control'],
+    [['X'], 'Full stop'],
+  ]],
+  ['Steer', [
+    [['Drag'], 'Turn the ship (arrow keys, A and D work too)'],
+    [['Q', 'E'], 'Roll'],
+    [['F'], 'Face your target'],
+    [['R'], 'Level the ship'],
+  ]],
+  ['Travel', [
+    [['O'], 'Choose a destination'],
+    [['T'], 'Next target (Shift+T goes back)'],
+    [['G'], 'Autopilot on or off'],
+    [['J'], 'Jump there instantly'],
+  ]],
+  ['Look', [
+    [['C'], 'Chase or cockpit view'],
+    [['Right-drag'], 'Look around'],
+    [['Wheel'], 'Zoom the chase view'],
+    [['P'], 'Photo mode'],
+  ]],
+  ['Display', [
+    [['I'], 'About this place'],
+    [['L'], 'Names on or off'],
+    [['M'], 'Sound on or off'],
+    [['H'], 'This help'],
+    [['Esc'], 'Close'],
+  ]],
+];
+
+const SETTINGS = [
+  ['Display', [
+    { key: 'units', name: 'Units', choices: [['mi', 'Miles'], ['km', 'Kilometers']] },
+    { key: 'quality', name: 'Quality', choices: [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], note: 'Choose Low if flying feels choppy.' },
+    { key: 'labels', name: 'Names of worlds' },
+    { key: 'markers', name: 'Target and direction markers' },
+    { key: 'beltOverlay', name: 'Show where the belts are', note: 'Outlines the asteroid and Kuiper belts. In reality they look empty.' },
+  ]],
+  ['Sound', [
+    { key: 'muted', name: 'Mute everything' },
+    { key: 'masterVolume', name: 'Volume', range: [0, 1, 0.05] },
+    { key: 'musicVolume', name: 'Music', range: [0, 1, 0.05] },
+    { key: 'effectsVolume', name: 'Ship sounds', range: [0, 1, 0.05] },
+  ]],
+  ['Mouse', [
+    { key: 'mouseSensitivity', name: 'Steering speed', range: [0.25, 3, 0.05] },
+    { key: 'invertY', name: 'Flip up and down' },
+  ]],
+];
+
+function inline(parts) {
+  return parts.map(({ kind, text, href }) => {
+    if (kind === 'link') return h('a', { href, target: '_blank', rel: 'noopener' }, text);
+    if (kind === 'text') return text;
+    return h(kind, {}, text);
+  });
+}
+
+export function createMenu({ settings, events }, { replayGuide, changed }) {
+  const controls = h('div.columns', {}, ...CONTROLS.map(([title, rows]) =>
+    h('section', {}, h('h3', {}, title), h('dl.keys', {}, ...rows.map(([keys, text]) =>
+      h('div', {}, h('dt', {}, ...keys.map((name) => (name === '–' ? '–' : key(name)))), h('dd', {}, text)))))));
+
+  const about = h('div', {},
+    h('p', {}, 'One of these labels is always on screen. It describes the look of the place nearest to you.'),
+    h('ul.truths', {}, ...TRUTH_MEANINGS.map(([label, text]) => h('li', {}, truthMark(label), h('p', {}, text)))),
+    notesList());
+
+  const refresh = [];
+  function control({ key: name, choices, range }) {
+    if (choices) {
+      const buttons = choices.map(([value, text]) => ({
+        value, button: h('button', { onclick: () => settings.set(name, value) }, text),
+      }));
+      refresh.push(() => buttons.forEach(({ value, button }) => button.setAttribute('aria-pressed', String(settings.get(name) === value))));
+      return h('span.choices', {}, ...buttons.map(({ button }) => button));
+    }
+    if (range) {
+      const [min, max, step] = range;
+      const input = h('input', { type: 'range', min, max, step, id: `set-${name}`, oninput: () => settings.set(name, Number(input.value)) });
+      const value = h('output', {});
+      refresh.push(() => {
+        input.value = settings.get(name);
+        value.textContent = `${Math.round(settings.get(name) * 100)}%`;
+      });
+      return h('span.slider', {}, input, value);
+    }
+    const input = h('input.switch', { type: 'checkbox', id: `set-${name}`, onchange: () => settings.set(name, input.checked) });
+    refresh.push(() => { input.checked = settings.get(name); });
+    return input;
+  }
+  const options = h('div', {}, ...SETTINGS.map(([title, rows]) => h('section', {}, h('h3', {}, title),
+    ...rows.map((row) => h('div.option', {},
+      h(row.choices ? 'span' : 'label', row.choices ? {} : { htmlFor: `set-${row.key}` }, row.name, row.note && h('small', {}, row.note)),
+      control(row))))),
+  h('section', {}, h('h3', {}, 'Guide'), h('div.option', {},
+    h('span', {}, 'First-flight guide'), h('button', { onclick: () => { dialog.close(); replayGuide(); } }, 'Show it again'))));
+  const refreshAll = () => refresh.forEach((update) => update());
+  events.on('settings:changed', refreshAll);
+  refreshAll();
+
+  const credits = h('div.credits', {}, h('p.dim', {}, 'Loading the credits…'));
+  let creditsLoaded = false;
+  async function loadCredits() {
+    if (creditsLoaded) return;
+    creditsLoaded = true;
+    try {
+      const response = await fetch('./CREDITS.md');
+      if (!response.ok) throw new Error(String(response.status));
+      const nodes = [];
+      for (const { kind, level, parts } of parseMarkdown(await response.text())) {
+        if (kind === 'heading') {
+          if (level > 1) nodes.push(h('h3', {}, ...inline(parts))); // the tab is already the title
+        } else if (kind === 'item') {
+          if (nodes.at(-1)?.tagName !== 'UL') nodes.push(h('ul', {}));
+          nodes.at(-1).append(h('li', {}, ...inline(parts)));
+        } else nodes.push(h('p', {}, ...inline(parts)));
+      }
+      credits.replaceChildren(...nodes);
+    } catch {
+      creditsLoaded = false;
+      credits.replaceChildren(h('p', {}, 'The credits could not be loaded. Check your connection and open this tab again.'));
+    }
+  }
+
+  const pages = [
+    { id: 'controls', title: 'Controls', node: controls },
+    { id: 'about', title: 'How real is this?', node: about },
+    { id: 'settings', title: 'Settings', node: options },
+    { id: 'credits', title: 'Credits', node: credits, show: loadCredits },
+  ];
+  const content = h('div.scroll', { tabIndex: -1 });
+  const nav = h('nav', {}, ...pages.map((page) => {
+    page.button = h('button', { onclick: () => show(page.id) }, page.title);
+    return page.button;
+  }));
+  const dialog = h('dialog.menu', { 'aria-label': 'Menu', onclose: changed },
+    h('header', {}, nav, h('button.close', { onclick: () => dialog.close(), 'aria-label': 'Close' }, key('Esc'))), content);
+  dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); }); // the backdrop
+
+  let current = 'controls';
+  function show(id) {
+    current = id;
+    for (const page of pages) page.button.setAttribute('aria-pressed', String(page.id === id));
+    const page = pages.find((entry) => entry.id === id);
+    content.replaceChildren(page.node);
+    content.scrollTop = 0;
+    page.show?.();
+  }
+
+  return {
+    dialog,
+    open(id = 'controls') {
+      show(id);
+      if (!dialog.open) dialog.showModal();
+      content.focus();
+      changed();
+    },
+    close: () => dialog.close(),
+    get isOpen() { return dialog.open; },
+    get page() { return current; },
+  };
+}
