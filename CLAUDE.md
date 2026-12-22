@@ -8,6 +8,7 @@ A true-to-scale 3D space explorer. Plain HTML, CSS, JavaScript modules and a bun
 - `node --test tests/` — all tests (loads every `tests/<area>/*.test.js`)
 - `node tools/smoke.mjs` — real browser: exact speed, autopilot, collision, no console errors
 - `node tools/jitter.mjs` — measures jitter at Earth, Saturn and Pluto
+- `node tools/sound.mjs [file.wav]` — renders the music and ship sounds and checks loudness
 - `node tools/shots.mjs [body ...]` — screenshots into `screenshots/` (not committed)
 
 The browser tools need Playwright: if it is installed globally, `export NODE_PATH=$(npm root -g)`.
@@ -41,6 +42,10 @@ Each area exports one `create…(ctx)` from its `index.js` and returns an object
 
 **worlds** — `accuracyOf(body)` returns `{ label: 'real'|'modeled'|'imagined', note }` for the current look. Draws the belt overlay when the `beltOverlay` setting is on.
 
+**sky** — `ready` (settles when the stars and Milky Way are loaded; wait for it before a screenshot), `accuracy` `{ label, note }`. It also owns the final image step: bloom, Sun glare and tone mapping.
+
+**audio** — `running`. Follows `flight` state, the `flight:*` events and the volume settings, so other areas have nothing to call. Starts at the first click or key press.
+
 **events** — `settings:changed {key, value}`, `view:resized`, `flight:speed`, `flight:target`, `flight:departed`, `flight:arrived`, `flight:canceled`, `flight:blocked {bodyId}`, `flight:jumped`, `flight:camera`.
 
 **settings** — names and defaults are in `src/engine/settings.js`; what each quality level allows is in `src/engine/quality.js`.
@@ -67,4 +72,4 @@ American spelling. Kilometers and seconds inside; convert only for display with 
 
 - Worlds: plain spheres, no rings. Bodies under 0.4 pixels wide are hidden; draw them as points of light without enlarging them.
 - Flight: cone ship, bare controls, autopilot flies one straight line and stops if a body is in the way instead of going around.
-- Interface: text only. Sky and sound: none. `src/engine/post.js` has tone mapping but no bloom.
+- Interface: text only.
