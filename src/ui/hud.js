@@ -1,11 +1,12 @@
 // The flight display: where you are, how fast you are going, and your target.
 
 import { FINE_SPEEDS, FTL_WARNING, SPEEDS, getSpeed } from '../core/speeds.js';
-import { formatDistance, formatDuration } from '../core/units.js';
+import { LIGHT_SPEED_KM_S, formatDistance, formatDuration } from '../core/units.js';
 import { h, key, setHidden, setText, setTruth, truthMark } from './dom.js';
-import { formatShipSpeed, formatTripTime, splitUnit } from './format.js';
+import { formatShipSpeed, formatTripTime, formatTrueSpeed, splitUnit } from './format.js';
 import { currentPlace, edgeName } from './place.js';
-import { tripReadout } from './trip-readout.js';
+import { isMovingAway, tripReadout } from './trip-readout.js';
+import { createTripStyle } from './trip-style.js';
 
 const SHORT = { c001: '1%', c010: '10%', c050: '50%', c1: '1×', c10: '10×', c100: '100×', c1000: '1,000×' };
 
@@ -23,19 +24,23 @@ export function createHud({ flight, system, settings, worlds }, actions) {
     title: 'What is real here?  I', onclick: () => actions.toggleInfo(),
   }, placeTruth, h('span.more', {}, 'What’s real?', key('I')));
   const beltNote = h('p.belt-note', { hidden: true }, 'Belt guide on. Real belts look empty.');
-  const place = h('section.place', { 'aria-label': 'Where you are' }, placeName, placeUp, truthButton, beltNote);
+  const keptText = h('span', {});
+  const keptNote = h('button.kept', { hidden: true, title: 'Let go and look ahead again', onclick: () => flight.keepInView(null) }, keptText, key('V'));
+  const place = h('section.place', { 'aria-label': 'Where you are' }, placeName, placeUp, truthButton, beltNote, keptNote);
 
   // Speed, bottom left
   const speedNumber = h('span.number', {});
   const speedUnit = h('span.unit', {});
   const throttleFill = h('i', {});
-  const throttle = h('div.throttle', { title: 'Throttle: W and S, or click' }, throttleFill);
+  const throttle = h('div.throttle', { title: 'Throttle: W and S, or click. Left of the middle is reverse.' }, throttleFill);
+  const reverseBadge = h('span.reverse', { hidden: true }, 'Reverse');
+  const impossible = h('p.impossible', {});
   const speedStatus = h('p.status', {});
   const speedBlock = h('section.speed', { 'aria-label': 'Speed' },
-    h('p.reading', {}, speedNumber, speedUnit), throttle, speedStatus);
+    h('p.reading', {}, speedNumber, speedUnit, reverseBadge), impossible, throttle, speedStatus);
   const throttleFromPointer = (event) => {
     const box = throttle.getBoundingClientRect();
-    flight.setThrottle(Math.round(((event.clientX - box.left) / box.width) * 20) / 20);
+    flight.setThrottle(Math.round((((event.clientX - box.left) / box.width) * 2 - 1) * 10) / 10);
   };
   throttle.addEventListener('pointerdown', (event) => {
     throttle.setPointerCapture(event.pointerId);
@@ -74,9 +79,15 @@ export function createHud({ flight, system, settings, worlds }, actions) {
   };
   const numbers = h('dl.numbers', {},
     row('distance', 'Distance'), row('arrive', 'Arrive in'), row('light', 'At light speed'));
-  const flyButton = h('button.primary', {
-    onclick: () => (state.mode === 'autopilot' ? flight.cancelAutopilot() : flight.engageAutopilot()),
-  });
+  const flyButton = h('button.primary', { onclick: () => flight.engageAutopilot() });
+  // It takes the place of "Fly there", so the second half of a double-click must not end the trip.
+  const endTrip = h('button.stop-trip', { hidden: true, onclick: (event) => event.detail < 2 && flight.cancelAutopilot() }, 'Stop', key('X'));
+  const tripStyle = createTripStyle(() => settings.get('cruiseSeconds'), (seconds) => settings.set('cruiseSeconds', seconds));
+  const keepText = h('span', {}, 'Keep in view');
+  const keepButton = h('button.keep', {
+    title: 'Lock the camera on this world while you fly any direction  V',
+    onclick: () => flight.keepInView(state.keepInViewId === state.targetId ? null : state.targetId),
+  }, keepText, key('V'));
   const flyText = h('span', {}, 'Fly there');
   flyButton.append(flyText, key('G'));
   const jumpButton = h('button', { title: 'Skip the trip and appear there', onclick: () => state.targetId && flight.jumpTo(state.targetId) }, 'Jump', key('J'));
@@ -85,7 +96,8 @@ export function createHud({ flight, system, settings, worlds }, actions) {
   const progress = h('div.progress', { role: 'progressbar', 'aria-label': 'Trip progress', hidden: true }, progressFill);
   const clock = h('p.clock.dim', { title: 'Trip time as measured from Earth' });
   const targetBlock = h('section.target', { 'aria-label': 'Target' },
-    targetName, numbers, progress, clock, h('div.actions', {}, flyButton, jumpButton, pickButton));
+    h('div.target-head', {}, targetName, keepButton), numbers, tripStyle.node, progress, clock,
+    h('div.actions', {}, flyButton, endTrip, jumpButton, pickButton));
 
   const bottom = h('div.dash', {}, speedBlock, selector, targetBlock);
 
@@ -96,22 +108,32 @@ export function createHud({ flight, system, settings, worlds }, actions) {
     setText(placeUp, near ? `${far} from the ${edgeName(body)}` : `${body.name} is nearest, ${far} away`);
     setTruth(placeTruth, worlds.accuracyOf(body).label);
     setHidden(beltNote, !settings.get('beltOverlay'));
+    setHidden(keptNote, !state.keepInViewId);
+    if (state.keepInViewId) setText(keptText, `Keeping ${system.get(state.keepInViewId).name} in view`);
   }
 
   function drawSpeed(units) {
     const selected = getSpeed(state.speedId);
-    const [number, unit] = splitUnit(formatShipSpeed(state.speedKmS, units));
+    const [number, unit] = formatTrueSpeed(state.speedKmS, units);
     setText(speedNumber, number);
     setText(speedUnit, unit);
-    const flying = state.mode === 'autopilot';
-    throttleFill.style.transform = `scaleX(${flying ? 1 : state.throttle})`;
-    throttle.classList.toggle('locked', flying);
-    const how = flying ? 'Autopilot'
-      : state.speedKmS === 0 ? 'Stopped' : `${Math.round(state.throttle * 100)}% throttle`;
-    const around = flying && state.trip?.aroundIds?.length ? system.get(state.trip.aroundIds[0]).name : null;
-    setText(speedStatus, around ? `Autopilot, steering around ${around}`
-      : `${how}, set to ${formatShipSpeed(selected.kmPerSecond, units)}`);
-    bottom.classList.toggle('is-ftl', selected.fasterThanLight);
+    setHidden(reverseBadge, !state.reverse);
+    const { trip } = state;
+    const cruising = Boolean(trip?.cruise);
+    throttleFill.style.transform = `scaleX(${trip ? 1 : state.throttle})`;
+    throttle.classList.toggle('locked', Boolean(trip));
+    const isFtl = state.speedKmS > LIGHT_SPEED_KM_S * (1 + 1e-9);
+    setText(impossible, isFtl ? FTL_WARNING : '');
+    const pace = formatShipSpeed(isFtl || cruising ? state.speedKmS : selected.kmPerSecond, units);
+    const around = trip?.aroundIds?.length ? system.get(trip.aroundIds[0]).name : null;
+    let status;
+    if (trip) status = cruising ? `Cruise, ${pace}` : `Autopilot${around ? `, steering around ${around}` : `, ${pace}`}`;
+    else if (state.speedKmS === 0) status = `Stopped, set to ${pace}`;
+    else status = `${Math.round(Math.abs(state.throttle) * 100)}% throttle, ${isFtl ? pace : `set to ${pace}`}`;
+    setText(speedStatus, status);
+    bottom.classList.toggle('is-ftl', isFtl);
+    bottom.classList.toggle('is-reverse', state.reverse);
+    bottom.classList.toggle('is-cruising', cruising);
     for (const { speed, button, label } of stops.values()) {
       const on = speed.id === state.speedId;
       if (button.on !== on) { button.on = on; button.setAttribute('aria-pressed', String(on)); }
@@ -125,25 +147,36 @@ export function createHud({ flight, system, settings, worlds }, actions) {
   function drawTarget(units) {
     const target = state.targetId ? system.get(state.targetId) : null;
     setHidden(numbers, !target);
-    setHidden(flyButton, !target);
-    setHidden(jumpButton, !target);
     setHidden(pickButton, Boolean(target));
     setText(targetName, target ? target.name : 'No target yet');
-    const trip = state.mode === 'autopilot' ? state.trip : null;
+    const { trip } = state;
+    const elsewhere = Boolean(trip) && trip.targetId !== state.targetId; // marked a new world on the way
+    const cruiseSeconds = settings.get('cruiseSeconds');
     setHidden(progress, !trip);
     setHidden(clock, !trip);
-    setText(flyText, trip ? 'Stop' : 'Fly there');
+    setHidden(endTrip, !trip);
+    setHidden(tripStyle.node, !target || Boolean(trip));
+    setHidden(keepButton, !target);
+    setHidden(flyButton, !target || (Boolean(trip) && !elsewhere));
+    setHidden(jumpButton, !target || elsewhere);
+    setText(flyText, elsewhere ? 'Go here instead' : cruiseSeconds ? 'Cruise there' : 'Fly there');
+    if (trip) {
+      progressFill.style.transform = `scaleX(${trip.elapsedSeconds / trip.totalSeconds || 0})`;
+      setText(clock, elsewhere
+        ? `Flying to ${system.get(trip.targetId).name}, ${formatTripTime(trip.remainingSeconds)} left`
+        : `${formatDuration(trip.elapsedSeconds)} of ${formatDuration(trip.totalSeconds)} on Earth’s clock`);
+    }
     if (!target) return;
+    tripStyle.draw();
+    const kept = state.keepInViewId === state.targetId;
+    if (keepButton.on !== kept) { keepButton.on = kept; keepButton.setAttribute('aria-pressed', String(kept)); }
 
-    const readout = tripReadout(state, target, getSpeed(state.speedId).kmPerSecond);
+    const readout = tripReadout(state, target, getSpeed(state.speedId).kmPerSecond, cruiseSeconds);
+    const arrival = readout.here ? 'You are here' : isMovingAway(state, target) ? 'Moving away' : formatTripTime(readout.arriveSeconds);
     setText(rows.distance.value, formatDistance(readout.distanceKm, units));
-    setText(rows.arrive.value, readout.here ? 'You are here' : formatTripTime(readout.arriveSeconds));
+    setText(rows.arrive.value, arrival);
     setText(rows.light.value, readout.here ? '—' : formatTripTime(readout.lightSeconds));
     flyButton.disabled = readout.here && !trip;
-    if (trip) {
-      progressFill.style.transform = `scaleX(${readout.progress})`;
-      setText(clock, `${formatDuration(trip.elapsedSeconds)} of ${formatDuration(trip.totalSeconds)} on Earth’s clock`);
-    }
   }
 
   return {

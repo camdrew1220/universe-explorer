@@ -9,6 +9,7 @@ A true-to-scale 3D space explorer. Plain HTML, CSS, JavaScript modules and a bun
 - `node tools/smoke.mjs` — real browser: exact speed, autopilot, collision, no console errors
 - `node tools/ui.mjs` — real browser: guide, destination picker, accuracy label, settings, photo mode
 - `node tools/jitter.mjs` — measures jitter at Mercury, Earth, Saturn and Pluto
+- `node tools/ship.mjs [view ...]` — ship close-ups from every side and state (`SHIP=wren`, `AT=saturn`)
 - `node tools/sound.mjs [file.wav]` — renders the music and ship sounds and checks loudness
 - `node tools/flight.mjs` — flies the real app: keys, mouse, autopilot to every body
 - `python3 tools/worlds/bake-maps.py <sources> [body ...]` — rebuilds `assets/worlds/` from the original maps (rarely needed)
@@ -28,6 +29,7 @@ Each area is worked on separately. Edit only your own files. If you need a chang
 | Foundation (shared) | `src/core/`, `src/engine/`, `src/main.js`, `index.html`, `css/base.css`, `tools/`, `vendor/` |
 | Worlds | `src/worlds/`, `assets/worlds/`, `tests/worlds/` |
 | Flight | `src/flight/`, `assets/flight/`, `tests/flight/` |
+| Ship | `src/ship/`, `tests/ship/` |
 | Interface | `src/ui/`, `css/ui.css`, `assets/ui/`, `tests/ui/` |
 | Sky and sound | `src/sky/`, `src/audio/`, `assets/sky/`, `assets/audio/`, `tests/sky/`, `tests/audio/` |
 
@@ -43,7 +45,9 @@ Each area exports one `create…(ctx)` from its `index.js` and returns an object
 
 **view** — `getLayer('space'|'sky').scene`, `place(object, position)` every frame, `project(position, radiusKm)` for labels, `relativeKm(position)`, `setPost(post)`, `capture(frame)` for photos, `camera` (only flight calls `setCamera`).
 
-**flight** — `state` is read-only outside flight: `position, orientation, speedKmS, speedId, throttle, mode, cameraMode, targetId, trip, nearestId, altitudeKm`. `trip` is null or `{ targetId, elapsedSeconds, totalSeconds, remainingSeconds, remainingKm, distanceKm, aroundIds }`; `distanceKm` is the length of the whole path and `aroundIds` lists bodies it bends around. `setThrottle` does nothing during autopilot. Commands: `selectSpeed(id), setThrottle(0..1), setTarget(id|null), engageAutopilot(), cancelAutopilot(), jumpTo(id), setCameraMode('chase'|'cockpit')`.
+**flight** — `state` is read-only outside flight: `position, orientation, speedKmS` (never negative), `speedId, throttle` (-1 to 1), `reverse, mode, cameraMode, targetId, keepInViewId, looking, trip, nearestId, altitudeKm`. `trip` is null or `{ targetId, elapsedSeconds, totalSeconds, remainingSeconds, remainingKm, distanceKm, aroundIds, cruise, topSpeedKmS }`; `distanceKm` is the length of the whole path and `aroundIds` lists bodies it bends around. The trip's target can differ from `state.targetId`. `setThrottle` and `flipDirection` do nothing during autopilot. Commands: `selectSpeed(id), setThrottle(-1..1), flipDirection(), setTarget(id|null), engageAutopilot(), cancelAutopilot(), jumpTo(id), keepInView(id|null), setCameraMode('chase'|'cockpit')`. Autopilot holds the selected speed, or flies a timed Cruise (`src/core/cruise.js`) if the `cruiseSeconds` setting is not 0. Only `cancelAutopilot`, `jumpTo`, arrival or a safety stop ends a trip.
+
+**ship** — `src/ship/index.js` builds the ship picked by the `ship` setting (`tree` or `wren`). Each ship is `{ root, framing, update(signals) }`. `framing` is in meters: `chase { up, back, side }` (camera above, behind and to the right of the ship), `eye` (the pilot), `hull { radius, halfLength }` (kept clear of dust). `signals` each frame: `dt, time, speedKmS` (never negative), `effort` (0 to 1, log of speed), `power` (0 to 1, engine output for the chosen speed and throttle), `throttle` (-1 to 1), `reverse` (0 to 1, eased), `ftl, reducedMotion, inCockpit, light`. `src/ship/index.js` adds `orientation` and `eye`. Ship shaders in `src/ship/tree/` work in ship axes and meters.
 
 **worlds** — `accuracyOf(body)` returns `{ label: 'real'|'modeled'|'imagined', note }` for the current look. `whenReady()` settles when every map now wanted is loaded; step the loop once, wait for it, then step again before a screenshot. Draws the belt overlay when the `beltOverlay` setting is on. Each world is a scene child named by body id. Looks, labels and notes are data in `src/worlds/looks.js`.
 
@@ -51,11 +55,11 @@ Each area exports one `create…(ctx)` from its `index.js` and returns an object
 
 **audio** — `running`. Follows `flight` state, the `flight:*` events and the volume settings, so other areas have nothing to call. Starts at the first click or key press.
 
-**events** — `settings:changed {key, value}`, `view:resized`, `flight:speed`, `flight:target`, `flight:departed`, `flight:arrived`, `flight:canceled`, `flight:blocked {bodyId}`, `flight:jumped`, `flight:camera`.
+**events** — `settings:changed {key, value}`, `view:resized`, `flight:speed`, `flight:target`, `flight:departed`, `flight:arrived`, `flight:canceled`, `flight:blocked {bodyId, backward}`, `flight:jumped`, `flight:view {bodyId|null}`, `flight:camera {cameraMode, keepingId}`.
 
 **settings** — names and defaults are in `src/engine/settings.js`; what each quality level allows is in `src/engine/quality.js`. `src/engine/pace.js` lowers the resolution when frames come slowly, so read `view.size.pixelRatio` each frame instead of keeping it.
 
-**keys** — Flight: Space go/stop, W S throttle, 1–9 speed, `[ ]` slower/faster, Shift fine control, A D and arrows steer, Q E roll, F face target, R level, T next target (Shift+T previous), G autopilot, J jump, X full stop, C view. On the canvas: drag steers (looks around in autopilot), right-drag looks around, wheel zooms. Interface: H (help), L (labels), M (mute), O (destinations), P (photo), I (info), Esc. The interface sets `ctx.input.blocked = true` while a panel needs the keyboard, and flight then ignores input. `#ui` ignores the pointer; turn `pointer-events` on for real controls only.
+**keys** — Flight: Space go/stop, W S throttle (S past zero is reverse), B flip direction, 1–9 speed, `[ ]` slower/faster, Shift fine control, A D and arrows steer, Q E roll, F face target, R level, T next target (Shift+T previous), G autopilot, N trip style, J jump, X full stop, V keep in view, C view. On the canvas: drag looks around, right-drag or Option-drag steers (the `drag` setting swaps them; in autopilot both look), wheel zooms. Interface: H (help), L (labels), M (mute), O (destinations), P (photo), I (info), Esc. The interface sets `ctx.input.blocked = true` while a panel needs the keyboard, and flight then ignores input. `#ui` ignores the pointer; turn `pointer-events` on for real controls only.
 
 **credits** — the in-app credits screen loads `./CREDITS.md`, so that file is the only list.
 

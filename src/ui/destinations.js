@@ -1,12 +1,14 @@
 // The destination picker: every world, how far it is, and how long it takes.
 
-import { FINE_SPEEDS, SPEEDS, getSpeed } from '../core/speeds.js';
-import { formatDistance } from '../core/units.js';
+import { FTL_WARNING, getSpeed } from '../core/speeds.js';
+import { LIGHT_SPEED_KM_S, formatDistance } from '../core/units.js';
 import { distance } from '../core/vec3.js';
 import { h, key, setHidden, setText } from './dom.js';
-import { formatShipSpeed, formatTripTime } from './format.js';
+import { formatShipSpeed, formatTripTime, formatTrueSpeed } from './format.js';
 import { speedName } from './hud.js';
-import { tripReadout } from './trip-readout.js';
+import { createSpeedPicker } from './speed-picker.js';
+import { cruiseTopSpeed, tripReadout } from './trip-readout.js';
+import { createTripStyle } from './trip-style.js';
 
 const LONG_WAIT_S = 1800;
 
@@ -43,14 +45,23 @@ export function createDestinations({ flight, system, settings }, { close }) {
 
   const pickedName = h('h3', {});
   const pickedFar = h('p.dim', {});
-  const speedSelect = h('select', { 'aria-label': 'Speed for the trip', onchange: () => draw() });
-  const speedOptions = [...FINE_SPEEDS, ...SPEEDS].map((speed) => h('option', { value: speed.id }));
-  speedSelect.append(...speedOptions);
+  // Choices here wait for "Fly there", so browsing never disturbs a trip in progress.
+  let cruiseSeconds = 0;
+  const tripStyle = createTripStyle(() => cruiseSeconds, (seconds) => { cruiseSeconds = seconds; draw(); });
+  // Previews ignore a trip in progress: a new trip would start from here.
+  const preview = (kmPerSecond) => tripReadout({ ...state, trip: null, speedKmS: 0 }, system.get(picked), kmPerSecond);
+  const speeds = createSpeedPicker((speed) => {
+    const { arriveSeconds, here } = preview(speed.kmPerSecond);
+    const name = speedName(speed);
+    const pace = formatShipSpeed(speed.kmPerSecond, settings.get('units'));
+    return [name === 'Fine control' ? pace : name, here ? 'you are here' : formatTripTime(arriveSeconds)];
+  }, () => draw());
+  const topSpeed = h('p.top-speed', {});
   const goButton = h('button.primary', { onclick: () => go() }, 'Fly there', key('Enter'));
   const jumpButton = h('button', { title: 'Skip the trip and appear there', onclick: () => jump() }, 'Jump');
   const aimButton = h('button', { title: 'Mark it and fly there yourself', onclick: () => aim() }, 'Just mark it');
-  const longWait = h('p.dim.small', {}, 'That is a long wait. Pick a faster speed, or jump.');
-  const footer = h('div.picked', {}, h('div.picked-head', {}, pickedName, pickedFar), speedSelect, longWait,
+  const longWait = h('p.dim.small', {}, 'That is a long wait. Try a Cruise, or a faster speed.');
+  const footer = h('div.picked', {}, h('div.picked-head', {}, pickedName, pickedFar), tripStyle.node, speeds.root, topSpeed, longWait,
     h('div.actions', {}, goButton, jumpButton, aimButton));
 
   const panel = h('section.panel.destinations', { hidden: true, 'aria-label': 'Destinations' },
@@ -66,7 +77,8 @@ export function createDestinations({ flight, system, settings }, { close }) {
   function go() {
     if (goButton.disabled) return;
     if (picked !== state.targetId) flight.setTarget(picked);
-    flight.selectSpeed(speedSelect.value);
+    if (!cruiseSeconds) flight.selectSpeed(speeds.value);
+    settings.set('cruiseSeconds', cruiseSeconds);
     close();
     flight.engageAutopilot();
   }
@@ -103,7 +115,7 @@ export function createDestinations({ flight, system, settings }, { close }) {
   search.addEventListener('input', filter);
   panel.addEventListener('keydown', (event) => {
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.code];
-    if (step && event.target !== speedSelect) {
+    if (step && !speeds.root.contains(event.target)) {
       const shown = visible();
       const index = shown.findIndex(({ body }) => body.id === picked);
       const next = shown[Math.min(shown.length - 1, Math.max(0, index + step))];
@@ -122,18 +134,20 @@ export function createDestinations({ flight, system, settings }, { close }) {
     const body = system.get(picked);
     setText(pickedName, body.name);
     setText(pickedFar, `${from(body)} away`);
-    // Previews ignore a trip in progress: a new trip would start from here.
-    const still = { ...state, trip: null, speedKmS: 0 };
-    for (const option of speedOptions) {
-      const speed = getSpeed(option.value);
-      const { arriveSeconds, here } = tripReadout(still, body, speed.kmPerSecond);
-      setText(option, `${formatShipSpeed(speed.kmPerSecond, units)}, ${speedName(speed).toLowerCase()}: ${
-        here ? 'you are here' : formatTripTime(arriveSeconds)}${speed.fasterThanLight ? ' (impossible)' : ''}`);
+    tripStyle.draw();
+    speeds.draw();
+    const exact = cruiseSeconds === 0;
+    const plan = preview(getSpeed(speeds.value).kmPerSecond);
+    setHidden(speeds.root, !exact);
+    setHidden(topSpeed, exact || plan.here);
+    if (!exact && !plan.here) {
+      const top = cruiseTopSpeed(state, body, system.bodies, cruiseSeconds);
+      const isFtl = top > LIGHT_SPEED_KM_S;
+      setText(topSpeed, `Top speed about ${formatTrueSpeed(top, units).join(' ')}.${isFtl ? ` ${FTL_WARNING}` : ''}`);
+      topSpeed.classList.toggle('is-hot', isFtl);
     }
-    const chosen = getSpeed(speedSelect.value || state.speedId);
-    const plan = tripReadout(still, body, chosen.kmPerSecond);
     goButton.disabled = plan.here;
-    setHidden(longWait, plan.here || plan.arriveSeconds < LONG_WAIT_S);
+    setHidden(longWait, !exact || plan.here || plan.arriveSeconds < LONG_WAIT_S);
   }
 
   return {
@@ -142,9 +156,11 @@ export function createDestinations({ flight, system, settings }, { close }) {
     open() {
       search.value = '';
       filter();
-      speedSelect.value = state.speedId;
+      cruiseSeconds = settings.get('cruiseSeconds');
+      picked = state.targetId ?? 'moon';
+      speeds.value = state.speedId;
       setHidden(panel, false);
-      pick(state.targetId ?? 'moon');
+      pick(picked);
       search.focus();
     },
     close: () => setHidden(panel, true),

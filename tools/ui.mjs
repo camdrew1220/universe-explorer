@@ -26,7 +26,8 @@ try {
   assert.equal((await state()).blocked, true);
   await page.keyboard.type('titan');
   assert.equal(await see('.picked h3').textContent(), 'Titan');
-  await page.getByLabel('Speed for the trip').selectOption('c1');
+  await page.getByLabel('Speed for the trip').click();
+  await see('.speed-list [data-speed="c1"]').click();
   await page.getByRole('button', { name: 'Fly there Enter' }).click();
   await hidden('.destinations');
   assert.deepEqual(await state(), { targetId: 'titan', mode: 'autopilot', speedId: 'c1', blocked: false });
@@ -34,6 +35,41 @@ try {
   const [arrive, light] = await see('.target .numbers dd').allTextContents().then((all) => all.slice(1));
   assert.equal(arrive, light, 'at 1x, arrival equals the light-speed time');
   await visible('.target .progress');
+
+  // The speed list stays on screen, and choosing from it does not end the trip.
+  await page.keyboard.press('o');
+  await page.getByLabel('Speed for the trip').click();
+  const listBox = await see('.speed-list').boundingBox();
+  assert.ok(listBox.x > 0 && listBox.x + listBox.width <= 1280 && listBox.y > 0, 'the speed list fits on screen');
+  await see('.speed-list [data-speed="c010"]').click();
+  await page.keyboard.press('Escape');
+  await hidden('.destinations');
+  assert.equal((await state()).mode, 'autopilot');
+  await see('.selector .stop').nth(9).click();
+  assert.deepEqual([(await state()).mode, (await state()).speedId], ['autopilot', 'c10']);
+  await see('.selector .stop').nth(8).click();
+  for (const [width, height] of [[1728, 1000], [1280, 720], [1240, 720], [1070, 700], [1050, 700], [900, 700], [700, 700]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(250);
+    const outside = await page.evaluate(() => [...document.querySelectorAll('#ui .dash *, #ui .top *, #ui .place *')]
+      .filter((node) => { const box = node.getBoundingClientRect(); return box.width > 0 && (box.right > innerWidth || box.left < 0 || box.bottom > innerHeight); })
+      .map((node) => node.className || node.textContent));
+    assert.deepEqual(outside, [], `everything fits at ${width} pixels wide`);
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
+
+  // Reverse is named beside the speed, and speeds above 1x are marked where they are shown.
+  await see('.stop-trip').click();
+  assert.equal((await state()).mode, 'manual');
+  await page.keyboard.press('b');
+  await page.keyboard.press('Space');
+  await page.locator('.speed .reverse').waitFor({ state: 'visible' });
+  await page.keyboard.press('7');
+  await page.getByText('Impossible: faster than light.').first().waitFor();
+  await page.locator('.speed .impossible', { hasText: 'Impossible' }).waitFor();
+  assert.equal(await see('.speed .number').textContent(), '10×');
+  await page.keyboard.press('x');
+  await page.locator('.speed .reverse').waitFor({ state: 'hidden' });
 
   // Everything above 1x is marked as impossible.
   assert.equal(await see('.ftl .caption').textContent(), 'Impossible: faster than light.');

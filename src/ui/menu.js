@@ -7,27 +7,31 @@ import { parseMarkdown } from './markdown.js';
 const CONTROLS = [
   ['Fly', [
     [['Space'], 'Go or stop'],
-    [['W', 'S'], 'Throttle up or down'],
+    [['W', 'S'], 'Throttle up or down. Hold S past zero to back up'],
+    [['B'], 'Flip between forward and reverse'],
     [['1', '–', '9'], 'Pick a speed'],
     [['[', ']'], 'Slower or faster, including fine speeds'],
     [['Shift'], 'Hold for fine control'],
     [['X'], 'Full stop'],
   ]],
   ['Steer', [
-    [['Drag'], 'Turn the ship (arrow keys, A and D work too)'],
+    [['A', 'D'], 'Turn left or right (all arrow keys work too)'],
+    [['Right-drag'], 'Turn the ship with the mouse (or Option-drag)'],
     [['Q', 'E'], 'Roll'],
     [['F'], 'Face your target'],
     [['R'], 'Level the ship'],
   ]],
   ['Travel', [
     [['O'], 'Choose a destination'],
-    [['T'], 'Next target (Shift+T goes back)'],
+    [['T'], 'Mark the next world (Shift+T goes back)'],
     [['G'], 'Autopilot on or off'],
+    [['N'], 'Trip style: exact speed, or a Cruise of 10, 20, 30 or 60 seconds'],
     [['J'], 'Jump there instantly'],
   ]],
   ['Look', [
+    [['Drag'], 'Look around the ship. Let go and the view eases back'],
+    [['V'], 'Keep your target in view while you fly any direction'],
     [['C'], 'Chase or cockpit view'],
-    [['Right-drag'], 'Look around'],
     [['Wheel'], 'Zoom the chase view'],
     [['P'], 'Photo mode'],
   ]],
@@ -41,12 +45,18 @@ const CONTROLS = [
 ];
 
 const SETTINGS = [
+  ['Ship', [
+    { key: 'ship', name: 'Your ship', choices: [['tree', 'Living tree-ship'], ['wren', 'Wren scout']] },
+  ]],
   ['Display', [
     { key: 'units', name: 'Units', choices: [['mi', 'Miles'], ['km', 'Kilometers']] },
     { key: 'quality', name: 'Quality', choices: [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], note: 'The picture softens a little by itself if frames come slowly. Choose Low if flying still feels choppy.' },
     { key: 'labels', name: 'Names of worlds' },
     { key: 'markers', name: 'Target and direction markers' },
     { key: 'beltOverlay', name: 'Show where the belts are', note: 'Outlines the asteroid and Kuiper belts. In reality they look empty.' },
+  ]],
+  ['Motion', [
+    { key: 'reducedMotion', name: 'Reduced motion', note: 'Turns off drifting dust, camera sway and the wider view at speed.' },
   ]],
   ['Sound', [
     { key: 'muted', name: 'Mute everything' },
@@ -55,6 +65,7 @@ const SETTINGS = [
     { key: 'effectsVolume', name: 'Ship sounds', range: [0, 1, 0.05] },
   ]],
   ['Mouse', [
+    { key: 'drag', name: 'Dragging the view', choices: [['look', 'Looks around'], ['steer', 'Steers the ship']], note: 'Right-drag or Option-drag does the other one.' },
     { key: 'mouseSensitivity', name: 'Steering speed', range: [0.25, 3, 0.05] },
     { key: 'invertY', name: 'Flip up and down' },
   ]],

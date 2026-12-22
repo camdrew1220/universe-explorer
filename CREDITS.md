@@ -50,7 +50,7 @@ NASA, ESA and USGS do not endorse this app. Maps were resized, and most had thei
 
 ## Flight
 
-- **The ship, cockpit and engine effects** are original work made in code for this project. No outside models or textures.
+- **Both ships (the Samara tree-ship and the Wren scout), their cockpits and engine effects** are original work made in code for this project. No outside models or textures.
 
 ## Interface
 
