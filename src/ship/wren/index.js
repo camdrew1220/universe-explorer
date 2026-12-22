@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { airfoil, loft, merge, mirrorX, section, smoothRows } from './shapes.js';
 import { createShipMaterials } from './materials.js';
 import { createCockpit } from './cockpit.js';
-import { approach } from './handling.js';
+import { approach } from '../../flight/handling.js';
 
 const NACELLE = { x: 3.7, y: 0.1, radius: 0.78 };
 const SUBLIGHT_GLOW = new THREE.Color(0.32, 0.62, 1);
