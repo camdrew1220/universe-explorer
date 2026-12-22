@@ -25,6 +25,9 @@ const FRAGMENT = /* glsl */`
   uniform float uForward;
   uniform float uInside;
   uniform float uGlow;     // extra light from repeated scattering
+  uniform float uShell;    // radius of the drawn shell, which also holds the veil
+  uniform vec3 uVeil;      // faint wide glow around the edge, as a lens or an eye adds
+  uniform float uVeilScale;
 
   // Air passed between a point and the Sun, relative to straight up from the
   // ground (after Schuler's approximation to the Chapman function).
@@ -39,11 +42,26 @@ const FRAGMENT = /* glsl */`
   }
 
   void main() {
-    vec3 D = normalize(vPoint * uTop - uEye);
+    vec3 D = normalize(vPoint * uShell - uEye);
     float nearest = -dot(uEye, D);
     vec3 closest = uEye + D * nearest;
     float low2 = dot(closest, closest);
-    if (low2 > uTop * uTop) discard;
+    vec3 veil = vec3(0.0);
+    if (uVeilScale > 0.0 && nearest > 0.0) {
+      float low = sqrt(low2);
+      float away = low > 1.0 ? (low - 1.0) / uVeilScale : (1.0 - low) / (uVeilScale * 1.6);
+      float lit = smoothstep(-0.35, 0.65, dot(closest, uSun) / low);
+      veil = uVeil * exp(-away) * lit * lit * smoothstep(uShell, mix(1.0, uShell, 0.5), low);
+      veil *= smoothstep(0.0, 0.25, length(uEye) - 1.0) * uLight;
+    }
+    if (low2 > uTop * uTop) {
+      if (veil.b <= 0.0) discard;
+      gl_FragColor = vec4(veil, 0.0);
+      #if defined(USE_LOGDEPTHBUF)
+        gl_FragDepth = log2(uInside > 0.5 ? 2.0 : vFragDepth) * logDepthBufFC * 0.5;
+      #endif
+      return;
+    }
     float half1 = sqrt(uTop * uTop - low2);
     float start = max(nearest - half1, 0.0);
     float end = nearest + half1;
@@ -81,7 +99,7 @@ const FRAGMENT = /* glsl */`
     vec3 through = exp(-passed);
     // uLight is sunlight / pi; scattering spreads light over 4 pi.
     vec3 color = light * uLight * 0.25;
-    gl_FragColor = vec4(min(color, 60.0), 1.0 - dot(through, vec3(0.30, 0.45, 0.25)));
+    gl_FragColor = vec4(min(color, 60.0) + veil, 1.0 - dot(through, vec3(0.30, 0.45, 0.25)));
 
     #if defined(USE_LOGDEPTHBUF)
       // From inside, draw just past the ship so the air covers everything beyond it.
@@ -93,6 +111,8 @@ const FRAGMENT = /* glsl */`
 export function createAtmosphere(body, look, quality) {
   const { air } = look;
   const groundKm = body.radiusKm + (body.cloudTopKm ?? 0);
+  const top = 1 + air.topKm / groundKm;
+  const shell = air.veil ? Math.max(top, 1 + (air.veilKm * 6) / groundKm) : top;
   const material = new THREE.ShaderMaterial({
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
@@ -106,7 +126,7 @@ export function createAtmosphere(body, look, quality) {
       uEye: { value: new THREE.Vector3(5, 0, 0) },
       uSun: { value: new THREE.Vector3(1, 0, 0) },
       uLight: { value: 1 },
-      uTop: { value: 1 + air.topKm / groundKm },
+      uTop: { value: top },
       uScale: { value: air.scaleKm / groundKm },
       uHazeScale: { value: air.hazeKm / groundKm },
       uScatter: { value: new THREE.Vector3(...air.scatter) },
@@ -116,12 +136,15 @@ export function createAtmosphere(body, look, quality) {
       uForward: { value: air.forward },
       uGlow: { value: air.glow ?? 0.25 },
       uInside: { value: 0 },
+      uShell: { value: shell },
+      uVeil: { value: new THREE.Vector3(...(air.veil ?? [0, 0, 0])) },
+      uVeilScale: { value: air.veil ? air.veilKm / groundKm : 0 },
     },
   });
   const mesh = new THREE.Mesh(undefined, material);
   mesh.renderOrder = 20;
   // Slightly large, so the flat facets never cut into the round top.
-  const topScale = (1 + air.topKm / groundKm) * 1.002;
-  mesh.userData = { groundKm, topScale, topKm: air.topKm };
+  const topScale = shell * 1.002;
+  mesh.userData = { groundKm, topScale, shell };
   return mesh;
 }

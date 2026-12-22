@@ -252,13 +252,13 @@ export function createWorlds(ctx) {
       ring.uShown.value = distanceKm < outerKm * 1.5 ? 1 : THREE.MathUtils.smoothstep(thicknessPx, 0.3, 1.5);
     }
     if (world.air?.visible) {
-      const { groundKm, topKm } = world.air.userData;
+      const { groundKm, shell } = world.air.userData;
       const air = world.air.material.uniforms;
       // Squash the axes so the slightly flattened ground becomes a sphere.
       air.uEye.value.set(local.x, local.y, local.z).divideScalar(groundKm).divide(world.axes);
       air.uSun.value.copy(sunDirection).divide(world.axes).normalize();
       air.uLight.value = light;
-      const inside = air.uEye.value.length() < (1 + topKm / groundKm) * 1.01;
+      const inside = air.uEye.value.length() < shell * 1.01;
       air.uInside.value = inside ? 1 : 0;
       const side = inside ? THREE.BackSide : THREE.FrontSide;
       if (world.air.material.side !== side) {

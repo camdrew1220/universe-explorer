@@ -102,7 +102,7 @@ Choices made along the way, and why. Each area writes under its own heading.
 
 ## Sky and sound
 
-- **The Milky Way is a real map, not a painting.** It is drawn from Gaia's measurements with the nearby stars removed, so the star catalog can be added on top without counting stars twice. NASA's and ESO's panoramas were blocked, and this one suits a star layer better.
+- **The Milky Way is a real map, not a painting.** It is the added light of 1.8 billion Gaia stars. The brightest are left out, so the star catalog can be drawn on top without counting stars twice.
 - **All 118,216 Hipparcos stars are included**, down to about magnitude 8 with some fainter. Low quality draws the brightest 9,000 (every star you could see without a telescope), Medium 41,000 and High 118,000. The catalog thins out past magnitude 8, so faint stars are real but not complete.
 - **Star brightness is squeezed.** Sirius is really over a million times brighter than the faintest star here, more than a screen can show. The order is always right; the ratio is not.
 - **The sky is shown far brighter than your eyes would see it** beside a sunlit planet. A true exposure would leave it black. It does dim when the Sun or a large sunlit planet is in view, and it is at its best on a planet's night side.
@@ -129,3 +129,18 @@ Choices made along the way, and why. Each area writes under its own heading.
 - **If frames come slowly, the picture is drawn with fewer pixels** (80%, then 65% of the width and height), and full sharpness returns when it can. If fewer pixels do not help, as on a screen capped at 30 frames a second, the full picture stays. Saved photos are always at full sharpness. This is here because no real graphics card has been measured yet.
 - **A map that fails to load is tried again after 2 seconds, then 4, up to a minute**, instead of on every frame.
 - **Ceres's temperature range was corrected** to the published measurements.
+
+## Polish round: worlds and sky
+
+- **The Milky Way was made again from Gaia's own catalog** (`tools/sky/`). The earlier picture was half as wide, and its compression showed as grain. The new one is 8,192 pixels across, or 4,096 on Low. No single star counts for more than one of magnitude 14.5, so it looks like light and not dots.
+- **Grain is smoothed only where stars are few.** Each spot is blurred just enough to gather about 2,600 stars, so the dust lanes stay sharp and the empty sky stays clean.
+- **The Milky Way's colors run from blue-white through cream to amber**, following how blue or red the measured starlight is. There is no green in that range. Its brightness is held down so that planets stand out.
+- **Earth's sea reflection is a small path of light on open water only.** It is much weaker than before, and clouds hide it.
+- **Earth has a twilight.** The sky keeps lighting the ground for about 12 degrees after sunset. A trace of airglow keeps the night side from being a black hole.
+- **City lights are over twice as bright** and come on through dusk. They glow slightly, like a long exposure from orbit. The note says they are brighter than real.
+- **Earth and Venus have a faint wide glow around the edge.** Real air is so thin at true scale that it made a hard line about two pixels wide. The glow is an effect, like light spreading in a lens. Earth's note says it is wider than the real air.
+- **Venus is shown as ultraviolet cameras see it**: the dark sideways Y, bright polar collars and streaks drawn out by the wind, which turns at different rates by latitude. It is labeled Modeled, and its note says the clouds look nearly blank to the human eye.
+- **The brightest ice is held off plain white**, so Mars's ice caps, Pluto, Triton, Europa and Enceladus keep their texture. The order of brightness between worlds is unchanged. Mars's ground was left alone.
+- **Blurry parts of Triton, Charon, Pluto and Mimas have made-up fine detail**, chosen by measuring how sharp the photo is at each spot. Sharp photo ground is untouched. Their notes say so.
+- **Titan stays a blank orange ball**, because that is what eyes would see. Its day-night line and haze are softer.
+- **`tools/worlds/gallery.mjs` makes contact sheets** of worlds and sky, with no ship or interface, for judging looks side by side.

@@ -8,7 +8,9 @@
 // tint:     color for maps stored in plain gray.
 // widths:   largest baked color map and slope map, in pixels.
 // surface:  'rock' (airless ground), 'cloud' (thick gas) or 'earth'.
+// hazy:     how far daylight reaches past the day-night line of a cloudy world.
 // air:      heights in km; optical depths straight up, for red, green and blue.
+//           `veil` is a faint glow added around the edge, fading over `veilKm`.
 
 const REAL = 'real';
 const MODELED = 'modeled';
@@ -22,14 +24,14 @@ export const LOOKS = Object.freeze({
     note: 'Photo map and terrain heights measured by MESSENGER. Color is close to what eyes would see.',
   },
   venus: {
-    surface: 'cloud', albedo: 0.69, mean: 0.735, contrast: 1.6, map: 2048, edge: [0.02, 0.06, 0.16], label: MODELED,
-    air: { topKm: 90, scaleKm: 5, scatter: [0.05, 0.06, 0.07], haze: 0.35, hazeKm: 4.5, hazeColor: [1, 0.93, 0.78], forward: 0.75, absorb: [0, 0, 0.02] },
-    note: 'You are seeing the cloud tops, 65 km up. Their color is measured. The cloud pattern is made up in the style of real ultraviolet images and is fainter to the eye. The ground is never visible.',
+    surface: 'cloud', albedo: 0.69, mean: 0.657, map: 4096, detail: 0.35, edge: [0.16, 0.24, 0.42], hazy: 0.16, label: MODELED,
+    air: { topKm: 90, scaleKm: 5, scatter: [0.004, 0.004, 0.004], haze: 0.02, hazeKm: 4.5, hazeColor: [1, 0.86, 0.62], forward: 0.75, absorb: [0, 0.01, 0.03], glow: 0.05, veil: [0.17, 0.13, 0.075], veilKm: 90 },
+    note: 'You are seeing the cloud tops, 65 km up, the way ultraviolet cameras show them: a dark sideways Y, bright collars near the poles and streaks swept by fast winds. The pattern is modeled on those pictures and is not a real day\'s clouds. To the human eye, Venus is much plainer: a nearly blank, pale yellow-white ball. The ground is never visible.',
   },
   earth: {
     surface: 'earth', albedo: 0.074, mean: 0.074, map: 4096, slopes: 2048, masks: 4096, detail: 0.6, label: REAL,
-    air: { topKm: 100, scaleKm: 8.4, scatter: [0.046, 0.108, 0.262], haze: 0.045, hazeKm: 1.6, hazeColor: [1, 1, 1], forward: 0.76, absorb: [0.022, 0.034, 0.003] },
-    note: 'Land, sea, clouds and city lights come from NASA satellites. The clouds are from another day, not live weather. City lights are shown much brighter than the eye would see beside sunlit ground.',
+    air: { topKm: 100, scaleKm: 8.4, scatter: [0.040, 0.100, 0.262], haze: 0.03, hazeKm: 1.6, hazeColor: [1, 1, 1], forward: 0.76, glow: 0.12, veil: [0.035, 0.085, 0.20], veilKm: 75, absorb: [0.022, 0.034, 0.003] },
+    note: 'Land, sea, clouds and city lights come from NASA satellites. The clouds are from another day, not live weather. City lights are shown much brighter than the eye would see beside sunlit ground, and the soft glow around the edge is wider than the real air.',
   },
   mars: {
     surface: 'rock', albedo: 0.17, mean: 0.09, map: 4096, slopes: 4096, detail: 1, label: REAL,
@@ -45,7 +47,7 @@ export const LOOKS = Object.freeze({
     note: 'Band colors come from spacecraft photos. Fine bands are filled in. The six-sided jet stream at the north pole is real, and drawn from Cassini measurements. Ring edges and gaps are measured; the finest ringlets are filled in.',
   },
   uranus: {
-    surface: 'cloud', albedo: 0.488, mean: 0.636, map: 2048, detail: 0.35, edge: [0.30, 0.18, 0.14], label: MODELED,
+    surface: 'cloud', albedo: 0.488, mean: 0.636, contrast: 1.8, map: 2048, detail: 0.35, edge: [0.30, 0.18, 0.14], label: MODELED,
     note: 'Color and the bright polar cap follow telescope measurements. Cloud details are filled in. The dark, narrow rings are at their measured places and are shown brighter than the eye would see.',
   },
   neptune: {
@@ -53,12 +55,12 @@ export const LOOKS = Object.freeze({
     note: 'Color follows recent measurements: Neptune is only a little bluer than Uranus. The dark spot and white clouds are in the style of what Voyager 2 and Hubble saw. The faint rings are shown brighter than the eye would see.',
   },
   pluto: {
-    surface: 'rock', albedo: 0.52, mean: 0.237, contrast: 1.12, vivid: 0.62, tint: [1.01, 1, 0.95], map: 4096, slopes: 2048, detail: 0.7, label: REAL,
+    surface: 'rock', albedo: 0.52, mean: 0.237, contrast: 0.8, vivid: 0.55, tint: [1.02, 0.985, 0.90], map: 4096, slopes: 2048, detail: 0.7, label: REAL,
     air: { topKm: 210, scaleKm: 50, scatter: [0.0010, 0.0017, 0.0032], haze: 0.007, hazeKm: 45, hazeColor: [0.55, 0.78, 1], forward: 0.8, absorb: [0, 0, 0] },
-    note: 'New Horizons photo map and heights. The side that faces Charon was only seen from far away, so it is blurry. The far south was in winter darkness in 2015 and has never been seen, so that part is filled in.',
+    note: 'New Horizons photo map and heights. The side that faces Charon was only seen from far away, so its fine detail is filled in. The far south was in winter darkness in 2015 and has never been seen, so all of it is filled in.',
   },
   ceres: {
-    surface: 'rock', albedo: 0.09, mean: 0.292, tint: [1.03, 1, 0.96], map: 4096, slopes: 4096, detail: 1, label: REAL,
+    surface: 'rock', albedo: 0.09, mean: 0.292, contrast: 2.2, tint: [1.03, 1, 0.96], map: 4096, slopes: 4096, detail: 1, label: REAL,
     note: 'Photo map and heights measured by Dawn. The bright spots are salt deposits in Occator crater.',
   },
   moon: {
@@ -90,8 +92,8 @@ export const LOOKS = Object.freeze({
     note: `${USGS} It is from Galileo and Voyager. The tint is added to match color photos. ${GUESSED_RELIEF}`,
   },
   mimas: {
-    surface: 'rock', albedo: 0.96, mean: 0.218, tint: [1.01, 1, 0.98], contrast: 0.6, relief: 0.55, map: 4096, slopes: 2048, detail: 0.7, label: REAL,
-    note: `${USGS} It is from Cassini. ${GUESSED_RELIEF}`,
+    surface: 'rock', albedo: 0.96, mean: 0.218, tint: [1.01, 1, 0.98], contrast: 0.4, relief: 0.6, map: 4096, slopes: 2048, detail: 0.7, label: REAL,
+    note: `${USGS} It is from Cassini. A few blurry places have filled-in detail. ${GUESSED_RELIEF}`,
   },
   enceladus: {
     surface: 'rock', albedo: 1.0, mean: 0.216, contrast: 0.7, map: 4096, slopes: 2048, detail: 0.5, plumes: true, label: REAL,
@@ -110,12 +112,12 @@ export const LOOKS = Object.freeze({
     note: `${USGS} It is from Cassini, with its boosted color toned down. ${GUESSED_RELIEF}`,
   },
   titan: {
-    surface: 'cloud', albedo: 0.22, mean: 0.554, map: 1024, edge: [0.10, 0.20, 0.32], label: MODELED,
-    air: { topKm: 340, scaleKm: 75, scatter: [0.003, 0.007, 0.020], haze: 0.11, hazeKm: 38, hazeColor: [1, 0.62, 0.25], forward: 0.5, absorb: [0, 0, 0] },
-    note: 'The orange haze hides the ground from human eyes, as it does here. Haze height and color follow Cassini measurements.',
+    surface: 'cloud', albedo: 0.22, mean: 0.554, map: 1024, edge: [0.16, 0.30, 0.48], hazy: 0.14, label: MODELED,
+    air: { topKm: 340, scaleKm: 75, scatter: [0.003, 0.006, 0.013], haze: 0.10, hazeKm: 42, hazeColor: [1, 0.60, 0.22], forward: 0.5, absorb: [0, 0, 0], glow: 0.35 },
+    note: 'The orange haze hides the ground from human eyes, as it does here. Haze height and color follow Cassini measurements. This blank look is what a visitor would see.',
   },
   iapetus: {
-    surface: 'rock', albedo: 0.26, mean: 0.193, contrast: 1, map: 4096, slopes: 2048, detail: 0.7, label: REAL,
+    surface: 'rock', albedo: 0.26, mean: 0.193, contrast: 0.85, map: 4096, slopes: 2048, detail: 0.7, label: REAL,
     note: `${USGS} It is from Cassini. One side really is as dark as coal and the other as bright as snow. ${GUESSED_RELIEF}`,
   },
   miranda: {
@@ -145,11 +147,11 @@ export const LOOKS = Object.freeze({
   triton: {
     surface: 'rock', albedo: 0.76, mean: 0.431, contrast: 1.35, map: 4096, slopes: 2048, detail: 0.6, label: REAL,
     air: { topKm: 26, scaleKm: 12, scatter: [0.0004, 0.0008, 0.0018], haze: 0.003, hazeKm: 9, hazeColor: [0.8, 0.9, 1], forward: 0.7, absorb: [0, 0, 0] },
-    note: `${USGS} It is from Voyager 2, with color adjusted toward natural. The far north was dark then and is filled in. ${GUESSED_RELIEF}`,
+    note: `${USGS} It is from Voyager 2, with color adjusted toward natural. The far north was dark then and is filled in, and so is fine detail where the photos are blurry. ${GUESSED_RELIEF}`,
   },
   charon: {
     surface: 'rock', albedo: 0.41, mean: 0.227, contrast: 1, relief: 0.65, map: 4096, slopes: 2048, detail: 0.8, label: REAL,
-    note: `New Horizons photo map. The far south was in darkness and is filled in. ${GUESSED_RELIEF}`,
+    note: `New Horizons photo map. The far south was in darkness and is filled in, and so is fine detail on the side that faces Pluto. ${GUESSED_RELIEF}`,
   },
 });
 
@@ -162,7 +164,7 @@ export const BELT_NOTE = 'The belt overlay shows where asteroids and icy bodies 
  * ice is held a little below the point where the picture would turn plain white.
  * The order never changes, and dark worlds stay dark.
  */
-export const shownAlbedo = (albedo) => 0.5 * albedo ** 0.75;
+export const shownAlbedo = (albedo) => 0.4 * albedo ** 0.65;
 
 /** Picks the largest baked width that is useful at this size on screen. */
 export function wantedWidth(largest, limit, radiusPx) {

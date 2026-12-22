@@ -15,15 +15,20 @@ export function createSky(ctx) {
 
   const post = createSkyPost();
   const applyQuality = () => post.setBloom(getQuality(settings).bloom);
+  const showMilkyWay = () => milkyWay.show(getQuality(settings).textureSize);
   applyQuality();
   view.setPost(post);
-  events.on('settings:changed', ({ key }) => { if (key === 'quality') applyQuality(); });
+  events.on('settings:changed', ({ key }) => {
+    if (key !== 'quality') return;
+    applyQuality();
+    showMilkyWay().catch((error) => console.warn('The sharper Milky Way did not load:', error.message));
+  });
 
   const sun = system.get('sun');
   const others = system.bodies.filter((body) => body !== sun);
 
   // A missing file leaves that part of the sky black; the rest still works.
-  const ready = Promise.allSettled([milkyWay.ready, stars.ready]).then((results) => {
+  const ready = Promise.allSettled([showMilkyWay(), stars.ready]).then((results) => {
     for (const { reason } of results) if (reason) console.error('The sky is incomplete.', reason);
   });
 
@@ -33,8 +38,9 @@ export function createSky(ctx) {
     accuracy: Object.freeze({
       label: 'real',
       note: 'Every star is in its measured place, with its measured color and brightness order. '
-        + 'The Milky Way is mapped from Gaia measurements. Both are shown much brighter than your '
-        + 'eyes would see them next to a sunlit planet.',
+        + 'The Milky Way is the added light of 1.8 billion stars measured by Gaia. Its warm and cool '
+        + 'tones follow the measured colors. Both are shown much brighter than your eyes would see '
+        + 'them next to a sunlit planet.',
     }),
     update() {
       const sunRelative = view.relativeKm(sun.position);
