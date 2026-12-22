@@ -1,0 +1,36 @@
+// Exact speeds. Speeds are kept in km/s as doubles; light speed is exact.
+
+import { LIGHT_SPEED_KM_S } from './units.js';
+
+export const FTL_WARNING = 'Impossible: faster than light.';
+
+const preset = (id, label, kmPerSecond) =>
+  Object.freeze({ id, label, kmPerSecond, fasterThanLight: kmPerSecond > LIGHT_SPEED_KM_S });
+
+/** The main speed selector, slowest first. */
+export const SPEEDS = Object.freeze([
+  preset('orbital', 'Orbital speed', 8),
+  preset('probe', 'Fastest spacecraft', 192),
+  preset('c001', '1% light speed', LIGHT_SPEED_KM_S * 0.01),
+  preset('c010', '10% light speed', LIGHT_SPEED_KM_S * 0.1),
+  preset('c050', '50% light speed', LIGHT_SPEED_KM_S * 0.5),
+  preset('c1', 'Light speed', LIGHT_SPEED_KM_S),
+  preset('c10', '10x light speed', LIGHT_SPEED_KM_S * 10),
+  preset('c100', '100x light speed', LIGHT_SPEED_KM_S * 100),
+  preset('c1000', '1,000x light speed', LIGHT_SPEED_KM_S * 1000),
+]);
+
+/** Slower speeds for flying close to planets and small moons. */
+export const FINE_SPEEDS = Object.freeze([
+  preset('fine-50m', 'Fine: 50 m/s', 0.05),
+  preset('fine-500m', 'Fine: 500 m/s', 0.5),
+  preset('fine-2km', 'Fine: 2 km/s', 2),
+]);
+
+const byId = new Map([...FINE_SPEEDS, ...SPEEDS].map((speed) => [speed.id, speed]));
+
+export function getSpeed(id) {
+  const speed = byId.get(id);
+  if (!speed) throw new Error(`Unknown speed: ${id}`);
+  return speed;
+}

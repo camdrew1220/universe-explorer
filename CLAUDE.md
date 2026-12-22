@@ -1,0 +1,70 @@
+# Universe Explorer
+
+A true-to-scale 3D space explorer. Plain HTML, CSS, JavaScript modules and a bundled Three.js. No build step. Hosted on GitHub Pages at `/universe-explorer/`, so every path is relative.
+
+## Commands
+
+- `node tools/serve.mjs` — run locally at http://127.0.0.1:8080/universe-explorer/
+- `node --test tests/` — all tests (loads every `tests/<area>/*.test.js`)
+- `node tools/smoke.mjs` — real browser: exact speed, autopilot, collision, no console errors
+- `node tools/jitter.mjs` — measures jitter at Earth, Saturn and Pluto
+- `node tools/shots.mjs [body ...]` — screenshots into `screenshots/` (not committed)
+
+The browser tools need Playwright: if it is installed globally, `export NODE_PATH=$(npm root -g)`.
+URL options: `?date=2030-01-01T00:00:00Z`, `?at=saturn`, `?paused` (then call `explorer.loop.step(dt)`). `explorer` in the console is `ctx`.
+
+## Who owns what
+
+Each area is worked on separately. Edit only your own files. If you need a change in a shared file, keep it small and additive.
+
+| Area | Files |
+| --- | --- |
+| Foundation (shared) | `src/core/`, `src/engine/`, `src/main.js`, `index.html`, `css/base.css`, `tools/`, `vendor/` |
+| Worlds | `src/worlds/`, `assets/worlds/`, `tests/worlds/` |
+| Flight | `src/flight/`, `assets/flight/`, `tests/flight/` |
+| Interface | `src/ui/`, `css/ui.css`, `assets/ui/`, `tests/ui/` |
+| Sky and sound | `src/sky/`, `src/audio/`, `assets/sky/`, `assets/audio/`, `tests/sky/`, `tests/audio/` |
+
+In `DECISIONS.md` and `CREDITS.md`, write only under your own heading.
+
+`src/core/` is pure math and data: no Three.js and no DOM, so Node can test it. Put new physics there or in a pure file in your own folder.
+
+## How the parts connect
+
+Each area exports one `create…(ctx)` from its `index.js` and returns an object with `update(frame)`. `ctx` holds `system, view, sunlight, settings, events, input, params, loop`, plus `flight, worlds, sky, audio, ui`. Creation order is flight, worlds, sky, audio, ui, so read a later one only inside `update`. Update order each frame: flight, sunlight, worlds, sky, audio, ui, render. `frame` is `{ index, time, dt }` in real seconds.
+
+**system** — `bodies` (parents before moons), `get(id)`, `moonsOf(id)`, `orientationAt(body, time)`, `date`. A body has `id, name, kind ('star'|'planet'|'dwarf'|'moon'), parent, position, radiusKm, radiiKm, color, rings?, spin, orbit`.
+
+**view** — `getLayer('space'|'sky').scene`, `place(object, position)` every frame, `project(position, radiusKm)` for labels, `relativeKm(position)`, `setPost(post)`, `capture(frame)` for photos, `camera` (only flight calls `setCamera`).
+
+**flight** — `state` is read-only outside flight: `position, orientation, speedKmS, speedId, throttle, mode, cameraMode, targetId, trip, nearestId, altitudeKm`. `trip` is null or `{ targetId, elapsedSeconds, totalSeconds, remainingSeconds, remainingKm, distanceKm }`. Commands: `selectSpeed(id), setThrottle(0..1), setTarget(id|null), engageAutopilot(), cancelAutopilot(), jumpTo(id), setCameraMode('chase'|'cockpit')`.
+
+**worlds** — `accuracyOf(body)` returns `{ label: 'real'|'modeled'|'imagined', note }` for the current look. Draws the belt overlay when the `beltOverlay` setting is on.
+
+**events** — `settings:changed {key, value}`, `view:resized`, `flight:speed`, `flight:target`, `flight:departed`, `flight:arrived`, `flight:canceled`, `flight:blocked {bodyId}`, `flight:jumped`, `flight:camera`.
+
+**settings** — names and defaults are in `src/engine/settings.js`; what each quality level allows is in `src/engine/quality.js`.
+
+**keys** — Flight: W S A D Q E R F X C G J T, arrows, `[ ]`, 1–9, Space, Shift, mouse on the canvas. Interface: H (help), L (labels), M (mute), O (destinations), P (photo), I (info), Esc. The interface sets `ctx.input.blocked = true` while a panel needs the keyboard, and flight then ignores input. `#ui` ignores the pointer; turn `pointer-events` on for real controls only.
+
+**credits** — the in-app credits screen loads `./CREDITS.md`, so that file is the only list.
+
+## Rendering rules
+
+- One unit is 1 km. Axes are J2000 ecliptic: +Z is north, not +Y. The camera is always at the origin.
+- Never put a raw position into an Object3D. Use `view.place`. Attach ship parts as children of one object placed at `flight.state.position`.
+- Body axes: +X is longitude 0, +Y is north, -Z is 90° east. This matches `SphereGeometry` with a standard -180° to 180° map. Scale a unit sphere by `radiiKm[0], radiiKm[2], radiiKm[1]`.
+- Depth is logarithmic. Custom shaders in `space` must include Three's `logdepthbuf_pars_*` and `logdepthbuf_*` chunks.
+- Output linear HDR. A sunlit white surface is 1.6, so bloom should start above about 2 and the Sun should be far above it. Tone mapping happens once, in the post step.
+- The Sun is the only light in `space`. Don't add others: they would light every planet. Fill light for the ship belongs in its own materials.
+- Three.js is 0.188.0 in `vendor/three/`. If you need an add-on, copy that file from the same npm version into `vendor/three/addons/`, keeping its folder.
+
+## Conventions
+
+American spelling. Kilometers and seconds inside; convert only for display with `src/core/units.js`, miles by default. True scale always. Record choices in `DECISIONS.md` and every outside source in `CREDITS.md`.
+
+## Stand-ins from Phase 1, to be replaced
+
+- Worlds: plain spheres, no rings. Bodies under 0.4 pixels wide are hidden; draw them as points of light without enlarging them.
+- Flight: cone ship, bare controls, autopilot flies one straight line and stops if a body is in the way instead of going around.
+- Interface: text only. Sky and sound: none. `src/engine/post.js` has tone mapping but no bloom.

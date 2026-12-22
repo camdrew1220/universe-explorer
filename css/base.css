@@ -1,0 +1,8 @@
+/* Page shell only. Interface styles live in ui.css. */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: #e8edf5; }
+body { font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+#ui { position: fixed; inset: 0; pointer-events: none; }
+#boot { position: fixed; inset: auto 24px 24px; margin: 0; max-width: 42em; }
+#boot:empty { display: none; }
