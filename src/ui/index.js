@@ -1,49 +1,178 @@
-// Phase 1 stand-in: a plain text display. Owned by the interface thread.
+// The interface: puts the parts together, and handles its keys and messages.
+// Numbers refresh ten times a second; names and markers move every frame.
 
-import { LIGHT_SPEED_KM_S, formatDistance, formatDuration, formatSpeed } from '../core/units.js';
-import { FTL_WARNING, getSpeed } from '../core/speeds.js';
-import { distance } from '../core/vec3.js';
+import { formatDistance, formatDuration } from '../core/units.js';
+import { createDestinations } from './destinations.js';
+import { h, key, setText } from './dom.js';
+import { createGuide } from './guide.js';
+import { createHud } from './hud.js';
+import { createInfo } from './info.js';
+import { createLabels } from './labels.js';
+import { createMenu } from './menu.js';
+import { createPhoto } from './photo.js';
 
-const LABELS = { real: 'Real data', modeled: 'Modeled', imagined: 'Imagined' };
+const REFRESH_MS = 100;
+const MESSAGE_MS = 6000;
 
-export function createUI({ view, system, settings, flight, worlds }, root) {
-  const element = (className) => {
-    const node = document.createElement('p');
-    node.className = className;
-    root.append(node);
-    return node;
+export function createUI(ctx, root) {
+  const { view, system, settings, events, input, flight } = ctx;
+
+  const message = h('p.message', { role: 'status' });
+  let messageTimer = 0;
+  function say(text) {
+    message.textContent = text;
+    message.classList.add('is-on');
+    clearTimeout(messageTimer);
+    messageTimer = setTimeout(() => message.classList.remove('is-on'), MESSAGE_MS);
+  }
+
+  const hud = createHud(ctx, {
+    toggleInfo: () => toggleInfo('nearest'),
+    toggleDestinations: () => toggleDestinations(),
+  });
+  const labels = createLabels(ctx);
+  const info = createInfo(ctx, { close: () => toggleInfo() });
+  const destinations = createDestinations(ctx, { close: () => toggleDestinations() });
+  const guide = createGuide(ctx);
+  const menu = createMenu(ctx, { changed: panelsChanged, replayGuide: () => guide.start() });
+  const photo = createPhoto(ctx, root, { close: () => togglePhoto(), say });
+
+  const soundText = h('span', {});
+  const top = h('nav.top', { 'aria-label': 'Menus' },
+    h('button', { onclick: () => toggleDestinations() }, 'Destinations', key('O')),
+    h('button', { onclick: () => togglePhoto() }, 'Photo', key('P')),
+    h('button', { onclick: () => toggleMute() }, soundText, key('M')),
+    h('button', { onclick: () => menu.open('settings') }, 'Settings'),
+    h('button', { onclick: () => menu.open('controls') }, 'Help', key('H')));
+
+  root.append(labels.layer, ...hud.elements, top, info.panel, destinations.panel, h('div.notices', {}, guide.card, message), photo.bar, menu.dialog);
+
+  // Panels ---------------------------------------------------------------
+  let boxesAge = Infinity;
+  let clearArea = null;
+  let taken = [];
+
+  function panelsChanged() {
+    input.blocked = menu.isOpen || destinations.isOpen;
+    boxesAge = Infinity;
+    redrawAt = 0;
+    if (!input.blocked && !root.contains(document.activeElement?.closest('.info'))) view.canvas.focus({ preventScroll: true });
+  }
+  function toggleInfo(which) {
+    if (info.isOpen) info.close();
+    else info.open(which);
+    panelsChanged();
+  }
+  function toggleDestinations() {
+    if (destinations.isOpen) destinations.close();
+    else destinations.open();
+    panelsChanged();
+  }
+  function togglePhoto() {
+    if (photo.isOpen) photo.close();
+    else {
+      destinations.close();
+      photo.open();
+    }
+    panelsChanged();
+  }
+  function toggleMute() {
+    settings.set('muted', !settings.get('muted'));
+    say(settings.get('muted') ? 'Sound off.' : 'Sound on.');
+  }
+
+  /** Finds the part of the screen without panels, for arrows and names. */
+  function measure() {
+    const { width, height } = view.size;
+    const box = (node) => node.getBoundingClientRect();
+    const solid = [hud.place, top, hud.bottom, info.panel, destinations.panel, guide.card].filter((node) => !node.hidden);
+    taken = solid.map(box);
+    clearArea = {
+      left: info.isOpen ? box(info.panel).right + 24 : 32,
+      right: destinations.isOpen ? box(destinations.panel).left - 24 : width - 32,
+      top: Math.max(box(hud.place).bottom, box(top).bottom) + 24,
+      bottom: Math.min(height, box(hud.bottom).top) - 24,
+    };
+    if (clearArea.right - clearArea.left < 80 || clearArea.bottom - clearArea.top < 80) {
+      clearArea = { left: 32, right: width - 32, top: 32, bottom: height - 32 };
+    }
+  }
+
+  // Keys -----------------------------------------------------------------
+  const KEYS = {
+    KeyO: toggleDestinations,
+    KeyI: () => toggleInfo(),
+    KeyP: togglePhoto,
+    KeyM: toggleMute,
+    KeyL() {
+      settings.set('labels', !settings.get('labels'));
+      say(settings.get('labels') ? 'Names on.' : 'Names off.');
+    },
+    KeyH: () => (menu.isOpen ? menu.close() : menu.open('controls')),
   };
-  const hud = element('hud');
-  const accuracy = element('hud-accuracy');
-  const marker = element('hud-marker');
+  addEventListener('keydown', (event) => {
+    if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
+    const { target, code } = event;
+    if (code === 'Escape') {
+      if (menu.isOpen) return; // the dialog closes itself
+      if (destinations.isOpen) toggleDestinations();
+      else if (photo.isOpen) togglePhoto();
+      else if (info.isOpen) toggleInfo();
+      return;
+    }
+    if (target instanceof Element && target.matches('input[type="search"], input[type="text"], textarea, select')) return;
+    if (photo.isOpen) {
+      if (code === 'KeyP') togglePhoto();
+      else if (code === 'Enter' && !(target instanceof HTMLButtonElement)) photo.take();
+      return;
+    }
+    if (menu.isOpen && code !== 'KeyH') return;
+    if (destinations.isOpen && code !== 'KeyO') return;
+    if (!KEYS[code]) return;
+    event.preventDefault(); // or O would be typed into the search box it opens
+    KEYS[code]();
+  });
+  // A clicked button would otherwise catch the next press of Space.
+  root.addEventListener('click', (event) => {
+    if (event.detail > 0 && !input.blocked && event.target.closest('button')) view.canvas.focus({ preventScroll: true });
+  });
+
+  // Messages -------------------------------------------------------------
+  const nameOf = (id) => system.get(id).name;
+  events.on('flight:arrived', ({ targetId, totalSeconds }) => {
+    say(`You have arrived at ${nameOf(targetId)}. The trip took ${totalSeconds < 1 ? 'less than a second' : formatDuration(totalSeconds)}.`);
+  });
+  events.on('flight:blocked', ({ bodyId }) => {
+    say(`Safety stop ${formatDistance(flight.state.altitudeKm, settings.get('units'))} from ${nameOf(bodyId)}. Turn away to fly on.`);
+  });
+  events.on('flight:canceled', () => say('Autopilot off. You have the controls.'));
+  events.on('flight:jumped', ({ targetId }) => say(`Jumped to ${nameOf(targetId)}.`));
+  events.on('settings:changed', () => { redrawAt = 0; });
+  events.on('view:resized', () => { boxesAge = Infinity; });
+
+  let redrawAt = 0;
+  guide.startIfNew();
 
   return {
     update() {
-      const { state } = flight;
-      const units = settings.get('units');
-      const speed = getSpeed(state.speedId);
-      const nearest = system.get(state.nearestId);
-      const lines = [
-        `Speed: ${formatSpeed(state.speedKmS, units)}`,
-        `Selected: ${speed.label}${speed.fasterThanLight ? ` — ${FTL_WARNING}` : ''}`,
-        `Nearest: ${nearest.name}, ${formatDistance(state.altitudeKm, units)} up`,
-      ];
-      marker.hidden = true;
-      if (state.targetId) {
-        const target = system.get(state.targetId);
-        const km = distance(state.position, target.position);
-        lines.push(
-          `Target: ${target.name}, ${formatDistance(km, units)}`,
-          `Light takes ${formatDuration(km / LIGHT_SPEED_KM_S)}`);
-        const spot = view.project(target.position, target.radiusKm);
-        marker.hidden = !settings.get('markers') || !spot.onScreen;
-        marker.style.transform = `translate(${spot.x}px, ${spot.y}px)`;
-        marker.textContent = target.name;
+      const now = performance.now();
+      if (now >= redrawAt || ctx.loop.frame.dt === 0) {
+        redrawAt = now + REFRESH_MS;
+        if (photo.isOpen) photo.draw();
+        else {
+          hud.draw();
+          guide.draw();
+          setText(soundText, settings.get('muted') ? 'Sound off' : 'Sound on');
+          if (info.isOpen) info.draw();
+          if (destinations.isOpen) destinations.draw();
+          boxesAge += 1;
+          if (boxesAge > 10) {
+            boxesAge = 0;
+            measure();
+          }
+        }
       }
-      if (state.trip) lines.push(`Arriving in ${formatDuration(state.trip.remainingSeconds)}`);
-      lines.push('W/S throttle · drag or arrows steer · 1–9 speed · T target · G autopilot · J jump · C view · X stop');
-      hud.textContent = lines.join('\n');
-      accuracy.textContent = LABELS[worlds.accuracyOf(nearest).label];
+      if (!photo.isOpen) labels.draw(clearArea, taken);
     },
   };
 }

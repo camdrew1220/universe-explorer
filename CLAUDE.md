@@ -7,6 +7,7 @@ A true-to-scale 3D space explorer. Plain HTML, CSS, JavaScript modules and a bun
 - `node tools/serve.mjs` — run locally at http://127.0.0.1:8080/universe-explorer/
 - `node --test tests/` — all tests (loads every `tests/<area>/*.test.js`)
 - `node tools/smoke.mjs` — real browser: exact speed, autopilot, collision, no console errors
+- `node tools/ui.mjs` — real browser: guide, destination picker, accuracy label, settings, photo mode
 - `node tools/jitter.mjs` — measures jitter at Earth, Saturn and Pluto
 - `node tools/shots.mjs [body ...]` — screenshots into `screenshots/` (not committed)
 
@@ -67,4 +68,4 @@ American spelling. Kilometers and seconds inside; convert only for display with 
 
 - Worlds: plain spheres, no rings. Bodies under 0.4 pixels wide are hidden; draw them as points of light without enlarging them.
 - Flight: cone ship, bare controls, autopilot flies one straight line and stops if a body is in the way instead of going around.
-- Interface: text only. Sky and sound: none. `src/engine/post.js` has tone mapping but no bloom.
+- Sky and sound: none. `src/engine/post.js` has tone mapping but no bloom.
