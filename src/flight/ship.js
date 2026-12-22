@@ -209,6 +209,11 @@ export function createShip(renderer) {
 
   return {
     root,
+    framing: {
+      chase: { up: 7.2, back: 25, side: 0 },
+      eye: { x: 0, y: 0.98, z: -3.1 },
+      hull: { radius: 6, halfLength: 7 },
+    },
     /**
      * @param power 0 to 1; `ftl` turns the engines violet
      * @param light { sunlit: 0..1, bounceDirection, bounceColor: [r, g, b] }

@@ -5,8 +5,7 @@ import { quatFromAxisAngle, quatMultiply, rotate, scale, vec } from '../core/vec
 import { approach, turnBetween, turnBy } from './handling.js';
 
 const METER = 0.001;
-export const PILOT_EYE = Object.freeze(vec(0, 0.98 * METER, -3.1 * METER));
-const CHASE = Object.freeze({ up: 7.2 * METER, back: 25 * METER, lag: 0.16 });
+const CHASE = Object.freeze({ lag: 0.16 });
 const COCKPIT = Object.freeze({ lag: 0.035, maxYaw: 1.9, maxPitch: 0.75 });
 const MAX_LAG_ANGLE = 0.35; // the ship may swing this far from the middle of the chase view
 const SPEED_FOV = 5; // extra degrees at full power, a gentle sense of push
@@ -35,8 +34,12 @@ export function createCameras(baseFov) {
     },
     zoom(wheel) { zoomGoal = Math.min(5, Math.max(0.6, zoomGoal * Math.exp(wheel * 0.0015))); },
 
-    /** @returns {{offset, orientation, fov}} for view.setCamera */
-    update(dt, orientation, mode, power) {
+    /**
+     * @param framing from the ship: `chase` is how far up, back and to the right of
+     *   the ship the camera sits (a camera to the right shows the ship on the left), and `eye` is the pilot's eye, all in meters
+     * @returns {{offset, orientation, fov}} for view.setCamera
+     */
+    update(dt, orientation, mode, power, framing, aspect = 16 / 9) {
       const cockpit = mode === 'cockpit';
       base ??= orientation;
       const lag = turnBetween(base, orientation);
@@ -59,12 +62,15 @@ export function createCameras(baseFov) {
       const view = quatMultiply(base, quatMultiply(
         quatFromAxisAngle(vec(0, 1, 0), look.yaw), quatFromAxisAngle(vec(1, 0, 0), look.pitch)));
       const fov = baseFov + SPEED_FOV * push;
-      if (cockpit) return { offset: rotate(orientation, PILOT_EYE), orientation: view, fov };
-      const back = CHASE.back * zoom * (1 + 0.12 * push);
+      if (cockpit) return { offset: rotate(orientation, scale(framing.eye, METER)), orientation: view, fov };
+      const back = framing.chase.back * METER * zoom * (1 + 0.12 * push);
       // Straight behind, the ship sits low so the way ahead is clear. Looking around centers it.
       const aside = Math.min(1, Math.hypot(Math.sin(look.yaw / 2) * 2, look.pitch));
-      const up = CHASE.up * zoom * (1 - 0.8 * aside);
-      return { offset: rotate(view, vec(0, up, back)), orientation: view, fov };
+      const beside = METER * zoom * (1 - 0.8 * aside);
+      // In a narrow window the ship must not slide off the side.
+      const widest = 0.5 * aspect * Math.tan((fov * Math.PI) / 360) * framing.chase.back;
+      const side = Math.min(widest, Math.max(-widest, framing.chase.side));
+      return { offset: rotate(view, vec(side * beside, framing.chase.up * beside, back)), orientation: view, fov };
     },
   };
 }

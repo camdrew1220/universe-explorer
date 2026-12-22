@@ -27,6 +27,16 @@ export const FINE_SPEEDS = Object.freeze([
   preset('fine-2km', 'Fine: 2 km/s', 2),
 ]);
 
+const EFFORT_FLOOR_KM_S = 0.05;
+const EFFORT_TOP_KM_S = LIGHT_SPEED_KM_S * 1000;
+
+/**
+ * 0 at rest to 1 at the top speed. Speeds here span ten powers of ten, so this
+ * follows the logarithm. Used for engine glow, sound, dust and camera movement.
+ */
+export const speedEffort = (kmPerSecond) =>
+  Math.min(1, Math.log10(1 + kmPerSecond / EFFORT_FLOOR_KM_S) / Math.log10(1 + EFFORT_TOP_KM_S / EFFORT_FLOOR_KM_S));
+
 const byId = new Map([...FINE_SPEEDS, ...SPEEDS].map((speed) => [speed.id, speed]));
 
 export function getSpeed(id) {

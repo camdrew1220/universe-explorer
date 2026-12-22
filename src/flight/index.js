@@ -4,15 +4,16 @@
 import { SUNLIT_WHITE } from '../engine/sunlight.js';
 import { DEFAULT_FOV } from '../engine/view.js';
 import { Color, Vector3 } from 'three';
-import { FINE_SPEEDS, SPEEDS, getSpeed } from '../core/speeds.js';
+import { FINE_SPEEDS, SPEEDS, getSpeed, speedEffort } from '../core/speeds.js';
 import { clearanceRadiusKm, distanceToSphere } from '../core/collision.js';
 import { nearestBody, sunlitPoint, viewingDistanceKm } from '../core/navigation.js';
+import { LIGHT_SPEED_KM_S } from '../core/units.js';
 import { distance, normalize, quatLookAlong, rotate, sub, vec } from '../core/vec3.js';
 import { createCameras } from './cameras.js';
 import { createControls } from './controls.js';
-import { createHandling, headingOf, moveShip, sunVisibility } from './handling.js';
+import { approach, createHandling, headingOf, moveShip, sunVisibility } from './handling.js';
 import { arrivalSpot, planRoute } from './route.js';
-import { createShip } from './ship.js';
+import { createShips } from '../ship/index.js';
 
 const TURN = { pitch: 0.95, yaw: 0.8, roll: 1.5 }; // radians per second
 const FINE_FACTOR = 0.1; // speed while Shift is held
@@ -31,7 +32,8 @@ export function createFlight({ view, system, settings, events, input, params }) 
     orientation: { x: 0, y: 0, z: 0, w: 1 },
     speedKmS: 0, // actual speed right now
     speedId: 'orbital', // selected speed
-    throttle: 0, // 0 to 1 share of the selected speed, manual flight only
+    throttle: 0, // share of the selected speed, manual flight only: 1 full ahead, -1 full reverse
+    reverse: false, // flying, or set to fly, backward
     mode: 'manual', // 'manual' | 'autopilot'
     cameraMode: 'chase', // 'chase' | 'cockpit'
     targetId: null,
@@ -48,7 +50,8 @@ export function createFlight({ view, system, settings, events, input, params }) 
 
   const handling = createHandling();
   const cameras = createCameras(DEFAULT_FOV);
-  const ship = createShip(view.renderer);
+  const ship = createShips(view.renderer, settings);
+  let backing = 0; // 0 forward to 1 reverse, eased for the ship's look
   view.getLayer('space').scene.add(ship.root);
 
   const setPosition = (position) => { state.position = { ...position, frame: 'solar' }; };
@@ -311,15 +314,17 @@ export function createFlight({ view, system, settings, events, input, params }) 
 
       const speed = getSpeed(state.speedId);
       const share = Math.min(1, state.speedKmS / speed.kmPerSecond);
-      const tier = ALL_SPEEDS.indexOf(speed) / (ALL_SPEEDS.length - 1);
-      const power = share * (0.35 + 0.65 * tier); // faster settings burn brighter
+      const power = share * (0.35 + 0.65 * speedEffort(speed.kmPerSecond)); // faster settings burn brighter
+      const reducedMotion = settings.get('reducedMotion');
+      backing += ((state.reverse ? 1 : 0) - backing) * approach(dt, 0.3);
       view.setCamera({
-        anchor: state.position, ...cameras.update(dt, state.orientation, state.cameraMode, power),
+        anchor: state.position, ...cameras.update(dt, state.orientation, state.cameraMode, power, ship.framing, view.size.width / view.size.height),
       });
       view.place(ship.root, state.position);
       ship.root.quaternion.copy(state.orientation);
       ship.update({
-        dt, time, power, ftl: speed.fasterThanLight && share > 0,
+        dt, time, power, effort: speedEffort(state.speedKmS), ftl: state.speedKmS > LIGHT_SPEED_KM_S,
+        speedKmS: state.speedKmS, throttle: state.throttle, reverse: backing, reducedMotion,
         inCockpit: state.cameraMode === 'cockpit', light: shipLight(),
       });
     },
