@@ -398,14 +398,51 @@ def saturn():
 
 # ---------- worlds without a usable map ----------
 
+def carry(p, lon_speed, puffs, steps, reach):
+    """Follows the wind backward from every point, to draw cloud out into streaks.
+    lon_speed(z) turns with height z = sin(latitude); puffs are (seed, frequency, strength) of swirls."""
+    q = p.copy()
+    for k in range(steps):
+        turn = lon_speed(q[2]) * reach / steps
+        c, s = np.cos(turn), np.sin(turn)
+        q = np.stack([q[0] * c + q[1] * s, q[1] * c - q[0] * s, q[2]])
+        for seed, freq, strength in puffs:
+            # Flow along the level lines of a noise field: it swirls but never piles up.
+            e = .02 / freq
+            f0 = noise(q, freq, seed, 2)
+            grad = np.stack([noise(q + np.array(d, np.float32)[:, None, None] * e, freq, seed, 2) - f0 for d in ((1, 0, 0), (0, 1, 0), (0, 0, 1))]) / e
+            q = q - np.cross(q, grad, axis=0) * strength * reach / steps
+        q /= np.sqrt((q ** 2).sum(0))
+    return q
+
+
 def venus():
-    lon, lat, p = sphere(2048)
-    bend = p * np.array([1, 1, 2.6], np.float32)[:, None, None]
-    drift = lon + 1.3 * np.abs(lat) ** 1.3  # the sideways-Y sweep seen in ultraviolet
-    s = np.stack([np.cos(lat) * np.cos(drift), np.cos(lat) * np.sin(drift), np.sin(lat) * 3.2])
-    wide = noise(s + noise(bend, 3, 41, 4)[None] * 0.25, 1.5, 42, 6, .55); fine = noise(s * np.array([1, 1, 2.5], np.float32)[:, None, None], 7, 43, 6, .6)
-    v = 0.80 + wide * 0.10 + fine * 0.03 + smooth(50, 72, np.abs(np.degrees(lat))) * 0.05
-    save('venus', v[..., None] * np.array([1.0, .905, .72], np.float32), 2048, 90)
+    """Cloud tops as ultraviolet cameras see them: a dark sideways Y, bright polar
+    collars, streaks swept toward the poles, and puffy cells near the equator."""
+    lon, lat, p = sphere(1024)
+    z = p[2]; deg = np.degrees(lat)
+    q = carry(p, lambda z: 3.4 * np.abs(z) ** 1.4, [(401, 2.1, .075), (402, 5.5, .027), (403, 13, .010)], 12, 1.0)
+    q = np.stack([resize(c, 4096) for c in q]); q /= np.sqrt((q ** 2).sum(0))
+    lon, lat, p = sphere(4096); deg = np.degrees(lat); z = p[2]
+    flat = np.array([1, 1, 2.4], np.float32)[:, None, None]
+    wide = noise(q * flat, 1.7, 411, 5, .55)
+    threads = noise(q * flat, 9, 412, 6, .62)
+    fine = noise(q * np.array([1, 1, 3], np.float32)[:, None, None], 34, 413, 5, .6)
+    # The Y: an equatorial dark band that forks into two arms swept back from the wind.
+    L = np.degrees(np.arctan2(q[1], q[0])); bent = np.degrees(np.arcsin(np.clip(q[2], -1, 1)))
+    fork = smooth(-120, 100, L) * smooth(178, 130, L)
+    arm = np.exp(-((np.abs(bent) - 6 - 30 * fork) / (9 + 5 * fork)) ** 2)
+    stem = np.exp(-(bent / 12) ** 2) * smooth(60, -60, L) * smooth(-178, -120, L)
+    dark = np.maximum(arm * (.45 + .55 * fork), stem) * smooth(62, 40, np.abs(deg))
+    # Cells where the noon Sun stirs the clouds, seen as mottling at low latitude.
+    cells = noise(p + noise(p, 8, 421, 3)[None] * .05, 26, 422, 4, .55, ridged=True)
+    low = smooth(34, 8, np.abs(deg))
+    collar = np.exp(-((np.abs(deg) - 60 - wide * 7) / 9) ** 2); cap = smooth(68, 84, np.abs(deg))
+    v = .66 - .46 * dark * (.8 + 1.1 * threads) + .20 * wide + .26 * threads * (1 - .35 * low) + .10 * fine + .07 * (cells - .2) * low + .16 * collar - .10 * cap
+    v = np.clip(v, .05, 1)
+    tone = ramp(v, [(.05, (.30, .165, .075)), (.3, (.50, .325, .17)), (.5, (.72, .54, .33)), (.7, (.88, .76, .56)), (.88, (.97, .92, .80)), (1, (1, .98, .93))])
+    print('venus mean', luma(tone).mean(1) @ np.cos(lat[:, 0]) / np.cos(lat[:, 0]).sum())
+    save('venus', tone, 4096, 88)
 
 
 def titan():
@@ -441,11 +478,17 @@ def neptune():
 def cratered(name, tint, count, base_noise=.12, ray=.5, fresh=.1, large=.16, relief=1.0, extra=None, width=2048):
     seed = zlib.crc32(name.encode()) % 100000
     lon, lat, p = sphere(width)
-    h, rays = craters(width, count, seed, .004, large, fresh, power=1.95)
+    h, rays = craters(width, int(count * 1.6), seed, .0035, large, fresh, power=2.15)
     # Old ground is never flat between craters: broad swells, then rough hummocks.
-    h += noise(p, 3, seed + 1, 9, .56) * .020 + noise(p, 24, seed + 4, 6, .62) * .0022
-    tone = 0.5 + noise(p, 2.2, seed + 2, 8, .65) * base_noise * 1.9 + noise(p, 30, seed + 3, 5) * .06
-    tone += rays * ray * .5
+    h += noise(p, 3, seed + 1, 9, .56) * .020 + noise(p, 24, seed + 4, 6, .62) * .0030
+    tone = 0.5 + noise(p, 2.2, seed + 2, 8, .65) * base_noise * 3.0 + noise(p, 30, seed + 3, 5) * .09
+    # Slopes shed dark dust and show clean ice; hollows collect the dust.
+    hollow = h - blur(h, 10); hollow /= np.percentile(np.abs(hollow), 97)
+    tone += hollow.clip(-1, 1) * .07
+    # A few young impacts splashed bright ice across the old surface.
+    _, splash = craters(width, 60, seed + 6, .014, .045, 1.0, power=1.6)
+    splash *= .55 + .9 * noise(p, 12, seed + 7, 5, .6)
+    tone += rays * ray * .5 + splash.clip(0, 1) * ray * .55
     tint = np.broadcast_to(np.array(tint, np.float32), tone.shape + (3,))
     if extra: h, tone, tint = extra(lon, lat, p, h, tone, tint)
     save(name, np.clip(tone, .03, 1)[..., None] * tint, width)
@@ -551,12 +594,44 @@ def oberon():
     cratered('oberon', (1, .90, .83), 20000, .08, .6, .04, .17, 1.0, dark_floors)
 
 
+def fill_blur(name, seed, count, large, tone_amount, cells=0.0, limits=(.012, .030), depth=1.0):
+    """Adds made-up ground to the parts of a baked map that no spacecraft saw sharply.
+    Reads the finished maps back, so it can also run alone, but it needs the 4k and 2k files."""
+    c = lin(np.asarray(Image.open(f'{OUT}/{name}-4k.webp').convert('RGB'), np.float32) / 255).astype(np.float32)
+    _, lat, p = sphere(4096)
+    g = luma(c); soft = blur(g, 2.5)
+    sharp = blur(np.abs(g - soft) / np.maximum(soft, .02), 34)
+    print(name, 'sharpness', np.percentile(sharp[::8, ::8], [5, 25, 50, 75, 95]).round(4))
+    need = smooth(limits[1], limits[0], sharp)
+    made, rays = craters(4096, count, seed, .0028, large, .035, 2.2)
+    rough = noise(p, 14, seed + 1, 8, .6)
+    height = made + rough * .0045
+    tone = noise(p, 5, seed + 2, 9, .64) + .35 * noise(p, 46, seed + 3, 4, .6)
+    if cells:
+        # Dimpled ground, like the skin of a cantaloupe melon.
+        pits = noise(p + noise(p, 20, seed + 4, 3)[None] * .012, 34, seed + 5, 3, .5, ridged=True)
+        height += pits * .0035 * cells; tone += (pits - .3) * .5 * cells
+    out = c * (1 + need * (tone * tone_amount + rays * .35)).clip(.4, 1.8)[..., None]
+    save(name, out, 4096)
+    packed = np.asarray(Image.open(f'{OUT}/{name}-n-2k.jpg').convert('RGB'), np.float32) / 255
+    e, n = slopes(resize(height, 2048) * depth); k = resize(need, 2048) * smooth(86, 78, np.abs(np.linspace(90, -90, 1024)))[:, None]
+    save_slopes(name, mix((packed[..., 0] - .50196) * 1.6, e, k), mix((packed[..., 1] - .50196) * 1.6, n, k), 2048)
+
+
+def charon_fill(): fill_blur('charon', 501, 14000, .10, .42, limits=(.022, .05), depth=1.5)
+def pluto_fill(): fill_blur('pluto', 531, 5000, .05, .34, limits=(.016, .045), depth=1.0)
+def triton_fill(): fill_blur('triton', 511, 900, .02, .22, cells=1.0)
+def mimas_fill(): fill_blur('mimas', 521, 16000, .06, .16, limits=(.075, .105), depth=1.2)
+
+
 ALL = 'moon mercury mars io europa ganymede callisto ceres pluto charon triton mimas enceladus tethys dione rhea iapetus phobos earth jupiter saturn venus titan uranus neptune deimos proteus miranda ariel umbriel titania oberon'.split()
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     with ProcessPoolExecutor(3) as pool:
         jobs = {name: pool.submit(globals()[name]) for name in (sys.argv[2:] or ALL)}
+        for name in ('pluto', 'charon', 'triton', 'mimas'):  # these start from the finished maps
+            if name in jobs: jobs[name].result(); jobs[name + '_fill'] = pool.submit(globals()[name + '_fill'])
         for name, job in jobs.items():
             error = job.exception()
             print(name, 'ok' if not error else f'FAILED {error!r}', flush=True)

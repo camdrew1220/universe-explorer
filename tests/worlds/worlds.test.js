@@ -136,3 +136,10 @@ test('the total lunar eclipse of June 26, 2029 puts the Moon in Earth\'s full sh
   const system = createSolarSystem(new Date('2029-06-26T03:22:00Z'));
   assert.equal(isDeepEclipse(system.get('moon'), system.get('earth'), system.get('sun')), true);
 });
+
+test('looks that differ from what eyes would see say so', () => {
+  assert.match(LOOKS.venus.note, /ultraviolet/);
+  assert.match(LOOKS.venus.note, /human eye/);
+  assert.match(LOOKS.earth.note, /brighter than the eye would see/);
+  for (const id of ['pluto', 'charon', 'triton', 'mimas']) assert.match(LOOKS[id].note, /filled[ -]in/, id);
+});

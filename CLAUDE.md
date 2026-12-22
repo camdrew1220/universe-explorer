@@ -12,6 +12,8 @@ A true-to-scale 3D space explorer. Plain HTML, CSS, JavaScript modules and a bun
 - `node tools/sound.mjs [file.wav]` — renders the music and ship sounds and checks loudness
 - `node tools/flight.mjs` — flies the real app: keys, mouse, autopilot to every body
 - `python3 tools/worlds/bake-maps.py <sources> [body ...]` — rebuilds `assets/worlds/` from the original maps (rarely needed)
+- `node tools/worlds/gallery.mjs out.jpg earth:60 venus:20 sky:0:0:80` — contact sheet of worlds and sky without the ship
+- `python3 tools/sky/sum-gaia.py <folder>`, then `bake-milky-way.py <folder>` — rebuilds the Milky Way (streams 30 GB; rarely needed)
 - `node tools/shots.mjs [body ...]` — screenshots into `screenshots/` (not committed)
 
 The browser tools need Playwright: if it is installed globally, `export NODE_PATH=$(npm root -g)`.

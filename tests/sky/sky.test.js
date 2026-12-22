@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { readFileSync } from 'node:fs';
 import { directionFromRaDec } from '../../src/core/frames.js';
 import { vec } from '../../src/core/vec3.js';
@@ -74,4 +75,10 @@ test('a full planet fills more of the eye with light than a new one', () => {
   const dark = litSkyShare(planet, 6378, vec(1.5e8, 0, 0));
   assert.ok(full > 0.02 && full < 0.03);
   near(dark, 0, 1e-6);
+});
+
+test('the Milky Way maps for every quality level are in the repository', () => {
+  for (const name of ['light-4k', 'light-8k', 'color-1k']) {
+    assert.ok(existsSync(new URL(`../../assets/sky/milky-way-${name}.jpg`, import.meta.url)), name);
+  }
 });

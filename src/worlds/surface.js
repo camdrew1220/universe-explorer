@@ -39,6 +39,7 @@ const FRAGMENT = /* glsl */`
   #endif
   #ifdef CLOUD
     uniform vec3 uEdge;
+    uniform float uHazy;
   #endif
   #ifdef RINGS
     uniform sampler2D uRing;
@@ -73,14 +74,28 @@ const FRAGMENT = /* glsl */`
     vec3 albedo = textureGrad(uMap, uv, gx, gy).rgb / uMean;
     albedo = max(mix(vec3(dot(albedo, vec3(0.2126, 0.7152, 0.0722))), albedo, uVivid), 0.0) * uTint;
     albedo *= uAlbedo * pow(max(dot(albedo, vec3(0.2126, 0.7152, 0.0722)), 0.004), uContrast - 1.0);
+    #ifndef CLOUD
+      // Ease the brightest ice and salt off plain white, so its texture still shows.
+      float bare = dot(albedo, vec3(0.2126, 0.7152, 0.0722));
+      if (bare > 0.20) albedo *= (0.20 + 0.25 * (1.0 - exp(-(bare - 0.20) / 0.36))) / bare;
+    #endif
     vec3 east = normalize(vec3(p.z, 0.0, -p.x) + vec3(1e-6, 0.0, 0.0));
     vec3 north = normalize(cross(up, east));
     vec3 N = up;
     float cloud = 0.0, water = 0.0, lamps = 0.0, billow = 0.0;
 
     #ifdef EARTH
-      vec3 masks = textureGrad(uMasks, uv, gx, gy).rgb * uHasMasks;
-      cloud = masks.r; lamps = masks.g; water = smoothstep(0.35, 0.65, masks.b);
+      // Up close, stir the lookup so cloud edges curl and never show the map's square pixels.
+      vec2 maskSize = vec2(textureSize(uMasks, 0));
+      vec2 stir = vec2(0.0);
+      float wide = maskSize.x * 0.15915494; // map pixels per radius at the equator
+      if (footprint * wide < 0.6) {
+        vec4 a = noised(p * wide * 0.55), b = noised(p * wide * 1.6 + 9.1);
+        stir = (vec2(a.w, noised(p * wide * 0.55 + 31.7).w) * 1.1 + b.xy * 0.28) * smoothstep(0.6, 0.25, footprint * wide) / maskSize;
+      }
+      vec3 masks = textureGrad(uMasks, uv + stir, gx, gy).rgb * uHasMasks;
+      cloud = masks.r; water = smoothstep(0.35, 0.65, masks.b);
+      lamps = max(masks.g - 0.05, 0.0) * 1.05 * (1.0 - 0.7 * water); // under that it is only picture noise
     #endif
     #ifdef SLOPES
       vec2 slope = (textureGrad(uSlopes, uv, gx, gy).rg - 0.50196) * 1.6 * uHasSlopes * uRelief;
@@ -112,7 +127,7 @@ const FRAGMENT = /* glsl */`
             // Break the smooth cloud map into billows, lit from the Sun's side.
             cloud = clamp(cloud + tone * 0.42 * smoothstep(0.02, 0.3, cloud) * (1.15 - cloud), 0.0, 1.0);
             billow = clamp(-dot(bend, uSun) * 3.0 + tone * 0.10, -0.45, 0.45);
-            lamps *= clamp(1.0 + tone * 0.7, 0.3, 1.8);
+            lamps *= clamp(1.0 + tone * 1.5, 0.05, 2.2);
           #endif
           N = normalize(N - bend * (1.0 - water) * (1.0 - cloud));
           albedo *= 1.0 + tone * 0.045 * (1.0 - water);
@@ -159,26 +174,38 @@ const FRAGMENT = /* glsl */`
     vec3 color;
     #if defined(CLOUD)
       // Thick gas: darker toward the edge, more so in blue light, and a soft day-night line.
+      // Hazier worlds pass light further past the day-night line.
       float lit = smoothstep(-0.03, 0.10, upSun) * max(upSun, 0.0) + 0.012 * smoothstep(-0.10, 0.06, upSun);
+      float past = max((upSun + uHazy) / (1.0 + uHazy), 0.0);
+      lit = mix(lit, past * past * (1.4 - 0.4 * past), step(0.001, uHazy));
       vec3 edge = pow(vec3(max(dot(up, V), 0.03)), uEdge);
       color = albedo * edge * lit * open * 1.02;
     #elif defined(EARTH)
       vec3 H = normalize(uSun + V);
       // Low sun lights cloud tops from the side: compare with the cloud cover toward the Sun.
       vec2 toSun = vec2(dot(uSun, east) / max(length(p.xz), 0.1), -dot(uSun, north)) * vec2(0.159, 0.318);
-      float behind = textureGrad(uMasks, uv + toSun * 0.0019 / max(upSun, 0.18), gx, gy).r * uHasMasks;
+      float behind = textureGrad(uMasks, uv + stir + toSun * 0.0019 / max(upSun, 0.18), gx, gy).r * uHasMasks;
       float thick = smoothstep(0.02, 0.85, cloud);
       float ground0 = max(mu0, 0.0) * (1.0 - 0.55 * smoothstep(0.05, 0.7, behind) * (1.0 - thick));
-      color = albedo * ground0;
-      float shiny = pow(max(dot(up, H), 0.0), 190.0) * 5.5 + pow(max(dot(up, H), 0.0), 28.0) * 0.22;
+      // The twilight sky keeps lighting the ground after sunset, fading over about 12 degrees.
+      vec3 dusk = vec3(0.030, 0.043, 0.075) * smoothstep(-0.21, 0.12, upSun) * smoothstep(0.55, 0.0, upSun);
+      color = albedo * ground0 * sunlight;
+      // The Sun's reflection: a small bright path in a faint wide sheen, on open water only.
+      float mirror = max(dot(up, H), 0.0);
       float fresnel = 0.02 + 0.98 * pow(1.0 - max(dot(V, H), 0.0), 5.0);
-      color += water * shiny * (0.35 + 3.0 * fresnel) * smoothstep(0.0, 0.2, upSun);
+      float shiny = pow(mirror, 420.0) * 0.30 + pow(mirror, 70.0) * 0.075;
+      shiny *= 1.0 + 5.0 * fresnel;
+      color += vec3(1.0, 0.94, 0.84) * min(shiny, 0.5) * water * (1.0 - smoothstep(0.0, 0.35, cloud)) * smoothstep(0.0, 0.25, upSun) * sunlight;
+      color += albedo * dusk * 2.0;
       float puff = clamp(1.0 + (cloud - behind) * 1.5, 0.45, 1.5) * (1.0 + billow);
-      vec3 top = vec3(0.70, 0.72, 0.75) * puff * (max(upSun, 0.0) * 0.92 + 0.05 * smoothstep(-0.02, 0.2, upSun));
-      color = mix(color, top, thick * 0.93);
-      color *= sunlight;
-      float night = smoothstep(0.04, -0.12, upSun);
-      color += (pow(lamps, 1.3) * vec3(1.0, 0.60, 0.27) + pow(lamps, 4.0) * vec3(2.6, 2.2, 1.6)) * night * (1.0 - 0.8 * thick) * LAMP_LIGHT / max(uLight, 1e-3);
+      vec3 top = vec3(0.60, 0.62, 0.65) * puff * (max(upSun, 0.0) * 0.92 + 0.05 * smoothstep(-0.02, 0.2, upSun)) * sunlight;
+      color = mix(color, top + dusk * puff * 0.55, thick * 0.93);
+      // City lights come on through dusk. Clouds soften and dim them.
+      float night = smoothstep(0.10, -0.10, upSun);
+      vec3 city = pow(lamps, 1.15) * vec3(1.0, 0.56, 0.22) * 1.5 + pow(lamps, 3.0) * vec3(2.6, 2.0, 1.3);
+      color += city * night * (1.0 - 0.75 * thick) * LAMP_LIGHT / max(uLight, 1e-3);
+      // Airglow and starlight, so the night side is dark but not a hole.
+      color += (albedo * vec3(0.014, 0.020, 0.032) + thick * vec3(0.0012, 0.0018, 0.0028)) * smoothstep(0.1, -0.2, upSun);
     #else
       // Dusty airless ground is nearly as bright at the edge as in the middle.
       float m0 = max(mu0, 0.0);
@@ -219,7 +246,7 @@ export function createSurfaceMaterial(body, look, { quality, occluders, ring, su
     DETAIL_AMOUNT: (look.detail ?? 0).toFixed(2),
     DETAIL_START: (look.map / (look.surface === 'cloud' ? 13 : 8)).toFixed(1),
     DUSTY: (look.albedo < 0.3 ? 0.62 : 0.3).toFixed(2),
-    LAMP_LIGHT: '1.1',
+    LAMP_LIGHT: '2.6',
   };
   if (look.slopes) defines.SLOPES = '';
   if (look.shape) defines.SHAPED = '';
@@ -253,6 +280,7 @@ export function createSurfaceMaterial(body, look, { quality, occluders, ring, su
       uHasMasks: { value: 0 },
       uAirDepth: { value: new THREE.Vector3(...(air ? air.scatter.map((s, i) => s * 0.6 + air.haze * 0.3 + air.absorb[i]) : [0, 0, 0])) },
       uEdge: { value: new THREE.Vector3(...(look.edge ?? [0, 0, 0])) },
+      uHazy: { value: look.hazy ?? 0 },
       uRing: { value: ring?.texture ?? null },
       uRingSpan: { value: new THREE.Vector2(...(ring ? [ring.system.innerKm / largest, ring.system.outerKm / largest] : [0, 1])) },
       uOccluders: { value: occluders.map(() => new THREE.Vector4()) },

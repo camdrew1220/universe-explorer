@@ -65,7 +65,7 @@ NASA, ESA and USGS do not endorse this app. Maps were resized, and most had thei
 
 ## Sky and sound
 
-- **Milky Way map:** "Milky Way 360 equirectangular rendering with foreground stars removed" by Kevinmloch, made with bsrender from Gaia EDR3 data. ESA/Gaia/DPAC. License: CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/. This copy is 3840 by 1920 pixels, resized by Wikimedia Commons and saved as JPEG in the npm package astraeus-data 0.15.1. The file is not changed here; its colors are adjusted when drawn. https://commons.wikimedia.org/wiki/File:Milky_Way_360_equirectangular_rendering_with_foreground_stars_removed.png
+- **Milky Way map:** made for this app by adding up the light of the 1.8 billion stars in Gaia Data Release 3. This work has made use of data from the European Space Agency (ESA) mission Gaia (https://www.cosmos.esa.int/gaia), processed by the Gaia Data Processing and Analysis Consortium (DPAC, https://www.cosmos.esa.int/web/gaia/dpac/consortium). Read from the public copy that the Space Telescope Science Institute keeps on Amazon Web Services (https://registry.opendata.aws). `tools/sky/` has the steps.
 - **Stars:** XHIP, an Extended Hipparcos Compilation (Anderson and Francis, 2012, VizieR V/137D), from ESA's Hipparcos mission. Read from d3-celestial 0.7.35, copyright 2015 Olaf Frohn, BSD 3-Clause License (full text in `assets/sky/LICENSE-d3-celestial.txt`). https://github.com/ofrohn/d3-celestial
 - **Star colors:** temperature formula by F. J. Ballesteros (2012); blackbody colors by Kim and others (2002).
 - **Bloom:** sampling pattern by Jorge Jimenez, "Next Generation Post Processing in Call of Duty: Advanced Warfare" (2014).
@@ -76,7 +76,7 @@ NASA, ESA and USGS do not endorse this app. Maps were resized, and most had thei
 Simple versions used until something better is available.
 
 - **Surfaces of Deimos, Miranda, Ariel, Umbriel, Titania, Oberon and Proteus** are generated. No free map was within reach. Sizes and brightness are real.
-- **Cloud patterns on Venus, Titan, Uranus and Neptune** are generated. Colors follow measurements.
-- **Parts of Pluto, Charon and Triton that no spacecraft has seen** are filled in.
+- **Cloud patterns on Venus, Titan, Uranus and Neptune** are generated. Colors follow measurements, except that Venus is shown the way ultraviolet cameras see it.
+- **Parts of Pluto, Charon and Triton that no spacecraft has seen** are filled in, and so is fine detail where the photos are blurry, including a few places on Mimas.
 - **Relief on worlds without height maps** is estimated from the photos. Only Mercury, the Moon, Mars, Ceres, Pluto and Earth use measured heights.
 - **The Sun's surface, corona and loops, and the jets of Enceladus,** are generated.
