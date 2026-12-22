@@ -2,9 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSolarSystem } from '../../src/core/solar-system.js';
 import { clearanceRadiusKm } from '../../src/core/collision.js';
-import { addScaled, distance, length, normalize, quatFromAxisAngle, quatIdentity, sub, vec } from '../../src/core/vec3.js';
-import { createCameras } from '../../src/flight/cameras.js';
-import { createHandling, moveShip, sunVisibility, turnBetween, turnBy } from '../../src/flight/handling.js';
+import {
+  addScaled, distance, length, normalize, quatFromAxisAngle, quatIdentity, quatLookAlong, rotate, scale, sub, vec,
+} from '../../src/core/vec3.js';
+import { bearing, createCameras, holdDirection, inCockpitView } from '../../src/flight/cameras.js';
+import { createHandling, headingOf, moveShip, sunVisibility, turnBetween, turnBy } from '../../src/flight/handling.js';
 
 const system = createSolarSystem(new Date('2026-12-22T19:00:00Z'));
 const { bodies } = system;
@@ -103,18 +105,104 @@ test('a planet hides the Sun from its night side only', () => {
   assert.ok(partial > 0 && partial < 1, `${partial}`);
 });
 
+test('backing into any body stops at its limit, even at the highest speeds', () => {
+  const ways = [vec(1), vec(0, 1), vec(0, 0, 1), normalize(vec(1, -1, 1))];
+  for (const body of bodies) {
+    for (const outward of ways) {
+      const start = addScaled(body.position, outward, clearanceRadiusKm(body) * 1.4);
+      const nose = quatLookAlong(outward); // facing away, so reverse heads for the body
+      for (const speed of [8, 192, 299792.458, 299792458]) {
+        const back = addScaled(vec(), headingOf(nose), -1);
+        const result = moveShip(start, back, speed * 30, bodies, speed <= 192);
+        for (const other of bodies) assert.ok(distance(result.position, other.position) > clearanceRadiusKm(other) - 0.01);
+        if (speed > 1e5) assert.ok(result.hit, `${body.id} stops the ship`);
+      }
+    }
+  }
+});
+
+const framing = { chase: { up: 7, back: 25, side: 12 }, eye: { x: 0, y: 1, z: -3 } };
+const forwardOf = (view) => rotate(view.orientation, vec(0, 0, -1));
+
 test('the camera stays within meters of the ship and holds still when paused', () => {
   const cameras = createCameras(50);
-  const framing = { chase: { up: 7, back: 25, side: 12 }, eye: { x: 0, y: 1, z: -3 } };
   const orientation = quatFromAxisAngle(vec(0, 1, 0), 0.4);
   for (const mode of ['chase', 'cockpit']) {
     cameras.snap();
-    cameras.look(5, 5);
-    const first = cameras.update(0, orientation, mode, 1, framing);
-    assert.deepEqual(cameras.update(0, orientation, mode, 1, framing), first);
+    cameras.look(5, 5, true);
+    const options = { mode, framing, power: 1, effort: 1, time: 3 };
+    const first = cameras.update(0, orientation, options);
+    assert.deepEqual(cameras.update(0, orientation, options), first);
     for (let i = 0; i < 60; i++) {
       cameras.zoom(200);
-      assert.ok(length(cameras.update(1 / 60, orientation, mode, 1, framing).offset) < 0.2);
+      assert.ok(length(cameras.update(1 / 60, orientation, options).offset) < 0.25);
     }
   }
+});
+
+test('Keep in view holds a world dead center whatever the ship does', () => {
+  const cameras = createCameras(50);
+  let orientation = quatIdentity();
+  cameras.update(0, orientation, { mode: 'chase', framing });
+  let direction = normalize(vec(0.3, 0.2, 1)); // behind the ship
+  let previous = null;
+  for (let i = 0; i < 1200; i++) {
+    orientation = turnBy(orientation, vec(0.021, 0.013, -0.017)); // tumbling
+    direction = normalize(addScaled(direction, vec(0.01, 0, 0.002), 1));
+    const view = cameras.update(1 / 60, orientation, { mode: 'chase', framing, effort: 0.8, lookDirection: direction });
+    if (previous) assert.ok(angleBetween(previous, view.orientation) < 0.12, 'no sudden swing');
+    previous = view.orientation;
+    if (i > 80) assert.ok(length(sub(forwardOf(view), direction)) < 1e-6);
+  }
+});
+
+test('Keep in view does not spin when the ship flies straight at or away from the world', () => {
+  for (const sign of [1, -1]) {
+    let view = quatIdentity();
+    const direction = vec(0, 0, -1);
+    for (let i = 0; i < 600; i++) {
+      // The ship's up points almost exactly at the world and wobbles around it.
+      const up = normalize(vec(0.01 * Math.sin(i / 5), 0.01 * Math.cos(i / 5), sign));
+      const next = holdDirection(view, direction, up, 1 / 60);
+      assert.ok(angleBetween(view, next) < 1e-3);
+      view = next;
+    }
+  }
+});
+
+test('free look eases back after letting go, and never turns the ship', () => {
+  const cameras = createCameras(50);
+  const orientation = quatIdentity();
+  const options = { mode: 'chase', framing };
+  cameras.look(1.2, 0.3, true);
+  for (let i = 0; i < 120; i++) { cameras.look(0, 0, true); cameras.update(1 / 60, orientation, options); }
+  assert.ok(Math.abs(bearing(orientation, forwardOf(cameras.update(0, orientation, options))).yaw - 1.2) < 1e-6, 'held');
+  let last = 2;
+  for (let i = 0; i < 240; i++) {
+    const { yaw } = bearing(orientation, forwardOf(cameras.update(1 / 60, orientation, options)));
+    assert.ok(yaw <= last + 1e-9);
+    last = yaw;
+  }
+  assert.ok(last < 0.01, `${last}`);
+});
+
+test('reduced motion takes away sway, push and the wider view', () => {
+  const settle = (reducedMotion) => {
+    const cameras = createCameras(50);
+    let view;
+    for (let i = 0; i < 300; i++) {
+      view = cameras.update(1 / 60, quatIdentity(), { mode: 'chase', framing, power: 1, effort: 1, time: i / 60, reducedMotion });
+    }
+    return view;
+  };
+  const calm = settle(true);
+  assert.equal(calm.fov, 50);
+  assert.ok(Math.abs(calm.offset.y - 0.007) < 1e-9 && Math.abs(calm.offset.z - 0.025) < 1e-9);
+  assert.ok(settle(false).fov > 54);
+});
+
+test('the cockpit can look sideways but not straight back', () => {
+  const orientation = quatFromAxisAngle(vec(0, 1, 0), 0.7);
+  assert.ok(inCockpitView(orientation, headingOf(orientation)));
+  assert.ok(!inCockpitView(orientation, scale(headingOf(orientation), -1)));
 });

@@ -41,9 +41,9 @@ try {
   assert.ok(turned(before.orientation, after.orientation) > 0.2, 'arrow keys turn the ship');
   before = await step(1 / 60, 90);
   await page.mouse.move(300, 60);
-  await page.mouse.down();
+  await page.mouse.down({ button: 'right' });
   await page.mouse.move(400, 60);
-  await page.mouse.up();
+  await page.mouse.up({ button: 'right' });
   after = await step(1 / 60, 60);
   const dragged = turned(before.orientation, after.orientation);
   assert.ok(Math.abs(dragged - 0.25) < 0.01, `100 pixels turns ${dragged} radians`);

@@ -6,25 +6,41 @@ export function isCovered(spot, blockers) {
     && Math.hypot(other.x - spot.x, other.y - spot.y) < other.radiusPx);
 }
 
+const MARGIN = 6; // pixels between a world's edge, or its marker, and its name
+const FRAMED_ABOVE = 40; // a marker this big has room for a name between its corners
+
+/**
+ * Places a name may go, best first, as [left, top]. All of them touch the disk's
+ * edge (or its marker's) with the same small gap, however big the disk is.
+ * @param frame half the width of the marker around the world, or 0
+ */
+export function labelSpots({ x, y, radiusPx, width, height, frame = 0 }) {
+  const reach = Math.max(radiusPx, frame) + MARGIN;
+  const middle = x - width / 2;
+  if (frame > FRAMED_ABOVE) return [[middle, y - reach - height], [middle, y + reach], [x + reach, y - height / 2], [x - reach - width, y - height / 2]];
+  // A small marker is a square, so its corners stick out. A disk's do not.
+  const corner = frame ? reach : reach * Math.SQRT1_2;
+  const lift = frame ? height / 2 : height;
+  return [
+    [x + corner, y - corner - lift], [x + corner, y + corner - (height - lift)],
+    [x - corner - width, y - corner - lift], [x - corner - width, y + corner - (height - lift)],
+    [middle, y - reach - height], [middle, y + reach],
+  ];
+}
+
 /**
  * Places labels in order of importance and drops any that would overlap one
  * already placed.
- * @param items [{ x, y, radiusPx, width, height, priority, slot?, gap? }], x and y at
- *   the body's center. `slot` is the corner used last time, tried first so names stay put.
+ * @param items [{ x, y, radiusPx, width, height, priority, slot?, frame? }], x and y at
+ *   the body's center. `slot` is the place used last time, tried first so names stay put.
  * @returns the kept items, each with left, top and slot added
  */
 export function placeLabels(items, size, blocked = []) {
   const boxes = [...blocked];
   const kept = [];
   for (const item of [...items].sort((a, b) => b.priority - a.priority)) {
-    const gap = item.gap ?? 9 + Math.min(item.radiusPx, 4000) * 0.72; // clear the disk along the diagonal
-    const spots = [
-      [item.x + gap, item.y - gap - item.height / 2],
-      [item.x + gap, item.y + gap - item.height / 2],
-      [item.x - gap - item.width, item.y - gap - item.height / 2],
-      [item.x - gap - item.width, item.y + gap - item.height / 2],
-    ];
-    const order = [0, 1, 2, 3].sort((a, b) => (b === item.slot) - (a === item.slot));
+    const spots = labelSpots(item);
+    const order = spots.map((_, index) => index).sort((a, b) => (b === item.slot) - (a === item.slot));
     const slot = order.find((index) => {
       const [left, top] = spots[index];
       return left >= 4 && top >= 4

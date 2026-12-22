@@ -26,7 +26,8 @@ try {
   assert.equal((await state()).blocked, true);
   await page.keyboard.type('titan');
   assert.equal(await see('.picked h3').textContent(), 'Titan');
-  await page.getByLabel('Speed for the trip').selectOption('c1');
+  await page.getByLabel('Speed for the trip').click();
+  await see('.speed-list [data-speed="c1"]').click();
   await page.getByRole('button', { name: 'Fly there Enter' }).click();
   await hidden('.destinations');
   assert.deepEqual(await state(), { targetId: 'titan', mode: 'autopilot', speedId: 'c1', blocked: false });

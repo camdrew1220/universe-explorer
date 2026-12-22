@@ -1,12 +1,13 @@
 // The interface: puts the parts together, and handles its keys and messages.
 // Numbers refresh ten times a second; names and markers move every frame.
 
+import { getSpeed } from '../core/speeds.js';
 import { formatDistance, formatDuration } from '../core/units.js';
 import { distance } from '../core/vec3.js';
 import { createDestinations } from './destinations.js';
 import { h, key, setText } from './dom.js';
 import { createGuide } from './guide.js';
-import { createHud } from './hud.js';
+import { createHud, speedName } from './hud.js';
 import { createInfo } from './info.js';
 import { createLabels } from './labels.js';
 import { createMenu } from './menu.js';
@@ -144,15 +145,28 @@ export function createUI(ctx, root) {
   events.on('flight:arrived', ({ targetId, totalSeconds }) => {
     say(`You have arrived at ${nameOf(targetId)}. The trip took ${totalSeconds < 1 ? 'less than a second' : formatDuration(totalSeconds)}.`);
   });
-  events.on('flight:blocked', ({ bodyId }) => {
+  events.on('flight:blocked', ({ bodyId, backward }) => {
     // state.altitudeKm is still last frame's here, which is far off at high speed.
     const { position, radiusKm, name } = system.get(bodyId);
     const km = distance(flight.state.position, position) - radiusKm;
-    say(`Safety stop ${formatDistance(km, settings.get('units'))} from ${name}. Turn away to fly on.`);
+    say(`Safety stop ${formatDistance(km, settings.get('units'))} from ${name}. ${backward ? 'Fly forward' : 'Turn away or back up'} to go on.`);
   });
   events.on('flight:canceled', () => say('Autopilot off. You have the controls.'));
   events.on('flight:jumped', ({ targetId }) => say(`Jumped to ${nameOf(targetId)}.`));
-  events.on('settings:changed', () => { redrawAt = 0; });
+  events.on('flight:view', ({ bodyId }) => say(bodyId ? `Keeping ${nameOf(bodyId)} in view. Fly any direction.` : 'Looking ahead again.'));
+  events.on('flight:camera', ({ keepingId }) => {
+    if (keepingId) say(`${nameOf(keepingId)} is out of sight from the cockpit, so the view moved outside.`);
+  });
+  events.on('flight:speed', ({ speedId }) => {
+    if (flight.state.trip?.cruise) say(`${speedName(getSpeed(speedId))} is set for later. This Cruise keeps its own pace.`);
+  });
+  const calm = () => root.classList.toggle('is-calm', settings.get('reducedMotion'));
+  calm();
+  events.on('settings:changed', ({ key: name, value }) => {
+    redrawAt = 0;
+    if (name === 'reducedMotion') calm();
+    if (name === 'cruiseSeconds') say(value ? `Cruise: autopilot trips take ${value} seconds.` : 'Exact speed: autopilot holds the speed you pick.');
+  });
   events.on('view:resized', () => { boxesAge = Infinity; });
 
   let redrawAt = 0;

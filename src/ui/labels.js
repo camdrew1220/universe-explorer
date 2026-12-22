@@ -7,7 +7,7 @@ import { edgeArrow, isClear, isCovered, placeLabels } from './label-layout.js';
 
 const RANK = { star: 700, planet: 600, dwarf: 400, moon: 200 };
 const FORWARD = vec(0, 0, -1);
-const reticleSize = (spot) => Math.max(26, spot.radiusPx * 2.2);
+const reticleSize = (spot) => Math.max(26, 2 * (spot.radiusPx + Math.min(spot.radiusPx * 0.1, 10)));
 const move = (node, x, y) => { node.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; };
 
 export function createLabels({ view, system, flight, settings }) {
@@ -52,7 +52,7 @@ export function createLabels({ view, system, flight, settings }) {
         }
         wanted.push({
           entry, x: spot.x, y: spot.y, radiusPx: spot.radiusPx, width: entry.width, height: entry.height, slot: entry.slot,
-          gap: isTarget && settings.get('markers') ? reticleSize(spot) / 2 + 5 : undefined,
+          frame: isTarget && settings.get('markers') ? reticleSize(spot) / 2 : 0,
           priority: isTarget ? 1e4 : RANK[body.kind] + Math.min(150, spot.radiusPx) + Math.log10(body.radiusKm),
         });
       }

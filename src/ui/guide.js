@@ -3,11 +3,12 @@
 import { h, key, setHidden } from './dom.js';
 
 const STEPS = [
-  { title: 'Look around', text: () => ['Drag the view to turn your ship. The arrow keys work too.'] },
-  { title: 'Get moving', text: () => ['Press ', key('Space'), ' to go, and again to stop. ', key('W'), ' and ', key('S'), ' change the throttle.'] },
+  { title: 'Look around', text: () => ['Drag to look around your ship. Let go and the view eases back. To turn the ship itself, use the arrow keys or right-drag.'] },
+  { title: 'Get moving', text: () => ['Press ', key('Space'), ' to go, and again to stop. ', key('W'), ' and ', key('S'), ' change the throttle. Keep holding ', key('S'), ' to back up, or press ', key('B'), ' to flip direction.'] },
   { title: 'Change speed', text: () => ['Press a number from ', key('1'), ' to ', key('9'), ', or click the scale below. ', key('6'), ' is the speed of light.'] },
   { title: 'Pick a world', text: () => ['Press ', key('O'), ' to see everywhere you can go. The Moon is a good first trip.'] },
-  { title: 'Let the autopilot fly', text: () => ['Press ', key('G'), ' to fly there at your chosen speed, or ', key('J'), ' to jump there at once. If the trip looks too long, pick a faster speed first.'] },
+  { title: 'Let the autopilot fly', text: () => ['Pick a Cruise of 10 to 60 seconds beside your target, or Exact speed to hold the speed you chose. Then press ', key('G'), '. ', key('J'), ' jumps there at once.'] },
+  { title: 'Keep a world in view', text: () => ['Press ', key('V'), ' to lock the camera on your target while the ship flies any direction. Press it again to let go.'] },
   { title: 'The sky is yours', text: () => ['The mark under each world’s name tells you how real it looks. Press ', key('H'), ' any time to see every control.'], last: true },
 ];
 
@@ -46,6 +47,7 @@ export function createGuide({ flight, settings, events, params }) {
   events.on('flight:target', ({ targetId }) => { if (step === 3 && targetId) did(3); });
   events.on('flight:departed', () => did(4));
   events.on('flight:jumped', () => did(4));
+  events.on('flight:view', ({ bodyId }) => { if (step === 5 && bodyId) did(5); });
 
   return {
     card,
@@ -58,7 +60,7 @@ export function createGuide({ flight, settings, events, params }) {
       if (step === 0) {
         const { x, y, z, w } = state.orientation;
         const same = Math.abs(x * facing.x + y * facing.y + z * facing.z + w * facing.w);
-        if (same < Math.cos(0.12)) did(0); // turned about 14 degrees
+        if (state.looking || same < Math.cos(0.12)) did(0); // or turned about 14 degrees
       } else if (step === 1 && state.speedKmS > 0) did(1);
     },
     get isOpen() { return step >= 0; },
