@@ -5,10 +5,11 @@ import * as THREE from 'three';
 import { airfoil, loft, merge, mirrorX, section, smoothRows } from './shapes.js';
 import { createShipMaterials } from './materials.js';
 import { createCockpit } from './cockpit.js';
-import { approach } from './handling.js';
+import { approach } from '../../flight/handling.js';
 
 const NACELLE = { x: 3.7, y: 0.1, radius: 0.78 };
 const SUBLIGHT_GLOW = new THREE.Color(0.32, 0.62, 1);
+const REVERSE_GLOW = new THREE.Color(1, 0.5, 0.16);
 const FTL_GLOW = new THREE.Color(0.68, 0.45, 1);
 
 // z, half width, top, bottom, center height
@@ -210,22 +211,22 @@ export function createShip(renderer) {
   return {
     root,
     framing: {
-      chase: { up: 7.2, back: 25, side: 0 },
+      chase: { up: 4.4, back: 44, side: 17 },
       eye: { x: 0, y: 0.98, z: -3.1 },
       hull: { radius: 6, halfLength: 7 },
     },
     /**
-     * @param power 0 to 1; `ftl` turns the engines violet
+     * @param power 0 to 1; `ftl` turns the engines violet, `reverse` amber
      * @param light { sunlit: 0..1, bounceDirection, bounceColor: [r, g, b] }
      */
-    update({ dt, time, power, ftl, inCockpit, light }) {
+    update({ dt, time, power, ftl, reverse = 0, inCockpit, light }) {
       engine.power += (power - engine.power) * approach(dt, power > engine.power ? 0.22 : 0.45);
-      engine.color.lerp(ftl ? FTL_GLOW : SUBLIGHT_GLOW, approach(dt, 0.4));
+      engine.color.lerp(reverse > 0.5 ? REVERSE_GLOW : ftl ? FTL_GLOW : SUBLIGHT_GLOW, approach(dt, 0.4));
       const p = engine.power;
       coreMaterial.color.copy(engine.color).lerp(new THREE.Color(1, 1, 1), 0.35 * p).multiplyScalar(1.3 + 14 * p);
       plumeUniforms.uPower.value = 0.25 + 4.2 * p;
       plumeUniforms.uTime.value = time % 1000;
-      for (const { plume, size } of plumes) plume.scale.set(size, size, size * (0.7 + 6.5 * p));
+      for (const { plume, size } of plumes) plume.scale.set(size, size, size * (0.7 + 6.5 * p * (1 - 0.85 * reverse)));
       const beat = time % 1.6;
       const flash = beat < 0.06 || (beat > 0.18 && beat < 0.24);
       for (const strobe of strobes) strobe.visible = flash;

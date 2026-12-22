@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { loft, merge, mirrorX } from './shapes.js';
 
-const EYE = { y: 0.98, z: -3.1 }; // meters; matches PILOT_EYE in cameras.js
+const EYE = { y: 0.98, z: -3.1 }; // meters; matches `framing.eye` in index.js
 
 /** Lit keys and lines on the console, drawn once. */
 function createConsoleTexture() {
