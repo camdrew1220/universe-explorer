@@ -151,7 +151,7 @@ export function createRoots(shared, bark, roots, table) {
         vec3 up = cross(tangent, side);
         float t = position.y / ${ROOT_STEPS}.0;
         float radius = extra.x * (pow(1.0 - t, 0.75) * (0.92 + 0.16 * sin(t * 23.0 + extra.w * 40.0)) + 0.05)
-          * mix(0.1, 1.0, smoothstep(0.0, 8.0, position.y)); // eases out of the wood it grows from
+          * mix(0.1, 1.0, smoothstep(0.0, 0.17, here.w)); // eases out of the wood it grows from
         vec3 around = side * cos(position.x) + up * sin(position.x);
         vec3 p = here.xyz + around * radius;
         vP = p; vN = around; vAlong = tangent;
@@ -520,7 +520,7 @@ export function createShield(shared) {
         tint = mix(vec3(0.35, 0.80, 0.85), tint, 0.55);
         vec3 c = tint * edge * (0.075 + 0.16 * uGust);
         // Light from the Sun catches one side.
-        c += vec3(1.0, 0.95, 0.85) * pow(max(dot(n, normalize(uSun + v)), 0.0), 60.0) * 0.10 * uSunlit;
+        c += vec3(1.0, 0.95, 0.85) * pow(max(dot(n, normalize(uSun + v)), 0.0), 170.0) * 0.08 * uSunlit;
         // At speed, ripples run along it from the end that leads.
         float dir = mix(1.0, -1.0, uReverse);
         float lead = 0.5 - 0.5 * vUnit.z * dir;

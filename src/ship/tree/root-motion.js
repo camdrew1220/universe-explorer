@@ -13,12 +13,12 @@ export function growRoots(seed = 11) {
   const random = createRandom(seed);
   const roots = [];
   for (let i = 0; i < MAIN_ROOTS; i++) {
-    const start = random.between(3.0, 5.3);
+    const start = random.between(2.7, 4.7);
     const { radius, y } = seedAt(start);
     const root = {
       parent: -1, fork: 0, y, start,
       angle: ((i + random.between(-0.28, 0.28)) / MAIN_ROOTS) * Math.PI * 2,
-      out: radius * 0.66,
+      out: radius * 0.6,
       length: random.between(8.5, 12.5) - (start - 3) * 0.4,
       thickness: random.between(0.27, 0.46),
       open: random.between(0.55, 1.25), // how far it swings out
