@@ -41,14 +41,14 @@ const NOISE = `
 const HEIGHT = `${NOISE}
   void main() {
     vec2 bend = vec2(layers(vUv * vec2(6, 4), vec2(6, 4)), layers(vUv * vec2(5, 3) + 0.0, vec2(5, 3))) - 0.5;
-    vec2 p = vUv + bend * vec2(0.10, 0.09);
-    vec2 big = plates(p * vec2(9, 3), vec2(9, 3));
-    vec2 small = plates(p * vec2(20, 8), vec2(20, 8));
-    float crack = smoothstep(0.02, 0.34, big.x);
+    vec2 p = vUv + bend * vec2(0.13, 0.05);
+    vec2 big = plates(p * vec2(15, 3), vec2(15, 3));
+    vec2 small = plates(p * vec2(34, 13), vec2(34, 13));
+    float crack = smoothstep(0.0, 0.26, big.x + 0.12 * (layers(vUv * vec2(48, 24), vec2(48, 24)) - 0.5));
     float fine = smoothstep(0.0, 0.3, small.x);
     float fiber = layers((vUv + bend * vec2(0.05, 0.0)) * vec2(64, 5), vec2(64, 5));
     float rough = layers(vUv * vec2(24, 16), vec2(24, 16));
-    float height = crack * (0.5 + 0.2 * big.y) + fine * crack * 0.16 + fiber * 0.28 + rough * 0.12 - 0.1;
+    float height = crack * (0.30 + 0.14 * big.y) + fine * crack * 0.16 + fiber * 0.55 + rough * 0.16 - 0.14;
     float moss = layers(vUv * vec2(5, 5) + 3.0, vec2(5, 5)) + 0.25 * (layers(vUv * vec2(40, 40), vec2(40, 40)) - 0.5);
     outColor = clamp(vec4(height, crack, 0.55 * big.y + 0.45 * fiber, moss), 0.0, 1.0);
   }`;

@@ -57,7 +57,7 @@ export function createWoodBuilder() {
     });
     sheet(rows, sides, (i, j) => {
       const { side: x, up, length: l } = frames[i];
-      const angle = -(j / sides) * Math.PI * 2;
+      const angle = (j / sides) * Math.PI * 2;
       const r = radius(i / rows) * (1 + 0.13 * Math.sin(angle * 2 + l * 2.1 + seed));
       return {
         point: add(add(points[i], x, Math.cos(angle) * r), up, Math.sin(angle) * r),
@@ -70,8 +70,8 @@ export function createWoodBuilder() {
 }
 
 export function growHull(wood) {
-  const rows = 190;
-  const columns = 170;
+  const rows = 150;
+  const columns = 135;
   const from = HULL.front - 0.75;
   wood.sheet(rows, columns, (i, j) => {
     const z = mix(from, HULL.back, i / rows);
@@ -85,8 +85,8 @@ export function growHull(wood) {
 export function growHusk(wood) {
   const rings = [
     { count: 7, turn: 0.45, back: -3.6, tip: -8.75, width: 1.0, lift: 0.07, mouth: 0.86, flare: 0.1 },
-    { count: 7, turn: 0.0, back: -1.6, tip: -6.7, width: 0.98, lift: 0.17, mouth: 1.68, flare: 0.3 },
-    { count: 6, turn: 0.3, back: 0.9, tip: -3.9, width: 0.8, lift: 0.2, mouth: 2.16, flare: 0.22 },
+    { count: 7, turn: 0.0, back: -1.6, tip: -6.7, width: 0.98, lift: 0.17, mouth: 1.78, flare: 0.35 },
+    { count: 6, turn: 0.3, back: 0.9, tip: -3.9, width: 0.8, lift: 0.2, mouth: 2.36, flare: 0.3 },
   ];
   for (const [ringIndex, ring] of rings.entries()) {
     for (let k = 0; k < ring.count; k++) {
@@ -110,7 +110,7 @@ export function growHusk(wood) {
           const keel = 0.07 * (1 - Math.abs(u)) ** 1.5 * smooth(1, 0.5, t);
           const thick = skin > 0 ? 0.045 * (1 - u * u) + 0.012 : -0.03 * (1 - u * u);
           const r = mix(body, ring.mouth + 0.02 * u * u, rise ** 2) + keel + ring.flare * rise * (1 - rise) + thick
-            - 0.1 * (1 - smooth(0.93, 1, t) * 0) * smooth(0.9, 1, t);
+            - 0.1 * smooth(0.9, 1, t);
           return {
             point: [Math.cos(angle) * r, y + Math.sin(angle) * r, z],
             uv: [k * 0.31 + u * 0.13, z * 0.16 + k * 0.17],
@@ -165,7 +165,7 @@ export function growCrown(wood, random) {
     const drift = [random.between(-0.5, 0.5), random.between(-0.3, 0.3), random.between(-0.3, 0.3)];
     for (let i = 1; i <= steps; i++) {
       const t = i / steps;
-      const sweep = level === 0 ? [0, mix(0.1, 0.02, t), mix(0.02, 0.22, t)] : [0, 0.05, 0.09];
+      const sweep = level === 0 ? [0, mix(0.12, -0.1, t), mix(0.0, 0.2, t)] : [0, 0.05, 0.09];
       heading = unit(add(add(add(heading, sweep), drift, 0.13),
         [Math.sin(t * 7 + group) * 0.09, Math.cos(t * 6 + group * 2) * 0.05, 0]));
       points.push(add(points[i - 1], heading, length / steps));
@@ -190,13 +190,14 @@ export function growCrown(wood, random) {
     twigs.push({ point: points.at(-1), direction: heading, group });
   }
 
+  // z on the hull, angle from the top, lean out, length, radius. Shorter limbs
+  // in front and longer ones behind give the crown its windswept wedge.
   const starts = [
-    // z on the hull, angle from the top, lean out, length, radius
-    [-0.9, 0.06, 0.05, 4.4, 0.25], [0.9, -0.42, -0.34, 4.5, 0.21], [1.4, 0.46, 0.38, 4.6, 0.22],
-    [2.7, -0.08, 0.0, 5.0, 0.23], [3.4, 0.75, 0.75, 3.7, 0.16], [3.0, -0.8, -0.78, 3.8, 0.16],
+    [-3.4, 0.05, 0.04, 2.5, 0.15], [-1.9, -0.3, -0.24, 3.4, 0.18], [-1.0, 0.36, 0.3, 3.8, 0.2],
+    [0.6, -0.12, -0.1, 5.0, 0.24], [1.9, 0.45, 0.4, 5.4, 0.22], [2.4, -0.6, -0.55, 5.4, 0.2],
   ];
   starts.forEach(([z, angle, lean, length, radius], group) => {
-    limb(add(hull(z, Math.PI / 2 - angle), [0, -0.15, 0]), [lean, 1, 0.42], length, radius, 0, group);
+    limb(add(hull(z, Math.PI / 2 - angle), [0, -0.15, 0]), [lean, 0.85, 0.6], length, radius, 0, group);
   });
   return twigs;
 }
@@ -227,19 +228,27 @@ const randomDirection = (random) => {
 export function placeFoliage(twigs, vines, random) {
   const leaves = [];
   const blossoms = [];
-  const leaf = (point, axis, normal, size, group, inner) => leaves.push({
-    point, axis: unit(axis), normal: unit(normal), size, group, phase: random() * 6.28, tint: random(), inner,
+  const leaf = (point, axis, normal, size, group) => leaves.push({
+    point, axis: unit(axis), normal: unit(normal), size, group, phase: random() * 6.28, tint: random(),
   });
   for (const { point, direction, group } of twigs) {
-    const reach = random.between(0.55, 0.85);
-    for (let k = 0; k < 17; k++) {
+    const reach = random.between(0.5, 0.8);
+    for (let k = 0; k < 16; k++) {
       const d = unit(add(add(randomDirection(random), direction, 0.55), [0, 0.35, 0.15]));
-      const spot = add(point, d, reach * (0.15 + 0.85 * Math.sqrt(random())));
-      leaf(spot, add(d, [0, -0.1, 0.35]), add(d, [0, 1.1, 0]), random.between(0.36, 0.62), group, 0);
+      const spot = add(point, d, reach * (0.1 + 1.25 * random()));
+      leaf(spot, add(d, [0, -0.1, 0.35]), add(d, [0, 1.1, 0]), random.between(0.3, 0.54), group);
     }
     if (random() < 0.17) {
       blossoms.push({ point: add(point, unit(add(direction, [0, 0.7, 0])), reach * 0.95), axis: unit(add(direction, [0, 0.9, 0.1])), size: random.between(0.3, 0.42) });
     }
+  }
+  // A mane of ferns along the spine ties the crown to the hull.
+  for (let i = 0; i < 420; i++) {
+    const z = random.between(-5.2, 5.4);
+    const angle = Math.PI / 2 + (random() + random() - 1) * 0.75 * smooth(-6.5, -1, z);
+    const { point } = hullPoint(z, angle);
+    const out = unit([point[0], point[1] - seedAt(z).y, 0]);
+    leaf(point, add(add(out.map((x) => x * 0.55), [0, 0, 1], random.between(0.5, 1.1)), [random.between(-0.5, 0.5), 0, 0]), out, random.between(0.24, 0.5), -1);
   }
   for (const [k, points] of vines.entries()) {
     for (let i = 3; i < points.length - 1; i++) {
@@ -251,7 +260,7 @@ export function placeFoliage(twigs, vines, random) {
       if (random() < 0.62) {
         const s = random() < 0.5 ? 1 : -1;
         leaf(add(point, out, 0.03), add(add(along.map((x) => x * 0.6), side, s), out, 0.4),
-          add(out, side, -0.3 * s), random.between(0.2, 0.36), -1, 0);
+          add(out, side, -0.3 * s), random.between(0.2, 0.36), -1);
       }
       if ((i + k * 5) % 15 === 7) {
         blossoms.push({ point: add(point, out, 0.1), axis: unit(add(out, along, 0.35)), size: random.between(0.24, 0.4) });

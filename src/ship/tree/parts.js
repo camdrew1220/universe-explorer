@@ -23,7 +23,7 @@ const WOOD_FRAGMENT = `
   varying vec3 vAlong;
   varying vec2 vUv;
   varying vec3 vShade; // hollows, moss, light from nearby blossoms
-  varying float vTip;
+  varying vec2 vTip; // progress to the root's tip, and which root
   void main() {
     //DEPTH
     vec4 bark = texture2D(uBark, vUv);
@@ -34,33 +34,37 @@ const WOOD_FRAGMENT = `
     vec3 v = normalize(uEye - vP);
     vec3 bumped = normalize(n + (around * relief.x + along * relief.y) * 0.9);
 
-    vec3 dark = vec3(0.050, 0.029, 0.017);
-    vec3 warm = vec3(0.300, 0.176, 0.094);
-    vec3 pale = vec3(0.400, 0.310, 0.215);
+    vec3 dark = vec3(0.030, 0.019, 0.012);
+    vec3 warm = vec3(0.300, 0.172, 0.088);
+    vec3 pale = vec3(0.420, 0.335, 0.240);
     vec3 albedo = mix(dark, mix(warm, pale, smoothstep(0.35, 0.8, bark.b)), smoothstep(0.12, 0.85, bark.r));
     float patches = noise(vP * 0.55 + 4.0);
     albedo *= 0.75 + 0.5 * patches;
+    #ifdef ROOT
+      albedo *= vec3(0.78, 0.74, 0.66);
+    #endif
     // Moss keeps to the upper side and the sheltered hollows.
     float moss = smoothstep(0.52, 0.72, bark.a + 0.24 * n.y + 0.22 * (patches - 0.5)) * vShade.y;
     albedo = mix(albedo, mix(vec3(0.050, 0.085, 0.022), vec3(0.150, 0.215, 0.050), bark.r), moss * 0.85);
     float ao = vShade.x * (0.45 + 0.55 * bark.r);
 
     vec3 c = light(albedo, bumped, v, vP, sunAt(vP + n * 0.05), ao, 0.12 * (1.0 - moss));
-    c += albedo * uBloom * vShade.z * (0.8 + 0.2 * sin(uPulse)) * 1.6;
+    c += albedo * uBloom * vShade.z * (0.8 + 0.2 * sin(uPulse)) * mix(1.6, 0.9, uInside);
 
     // Sap glows down in the cracks, in slow waves that run from nose to roots.
-    float crack = 1.0 - smoothstep(0.0, 0.55, bark.g);
+    float crack = 1.0 - smoothstep(0.0, 0.4, bark.g);
     float wave = 0.5 + 0.5 * sin(vP.z * 0.9 - uFlow * 2.2 + patches * 5.0);
     float sap = crack * smoothstep(0.42, 0.75, noise(vP * 0.7 + 9.0)) * (0.25 + wave * wave);
     c += uSap * sap * (0.22 + 0.9 * uPower) * (1.0 - moss);
     #ifdef ROOT
       float facing = max(dot(n, v), 0.0);
-      float hot = pow(smoothstep(0.12, 1.0, vTip), 1.6);
-      float beat = 0.72 + 0.28 * sin(vTip * 15.0 - uFlow * 5.0 + vShade.z * 6.28);
-      float veins = mix(crack * 0.9 + 0.12, 1.0, hot * 0.75);
-      float level = (0.55 + 3.0 * uPower) * mix(1.0, 0.8, uReverse);
-      c += uSap * hot * beat * veins * (0.35 + 0.65 * facing) * level;
-      c += uSap * crack * smoothstep(0.02, 0.4, vTip) * (0.15 + 1.1 * uPower) * beat;
+      float hot = pow(smoothstep(mix(0.3, 0.08, uPower), 1.0, vTip.x), 1.5);
+      float beat = 0.72 + 0.28 * sin(vTip.x * 15.0 - uFlow * 5.0 + vTip.y * 6.28);
+      float veins = mix(crack * 1.1 + 0.05 + 0.25 * smoothstep(0.75, 0.3, bark.r), 1.0, hot * mix(0.45, 0.8, uPower));
+      float level = (0.85 + 1.5 * uPower) * mix(1.0, 0.8, uReverse);
+      vec3 deep = uSap * mix(vec3(1.0), uSap / max(uSap.r, max(uSap.g, uSap.b)), 0.5); // stays colorful when bright
+      c += deep * hot * beat * veins * (0.35 + 0.65 * facing) * level;
+      c += deep * crack * smoothstep(0.02, 0.4, vTip.x) * (0.15 + 1.1 * uPower) * beat;
     #endif
     gl_FragColor = vec4(c, 1.0);
   }`;
@@ -72,10 +76,10 @@ export function createWoodMaterial(shared, bark, side = THREE.FrontSide) {
     vertex: `
       attribute vec3 along;
       attribute vec3 shade;
-      varying vec3 vP; varying vec3 vN; varying vec3 vAlong; varying vec2 vUv; varying vec3 vShade; varying float vTip;
+      varying vec3 vP; varying vec3 vN; varying vec3 vAlong; varying vec2 vUv; varying vec3 vShade; varying vec2 vTip;
       void main() {
         vec3 p = position;
-        vP = p; vN = normal; vAlong = along; vUv = uv; vShade = shade; vTip = 0.0;
+        vP = p; vN = normal; vAlong = along; vUv = uv; vShade = shade; vTip = vec2(0.0);
         //PROJECT
       }`,
     fragment: WOOD_FRAGMENT,
@@ -91,7 +95,7 @@ export function createWood(material, { data, index }, lights) {
     for (const { point, size } of lights) {
       const d2 = (point[0] - data.position[i * 3]) ** 2 + (point[1] - data.position[i * 3 + 1]) ** 2
         + (point[2] - data.position[i * 3 + 2]) ** 2;
-      glow += (size * size) / (0.05 + d2);
+      glow += (size * size * 0.4) / (0.05 + d2 + 2 * d2 * d2);
     }
     shade.set([data.shade[i * 2], data.shade[i * 2 + 1], Math.min(1.5, glow)], i * 3);
   }
@@ -135,7 +139,7 @@ export function createRoots(shared, bark, roots, table) {
     vertex: `
       uniform highp sampler2D uTable;
       attribute vec4 extra;
-      varying vec3 vP; varying vec3 vN; varying vec3 vAlong; varying vec2 vUv; varying vec3 vShade; varying float vTip;
+      varying vec3 vP; varying vec3 vN; varying vec3 vAlong; varying vec2 vUv; varying vec3 vShade; varying vec2 vTip;
       void main() {
         int i = int(position.y + 0.5), row = int(position.z + 0.5);
         vec4 here = texelFetch(uTable, ivec2(i, row), 0);
@@ -144,15 +148,16 @@ export function createRoots(shared, bark, roots, table) {
         vec3 tangent = normalize(after - before);
         vec3 side = vec3(-extra.z, extra.y, 0.0);
         side = normalize(side - tangent * dot(side, tangent));
-        vec3 up = cross(side, tangent);
+        vec3 up = cross(tangent, side);
         float t = position.y / ${ROOT_STEPS}.0;
-        float radius = extra.x * (pow(1.0 - t, 0.85) * (0.93 + 0.14 * sin(t * 23.0 + extra.w * 40.0)) + 0.035);
+        float radius = extra.x * (pow(1.0 - t, 0.75) * (0.92 + 0.16 * sin(t * 23.0 + extra.w * 40.0)) + 0.05)
+          * mix(0.1, 1.0, smoothstep(0.0, 8.0, position.y)); // eases out of the wood it grows from
         vec3 around = side * cos(position.x) + up * sin(position.x);
         vec3 p = here.xyz + around * radius;
         vP = p; vN = around; vAlong = tangent;
         vUv = vec2(position.x / 6.2832 * 0.4 + extra.w, t * 1.6 + extra.w * 3.0);
-        vShade = vec3(mix(0.55, 1.0, smoothstep(0.0, 0.3, here.w)), 0.5 * (1.0 - here.w), extra.w);
-        vTip = here.w;
+        vShade = vec3(mix(0.75, 1.0, smoothstep(0.0, 0.3, here.w)), 0.5 * (1.0 - here.w), 0.0);
+        vTip = vec2(here.w, extra.w);
         //PROJECT
       }`,
     fragment: WOOD_FRAGMENT,
@@ -319,11 +324,13 @@ export function createBlossoms(shared, blossoms) {
           c = vec3(1.0, 0.62, 0.2) * (0.7 + 1.1 * pulse) * (0.4 + 0.6 * max(dot(n, v), 0.0));
         } else {
           float t = vPetal.y;
-          vec3 albedo = mix(uBloom * 0.55, vec3(0.58, 0.40, 0.52), smoothstep(0.35, 1.0, t));
+          vec3 albedo = mix(uBloom * 0.4, vec3(0.50, 0.27, 0.42), smoothstep(0.25, 1.0, t));
           float line = 0.5 + 0.5 * cos(vPetal.x * 48.0);
           float sun = sunAt(vP);
           c = light(albedo * 0.8, n, v, vP, sun, 0.8, 0.1) + albedo * max(-dot(n, uSun), 0.0) * sun * 0.6;
-          c += uBloom * (0.18 + 0.75 * pulse) * (exp(-t * 2.6) * 1.3 + 0.12 + 0.18 * line * (1.0 - t));
+          float hollow = 0.35 + 0.65 * smoothstep(0.0, 0.3, abs(vPetal.x)); // a crease down the middle
+          c *= hollow;
+          c += uBloom * vec3(0.9, 0.55, 1.0) * (0.12 + 0.75 * pulse) * (exp(-t * 3.4) * 1.5 + (0.03 + 0.22 * line * line) * (1.0 - 0.8 * t) + 0.12 * smoothstep(0.8, 1.0, t));
         }
         gl_FragColor = vec4(c, 1.0);
       }`,
@@ -353,12 +360,45 @@ export function createBlossoms(shared, blossoms) {
       void main() {
         //DEPTH
         float d = length(vGlow.xy);
-        gl_FragColor = vec4(uBloom * (0.05 + 0.16 * vGlow.z) * pow(max(1.0 - d, 0.0), 2.5), 1.0);
+        gl_FragColor = vec4(uBloom * (0.04 + 0.12 * vGlow.z) * (1.0 - 0.7 * uInside) * pow(max(1.0 - d, 0.0), 2.5), 1.0);
       }`,
   });
   const group = new THREE.Group();
   group.add(mesh(geometry, flower), mesh(halo, glow, 12));
   return group;
+}
+
+/** Small lantern buds, hung on threads. `kind` runs from sap light (0) to amber (1). */
+export function createBeads(shared, beads) {
+  const bud = new THREE.SphereGeometry(1, 12, 9);
+  const geometry = new THREE.InstancedBufferGeometry();
+  geometry.setAttribute('position', bud.getAttribute('position'));
+  geometry.setIndex(bud.getIndex());
+  geometry.setAttribute('spot', instanced(beads.flatMap((b) => [...b.point, b.size]), 4));
+  geometry.setAttribute('kind', instanced(beads.map((b) => b.kind), 1));
+  geometry.instanceCount = beads.length;
+  return mesh(geometry, createMaterial(shared, {
+    vertex: `
+      attribute vec4 spot; attribute float kind;
+      varying vec3 vP; varying vec3 vN; varying vec3 vBud;
+      void main() {
+        vec3 q = position; q.y *= 1.25 - 0.35 * q.y; // a drop, heavier below
+        vec3 p = spot.xyz + q * spot.w;
+        vP = p; vN = position; vBud = vec3(kind, position.y, 0.5 + 0.5 * sin(uPulse * 0.8 + spot.x * 9.0 + spot.z * 5.0));
+        //PROJECT
+      }`,
+    fragment: `
+      varying vec3 vP; varying vec3 vN; varying vec3 vBud;
+      void main() {
+        //DEPTH
+        vec3 v = normalize(uEye - vP);
+        float facing = max(dot(normalize(vN), v), 0.0);
+        vec3 glow = mix(uSap, vec3(1.0, 0.42, 0.08), vBud.x);
+        float heart = pow(facing, 3.0) * smoothstep(1.0, -0.5, vBud.y);
+        vec3 c = glow * (0.07 + (0.3 + 0.7 * vBud.z) * (0.18 * facing + 1.9 * heart)) + vec3(0.5) * pow(heart, 5.0) * vBud.z;
+        gl_FragColor = vec4(c + 0.10 * pow(1.0 - facing, 3.0), 1.0);
+      }`,
+  }));
 }
 
 /** The window at the nose: a great dewdrop held by the husk. */
@@ -380,25 +420,28 @@ export function createDew(shared) {
         vec3 v = normalize(uEye - vP);
         vec3 n = normalize(vN);
         float facing = max(dot(n, v), 0.0);
-        // Look a little way in: a warm room with soft lights, seen through resin.
-        vec3 inside = vP - v * 0.9 + n * 0.2;
-        float room = exp(-1.6 * length(inside.xy - vec2(0.0, -0.25))) ;
-        float specks = smoothstep(0.72, 0.9, noise(inside * 6.0)) * smoothstep(0.9, 0.2, length(inside.xy));
-        vec3 c = vec3(0.022, 0.030, 0.022) + vec3(1.0, 0.52, 0.16) * room * 0.62 * facing;
-        c += uBloom * specks * 0.35 + uSap * smoothstep(0.35, 0.75, length(inside.xy)) * 0.10 * facing;
+        // Look a little way in: a dark hollow with warm lights, seen through resin.
+        vec3 into = refract(-v, n, 0.72);
+        vec3 inside = vP + into * 1.1;
+        float room = exp(-2.0 * length((inside.xy - vec2(0.0, -0.4)) * vec2(0.8, 1.4)));
+        vec3 cell = floor(inside * 4.5);
+        vec3 spot = fract(inside * 4.5) - 0.5 - 0.5 * (vec3(hash(cell), hash(cell + 7.0), hash(cell + 13.0)) - 0.5);
+        float lamp = step(0.74, hash(cell + 3.0)) * exp(-34.0 * dot(spot, spot)) * smoothstep(1.0, 0.5, length(inside.xy));
+        vec3 c = vec3(0.012, 0.014, 0.010) + vec3(0.95, 0.42, 0.10) * (0.30 * room * room * room + 0.02 * room + 0.004) * facing;
+        c += mix(vec3(1.0, 0.6, 0.22), uSap, step(0.5, hash(cell + 21.0))) * lamp * 1.1;
         float edge = pow(1.0 - facing, 3.0);
-        c += edge * (vec3(0.10, 0.16, 0.20) + 0.25 * uBounceColor);
+        c += edge * (vec3(0.16, 0.20, 0.22) + 0.35 * uBounceColor) + 0.03 * uBounceColor;
         vec3 h = normalize(uSun + v);
         float sun = uSunlit * hullShade(vP + n * 0.1);
-        c += vec3(1.0, 0.95, 0.85) * (pow(max(dot(n, h), 0.0), 420.0) * 5.0 + pow(max(dot(n, h), 0.0), 40.0) * 0.10) * sun;
-        c += vec3(1.0, 0.75, 0.4) * pow(max(dot(-n, uSun), 0.0), 2.0) * 0.12 * uSunlit;
+        c += vec3(1.0, 0.95, 0.85) * (pow(max(dot(n, h), 0.0), 420.0) * 5.0 + pow(max(dot(n, h), 0.0), 40.0) * 0.03) * sun;
+        c += vec3(1.0, 0.75, 0.4) * pow(max(dot(-n, uSun), 0.0), 3.0) * 0.04 * uSunlit;
         gl_FragColor = vec4(c, 1.0);
       }`,
   }));
 }
 
 /** Threads of light that leave the root tips. */
-export function createStreams(shared, roots, table, perRoot = 9) {
+export function createStreams(shared, roots, table, perRoot = 16) {
   const seeds = [];
   roots.forEach((root, row) => {
     const count = root.parent < 0 ? perRoot : Math.ceil(perRoot / 3);
@@ -423,11 +466,11 @@ export function createStreams(shared, roots, table, perRoot = 9) {
         float life = fract(seed.y + uFlow * (0.32 + 0.12 * seed.z));
         // Forward flight streams aft. In reverse, sparks drift ahead of the curled roots.
         vec3 dir = normalize(mix(normalize(tip - near) * 0.35 + vec3(0.0, 0.0, 1.0), vec3((seed.z - 0.5) * 0.5, (fract(seed.z * 7.0) - 0.5) * 0.5, -1.0), uReverse));
-        float reach = mix(1.4 + 9.0 * uPower, 1.2 + 6.0 * uPower, uReverse);
+        float reach = mix(1.4 + 5.0 * uPower, 1.2 + 6.0 * uPower, uReverse);
         vec3 swirl = vec3(sin(seed.z * 40.0 + life * 5.0), cos(seed.z * 31.0 + life * 4.0), 0.0) * 0.35 * life;
         vec3 start = tip + dir * life * reach + swirl;
-        float size = (0.10 + 0.05 * seed.w) * (1.0 - 0.5 * life);
-        float len = size * 2.0 + (0.3 + 3.2 * uPower) * mix(1.0, 0.35, uReverse);
+        float size = (0.045 + 0.045 * seed.w) * (1.0 - 0.5 * life);
+        float len = size * 2.0 + (0.12 + 2.4 * uPower) * mix(1.0, 0.35, uReverse);
         vec3 v = normalize(uEye - start);
         vec3 side = normalize(cross(dir, v) + 1e-5);
         vec3 p = start + side * position.x * size + dir * (position.y - 0.5) * len;
@@ -441,12 +484,12 @@ export function createStreams(shared, roots, table, perRoot = 9) {
         float across = 1.0 - abs(vStream.x);
         float along = sin(3.1416 * vStream.y);
         float body = across * across * along * along * vStream.z;
-        gl_FragColor = vec4(uSap * body * (0.45 + 2.6 * uPower), 1.0);
+        gl_FragColor = vec4(uSap * body * (0.25 + 1.9 * uPower), 1.0);
       }`,
   }), 11);
 }
 
-export const SHIELD = Object.freeze({ center: [0, 1.35, -0.5], size: [4.5, 4.7, 10.4] });
+export const SHIELD = Object.freeze({ center: [0, 1.25, -0.2], size: [3.5, 3.9, 9.9] });
 
 /** The bubble that holds the ship's air: barely there until it moves fast. */
 export function createShield(shared) {
@@ -475,7 +518,7 @@ export function createShield(shared) {
         float film = 1.6 * facing + 0.9 * noise(vP * 0.35 + vec3(0.0, 0.0, -uFlow * 0.5)) + 0.25 * vUnit.y;
         vec3 tint = 0.55 + 0.45 * cos(6.2832 * (film + vec3(0.02, 0.36, 0.62)));
         tint = mix(vec3(0.35, 0.80, 0.85), tint, 0.55);
-        vec3 c = tint * edge * (0.13 + 0.16 * uGust);
+        vec3 c = tint * edge * (0.075 + 0.16 * uGust);
         // Light from the Sun catches one side.
         c += vec3(1.0, 0.95, 0.85) * pow(max(dot(n, normalize(uSun + v)), 0.0), 60.0) * 0.10 * uSunlit;
         // At speed, ripples run along it from the end that leads.

@@ -290,6 +290,7 @@ export function createFlight({ view, system, settings, events, input, params }) 
     const { r, g, b } = colors.get(body.id);
     return {
       sunlit: sunVisibility(state.position, sun, bodies),
+      sunDirection: new Vector3().copy(normalize(sub(sun.position, state.position))),
       bounceDirection,
       bounceColor: [r * strength, g * strength, b * strength],
     };
@@ -300,6 +301,7 @@ export function createFlight({ view, system, settings, events, input, params }) 
   return {
     /** Read-only for other systems. */
     state,
+    ship,
     ...commands,
     update({ time, dt }) {
       clock = time;

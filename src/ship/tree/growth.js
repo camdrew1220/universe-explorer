@@ -51,7 +51,7 @@ export const HULL = Object.freeze({ front: -7.5, back: 6.6, strands: 9 });
 // z, radius, center height: a long seed, fullest a third of the way back.
 const seed = curve([
   [-8.4, 0.74, 0.0], [-7.5, 1.06, 0.0], [-6.0, 1.52, 0.0], [-4.0, 1.88, 0.0], [-1.8, 1.98, 0.02],
-  [0.8, 1.76, 0.08], [3.0, 1.32, 0.18], [5.0, 0.86, 0.28], [6.6, 0.42, 0.34],
+  [0.8, 1.76, 0.08], [3.0, 1.32, 0.18], [5.0, 0.78, 0.28], [6.6, 0.1, 0.34],
 ]);
 export const seedAt = (z) => {
   const [radius, y] = seed(z);
@@ -71,7 +71,7 @@ export function hullPoint(z, angle) {
   const across = (turned / (2 * Math.PI)) * HULL.strands + 0.22 * Math.sin(turned * 2 + 1) + 0.13 * Math.sin(turned * 3 + 4);
   const inStrand = 2 * (across - Math.floor(across)) - 1;
   const bulge = Math.sqrt(Math.max(0, 1 - inStrand ** 2 * 0.985));
-  const depth = 0.05 + 0.1 * smooth(-5, 5.5, z);
+  const depth = 0.07 + 0.12 * smooth(-5, 5.5, z);
   const lumps = 0.03 * Math.sin(z * 1.7 + 3 * Math.sin(angle)) + 0.02 * Math.sin(angle * 4 + z * 2.3);
   const r = radius * (1 + depth * (bulge - 0.72) * 1.6 + lumps * smooth(-7.6, -5.5, z));
   return { point: [Math.cos(angle) * r, y + Math.sin(angle) * r, z], bulge };

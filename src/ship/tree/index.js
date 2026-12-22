@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { approach } from '../../flight/handling.js';
 import { createBark } from './bark.js';
+import { EYE } from './cabin.js';
 import { createTreeCockpit } from './cockpit.js';
 import { createRandom } from './growth.js';
 import {
@@ -14,15 +15,17 @@ import { createSharedUniforms, MAX_SHADES } from './shading.js';
 import { createWoodBuilder, crownShade, growCrown, growHull, growHusk, growVines, placeFoliage } from './wood.js';
 
 // Root light: sea green in normal flight, violet above light speed, ember in reverse.
-const SAP = { forward: new THREE.Color(0.08, 0.95, 0.62), ftl: new THREE.Color(0.52, 0.3, 1.0), reverse: new THREE.Color(1.0, 0.36, 0.07) };
+const SAP = { forward: new THREE.Color(0.05, 0.95, 0.6), ftl: new THREE.Color(0.46, 0.2, 1.0), reverse: new THREE.Color(1.0, 0.36, 0.07) };
 
-export const TREE_VIEW = Object.freeze({
-  pilotEye: Object.freeze({ x: 0, y: 0.1, z: -6.9 }),
-  framing: Object.freeze({ left: 12, up: 6.5, back: 38 }),
+const FRAMING = Object.freeze({
+  chase: Object.freeze({ up: 5.6, back: 49, side: 16.5 }), // low and to the left, clear of the planet ahead
+  eye: Object.freeze({ x: EYE[0], y: EYE[1], z: EYE[2] }),
+  hull: Object.freeze({ radius: 6, halfLength: 13 }),
 });
 
 export function createTreeShip(renderer) {
   const root = new THREE.Group();
+  root.scale.setScalar(0.001); // built in meters, shown in kilometers
   const shared = createSharedUniforms();
   const bark = createBark(renderer);
   const random = createRandom(2026);
@@ -63,8 +66,8 @@ export function createTreeShip(renderer) {
 
   return {
     root,
-    ...TREE_VIEW,
-    /** `power` and `reverse` run from 0 to 1. `eye` is the camera from the ship, in meters, world axes. */
+    framing: FRAMING,
+    /** See src/ship/index.js for the signals. */
     update({ dt, power, reverse, ftl, inCockpit, light, orientation, eye, reducedMotion }) {
       const u = shared;
       const step = Math.min(dt, 0.1);
@@ -105,6 +108,7 @@ export function createTreeShip(renderer) {
       pose.curl = back;
       pose.sway = 0.34 * calm;
       pose.clock += step * (0.55 + 1.9 * p) * calm;
+      u.uInside.value = inCockpit ? 1 : 0;
       outside.visible = !inCockpit;
       cockpit.group.visible = inCockpit;
       if (!inCockpit) {

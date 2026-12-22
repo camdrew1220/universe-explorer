@@ -4,7 +4,7 @@
 // at each one. Flying forward the roots spread and stream; in reverse they curl
 // up like fern fronds. The result is a small table of points for the GPU.
 
-import { createRandom, mix, seedAt } from './growth.js';
+import { createRandom, mix, seedAt, smooth } from './growth.js';
 
 export const ROOT_STEPS = 34;
 const MAIN_ROOTS = 13;
@@ -18,9 +18,9 @@ export function growRoots(seed = 11) {
     const root = {
       parent: -1, fork: 0, y, start,
       angle: ((i + random.between(-0.28, 0.28)) / MAIN_ROOTS) * Math.PI * 2,
-      out: radius * 0.86,
+      out: radius * 0.66,
       length: random.between(8.5, 12.5) - (start - 3) * 0.4,
-      thickness: random.between(0.2, 0.33),
+      thickness: random.between(0.27, 0.46),
       open: random.between(0.55, 1.25), // how far it swings out
       curl: random.between(0.8, 1.15),
       lean: 0, side: 0,
@@ -77,12 +77,13 @@ export function poseRoots(roots, pose, out) {
       out[at + 2] = base[2] + along;
       out[at + 3] = t;
 
-      const swing = mix(0.3, 0.78, pose.spread) * root.open;
+      const swing = mix(0.28, 0.95, pose.spread) * root.open;
       const stream = 0.16 + swing * (1 - 1.5 * t) * (1 - Math.exp(-t * 9)) + root.lean * (1 - local) * 0.8;
       const frond = 0.35 + (5.4 * t ** 1.7 + root.lean * local) * root.curl;
-      const wave = pose.sway * t * mix(0.5, 0.2, pose.curl);
-      const outward = mix(stream, frond, pose.curl) + wave * Math.sin(6.5 * t - pose.clock * 1.6 + phase);
-      const sideways = 0.1 * Math.sin(phase * 3) + root.side * (1 - 0.7 * local)
+      const gnarl = mix(0.2, 0.08, pose.spread) * smooth(0, 0.15, t) * Math.sin(13 * t + phase * 2);
+      const wave = pose.sway * t * mix(mix(0.5, 0.34, pose.spread), 0.2, pose.curl);
+      const outward = mix(stream, frond, pose.curl) + gnarl + wave * Math.sin(6.5 * t - pose.clock * 1.6 + phase);
+      const sideways = 0.1 * Math.sin(phase * 3) + mix(0.22, 0.1, pose.spread) * Math.sin(10 * t + phase * 4) * smooth(0, 0.2, t) + root.side * (1 - 0.7 * local)
         + wave * Math.sin(5.2 * t - pose.clock * 1.25 + phase * 1.7);
       away += Math.sin(outward) * Math.cos(sideways) * step;
       along += Math.cos(outward) * Math.cos(sideways) * step;
