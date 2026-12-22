@@ -15,9 +15,9 @@ const VIEWS = {
   cockpit: { cockpit: true }, cockpitfast: { cockpit: true, power: 1 }, cockpitleft: { cockpit: true, yaw: 55, pitch: 0 }, cockpitback: { cockpit: true, yaw: 105, pitch: 25 }, cockpitdark: { cockpit: true, sunlit: 0 },
 };
 const wanted = process.argv.slice(2);
-// SHIP=wren shows the old ship, AT=saturn goes elsewhere, W=1000 changes the width.
+// SHIP=wren shows the old ship, AT=saturn goes elsewhere, W=1920 H=1080 the size.
 const at = process.env.AT ?? 'earth';
-const { page, problems, close } = await openApp(`paused&date=2026-12-22T19:00:00Z&at=${at}`, { width: +(process.env.W ?? 1280), height: 720 });
+const { page, problems, close } = await openApp(`paused&date=2026-12-22T19:00:00Z&at=${at}`, { width: +(process.env.W ?? 1280), height: +(process.env.H ?? 720) });
 mkdirSync('screenshots', { recursive: true });
 await page.evaluate(async (name) => {
   const { flight, view, loop, sky, worlds } = explorer;

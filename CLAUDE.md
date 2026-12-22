@@ -9,6 +9,7 @@ A true-to-scale 3D space explorer. Plain HTML, CSS, JavaScript modules and a bun
 - `node tools/smoke.mjs` — real browser: exact speed, autopilot, collision, no console errors
 - `node tools/ui.mjs` — real browser: guide, destination picker, accuracy label, settings, photo mode
 - `node tools/jitter.mjs` — measures jitter at Mercury, Earth, Saturn and Pluto
+- `node tools/ship.mjs [view ...]` — ship close-ups from every side and state (`SHIP=wren`, `AT=saturn`)
 - `node tools/sound.mjs [file.wav]` — renders the music and ship sounds and checks loudness
 - `node tools/flight.mjs` — flies the real app: keys, mouse, autopilot to every body
 - `python3 tools/worlds/bake-maps.py <sources> [body ...]` — rebuilds `assets/worlds/` from the original maps (rarely needed)
@@ -44,7 +45,7 @@ Each area exports one `create…(ctx)` from its `index.js` and returns an object
 
 **flight** — `state` is read-only outside flight: `position, orientation, speedKmS, speedId, throttle, mode, cameraMode, targetId, trip, nearestId, altitudeKm`. `trip` is null or `{ targetId, elapsedSeconds, totalSeconds, remainingSeconds, remainingKm, distanceKm, aroundIds }`; `distanceKm` is the length of the whole path and `aroundIds` lists bodies it bends around. `setThrottle` does nothing during autopilot. Commands: `selectSpeed(id), setThrottle(0..1), setTarget(id|null), engageAutopilot(), cancelAutopilot(), jumpTo(id), setCameraMode('chase'|'cockpit')`.
 
-**ship** — `src/ship/index.js` builds the ship picked by the `ship` setting (`tree` or `wren`). Each ship is `{ root, framing, update(signals) }`. `framing` is in meters: `chase { up, back, side }` (camera above, behind and to the right of the ship), `eye` (the pilot), `hull { radius, halfLength }` (kept clear of dust). `signals` each frame: `dt, time, speedKmS` (never negative), `effort` (0 to 1, log of speed), `power` (0 to 1, engine output for the chosen speed and throttle), `throttle` (-1 to 1), `reverse` (0 to 1, eased), `ftl, reducedMotion, inCockpit, light`.
+**ship** — `src/ship/index.js` builds the ship picked by the `ship` setting (`tree` or `wren`). Each ship is `{ root, framing, update(signals) }`. `framing` is in meters: `chase { up, back, side }` (camera above, behind and to the right of the ship), `eye` (the pilot), `hull { radius, halfLength }` (kept clear of dust). `signals` each frame: `dt, time, speedKmS` (never negative), `effort` (0 to 1, log of speed), `power` (0 to 1, engine output for the chosen speed and throttle), `throttle` (-1 to 1), `reverse` (0 to 1, eased), `ftl, reducedMotion, inCockpit, light`. `src/ship/index.js` adds `orientation` and `eye`. Ship shaders in `src/ship/tree/` work in ship axes and meters.
 
 **worlds** — `accuracyOf(body)` returns `{ label: 'real'|'modeled'|'imagined', note }` for the current look. `whenReady()` settles when every map now wanted is loaded; step the loop once, wait for it, then step again before a screenshot. Draws the belt overlay when the `beltOverlay` setting is on. Each world is a scene child named by body id. Looks, labels and notes are data in `src/worlds/looks.js`.
 
