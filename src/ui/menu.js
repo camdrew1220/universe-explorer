@@ -41,12 +41,18 @@ const CONTROLS = [
 ];
 
 const SETTINGS = [
+  ['Ship', [
+    { key: 'ship', name: 'Your ship', choices: [['tree', 'Living tree-ship'], ['wren', 'Wren scout']] },
+  ]],
   ['Display', [
     { key: 'units', name: 'Units', choices: [['mi', 'Miles'], ['km', 'Kilometers']] },
     { key: 'quality', name: 'Quality', choices: [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], note: 'The picture softens a little by itself if frames come slowly. Choose Low if flying still feels choppy.' },
     { key: 'labels', name: 'Names of worlds' },
     { key: 'markers', name: 'Target and direction markers' },
     { key: 'beltOverlay', name: 'Show where the belts are', note: 'Outlines the asteroid and Kuiper belts. In reality they look empty.' },
+  ]],
+  ['Motion', [
+    { key: 'reducedMotion', name: 'Reduced motion', note: 'Turns off drifting dust, camera sway and the wider view at speed.' },
   ]],
   ['Sound', [
     { key: 'muted', name: 'Mute everything' },

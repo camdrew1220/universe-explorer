@@ -26,6 +26,7 @@ Each area is worked on separately. Edit only your own files. If you need a chang
 | Foundation (shared) | `src/core/`, `src/engine/`, `src/main.js`, `index.html`, `css/base.css`, `tools/`, `vendor/` |
 | Worlds | `src/worlds/`, `assets/worlds/`, `tests/worlds/` |
 | Flight | `src/flight/`, `assets/flight/`, `tests/flight/` |
+| Ship | `src/ship/`, `tests/ship/` |
 | Interface | `src/ui/`, `css/ui.css`, `assets/ui/`, `tests/ui/` |
 | Sky and sound | `src/sky/`, `src/audio/`, `assets/sky/`, `assets/audio/`, `tests/sky/`, `tests/audio/` |
 
@@ -42,6 +43,8 @@ Each area exports one `create…(ctx)` from its `index.js` and returns an object
 **view** — `getLayer('space'|'sky').scene`, `place(object, position)` every frame, `project(position, radiusKm)` for labels, `relativeKm(position)`, `setPost(post)`, `capture(frame)` for photos, `camera` (only flight calls `setCamera`).
 
 **flight** — `state` is read-only outside flight: `position, orientation, speedKmS, speedId, throttle, mode, cameraMode, targetId, trip, nearestId, altitudeKm`. `trip` is null or `{ targetId, elapsedSeconds, totalSeconds, remainingSeconds, remainingKm, distanceKm, aroundIds }`; `distanceKm` is the length of the whole path and `aroundIds` lists bodies it bends around. `setThrottle` does nothing during autopilot. Commands: `selectSpeed(id), setThrottle(0..1), setTarget(id|null), engageAutopilot(), cancelAutopilot(), jumpTo(id), setCameraMode('chase'|'cockpit')`.
+
+**ship** — `src/ship/index.js` builds the ship picked by the `ship` setting (`tree` or `wren`). Each ship is `{ root, framing, update(signals) }`. `framing` is in meters: `chase { up, back, side }` (camera above, behind and to the right of the ship), `eye` (the pilot), `hull { radius, halfLength }` (kept clear of dust). `signals` each frame: `dt, time, speedKmS` (never negative), `effort` (0 to 1, log of speed), `power` (0 to 1, engine output for the chosen speed and throttle), `throttle` (-1 to 1), `reverse` (0 to 1, eased), `ftl, reducedMotion, inCockpit, light`.
 
 **worlds** — `accuracyOf(body)` returns `{ label: 'real'|'modeled'|'imagined', note }` for the current look. `whenReady()` settles when every map now wanted is loaded; step the loop once, wait for it, then step again before a screenshot. Draws the belt overlay when the `beltOverlay` setting is on. Each world is a scene child named by body id. Looks, labels and notes are data in `src/worlds/looks.js`.
 
