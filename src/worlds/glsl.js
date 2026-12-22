@@ -64,5 +64,4 @@ export const SMOOTH_NOISE = /* glsl */`
     float sum = 0.0, amp = 0.5;
     for (int i = 0; i < octaves; i++) { sum += amp * smoothNoise(p); p = p.yzx * 2.03 + 17.1; amp *= 0.5; }
     return sum;
-  }
-  vec3 swirl(vec3 p) { return vec3(smoothNoise(p), smoothNoise(p + 41.7), smoothNoise(p - 23.9)); }`;
+  }`;
