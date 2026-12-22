@@ -43,7 +43,7 @@ const CONTROLS = [
 const SETTINGS = [
   ['Display', [
     { key: 'units', name: 'Units', choices: [['mi', 'Miles'], ['km', 'Kilometers']] },
-    { key: 'quality', name: 'Quality', choices: [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], note: 'Choose Low if flying feels choppy.' },
+    { key: 'quality', name: 'Quality', choices: [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], note: 'The picture softens a little by itself if frames come slowly. Choose Low if flying still feels choppy.' },
     { key: 'labels', name: 'Names of worlds' },
     { key: 'markers', name: 'Target and direction markers' },
     { key: 'beltOverlay', name: 'Show where the belts are', note: 'Outlines the asteroid and Kuiper belts. In reality they look empty.' },

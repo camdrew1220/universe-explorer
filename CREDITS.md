@@ -60,7 +60,8 @@ NASA, ESA and USGS do not endorse this app. Maps were resized, and most had thei
 - **Moon gravity:** calculated from NASA/JPL Planetary Satellite Physical Parameters. https://ssd.jpl.nasa.gov/sats/phys_par/
 - **Moon counts:** NASA/JPL list of planetary satellites, December 2026. https://ssd.jpl.nasa.gov/sats/discovery.html
 - **Planet temperatures:** NASA Planetary Fact Sheet. https://nssdc.gsfc.nasa.gov/planetary/factsheet/
-- **Fact cards:** written for this app from general reference knowledge, with some figures checked against NASA's pages for the moons of Mars, Jupiter, Saturn, Uranus and Neptune. https://science.nasa.gov/solar-system/moons/
+- **Fact cards:** written for this app from general reference knowledge, then checked in December 2026 against NASA's pages for Mars, Pluto and the moons of Mars, Jupiter, Saturn, Uranus and Neptune. https://science.nasa.gov/solar-system/moons/
+- **Ceres's temperatures and the height of Oberon's mountain:** published measurements, read through Wikipedia (CC BY-SA 4.0). https://en.wikipedia.org/wiki/1_Ceres and https://en.wikipedia.org/wiki/Oberon_(moon)
 
 ## Sky and sound
 

@@ -8,7 +8,7 @@ A true-to-scale 3D space explorer. Plain HTML, CSS, JavaScript modules and a bun
 - `node --test tests/` — all tests (loads every `tests/<area>/*.test.js`)
 - `node tools/smoke.mjs` — real browser: exact speed, autopilot, collision, no console errors
 - `node tools/ui.mjs` — real browser: guide, destination picker, accuracy label, settings, photo mode
-- `node tools/jitter.mjs` — measures jitter at Earth, Saturn and Pluto
+- `node tools/jitter.mjs` — measures jitter at Mercury, Earth, Saturn and Pluto
 - `node tools/sound.mjs [file.wav]` — renders the music and ship sounds and checks loudness
 - `node tools/flight.mjs` — flies the real app: keys, mouse, autopilot to every body
 - `python3 tools/worlds/bake-maps.py <sources> [body ...]` — rebuilds `assets/worlds/` from the original maps (rarely needed)
@@ -51,7 +51,7 @@ Each area exports one `create…(ctx)` from its `index.js` and returns an object
 
 **events** — `settings:changed {key, value}`, `view:resized`, `flight:speed`, `flight:target`, `flight:departed`, `flight:arrived`, `flight:canceled`, `flight:blocked {bodyId}`, `flight:jumped`, `flight:camera`.
 
-**settings** — names and defaults are in `src/engine/settings.js`; what each quality level allows is in `src/engine/quality.js`.
+**settings** — names and defaults are in `src/engine/settings.js`; what each quality level allows is in `src/engine/quality.js`. `src/engine/pace.js` lowers the resolution when frames come slowly, so read `view.size.pixelRatio` each frame instead of keeping it.
 
 **keys** — Flight: Space go/stop, W S throttle, 1–9 speed, `[ ]` slower/faster, Shift fine control, A D and arrows steer, Q E roll, F face target, R level, T next target (Shift+T previous), G autopilot, J jump, X full stop, C view. On the canvas: drag steers (looks around in autopilot), right-drag looks around, wheel zooms. Interface: H (help), L (labels), M (mute), O (destinations), P (photo), I (info), Esc. The interface sets `ctx.input.blocked = true` while a panel needs the keyboard, and flight then ignores input. `#ui` ignores the pointer; turn `pointer-events` on for real controls only.
 

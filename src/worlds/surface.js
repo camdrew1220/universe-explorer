@@ -19,6 +19,7 @@ const FRAGMENT = /* glsl */`
   uniform vec3 uShine;      // its reflected light, relative to sunlight
   uniform sampler2D uMap;
   uniform vec3 uTint;
+  uniform float uVivid, uRelief;
   uniform float uAlbedo, uMean, uContrast; // measured albedo; the map's average; how much of its contrast is real
   ${NOISE}
   ${AIR_PATH}
@@ -69,19 +70,20 @@ const FRAGMENT = /* glsl */`
     if (fwidth(u2) < fwidth(uv.x)) { gx.x = dFdx(u2); gy.x = dFdy(u2); }
     float footprint = length(fwidth(vPoint));
 
-    vec3 albedo = textureGrad(uMap, uv, gx, gy).rgb * uTint / uMean;
+    vec3 albedo = textureGrad(uMap, uv, gx, gy).rgb / uMean;
+    albedo = max(mix(vec3(dot(albedo, vec3(0.2126, 0.7152, 0.0722))), albedo, uVivid), 0.0) * uTint;
     albedo *= uAlbedo * pow(max(dot(albedo, vec3(0.2126, 0.7152, 0.0722)), 0.004), uContrast - 1.0);
     vec3 east = normalize(vec3(p.z, 0.0, -p.x) + vec3(1e-6, 0.0, 0.0));
     vec3 north = normalize(cross(up, east));
     vec3 N = up;
-    float cloud = 0.0, water = 0.0, lamps = 0.0;
+    float cloud = 0.0, water = 0.0, lamps = 0.0, billow = 0.0;
 
     #ifdef EARTH
       vec3 masks = textureGrad(uMasks, uv, gx, gy).rgb * uHasMasks;
       cloud = masks.r; lamps = masks.g; water = smoothstep(0.35, 0.65, masks.b);
     #endif
     #ifdef SLOPES
-      vec2 slope = (textureGrad(uSlopes, uv, gx, gy).rg - 0.50196) * 1.6 * uHasSlopes;
+      vec2 slope = (textureGrad(uSlopes, uv, gx, gy).rg - 0.50196) * 1.6 * uHasSlopes * uRelief;
       N = normalize(N - (east * slope.x + north * slope.y) * (1.0 - water));
     #endif
 
@@ -106,6 +108,12 @@ const FRAGMENT = /* glsl */`
         #ifdef CLOUD
           albedo *= 1.0 + tone * 0.085 * DETAIL_AMOUNT;
         #else
+          #ifdef EARTH
+            // Break the smooth cloud map into billows, lit from the Sun's side.
+            cloud = clamp(cloud + tone * 0.42 * smoothstep(0.02, 0.3, cloud) * (1.15 - cloud), 0.0, 1.0);
+            billow = clamp(-dot(bend, uSun) * 3.0 + tone * 0.10, -0.45, 0.45);
+            lamps *= clamp(1.0 + tone * 0.7, 0.3, 1.8);
+          #endif
           N = normalize(N - bend * (1.0 - water) * (1.0 - cloud));
           albedo *= 1.0 + tone * 0.045 * (1.0 - water);
         #endif
@@ -165,12 +173,12 @@ const FRAGMENT = /* glsl */`
       float shiny = pow(max(dot(up, H), 0.0), 190.0) * 5.5 + pow(max(dot(up, H), 0.0), 28.0) * 0.22;
       float fresnel = 0.02 + 0.98 * pow(1.0 - max(dot(V, H), 0.0), 5.0);
       color += water * shiny * (0.35 + 3.0 * fresnel) * smoothstep(0.0, 0.2, upSun);
-      float puff = clamp(1.0 + (cloud - behind) * 1.5, 0.45, 1.5);
-      vec3 top = vec3(0.80, 0.82, 0.85) * puff * (max(upSun, 0.0) * 0.92 + 0.05 * smoothstep(-0.02, 0.2, upSun));
+      float puff = clamp(1.0 + (cloud - behind) * 1.5, 0.45, 1.5) * (1.0 + billow);
+      vec3 top = vec3(0.70, 0.72, 0.75) * puff * (max(upSun, 0.0) * 0.92 + 0.05 * smoothstep(-0.02, 0.2, upSun));
       color = mix(color, top, thick * 0.93);
       color *= sunlight;
       float night = smoothstep(0.04, -0.12, upSun);
-      color += (pow(lamps, 1.5) * vec3(1.0, 0.50, 0.18) + pow(lamps, 5.0) * vec3(2.6, 2.1, 1.4)) * night * (1.0 - 0.8 * thick) * LAMP_LIGHT / max(uLight, 1e-3);
+      color += (pow(lamps, 1.3) * vec3(1.0, 0.60, 0.27) + pow(lamps, 4.0) * vec3(2.6, 2.2, 1.6)) * night * (1.0 - 0.8 * thick) * LAMP_LIGHT / max(uLight, 1e-3);
     #else
       // Dusty airless ground is nearly as bright at the edge as in the middle.
       float m0 = max(mu0, 0.0);
@@ -236,6 +244,8 @@ export function createSurfaceMaterial(body, look, { quality, occluders, ring, su
       uAlbedo: { value: shownAlbedo(look.albedo) },
       uTint: { value: new THREE.Vector3(...(look.tint ?? [1, 1, 1])) },
       uMean: { value: look.mean },
+      uVivid: { value: look.vivid ?? 1 },
+      uRelief: { value: look.relief ?? 1 },
       uContrast: { value: look.contrast ?? 1 },
       uSlopes: { value: BLANK },
       uHasSlopes: { value: 0 },

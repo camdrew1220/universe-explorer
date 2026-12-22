@@ -22,6 +22,8 @@ export function createMapSlot({ renderer, file, extension, color, largest, onCha
   let wanted = 0;
   let texture = null;
   let busy = null;
+  let failures = 0;
+  let retryAt = 0; // wait longer after each failure, so a lost connection is not flooded
 
   async function load() {
     while (wanted !== width) {
@@ -62,10 +64,13 @@ export function createMapSlot({ renderer, file, extension, color, largest, onCha
     want(next, mayShrink = false) {
       const target = Math.min(next, largest);
       if (target === wanted || (target < wanted && !mayShrink)) return;
+      if (target > width && performance.now() < retryAt) return;
       wanted = target;
       if (busy) return; // the running loader picks the new size up
-      busy = load().catch((error) => {
+      busy = load().then(() => { failures = 0; }).catch((error) => {
         wanted = width;
+        failures += 1;
+        retryAt = performance.now() + Math.min(60, 2 ** failures) * 1000;
         console.warn(`Map for ${file} did not load:`, error.message);
       }).finally(() => { busy = null; });
     },

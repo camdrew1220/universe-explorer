@@ -73,6 +73,7 @@ export function createUI(ctx, root) {
     if (photo.isOpen) photo.close();
     else {
       destinations.close();
+      message.classList.remove('is-on'); // nothing old in the way of the view
       photo.open();
     }
     panelsChanged();

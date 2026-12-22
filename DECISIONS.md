@@ -86,3 +86,17 @@ Choices made along the way, and why. Each area writes under its own heading.
 - **Each planet has its own scale and key**, and open space has a darker one. The change comes with the next chord, up to 24 seconds later.
 - **Engine pitch follows the logarithm of speed**, because speeds here span ten powers of ten.
 - **Sound starts at the first click or key press**, as browsers require, and pauses while the tab is hidden.
+
+## Final review of Stage 1
+
+- **Bright worlds are shown a little darker than before.** Icy moons, Pluto and Jupiter were so close to white that their surfaces washed out. The order of brightness is unchanged.
+- **Pluto, Io, Dione and Rhea have calmer color.** Their published maps stretch color to show chemistry. Pluto had looked pink; it is really pale tan with dark red-brown patches.
+- **Relief guessed from photos is softened on Mimas, Rhea and Charon**, where dark patches had been read as deep pits.
+- **The moons of Uranus were generated again**, with smaller craters, rougher ground, wide flat-floored canyons and uneven grooves on Miranda. They are still stand-ins.
+- **Enceladus's jets are 44 separate fans plus a faint haze**, spread along the four real cracks at the south pole. Where each jet stands is made up.
+- **Clouds and city lights get finer detail up close**, where the satellite picture runs out. The label already changes to Modeled at that point.
+- **The ship's engine nozzles have a hot center, rings and vanes**, instead of a flat blue disc.
+- **The brightest part of the Milky Way was turned down**, because it outshone the planets in front of it.
+- **If frames come slowly, the picture is drawn with fewer pixels** (80%, then 65% of the width and height), and full sharpness returns when it can. If fewer pixels do not help, as on a screen capped at 30 frames a second, the full picture stays. Saved photos are always at full sharpness. This is here because no real graphics card has been measured yet.
+- **A map that fails to load is tried again after 2 seconds, then 4, up to a minute**, instead of on every frame.
+- **Ceres's temperature range was corrected** to the published measurements.
