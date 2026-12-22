@@ -3,6 +3,7 @@
 // albedo:   measured geometric albedo. `mean` is the average brightness of the
 //           baked map, so the shader can scale the map to the real albedo.
 // contrast: under 1 evens out maps whose contrast was stretched to show detail.
+// tint:     color for maps stored in plain gray.
 // widths:   largest baked color map and slope map, in pixels.
 // surface:  'rock' (airless ground), 'cloud' (thick gas) or 'earth'.
 // air:      heights in km; optical depths straight up, for red, green and blue.
@@ -34,19 +35,19 @@ export const LOOKS = Object.freeze({
     note: 'Viking photo map with heights measured by laser from orbit. Color was adjusted toward what eyes would see. Dust in the air changes from week to week.',
   },
   jupiter: {
-    surface: 'cloud', albedo: 0.538, mean: 0.356, map: 4096, edge: [0.10, 0.16, 0.26], label: MODELED,
+    surface: 'cloud', albedo: 0.538, mean: 0.356, map: 4096, detail: 1, edge: [0.10, 0.16, 0.26], label: MODELED,
     note: 'The cloud map comes from Cassini photos taken in 2000. Storms and bands have moved since then, and the finest streaks are filled in.',
   },
   saturn: {
-    surface: 'cloud', albedo: 0.499, mean: 0.584, map: 4096, edge: [0.12, 0.18, 0.30], label: MODELED,
+    surface: 'cloud', albedo: 0.499, mean: 0.584, map: 4096, detail: 0.6, edge: [0.12, 0.18, 0.30], label: MODELED,
     note: 'Band colors come from spacecraft photos. Fine bands are filled in. The six-sided jet stream at the north pole is real, and drawn from Cassini measurements. Ring edges and gaps are measured; the finest ringlets are filled in.',
   },
   uranus: {
-    surface: 'cloud', albedo: 0.488, mean: 0.636, map: 2048, edge: [0.30, 0.18, 0.14], label: MODELED,
+    surface: 'cloud', albedo: 0.488, mean: 0.636, map: 2048, detail: 0.35, edge: [0.30, 0.18, 0.14], label: MODELED,
     note: 'Color and the bright polar cap follow telescope measurements. Cloud details are filled in. The dark, narrow rings are at their measured places and are shown brighter than the eye would see.',
   },
   neptune: {
-    surface: 'cloud', albedo: 0.442, mean: 0.488, map: 2048, edge: [0.34, 0.20, 0.12], label: MODELED,
+    surface: 'cloud', albedo: 0.442, mean: 0.488, map: 2048, detail: 0.5, edge: [0.34, 0.20, 0.12], label: MODELED,
     note: 'Color follows recent measurements: Neptune is only a little bluer than Uranus. The dark spot and white clouds are in the style of what Voyager 2 and Hubble saw. The faint rings are shown brighter than the eye would see.',
   },
   pluto: {
@@ -55,11 +56,11 @@ export const LOOKS = Object.freeze({
     note: 'New Horizons photo map and heights. The far south was in winter darkness in 2015 and has never been seen, so that part is filled in.',
   },
   ceres: {
-    surface: 'rock', albedo: 0.09, mean: 0.292, map: 4096, slopes: 4096, detail: 1, label: REAL,
+    surface: 'rock', albedo: 0.09, mean: 0.292, tint: [1.03, 1, 0.96], map: 4096, slopes: 4096, detail: 1, label: REAL,
     note: 'Photo map and heights measured by Dawn. The bright spots are salt deposits in Occator crater.',
   },
   moon: {
-    surface: 'rock', albedo: 0.12, mean: 0.078, map: 4096, slopes: 4096, detail: 1, label: REAL,
+    surface: 'rock', albedo: 0.12, mean: 0.078, tint: [1.03, 0.995, 0.95], map: 4096, slopes: 4096, detail: 1, label: REAL,
     note: 'Photo map and heights measured by Lunar Reconnaissance Orbiter.',
   },
   phobos: {
@@ -87,7 +88,7 @@ export const LOOKS = Object.freeze({
     note: `${USGS} It is from Galileo and Voyager. The tint is added to match color photos. ${GUESSED_RELIEF}`,
   },
   mimas: {
-    surface: 'rock', albedo: 0.96, mean: 0.218, contrast: 0.6, map: 4096, slopes: 2048, detail: 0.7, label: REAL,
+    surface: 'rock', albedo: 0.96, mean: 0.218, tint: [1.01, 1, 0.98], contrast: 0.6, map: 4096, slopes: 2048, detail: 0.7, label: REAL,
     note: `${USGS} It is from Cassini. ${GUESSED_RELIEF}`,
   },
   enceladus: {
@@ -151,7 +152,7 @@ export const LOOKS = Object.freeze({
 });
 
 export const SUN_NOTE = 'Size and place are measured. Sunspots, streamers and loops are modeled, not today\'s real ones. Up close the view is dimmed and tinted like a solar telescope\'s: the true Sun is white and blinding.';
-export const CLOSE_NOTE = 'You are closer than the map can show, so the finest ground detail is filled in.';
+export const CLOSE_NOTE = 'You are closer than the map can show, so the finest detail is filled in.';
 export const BELT_NOTE = 'The belt overlay shows where asteroids and icy bodies really gather. The dots are examples, not real objects, and are far too close together.';
 
 /**

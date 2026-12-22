@@ -40,7 +40,8 @@ export function createBelts(system, quality) {
       vertexShader: VERTEX, fragmentShader: FRAGMENT,
       uniforms: { uColor: { value: new THREE.Vector3(...color) }, uAmount: { value: amount }, uPixels: { value: 1 } },
       transparent: true, depthWrite: false,
-      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
+      // The brighter dot wins, so crowded parts keep their color instead of turning white.
+      blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
     }));
     cloud.frustumCulled = false;
     cloud.renderOrder = 4;

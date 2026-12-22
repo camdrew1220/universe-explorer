@@ -2,15 +2,29 @@
 
 import * as THREE from 'three';
 
-/** Smooth spheres in a few finenesses, shared by every round world. */
+/**
+ * Smooth spheres in a few finenesses, shared by every round world. Flat facets
+ * cut slightly inside a true sphere, so each is swollen by half that much and
+ * the drawn edge is right on average, to a fraction of a pixel.
+ */
 export function createSpheres(segments) {
   const cache = new Map();
-  const sizes = [Math.max(24, segments / 4), segments, Math.max(segments * 2, 256)];
+  const finest = Math.min(512, segments * 4);
   return {
-    /** @param {number} radiusPx apparent radius; very close worlds get a finer edge */
-    pick(radiusPx) {
-      const n = sizes[radiusPx < 24 ? 0 : radiusPx < 700 ? 1 : 2];
-      if (!cache.has(n)) cache.set(n, new THREE.SphereGeometry(1, n, n / 2));
+    /**
+     * @param {number} distance camera distance from the center, in radii
+     * @param {number} focalPx pixels per unit of slope at the screen's center
+     */
+    pick(distance, focalPx) {
+      const d2 = Math.max(distance * distance, 1.02);
+      const pixelsPerRadius = (focalPx * d2) / (d2 - 1) ** 1.5; // how far the edge moves if the radius grows
+      const needed = Math.PI * Math.sqrt(pixelsPerRadius / 0.4);
+      let n = 32;
+      while (n < needed && n < finest) n *= 2;
+      if (!cache.has(n)) {
+        const swell = 1 + 0.5 * (Math.PI / n) ** 2;
+        cache.set(n, new THREE.SphereGeometry(swell, n, n / 2));
+      }
       return cache.get(n);
     },
     dispose() {

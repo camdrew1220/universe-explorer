@@ -49,7 +49,7 @@ export function createWorlds(ctx) {
       world.surface.scale.setScalar(body.radiusKm);
       sunParts.corona.scale.setScalar(body.radiusKm);
       group.add(world.surface, sunParts.corona);
-      world.surface.geometry = spheres.pick(100);
+      world.surface.geometry = spheres.pick(9, 500);
       scene.add(group);
       return world;
     }
@@ -63,7 +63,7 @@ export function createWorlds(ctx) {
     world.material = createSurfaceMaterial(body, look, {
       quality, occluders: world.casters, sunSize, ring: body.id === 'saturn' ? world.ring : null,
     });
-    world.surface = new THREE.Mesh(lumpy.get(body.id) ?? spheres.pick(100), world.material);
+    world.surface = new THREE.Mesh(lumpy.get(body.id) ?? spheres.pick(9, 500), world.material);
     world.surface.scale.copy(world.axes).multiplyScalar(world.surfaceKm);
     group.add(world.surface);
 
@@ -73,7 +73,7 @@ export function createWorlds(ctx) {
     }
     if (look.air) {
       world.air = createAtmosphere(body, look, quality);
-      world.air.geometry = spheres.pick(100);
+      world.air.geometry = spheres.pick(9, 500);
       world.air.scale.copy(world.axes).multiplyScalar(world.air.userData.groundKm * world.air.userData.topScale);
       group.add(world.air);
     }
@@ -205,13 +205,14 @@ export function createWorlds(ctx) {
     const distanceKm = length(toEye);
     const { radiusPx, inFront } = view.project(body.position, body.radiusKm);
     world.radiusPx = radiusPx;
+    const focalPx = (view.size.height * view.size.pixelRatio) / 2 / Math.tan((view.camera.fov * Math.PI) / 360);
     updatePoint(world, radiusPx, distanceKm, toEye);
     const disk = radiusPx > DISK_PX;
     world.surface.visible = disk;
 
     const local = inBodyAxes(orientation, toEye);
     if (body.id === 'sun') {
-      world.surface.geometry = spheres.pick(radiusPx);
+      world.surface.geometry = spheres.pick(distanceKm / body.radiusKm, focalPx);
       eye.set(local.x, local.y, local.z).divideScalar(body.radiusKm);
       sunParts.update(eye, frame.time);
       sunParts.corona.visible = radiusPx > 1;
@@ -226,7 +227,7 @@ export function createWorlds(ctx) {
 
     const light = sunlight.irradianceAt(body.position) / Math.PI;
     const sunDirection = inBodyAxes(orientation, normalize(sub(sun.position, body.position)));
-    const geometry = lumpy.get(body.id) ?? spheres.pick(radiusPx);
+    const geometry = lumpy.get(body.id) ?? spheres.pick(distanceKm / body.radiusKm, focalPx);
     world.surface.geometry = geometry;
     const { uniforms } = world.material;
     const drawnKm = body.radiusKm;
@@ -263,7 +264,7 @@ export function createWorlds(ctx) {
         world.air.material.side = side;
         world.air.material.needsUpdate = true;
       }
-      world.air.geometry = spheres.pick(radiusPx);
+      world.air.geometry = spheres.pick(distanceKm / body.radiusKm, focalPx);
     }
     if (world.plumes?.visible) {
       const plumes = world.plumes.material.uniforms;

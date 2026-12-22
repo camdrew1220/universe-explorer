@@ -192,7 +192,7 @@ def flatten(gray, px, amount=0.8):
 
 def moon():
     g = lin(raw('moon_c') / 255)
-    save('moon', level(g)[..., None] * np.array([1.0, 0.965, 0.92], np.float32), 4096)
+    save('moon', level(g), 4096)
     e, n = slopes(raw('moon_h') * 0.0005, 1737.4)
     save_slopes('moon', e, n, 4096)
 
@@ -261,7 +261,7 @@ def ceres():
     bright = smooth(0.80, 0.97, g) * smooth(75, 60, np.abs(np.degrees(lat)))
     dust = noise(p, 3, 81, 5) * 0.12
     flat = 0.30 * (1 + dust) * (1 + 0.55 * (g - blur(g, 30)))
-    save('ceres', (flat + bright * 0.6)[..., None] * np.array([1.0, 0.97, 0.93], np.float32), 4096)
+    save('ceres', flat + bright * 0.6, 4096)
     e, n = slopes(h - ellipsoid, 470)
     save_slopes('ceres', e, n, 4096)
 
@@ -315,7 +315,7 @@ def saturn_moon(name, chroma, turn=True, tint=(1, 1, 1), strength=0.12):
     estimated(name, g, 2048, strength)
 
 
-def mimas(): saturn_moon('mimas', 0, False, (1, .99, .97), .2)
+def mimas(): saturn_moon('mimas', 0, False, strength=.2)
 def enceladus(): saturn_moon('enceladus', .28, tint=(.99, 1, 1.01))
 def tethys(): saturn_moon('tethys', .22, tint=(1.02, .985, .985))
 def dione(): saturn_moon('dione', .22, tint=(1.01, .99, .99))

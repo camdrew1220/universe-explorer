@@ -37,12 +37,12 @@ export function createPlumes() {
         float ahead = max(dot(D, uSun), 0.0);
         float jets = 0.35 + 0.9 * max(0.0, noised(vec3(vUv.x * 34.0, vUv.y * 1.2, 2.0)).w + 0.35 * noised(vec3(vUv.x * 90.0, vUv.y * 2.0, 7.0)).w);
         float rise = exp(-vUv.y * 4.2) * smoothstep(1.0, 0.6, vUv.y);
-        float ends = smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.88, vUv.x);
+        float ends = smoothstep(0.0, 0.4, vUv.x) * smoothstep(1.0, 0.6, vUv.x);
         // Sunlit only above the moon's own shadow.
         float down = -dot(vPlace, uSun);
         float open = down < 0.0 ? 1.0 : smoothstep(0.98, 1.02, length(vPlace + uSun * down));
-        float light = 0.010 + 0.45 * pow(ahead, 10.0);
-        gl_FragColor = vec4(vec3(0.86, 0.93, 1.0) * jets * rise * ends * open * light * uLight, 0.0);
+        float light = 0.006 + 0.16 * pow(ahead, 10.0);
+        gl_FragColor = vec4(vec3(0.86, 0.93, 1.0) * jets * rise * ends * ends * open * light * uLight, 0.0);
       }`,
   });
   // Four parallel cracks, each with a curtain that leans outward and widens.

@@ -28,9 +28,10 @@ const FRAGMENT = /* glsl */`
     vec3 warp = swirl(p * 4.0) * 0.10;
     float field = fbm((p + warp) * 2.6 + vec3(0.0, 0.0, t * 0.002), OCTAVES);
     float active0 = smoothstep(0.02, 0.30, field) * belts;
-    float spotNoise = fbm((p + warp * 0.5) * 9.0 + 9.0, OCTAVES) + 0.42 * (active0 - 0.75);
-    float shade = smoothstep(0.10, 0.15, spotNoise) * active0;
-    float core = smoothstep(0.17, 0.22, spotNoise) * active0;
+    float spotNoise = fbm((p + warp * 0.5) * 9.0 + 9.0, OCTAVES) + 0.42 * (active0 - 0.80);
+    spotNoise += 0.05 * smoothNoise(p * 60.0 + swirl(p * 30.0) * 0.6);
+    float shade = smoothstep(0.09, 0.17, spotNoise) * active0;
+    float core = smoothstep(0.18, 0.24, spotNoise) * active0;
 
     // Broad churning, then cells about 30,000 km across, then grains about 1,000 km across.
     vec3 drift = vec3(t * 0.010, 0.0, -t * 0.008);
@@ -49,7 +50,7 @@ const FRAGMENT = /* glsl */`
     heat *= mix(1.0, 0.50, shade); heat *= mix(1.0, 0.35, core);
     heat *= mix(0.66, 1.06, pow(mu, 0.6));
     heat = max(heat, 0.03);
-    vec3 gold = mix(vec3(0.30, 0.022, 0.002), vec3(0.95, 0.21, 0.018), smoothstep(0.08, 0.48, heat));
+    vec3 gold = mix(vec3(0.075, 0.010, 0.002), vec3(0.95, 0.21, 0.018), smoothstep(0.08, 0.48, heat));
     gold = mix(gold, vec3(1.0, 0.52, 0.12), smoothstep(0.42, 0.85, heat));
     gold = mix(gold, vec3(1.0, 0.86, 0.60), smoothstep(0.85, 1.35, heat));
     gold *= 0.55 + 2.3 * heat * heat;
