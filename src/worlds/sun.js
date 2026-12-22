@@ -3,7 +3,15 @@
 // on screen, like the view through a solar telescope.
 
 import * as THREE from 'three';
-import { SMOOTH_NOISE, VERTEX } from './glsl.js';
+import { NOISE, SMOOTH_NOISE, VERTEX } from './glsl.js';
+
+// These shaders run on nearly every pixel when the Sun fills the screen. So one cheap
+// noise bends the patterns, each layer has only as many octaves as show, and anything
+// that would not show is skipped.
+const STIR = /* glsl */`
+  ${NOISE}
+  ${SMOOTH_NOISE}
+  vec3 stir(vec3 p) { return noised(p).yzx * 0.4; }`;
 
 const FRAGMENT = /* glsl */`
   #include <common>
@@ -11,7 +19,7 @@ const FRAGMENT = /* glsl */`
   varying vec3 vPoint;
   uniform vec3 uEye;
   uniform float uTime, uNear, uBlaze;
-  ${SMOOTH_NOISE}
+  ${STIR}
   void main() {
     #include <logdepthbuf_fragment>
     vec3 p = normalize(vPoint);
@@ -25,22 +33,22 @@ const FRAGMENT = /* glsl */`
     float t = uTime;
     // Active regions sit in two belts either side of the equator.
     float belts = exp(-pow2((abs(p.y) - 0.27) / 0.15));
-    vec3 warp = swirl(p * 4.0) * 0.10;
-    float field = fbm((p + warp) * 2.6 + vec3(0.0, 0.0, t * 0.002), OCTAVES);
-    float active0 = smoothstep(0.02, 0.30, field) * belts;
+    vec3 warp = stir(p * 4.0) * 0.10;
+    float active0 = 0.0;
+    if (belts > 0.004) active0 = smoothstep(0.02, 0.30, fbm((p + warp) * 2.6 + vec3(0.0, 0.0, t * 0.002), 3)) * belts;
     float shade = 0.0, core = 0.0, bright = 0.0;
     if (active0 > 0.0) {
       float spotNoise = fbm((p + warp * 0.5) * 9.0 + 9.0, OCTAVES) + 0.42 * (active0 - 0.80);
-      spotNoise += 0.05 * smoothNoise(p * 60.0 + swirl(p * 30.0) * 0.6);
+      spotNoise += 0.05 * smoothNoise(p * 60.0 + stir(p * 30.0) * 0.6);
       shade = smoothstep(0.09, 0.17, spotNoise) * active0;
       core = smoothstep(0.18, 0.24, spotNoise) * active0;
-      bright = active0 * smoothstep(-0.05, 0.30, fbm((p + warp * 0.6) * 15.0 + vec3(t * 0.012), OCTAVES)) * (1.0 - shade);
+      bright = active0 * smoothstep(-0.05, 0.30, fbm((p + warp * 0.6) * 15.0 + vec3(t * 0.012), OCTAVES - 1)) * (1.0 - shade);
     }
 
     // Broad churning, then cells about 30,000 km across, then grains about 1,000 km across.
     vec3 drift = vec3(t * 0.010, 0.0, -t * 0.008);
-    vec3 curl = swirl(p * 14.0 + drift) * 0.030;
-    float churn = fbm((p + warp) * 6.0 + drift, OCTAVES);
+    vec3 curl = stir(p * 14.0 + drift) * 0.030;
+    float churn = fbm((p + warp) * 6.0 + drift, OCTAVES - 1);
     float net = 1.0 - abs(fbm((p + curl) * 26.0 - drift, 3)) * 4.0;       // bright seams between cells
     float mottled = smoothstep(0.016, 0.004, footprint);
     if (mottled > 0.0) mottled *= fbm((p + curl * 0.5) * 95.0 + drift * 3.0, 3);
@@ -48,7 +56,7 @@ const FRAGMENT = /* glsl */`
     if (footprint < 0.0012) grains = smoothNoise(p * 700.0 + vec3(0.0, t * 0.18, 0.0)) * smoothstep(0.0012, 0.0004, footprint);
     // Dark threads of cooler gas hanging above the surface.
     float thread = smoothstep(0.0, 0.16, fbm(p * 2.3 + 50.0, 2)) * 0.9;
-    if (thread > 0.0) thread *= smoothstep(0.15, 0.9, 1.0 - abs(fbm((p + warp) * vec3(3.4, 5.5, 3.4) + 31.0, OCTAVES)) * 26.0);
+    if (thread > 0.0) thread *= smoothstep(0.15, 0.9, 1.0 - abs(fbm((p + warp) * vec3(3.4, 5.5, 3.4) + 31.0, OCTAVES - 1)) * 26.0);
 
     float heat = 0.42 + 0.42 * churn + 0.15 * net + 0.30 * mottled + 0.10 * grains - 0.26 * thread + 0.80 * bright;
     heat *= mix(1.0, 0.50, shade); heat *= mix(1.0, 0.35, core);
@@ -79,7 +87,7 @@ const CORONA_FRAGMENT = /* glsl */`
   varying vec3 vPlace;    // body axes, Sun radii
   uniform vec3 uEye;
   uniform float uTime, uNear, uFar;
-  ${SMOOTH_NOISE}
+  ${STIR}
   void main() {
     #include <logdepthbuf_fragment>
     vec3 D = normalize(vPlace - uEye);
@@ -107,9 +115,11 @@ const CORONA_FRAGMENT = /* glsl */`
     if (r >= 1.0 && r < 1.11) { // the tallest reach
       float site = smoothstep(0.06, 0.34, fbm(n * 4.6 + 21.0, 3));
       float tall = 1.0 + 0.11 * site;
-      vec3 lift = n * 17.0 + swirl(n * 9.0 + (r - 1.0) * 14.0) * 0.9;
-      float arch = 1.0 - abs(fbm(lift + vec3(0.0, uTime * 0.02, (r - 1.0) * 9.0), 4)) * 7.0;
-      flame = site * smoothstep(tall, 1.0, r) * smoothstep(0.1, 1.0, arch);
+      if (r < tall) {
+        vec3 lift = n * 17.0 + stir(n * 9.0 + (r - 1.0) * 14.0) * 0.9;
+        float arch = 1.0 - abs(fbm(lift + vec3(0.0, uTime * 0.02, (r - 1.0) * 9.0), 4)) * 7.0;
+        flame = site * smoothstep(tall, 1.0, r) * smoothstep(0.1, 1.0, arch);
+      }
     }
     float rim = exp(-(x - 1.0) * 190.0) * 0.8;
 
