@@ -107,7 +107,7 @@ export function createDust() {
       uStreak.value.copy(uAhead.value).multiplyScalar(-Math.sign(speed || -1) * streak);
       uCamera.value.copy(cameraOffset).multiplyScalar(1000);
       uHull.value.set(hull.radius, hull.halfLength);
-      uColor.value.setRGB(0.62, 0.68, 0.78).multiplyScalar(shown * (0.3 + 0.7 * sunlit) * 0.55);
+      uColor.value.setRGB(0.62, 0.68, 0.78).multiplyScalar(shown * (0.3 + 0.7 * sunlit) * 0.45);
     },
   };
 }

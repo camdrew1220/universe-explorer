@@ -67,7 +67,7 @@
 #ui .place h1 { font-size: 34px; letter-spacing: -.01em; }
 #ui .truth-button { margin: 8px 0 0; padding-left: 9px; text-shadow: none; background: rgb(11 12 16 / .78); }
 #ui .more { display: inline-flex; gap: 7px; align-items: center; color: var(--dim); }
-#ui .kept { margin: 8px 0 0; border-color: var(--amber); color: var(--amber); background: rgb(11 12 16 / .78); text-shadow: none; }
+#ui .kept { display: flex; margin: 8px 0 0; border-color: var(--amber); color: var(--amber); background: rgb(11 12 16 / .78); text-shadow: none; }
 #ui .belt-note { margin-top: 8px !important; color: var(--amber); white-space: nowrap; }
 #ui .top { position: absolute; right: var(--edge); top: 16px; display: flex; gap: 6px; }
 
@@ -213,7 +213,7 @@
 #ui .speed-open::after { content: ""; width: 7px; height: 7px; margin: -3px 2px 0 4px; border: solid var(--dim); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
 #ui .speed-open .dim { margin-left: auto; }
 #ui .speed-list {
-  position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); max-height: 360px; overflow-y: auto; padding: 4px; z-index: 1;
+  position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); max-height: 292px; overflow-y: auto; padding: 4px; z-index: 1;
   background: #15171d; border: 1px solid var(--dim); border-radius: 6px;
 }
 #ui .speed-list button { min-height: 25px; padding: 2px 8px; border-color: transparent; background: none; }
@@ -277,14 +277,14 @@
 #ui.is-photo .guide { display: none; }
 
 /* Narrower windows: the speed scale moves above the readings */
-@media (max-width: 1180px) {
+@media (max-width: 1240px) {
   #ui { --dash: 262px; }
   #ui .dash { grid-template-columns: 1fr 290px; gap: 8px 24px; }
   #ui .selector { grid-column: 1 / -1; grid-row: 1; width: 100%; max-width: 700px; justify-self: center; }
 }
 @media (max-width: 760px) {
-  #ui { --edge: 12px; --dash: 226px; }
-  #ui .top kbd, #ui .more, #ui .fine, #ui .stop-key, #ui .actions kbd { display: none; }
+  #ui { --edge: 12px; --dash: 262px; }
+  #ui .top kbd, #ui .more, #ui .fine, #ui .stop-key, #ui .actions kbd, #ui .keep kbd { display: none; }
   #ui .top { top: 10px; gap: 4px; flex-wrap: wrap; justify-content: flex-end; max-width: 60%; }
   #ui .top button { min-height: 28px; padding: 2px 7px; font-size: 12px; }
   #ui .place h1 { font-size: 26px; }

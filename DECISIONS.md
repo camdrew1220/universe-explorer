@@ -46,14 +46,27 @@ Choices made along the way, and why. Each area writes under its own heading.
 
 - **Autopilot bends around anything in the way.** A route is straight lines joined by arcs that stay about 15% of a radius above the surface. Progress is speed times elapsed time along that path, so arrival stays exact however it bends. If the speed changes on the way, the path stays the same and only the remaining time is worked out again.
 - **Autopilot stops on the day side.** It takes the approach side, but swings around by as much as needed to keep the Sun within 65° behind the viewpoint. Arriving at an unlit disk would be accurate but dull. The path is slightly longer and the trip clock includes it.
-- **Speed changes at once, with no ramp.** A ramp would make the shown speed wrong for a moment. The sense of push comes from the camera easing back, a slightly wider view and brighter engines.
+- **Picking a speed changes it at once, with no ramp.** The sense of push comes from the camera easing back, a slightly wider view and brighter engines. Flipping direction and Cruise do ramp, and the display shows the true speed at every moment.
 - **Fine control is Shift**, a tenth of the selected speed with gentler steering, on top of the three fine speeds.
 - **Slow, shallow passes slide along the safety limit** (up to 192 km/s and 30° down) so low flight over a planet works. Anything faster or steeper stops there. While sliding, the display shows the real, slightly lower speed.
 - **The ship can fly through rings.** Real ring particles are far apart compared with a small ship, and only planets, moons and the Sun are solid.
 - **The ship is Imagined**: an original 13 m scout called the Wren, built in code with no outside model or texture. Its engine glow turns violet above light speed purely for looks.
 - **Ship lighting is in the ship's own materials:** a dim starlight reflection, light bounced from the nearest world, and darkness when a planet hides the Sun. The Sun stays the only light in the scene.
-- **No streaks or dust fly past.** Space is empty enough that nothing would, even at light speed.
 - **The cockpit console shows no readouts**, because the interface owns every number.
+
+### Second round
+
+- **Reverse is a negative throttle.** Holding S runs down through zero and into reverse without a pause. B flips direction, gliding through zero in about two thirds of a second. After a full stop (X), a jump, a trip or a safety stop the ship is set to fly forward again; a pause with Space remembers the direction.
+- **Collision checks the direction of travel, not the nose.** Tests back the ship into every body at every speed.
+- **Cruise is a timed trip.** The speed follows the distance to the worlds at both ends, so a planet shrinks and grows at an even pace instead of exploding into view in the last instant. Position comes from the clock through one formula, so arrival is exact. The top speed is several times the average, and the display always shows the real one.
+- **Exact speed stays the default** for autopilot. The Cruise length is a saved setting, chosen beside the target, in the destination picker or with N.
+- **Nothing but stopping ends a trip.** Speeds, trip styles, settings and marking another world all leave it running. A new trip style takes over smoothly from the current spot; one Cruise swapped for another counts the time already flown, but never squeezes the rest into less than 5 seconds. A speed picked during a Cruise is kept for later.
+- **Marking another world during a trip no longer redirects or cancels it.** The button then reads "Go here instead".
+- **Keep in view turns only the camera.** Jumping moves the lock to the new world, and arriving somewhere else lets go, because otherwise the new world would be behind you. In the cockpit, if the world goes behind the seat, the view steps outside.
+- **A plain drag now looks around, and eases back half a second after you let go.** Steering with the mouse moved to right-drag or Option-drag. A setting swaps the two.
+- **Drifting dust is a visual effect, and the info screen says so.** This replaces the first round's decision to show none. The specks follow the logarithm of speed, at most 330 meters a second, because true speed would be invisible.
+- **Camera sway only slides the camera and never turns it**, so the ship moves a little on screen while planets hold perfectly still.
+- **Reduced motion** turns off dust, sway, the pull-ahead and the wider view. It starts on if the computer asks for less motion.
 
 ## Interface
 
@@ -64,6 +77,10 @@ Choices made along the way, and why. Each area writes under its own heading.
 - **The speed selector is split into groups**, and everything above 1x sits on a dashed red line under the words "Impossible: faster than light."
 - **Speeds under 1 mi/s are shown per hour** (112 mph, not 0.03 mi/s). Temperatures follow the units setting: Fahrenheit with miles, Celsius with kilometers.
 - **Names mark points of light with a thin ring**, never a bigger dot, so nothing looks larger than it is. Moons are named only once they separate from their planet on screen. Names hidden behind a nearer world are not drawn.
+- **Names touch their world's edge**, with the same small gap at any size, and keep off the faces of other worlds. Before, the gap grew with the planet.
+- **Speeds above 1x are shown as multiples of light speed**, with "Impossible: faster than light." directly below. Miles or kilometers per second are in the line under it.
+- **The speed list in the picker is our own.** The browser's drop-down is as wide as its longest line and ran off the right edge of the screen.
+- **Arrival time reads "Moving away"** when the ship, flown by hand, is getting farther from its target.
 - **The destination picker does nothing until you choose an action**, so looking around in it can't cancel a trip in progress.
 - **Only the picker and the menu block flying.** The info panel stays open while you fly.
 - **The guide moves on when you do what it asks.** It appears once, and Settings can show it again. `?paused` skips it, so automated screenshots stay clear.

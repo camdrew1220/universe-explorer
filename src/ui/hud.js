@@ -127,7 +127,7 @@ export function createHud({ flight, system, settings, worlds }, actions) {
     const pace = formatShipSpeed(isFtl || cruising ? state.speedKmS : selected.kmPerSecond, units);
     const around = trip?.aroundIds?.length ? system.get(trip.aroundIds[0]).name : null;
     let status;
-    if (trip) status = `${cruising ? 'Cruise' : 'Autopilot'}${around ? `, around ${around}` : `, ${pace}`}`;
+    if (trip) status = cruising ? `Cruise, ${pace}` : `Autopilot${around ? `, steering around ${around}` : `, ${pace}`}`;
     else if (state.speedKmS === 0) status = `Stopped, set to ${pace}`;
     else status = `${Math.round(Math.abs(state.throttle) * 100)}% throttle, ${isFtl ? pace : `set to ${pace}`}`;
     setText(speedStatus, status);

@@ -7,7 +7,7 @@ const STEPS = [
   { title: 'Get moving', text: () => ['Press ', key('Space'), ' to go, and again to stop. ', key('W'), ' and ', key('S'), ' change the throttle. Keep holding ', key('S'), ' to back up, or press ', key('B'), ' to flip direction.'] },
   { title: 'Change speed', text: () => ['Press a number from ', key('1'), ' to ', key('9'), ', or click the scale below. ', key('6'), ' is the speed of light.'] },
   { title: 'Pick a world', text: () => ['Press ', key('O'), ' to see everywhere you can go. The Moon is a good first trip.'] },
-  { title: 'Let the autopilot fly', text: () => ['Pick a Cruise of 10 to 60 seconds beside your target, or Exact speed to hold the speed you chose. Then press ', key('G'), '. ', key('J'), ' jumps there at once.'] },
+  { title: 'Let the autopilot fly', text: () => ['Pick a Cruise of 10 to 60 seconds beside your target, or Exact to hold the speed you chose. Then press ', key('G'), '. ', key('J'), ' jumps there at once.'] },
   { title: 'Keep a world in view', text: () => ['Press ', key('V'), ' to lock the camera on your target while the ship flies any direction. Press it again to let go.'] },
   { title: 'The sky is yours', text: () => ['The mark under each world’s name tells you how real it looks. Press ', key('H'), ' any time to see every control.'], last: true },
 ];

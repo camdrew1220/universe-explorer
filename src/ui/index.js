@@ -149,7 +149,7 @@ export function createUI(ctx, root) {
     // state.altitudeKm is still last frame's here, which is far off at high speed.
     const { position, radiusKm, name } = system.get(bodyId);
     const km = distance(flight.state.position, position) - radiusKm;
-    say(`Safety stop ${formatDistance(km, settings.get('units'))} from ${name}. ${backward ? 'Fly forward' : 'Turn away or back up'} to go on.`);
+    say(`Safety stop ${formatDistance(km, settings.get('units'))} from ${name}. ${backward ? 'Fly forward' : 'Turn away or back up'}.`);
   });
   events.on('flight:canceled', () => say('Autopilot off. You have the controls.'));
   events.on('flight:jumped', ({ targetId }) => say(`Jumped to ${nameOf(targetId)}.`));

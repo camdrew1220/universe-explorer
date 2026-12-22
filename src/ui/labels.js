@@ -57,7 +57,7 @@ export function createLabels({ view, system, flight, settings }) {
         });
       }
     }
-    const kept = new Map(placeLabels(wanted, view.size, taken).map((item) => [item.entry, item]));
+    const kept = new Map(placeLabels(wanted, view.size, taken, blockers.filter((spot) => spot.radiusPx > 20)).map((item) => [item.entry, item]));
     for (const entry of names.values()) {
       const item = kept.get(entry);
       setHidden(entry.node, !item);

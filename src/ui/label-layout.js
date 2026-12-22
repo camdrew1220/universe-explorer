@@ -33,14 +33,19 @@ export function labelSpots({ x, y, radiusPx, width, height, frame = 0 }) {
  * already placed.
  * @param items [{ x, y, radiusPx, width, height, priority, slot?, frame? }], x and y at
  *   the body's center. `slot` is the place used last time, tried first so names stay put.
+ * @param disks worlds big enough to see as disks; names keep off them where they can
  * @returns the kept items, each with left, top and slot added
  */
-export function placeLabels(items, size, blocked = []) {
+export function placeLabels(items, size, blocked = [], disks = []) {
   const boxes = [...blocked];
   const kept = [];
   for (const item of [...items].sort((a, b) => b.priority - a.priority)) {
     const spots = labelSpots(item);
-    const order = spots.map((_, index) => index).sort((a, b) => (b === item.slot) - (a === item.slot));
+    // A name on another world's face would read as that world's name.
+    const isOnDisk = spots.map(([left, top]) => disks.some((disk) => !(disk.x === item.x && disk.y === item.y)
+      && Math.hypot(left + item.width / 2 - disk.x, top + item.height / 2 - disk.y) < disk.radiusPx + item.width / 4));
+    const order = spots.map((_, index) => index).sort((a, b) =>
+      isOnDisk[a] - isOnDisk[b] || (b === item.slot) - (a === item.slot));
     const slot = order.find((index) => {
       const [left, top] = spots[index];
       return left >= 4 && top >= 4

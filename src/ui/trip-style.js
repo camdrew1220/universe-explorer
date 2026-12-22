@@ -10,7 +10,7 @@ export function createTripStyle(get, set) {
     const node = h('button', { title, 'aria-label': title, onclick: () => { set(seconds); draw(); } }, text);
     return { seconds, node, on: null };
   };
-  const exact = option(0, 'Exact speed', 'Autopilot holds the selected speed exactly');
+  const exact = option(0, 'Exact', 'Autopilot holds the selected speed exactly');
   const cruises = CRUISE_SECONDS.map((seconds) => option(seconds, `${seconds}s`, `Cruise: arrive in ${seconds} seconds`));
   function draw() {
     for (const entry of [exact, ...cruises]) {
