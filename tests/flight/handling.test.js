@@ -201,6 +201,27 @@ test('reduced motion takes away sway, push and the wider view', () => {
   assert.ok(settle(false).fov > 54);
 });
 
+test('an uneven frame does not shake the view while the ship turns', () => {
+  const turnedTo = (seconds) => quatFromAxisAngle(vec(0, 1, 0), 0.8 * seconds);
+  const viewAfter = (frames) => {
+    const cameras = createCameras(50);
+    let seconds = 0;
+    let view = cameras.update(0, turnedTo(0), { mode: 'chase', framing });
+    for (const dt of frames) view = cameras.update(dt, turnedTo(seconds += dt), { mode: 'chase', framing });
+    return view.orientation;
+  };
+  const smooth = viewAfter(Array(240).fill(1 / 480));
+  for (const frames of [Array(30).fill(1 / 60), [0.2, 0.033, 0.017, 0.25], [0.5]]) {
+    assert.ok(angleBetween(smooth, viewAfter(frames)) < 1e-6);
+  }
+});
+
+test('a narrow window draws the ship smaller', () => {
+  const backOff = (aspect) => createCameras(50).update(0, quatIdentity(), { mode: 'chase', framing, aspect }).offset.z;
+  assert.equal(backOff(16 / 9), backOff(2.2));
+  assert.ok(backOff(900 / 700) > backOff(16 / 9) * 1.2);
+});
+
 test('the cockpit can look sideways but not straight back', () => {
   const orientation = quatFromAxisAngle(vec(0, 1, 0), 0.7);
   assert.ok(inCockpitView(orientation, headingOf(orientation)));

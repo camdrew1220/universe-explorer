@@ -144,3 +144,12 @@ Choices made along the way, and why. Each area writes under its own heading.
 - **Blurry parts of Triton, Charon, Pluto and Mimas have made-up fine detail**, chosen by measuring how sharp the photo is at each spot. Sharp photo ground is untouched. Their notes say so.
 - **Titan stays a blank orange ball**, because that is what eyes would see. Its day-night line and haze are softer.
 - **`tools/worlds/gallery.mjs` makes contact sheets** of worlds and sky, with no ship or interface, for judging looks side by side.
+
+## Polish round: final check
+
+- **The camera now follows a turn as if it went on evenly through each frame.** Before, a frame that ran long while turning shook the view by 1 to 2 pixels. Now it is under a quarter of a pixel (`tools/motion.mjs`).
+- **The tree-ship sits a little farther to the left**, so its shield no longer touches Saturn's rings.
+- **In narrow windows the camera backs off**, so the ship is smaller and stays above the speed controls, which take two rows there.
+- **Saturn's name keeps off its rings**, where it was hard to read.
+- **Pluto's tint moved slightly from green to tan.**
+- **`?fps` shows the frame rate, the slowest frames and the sharpness.** The cloud computers that test this app have no graphics card, so only a real computer can show whether it holds 60. It is off by default.

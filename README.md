@@ -4,7 +4,7 @@ Fly a small ship through a true-to-scale solar system, in your browser. Every si
 
 **Play: https://camdrew1220.github.io/universe-explorer/**
 
-![The ship above Earth, with South America in daylight](docs/earth.jpg)
+![The living tree-ship beside Earth, with South America in daylight](docs/earth.jpg)
 
 You can visit the Sun, all eight planets, Pluto, Ceres, our Moon and 21 other moons. There are no goals and no enemies.
 
@@ -79,7 +79,7 @@ A label is always on screen:
 
 ## If it feels slow
 
-The picture softens by itself when frames come slowly. If that is not enough, choose Low quality in Settings. The app needs a current version of Chrome or Safari with hardware acceleration on.
+The picture softens by itself when frames come slowly. If that is not enough, choose Low quality in Settings. Add `?fps` to the address to see the frame rate. The app needs a current version of Chrome or Safari with hardware acceleration on.
 
 ## For developers
 

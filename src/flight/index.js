@@ -24,6 +24,7 @@ const FINE_TURN = 0.35;
 const LOOK_AT_TARGET_SECONDS = 3; // face the destination this long before arriving
 const SKIM_LIMIT_KM_S = 192; // faster than this, touching the safety limit always stops the ship
 const MIN_CRUISE_S = 5; // never squeeze the rest of a trip into less than this
+const STACKED_WIDTH = 1060; // pixels; matches css/ui.css, where the speed controls move above the rest
 const ALL_SPEEDS = [...FINE_SPEEDS, ...SPEEDS];
 
 export function createFlight({ view, system, settings, events, input, params }) {
@@ -412,7 +413,7 @@ export function createFlight({ view, system, settings, events, input, params }) 
       const backward = state.reverse && state.speedKmS > 0;
       const cameraView = cameras.update(dt, state.orientation, {
         mode: state.cameraMode, framing: ship.framing, power, effort, backward, time, lookDirection, reducedMotion,
-        aspect: view.size.width / view.size.height,
+        aspect: view.size.width / view.size.height, stacked: view.size.width <= STACKED_WIDTH,
       });
       state.looking = cameras.isLooking;
       view.setCamera({ anchor: state.position, ...cameraView });

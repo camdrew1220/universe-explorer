@@ -3,7 +3,7 @@
 import { formatDistance } from '../core/units.js';
 import { addScaled, rotate, vec } from '../core/vec3.js';
 import { h, setHidden, setText } from './dom.js';
-import { edgeArrow, isClear, isCovered, placeLabels } from './label-layout.js';
+import { edgeArrow, isClear, isCovered, placeLabels, ringCover } from './label-layout.js';
 
 const RANK = { star: 700, planet: 600, dwarf: 400, moon: 200 };
 const FORWARD = vec(0, 0, -1);
@@ -30,6 +30,18 @@ export function createLabels({ view, system, flight, settings }) {
   // Names are measured again once the real font has loaded.
   document.fonts?.ready.then(() => { for (const entry of names.values()) entry.width = 0; });
 
+  /** Tells where a world's bright rings are, so its name can keep off them. */
+  function ringsOf(body, spot) {
+    if (!body.rings?.prominent || spot.radiusPx < 5) return null;
+    const { x, y, z, w } = view.camera.orientation;
+    const toView = (direction) => rotate({ x: -x, y: -y, z: -z, w }, direction);
+    const { width, height } = view.size;
+    return ringCover({
+      north: toView(rotate(system.orientationAt(body, 0), vec(0, 1, 0))), center: toView(view.relativeKm(body.position)),
+      outerKm: body.rings.outerKm, focal: height / 2 / Math.tan((view.camera.fov * Math.PI) / 360), x: width / 2, y: height / 2,
+    });
+  }
+
   /** Separate from its planet on screen, or close enough to see as a disk. */
   function isApart(body, spot, spots) {
     if (body.kind !== 'moon' || spot.radiusPx > 1.5) return true;
@@ -51,7 +63,7 @@ export function createLabels({ view, system, flight, settings }) {
           entry.height = entry.node.offsetHeight;
         }
         wanted.push({
-          entry, x: spot.x, y: spot.y, radiusPx: spot.radiusPx, width: entry.width, height: entry.height, slot: entry.slot,
+          entry, x: spot.x, y: spot.y, radiusPx: spot.radiusPx, width: entry.width, height: entry.height, slot: entry.slot, rings: ringsOf(body, spot),
           frame: isTarget && settings.get('markers') ? reticleSize(spot) / 2 : 0,
           priority: isTarget ? 1e4 : RANK[body.kind] + Math.min(150, spot.radiusPx) + Math.log10(body.radiusKm),
         });

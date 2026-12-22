@@ -55,7 +55,7 @@ export const LOOKS = Object.freeze({
     note: 'Color follows recent measurements: Neptune is only a little bluer than Uranus. The dark spot and white clouds are in the style of what Voyager 2 and Hubble saw. The faint rings are shown brighter than the eye would see.',
   },
   pluto: {
-    surface: 'rock', albedo: 0.52, mean: 0.237, contrast: 0.8, vivid: 0.55, tint: [1.02, 0.985, 0.90], map: 4096, slopes: 2048, detail: 0.7, label: REAL,
+    surface: 'rock', albedo: 0.52, mean: 0.237, contrast: 0.8, vivid: 0.55, tint: [1.025, 0.975, 0.89], map: 4096, slopes: 2048, detail: 0.7, label: REAL,
     air: { topKm: 210, scaleKm: 50, scatter: [0.0010, 0.0017, 0.0032], haze: 0.007, hazeKm: 45, hazeColor: [0.55, 0.78, 1], forward: 0.8, absorb: [0, 0, 0] },
     note: 'New Horizons photo map and heights. The side that faces Charon was only seen from far away, so its fine detail is filled in. The far south was in winter darkness in 2015 and has never been seen, so all of it is filled in.',
   },

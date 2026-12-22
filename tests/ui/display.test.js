@@ -4,7 +4,8 @@ import { createSolarSystem } from '../../src/core/solar-system.js';
 import { LIGHT_SPEED_KM_S } from '../../src/core/units.js';
 import { sunlitPoint } from '../../src/core/navigation.js';
 import { currentPlace } from '../../src/ui/place.js';
-import { edgeArrow, isCovered, labelSpots, placeLabels } from '../../src/ui/label-layout.js';
+import { summarize } from '../../src/ui/frame-rate.js';
+import { edgeArrow, isCovered, labelSpots, placeLabels, ringCover } from '../../src/ui/label-layout.js';
 import { parseInline, parseMarkdown } from '../../src/ui/markdown.js';
 import { cruiseTopSpeed, isMovingAway, tripReadout } from '../../src/ui/trip-readout.js';
 
@@ -108,4 +109,23 @@ test('credits Markdown becomes plain data with safe links only', () => {
   assert.equal(blocks[1].parts[2].href, 'https://a.org/x_y_z/');
   assert.deepEqual(blocks[2].parts.filter(({ kind }) => kind === 'link').map(({ href }) => href), ['https://b.org']);
   assert.deepEqual(parseInline('_Nothing yet._'), [{ kind: 'em', text: 'Nothing yet.' }]);
+});
+
+test('a name keeps off bright rings around its own world', () => {
+  // Saturn from autopilot's viewpoint, seen from below its rings.
+  const rings = ringCover({
+    north: { x: -0.128, y: 0.961, z: -0.245 }, center: { x: 0, y: 0, z: -410325 }, outerKm: 136775, focal: 772, x: 640, y: 360,
+  });
+  assert.ok(rings(700, 290) && !rings(700, 420), 'the near side of the rings crosses above the middle');
+  const saturn = { x: 640, y: 360, radiusPx: 115, width: 47, height: 20, priority: 1 };
+  const box = ({ left, top }) => [left + 23, top + 10];
+  const [bare] = placeLabels([saturn], { width: 1280, height: 720 });
+  assert.ok(rings(...box(bare)), 'without the rule it would sit on them');
+  const [name] = placeLabels([{ ...saturn, rings }], { width: 1280, height: 720 });
+  assert.ok(!rings(...box(name)));
+});
+
+test('the frame rate counts whole frames and names the slow ones', () => {
+  assert.deepEqual(summarize(Array(120).fill(1 / 60)), { fps: 60, slowMs: 17 });
+  assert.equal(summarize([...Array(95).fill(1 / 60), ...Array(5).fill(0.05)]).slowMs, 50);
 });
