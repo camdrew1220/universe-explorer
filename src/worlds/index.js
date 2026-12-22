@@ -189,7 +189,8 @@ export function createWorlds(ctx) {
       brightness = pointBrightness(apparentMagnitude({ albedo: world.look.albedo, radiusKm: body.radiusKm, sunKm, viewerKm: distanceKm, phaseAngle }));
     }
     point.material.uniforms.uBrightness.value = brightness * show;
-    point.material.uniforms.uSize.value = 5 * view.size.pixelRatio;
+    // Bright points are drawn slightly softer, as bright stars are.
+    point.material.uniforms.uSize.value = (5 + 3 * Math.min(1, brightness / 14)) * view.size.pixelRatio;
     // Just in front of the body, so its own disk never hides it.
     const lift = body.radiusKm * 1.1;
     point.position.copy(inBodyAxes(world.group.quaternion, scale(toEye, lift / distanceKm)));

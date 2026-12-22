@@ -15,12 +15,11 @@ export function apparentMagnitude({ albedo, radiusKm, sunKm, viewerKm, phaseAngl
 export const sunMagnitude = (viewerKm) => -26.74 + 5 * Math.log10(viewerKm / AU_KM);
 
 /**
- * HDR brightness of a point about 2 pixels wide. The range is compressed, as
- * eyes and star charts do: 5 magnitudes are a factor of 100 in light but about
- * a factor of 8 here. Below magnitude 8 a point fades out.
+ * HDR brightness of a point of light. This is the same curve the star field
+ * uses (src/sky/stars.js), so a planet and a star of equal magnitude match.
+ * Worlds fainter than the eye could find fade out.
  */
 export function pointBrightness(magnitude) {
   if (magnitude > 9) return 0;
-  const fade = Math.min(1, (9 - magnitude) / 2);
-  return Math.min(6, 1.1 * 10 ** (-0.18 * magnitude)) * fade;
+  return Math.min(14, 4.6 * 10 ** (-0.4 * 0.68 * magnitude)) * Math.min(1, (9 - magnitude) / 2);
 }

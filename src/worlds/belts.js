@@ -32,7 +32,7 @@ const FRAGMENT = /* glsl */`
 
 export function createBelts(system, quality) {
   const group = new THREE.Group();
-  const many = quality.starCount >= 9000 ? 1 : 0.4;
+  const many = quality.starCount > 9000 ? 1 : 0.4;
   const add = (points, color, amount) => {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(points, 3));

@@ -17,7 +17,36 @@ Everything in Universe Explorer that came from somewhere else. The in-app credit
 
 ## Worlds
 
-_Nothing yet._
+NASA, ESA and USGS do not endorse this app. Maps were resized, and most had their color or contrast adjusted toward what eyes would see. `tools/worlds/bake-maps.py` records every change.
+
+**Maps from the USGS Astrogeology Science Center** (public domain), https://astrogeology.usgs.gov
+
+- **Mercury:** MESSENGER color mosaic and terrain heights. NASA/JHUAPL/Carnegie Institution of Washington/USGS.
+- **Moon:** Lunar Reconnaissance Orbiter camera mosaic and laser heights (LOLA). NASA/GSFC/Arizona State University.
+- **Mars:** Viking color mosaic, and laser heights (MOLA) from Mars Global Surveyor. NASA/JPL/GSFC/USGS.
+- **Phobos:** Viking mosaic and Mars Express shape model. NASA/USGS, ESA/DLR/FU Berlin.
+- **Ceres:** Dawn mosaic and heights. NASA/JPL-Caltech/UCLA/MPS/DLR/IDA.
+- **Io, Europa, Ganymede, Callisto:** Galileo and Voyager mosaics. NASA/JPL/USGS.
+- **Triton:** Voyager 2 color mosaic. NASA/JPL/USGS.
+- **Pluto and Charon:** New Horizons mosaics, and Pluto's heights. NASA/JHUAPL/SwRI/LPI/USGS.
+
+**Other maps**
+
+- **Pluto's color:** New Horizons map PIA11707. NASA/JHUAPL/SwRI. https://photojournal.jpl.nasa.gov/catalog/PIA11707
+- **Mimas:** Cassini map PIA17214. NASA/JPL-Caltech/Space Science Institute. https://photojournal.jpl.nasa.gov/catalog/PIA17214
+- **Enceladus, Tethys, Dione, Rhea, Iapetus:** Cassini maps PIA18435, PIA18439, PIA18434, PIA18438 and PIA18436. NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute. https://photojournal.jpl.nasa.gov
+- The Pluto color map and the Saturn moon maps were read from the npm package astraeus-data 0.15.1.
+- **Earth's land and sea:** Blue Marble Next Generation, by Reto Stöckli, NASA Earth Observatory. Read from the Python package basemap-data 2.0.0. https://visibleearth.nasa.gov/collection/1484/blue-marble
+- **Earth's clouds, coastlines and heights:** NASA Blue Marble, read from the npm package earth-visualization 1.1.0 (MIT License).
+- **Earth's city lights:** NASA Earth at Night, read from the npm package three-globe 2.45.7 (MIT License). https://earthobservatory.nasa.gov/features/NightLights
+- **Jupiter and Saturn:** textures by Solar System Scope (INOVE), based on NASA imagery. License: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Changed here: colors adjusted, fine detail added, and Saturn's polar hexagon added. https://www.solarsystemscope.com/textures/
+
+**Measurements and methods**
+
+- **Rings:** published edges, gaps and densities of Saturn's rings from Cassini and Voyager, and of Uranus's and Neptune's rings from Voyager 2 and star occultations.
+- **Brightness of worlds:** published geometric albedos.
+- **Sun's corona:** brightness fall-off after Baumbach (1937).
+- **Sunlight through air:** path-length approximation by Christian Schüler, GPU Pro 3 (2012).
 
 ## Flight
 
@@ -45,4 +74,8 @@ _Nothing yet._
 
 Simple versions used until something better is available.
 
-- Every world is a plain colored sphere.
+- **Surfaces of Deimos, Miranda, Ariel, Umbriel, Titania, Oberon and Proteus** are generated. No free map was within reach. Sizes and brightness are real.
+- **Cloud patterns on Venus, Titan, Uranus and Neptune** are generated. Colors follow measurements.
+- **Parts of Pluto, Charon and Triton that no spacecraft has seen** are filled in.
+- **Relief on worlds without height maps** is estimated from the photos. Only Mercury, the Moon, Mars, Ceres, Pluto and Earth use measured heights.
+- **The Sun's surface, corona and loops, and the jets of Enceladus,** are generated.

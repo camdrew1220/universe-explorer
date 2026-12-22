@@ -25,7 +25,22 @@ Choices made along the way, and why. Each area writes under its own heading.
 
 ## Worlds
 
-_Nothing yet._
+- **Real maps wherever a free one exists.** Twenty-one of the worlds use spacecraft photo maps. The rest are generated from what is known, labeled Modeled and listed as stand-ins.
+- **The label describes the look at this moment.** It changes from Real data to Modeled when the ship is closer than the map can show, or when the belt overlay is on. The note says why.
+- **Maps load by size on screen**, from 1,024 up to 4,096 pixels wide, so the first view is quick and only nearby worlds use much memory. Low stops at 1,024 and Medium at 2,048.
+- **Air is true to scale**, which makes it a thin line. Earth's is about 1% of the radius. Its colors come from sunlight scattering along the real path, so sunsets redden on their own.
+- **Venus and Titan are drawn at the top of their clouds and haze**, not at the ground, because that is what eyes would see. The ship's safety limit starts above them.
+- **Bright and dark worlds are brought closer together.** The order of brightness is always right, but a true ratio would make Enceladus pure white or our Moon nearly black. Contrast is also toned down on maps that were stretched to show detail.
+- **Boosted color is toned down.** Many published moon maps show infrared or ultraviolet as color. They are moved toward natural color.
+- **The Sun is white and blinding from far away, and a dimmed gold disk up close.** The close view is how solar telescopes show it. Otherwise there would be nothing to see but white.
+- **Three things are shown brighter than real, and their notes say so:** Earth's city lights, the jets of Enceladus, and the faint rings of Jupiter, Uranus and Neptune. Saturn's rings are not boosted.
+- **Rings cast and receive real shadows.** Both are softened by the Sun's true width in that sky.
+- **Ring edges and gaps are measured; the finest ringlets are filled in.** Rings are drawn flat, since the real ones are only tens of meters thick.
+- **Eclipses are real.** A world in another's shadow goes dark, with soft edges of the right width. Deep inside the shadow a little light is added so there is something to see, and the note says so. Phobos is in Mars's shadow on December 22, 2026.
+- **Distant worlds are points, never enlarged.** Under about a pixel, a world is a point with its real magnitude, on the same brightness curve as the stars.
+- **The belts draw nothing by default**, because from any spot in them you would see almost nothing. The optional overlay shows about 54,000 example dots: the main belt with its Kirkwood gaps, Jupiter's Trojans and the Kuiper belt.
+- **Phobos, Deimos and Proteus are lumpy.** Phobos uses its measured shape. The other two are modeled around their measured sizes.
+- **`tools/worlds/bake-maps.py` rebuilds the maps** from the original downloads. The app does not need it.
 
 ## Flight
 
