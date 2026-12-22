@@ -51,6 +51,9 @@ const results = await page.evaluate(async () => {
     flight.jumpTo(id);
     flight.setCameraMode('chase');
     grab();
+    await explorer.worlds.whenReady?.(); // maps must not arrive mid-measurement
+    grab();
+    await explorer.worlds.whenReady?.();
 
     const first = grab();
     let still = 0;

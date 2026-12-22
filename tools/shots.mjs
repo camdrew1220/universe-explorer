@@ -8,7 +8,12 @@ const { page, problems, close } = await openApp('paused&date=2026-12-22T19:00:00
 const ids = wanted.length ? wanted : await page.evaluate(() => explorer.system.bodies.map((body) => body.id));
 mkdirSync('screenshots', { recursive: true });
 for (const id of ids) {
-  await page.evaluate((target) => { explorer.flight.jumpTo(target); explorer.loop.step(0); explorer.loop.step(0); }, id);
+  await page.evaluate(async (target) => {
+    explorer.flight.jumpTo(target);
+    explorer.loop.step(0);
+    await explorer.worlds.whenReady?.();
+    explorer.loop.step(0);
+  }, id);
   await page.screenshot({ path: `screenshots/${id}.png` });
   console.log(`screenshots/${id}.png`);
 }

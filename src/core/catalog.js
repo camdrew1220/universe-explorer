@@ -4,6 +4,7 @@
 // spin:    IAU pole (J2000 right ascension, declination in degrees), prime
 //          meridian w0 (degrees) and rate (degrees per day). Rates per century
 //          for the pole are raRate and decRate.
+// cloudTopKm: height of the visible cloud or haze layer, where it hides the ground.
 // orbit:   planets use JPL's 1800-2050 element table; moons use mean elements.
 
 const body = (id, name, kind, parent, radiiKm, color, extra = {}) =>
@@ -44,6 +45,7 @@ export const CATALOG = Object.freeze([
       [0.00000037, 0.00001906, -0.00594749, 149472.67411175, 0.16047689, -0.12534081]),
   }),
   body('venus', 'Venus', 'planet', 'sun', [6051.8, 6051.8, 6051.8], 0xe8d9b0, {
+    cloudTopKm: 65, // what you see; the ship stays above it
     spin: spin(272.76, 67.16, 160.2, -1.4813688),
     orbit: planetOrbit(
       [0.72333566, 0.00677672, 3.39467605, 181.9790995, 131.60246718, 76.67984255],
@@ -159,6 +161,7 @@ export const CATALOG = Object.freeze([
     orbit: moonOrbit(527200, 0.001, 44.3, 31.5, 0.3, 133.7, 79.6900478, 35.775, SAT_P),
   }),
   body('titan', 'Titan', 'moon', 'saturn', [2575.15, 2574.78, 2574.47], 0xd9a552, {
+    cloudTopKm: 190, // height where the haze turns solid orange from outside
     spin: LOCKED,
     orbit: moonOrbit(1221900, 0.029, 78.3, 11.7, 0.3, 78.6, 22.5769768, 687.37, [36.4, 84]),
   }),
