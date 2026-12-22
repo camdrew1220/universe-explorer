@@ -18,7 +18,7 @@ import { createWoodBuilder, crownShade, growCrown, growHull, growHusk, growVines
 const SAP = { forward: new THREE.Color(0.05, 0.95, 0.6), ftl: new THREE.Color(0.46, 0.2, 1.0), reverse: new THREE.Color(1.0, 0.36, 0.07) };
 
 const FRAMING = Object.freeze({
-  chase: Object.freeze({ up: 4.6, back: 50, side: 20 }), // low and to the left, clear of the planet ahead
+  chase: Object.freeze({ up: 4.6, back: 50, side: 24.5 }), // low and to the left, clear of the planet ahead and Saturn's rings
   eye: Object.freeze({ x: EYE[0], y: EYE[1], z: EYE[2] }),
   hull: Object.freeze({ radius: 6, halfLength: 13 }),
 });

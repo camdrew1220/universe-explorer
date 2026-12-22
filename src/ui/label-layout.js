@@ -29,10 +29,30 @@ export function labelSpots({ x, y, radiusPx, width, height, frame = 0 }) {
 }
 
 /**
+ * Makes a test for whether a world's bright rings cover a point on screen.
+ * @param north and center: the ring plane's north, and the world's place in km, both in
+ *   view axes (x right, y up, z toward the viewer)
+ * @param focal the view's focal length in pixels; x and y are the middle of the screen
+ */
+export function ringCover({ north, center, outerKm, focal, x, y }) {
+  const plane = north.x * center.x + north.y * center.y + north.z * center.z;
+  return (left, top) => {
+    // Follow the line of sight through this pixel to the ring plane.
+    const right = (left - x) / focal;
+    const up = (y - top) / focal;
+    const depth = plane / (north.x * right + north.y * up - north.z);
+    return depth > 0 && Math.hypot(depth * right - center.x, depth * up - center.y, -depth - center.z) < outerKm;
+  };
+}
+
+const touches = (covers, left, top, { width, height }) => [0, 0.5, 1].some((across) =>
+  [0, 0.5, 1].some((down) => covers(left + width * across, top + height * down)));
+
+/**
  * Places labels in order of importance and drops any that would overlap one
  * already placed.
- * @param items [{ x, y, radiusPx, width, height, priority, slot?, frame? }], x and y at
- *   the body's center. `slot` is the place used last time, tried first so names stay put.
+ * @param items [{ x, y, radiusPx, width, height, priority, slot?, frame?, rings? }], x and y
+ *   at the body's center, `rings` from ringCover. `slot` is the place used last time, tried first so names stay put.
  * @param disks worlds big enough to see as disks; names keep off them where they can
  * @returns the kept items, each with left, top and slot added
  */
@@ -42,7 +62,7 @@ export function placeLabels(items, size, blocked = [], disks = []) {
   for (const item of [...items].sort((a, b) => b.priority - a.priority)) {
     const spots = labelSpots(item);
     // A name on another world's face would read as that world's name.
-    const isOnDisk = spots.map(([left, top]) => disks.some((disk) => !(disk.x === item.x && disk.y === item.y)
+    const isOnDisk = spots.map(([left, top]) => (item.rings && touches(item.rings, left, top, item)) || disks.some((disk) => !(disk.x === item.x && disk.y === item.y)
       && Math.hypot(left + item.width / 2 - disk.x, top + item.height / 2 - disk.y) < disk.radiusPx + item.width / 4));
     const order = spots.map((_, index) => index).sort((a, b) =>
       isOnDisk[a] - isOnDisk[b] || (b === item.slot) - (a === item.slot));

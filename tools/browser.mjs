@@ -3,11 +3,11 @@
 import { createRequire } from 'node:module';
 import { serve } from './serve.mjs';
 
-export async function openApp(query = 'paused', { width = 1280, height = 720 } = {}) {
+export async function openApp(query = 'paused', { width = 1280, height = 720, scale = 1 } = {}) {
   const { chromium } = createRequire(import.meta.url)('playwright');
   const server = await serve(0);
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale });
   const problems = [];
   page.on('console', (message) => {
     // Headless Chromium has no GPU and warns when the checks read pixels back.

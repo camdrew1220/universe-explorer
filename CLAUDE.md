@@ -9,6 +9,7 @@ A true-to-scale 3D space explorer. Plain HTML, CSS, JavaScript modules and a bun
 - `node tools/smoke.mjs` — real browser: exact speed, autopilot, collision, no console errors
 - `node tools/ui.mjs` — real browser: guide, destination picker, accuracy label, settings, photo mode
 - `node tools/jitter.mjs` — measures jitter at Mercury, Earth, Saturn and Pluto
+- `node tools/motion.mjs` — checks that Reverse, Keep in view and Cruise do not shake at eight planets, even with uneven frames
 - `node tools/ship.mjs [view ...]` — ship close-ups from every side and state (`SHIP=wren`, `AT=saturn`)
 - `node tools/sound.mjs [file.wav]` — renders the music and ship sounds and checks loudness
 - `node tools/flight.mjs` — flies the real app: keys, mouse, autopilot to every body
@@ -18,7 +19,7 @@ A true-to-scale 3D space explorer. Plain HTML, CSS, JavaScript modules and a bun
 - `node tools/shots.mjs [body ...]` — screenshots into `screenshots/` (not committed)
 
 The browser tools need Playwright: if it is installed globally, `export NODE_PATH=$(npm root -g)`.
-URL options: `?date=2030-01-01T00:00:00Z`, `?at=saturn`, `?paused` (then call `explorer.loop.step(dt)`). `explorer` in the console is `ctx`.
+URL options: `?date=2030-01-01T00:00:00Z`, `?at=saturn`, `?fps` (shows the frame rate), `?paused` (then call `explorer.loop.step(dt)`). `explorer` in the console is `ctx`.
 
 ## Who owns what
 

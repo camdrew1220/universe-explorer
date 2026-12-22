@@ -6,6 +6,7 @@ import { formatDistance, formatDuration } from '../core/units.js';
 import { distance } from '../core/vec3.js';
 import { createDestinations } from './destinations.js';
 import { h, key, setText } from './dom.js';
+import { createFrameRate } from './frame-rate.js';
 import { createGuide } from './guide.js';
 import { createHud, speedName } from './hud.js';
 import { createInfo } from './info.js';
@@ -37,6 +38,7 @@ export function createUI(ctx, root) {
   const destinations = createDestinations(ctx, { close: () => toggleDestinations() });
   const guide = createGuide(ctx);
   const menu = createMenu(ctx, { changed: panelsChanged, replayGuide: () => guide.start() });
+  const frameRate = createFrameRate(ctx);
   const photo = createPhoto(ctx, root, { close: () => togglePhoto(), say });
 
   const soundText = h('span', {});
@@ -47,7 +49,7 @@ export function createUI(ctx, root) {
     h('button', { onclick: () => menu.open('settings') }, 'Settings'),
     h('button', { onclick: () => menu.open('controls') }, 'Help', key('H')));
 
-  root.append(labels.layer, ...hud.elements, top, info.panel, destinations.panel, h('div.notices', {}, guide.card, message), photo.bar, menu.dialog);
+  root.append(labels.layer, ...hud.elements, top, info.panel, destinations.panel, h('div.notices', {}, guide.card, message), photo.bar, frameRate.element, menu.dialog);
 
   // Panels ---------------------------------------------------------------
   let boxesAge = Infinity;
@@ -173,7 +175,8 @@ export function createUI(ctx, root) {
   guide.startIfNew();
 
   return {
-    update() {
+    update(frame) {
+      frameRate.add(frame.dt);
       const now = performance.now();
       if (now >= redrawAt || ctx.loop.frame.dt === 0) {
         redrawAt = now + REFRESH_MS;
