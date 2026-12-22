@@ -1,0 +1,40 @@
+# Decisions
+
+Choices made along the way, and why. Each area writes under its own heading.
+
+## Foundation
+
+- **Stage 1 frame is centered on the Sun, in kilometers.** Double precision gives steps of about 1 mm at Pluto. Galaxy (light-years) and universe (megaparsecs) frames are defined and tested, but nothing uses them yet.
+- **All frames share J2000 ecliptic axes, with +Z north.** Planet orbits are flat in this view, and no rotation is needed between levels.
+- **The camera is an anchor plus a small offset.** The ship is the anchor. Anything attached to it has no rounding error at all, which matters most in the cockpit.
+- **Logarithmic depth instead of reversed depth.** Reversed depth needs a browser extension that we can't count on in Safari. Logarithmic depth works everywhere and covers 10 cm to 10^11 km in one pass.
+- **Rendering is in layers, each with its own unit.** Later stages can add light-year layers behind the solar system without overflowing 32-bit shader math.
+- **Exposure follows the ship's distance from the Sun**, like an eye adapting. Pluto looks as well lit up close as Earth does, although real sunlight there is about a thousand times weaker. Brightness between bodies in one view keeps its true ratio. The info screen should say this.
+- **Trips are computed from elapsed time**, not added up frame by frame, so arrival is exact at any frame rate. Time is never clamped: if the tab is hidden, the trip carries on and catches up on return.
+- **Collision checks the whole path of each step.** The ship stops at 2% of the radius above the surface (at least 1 km), about 128 km above Earth.
+- **"8:10 to 8:27" for Earth to the Sun is center to center, rounded down like a clock.** At the farthest point the exact figure is about 507.3 seconds, or 8:27.3.
+- **Time to arrival is measured to the stopping point**, which is 4.5 radii from the center, or 3 times the outer radius of Saturn's main rings.
+- **Pluto uses JPL's older published elements.** JPL has dropped Pluto from the current table, but its earlier version of the same 1800–2050 table includes it. Checked against an independent ephemeris to within 0.01°.
+- **Earth and Pluto are shifted off their balance points.** JPL's elements track the Earth–Moon and Pluto–Charon centers of mass, so each planet is placed opposite its moon.
+- **Dates after 2049 still work** but go beyond the range JPL states for this table, so accuracy slowly drops.
+- **Measured accuracy** against Astronomy Engine in 1990, 2026 and 2045: planets within 0.12°, our Moon within 0.2°, Jupiter's large moons within 1.4°.
+- **Moons use mean orbits** with node drift and are labeled Modeled. Locked moons keep one face to their planet and do not turn, because positions are held fixed.
+- **Moon list:** our Moon; Phobos, Deimos; Io, Europa, Ganymede, Callisto; Mimas, Enceladus, Tethys, Dione, Rhea, Titan, Iapetus; Miranda, Ariel, Umbriel, Titania, Oberon; Triton, Proteus. Charon is included too, because it is half as wide as Pluto and the two orbit each other.
+- **Speeds:** 8 km/s for orbital and 192 km/s for the fastest spacecraft (Parker Solar Probe). Fine control adds 50 m/s, 500 m/s and 2 km/s.
+- **`tests/index.js` loads every test file.** Node 22 needs it for `node --test tests/` to accept a folder.
+
+## Worlds
+
+_Nothing yet._
+
+## Flight
+
+_Nothing yet._
+
+## Interface
+
+_Nothing yet._
+
+## Sky and sound
+
+_Nothing yet._

@@ -1,0 +1,7 @@
+/* Owned by the interface thread. This is the plain Phase 1 display. */
+.hud { position: absolute; left: 20px; bottom: 18px; margin: 0; white-space: pre-line;
+  font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px #000; }
+.hud-accuracy { position: absolute; right: 20px; top: 16px; margin: 0; text-shadow: 0 1px 3px #000; }
+.hud-marker { position: absolute; left: 0; top: 0; margin: 0; padding-left: 14px; text-shadow: 0 1px 3px #000; }
+.hud-marker::before { content: ""; position: absolute; left: -4px; top: 7px; width: 8px; height: 8px;
+  border: 1px solid #9fd0ff; border-radius: 50%; }

@@ -1,0 +1,120 @@
+// Coordinate frames, one per level of the universe. Every position is a plain
+// double-precision {x, y, z, frame}. A frame has its own origin and unit, so
+// positions keep full precision at their own scale:
+//
+//   solar     km          origin: the Sun        double step at Pluto: 1 mm
+//   galaxy    light-years origin: galactic center double step at the Sun: 34 km
+//   universe  megaparsecs origin: the Milky Way
+//
+// All frames share the J2000 ecliptic axes: +X to the March equinox, +Z to the
+// north ecliptic pole. Sharing axes means changing frames never needs a rotation.
+
+import { DEG } from './units.js';
+import { add, scale, sub, normalize } from './vec3.js';
+
+export const KM_PER_LIGHT_YEAR = 9460730472580.8; // exact, Julian year
+export const KM_PER_MPC = 3.0856775814913673e19;
+
+const OBLIQUITY = (84381.448 / 3600) * DEG; // J2000
+const COS_E = Math.cos(OBLIQUITY);
+const SIN_E = Math.sin(OBLIQUITY);
+
+export const equatorialToEcliptic = (v) => ({
+  x: v.x,
+  y: COS_E * v.y + SIN_E * v.z,
+  z: -SIN_E * v.y + COS_E * v.z,
+});
+export const eclipticToEquatorial = (v) => ({
+  x: v.x,
+  y: COS_E * v.y - SIN_E * v.z,
+  z: SIN_E * v.y + COS_E * v.z,
+});
+
+/** Unit vector in ecliptic axes from J2000 right ascension and declination. */
+export function directionFromRaDec(raDeg, decDeg) {
+  const ra = raDeg * DEG;
+  const dec = decDeg * DEG;
+  return equatorialToEcliptic({
+    x: Math.cos(dec) * Math.cos(ra),
+    y: Math.cos(dec) * Math.sin(ra),
+    z: Math.sin(dec),
+  });
+}
+
+// IAU 1958 galactic axes in J2000: the center, l = 90 degrees, and the north pole.
+const GALACTIC_CENTER = directionFromRaDec(266.4049962, -28.9361739);
+const GALACTIC_NORTH = directionFromRaDec(192.8594813, 27.1282512);
+const GALACTIC_L90 = normalize({
+  x: GALACTIC_NORTH.y * GALACTIC_CENTER.z - GALACTIC_NORTH.z * GALACTIC_CENTER.y,
+  y: GALACTIC_NORTH.z * GALACTIC_CENTER.x - GALACTIC_NORTH.x * GALACTIC_CENTER.z,
+  z: GALACTIC_NORTH.x * GALACTIC_CENTER.y - GALACTIC_NORTH.y * GALACTIC_CENTER.x,
+});
+
+/** Unit vector in ecliptic axes from galactic longitude and latitude. */
+export function directionFromGalactic(lDeg, bDeg) {
+  const l = lDeg * DEG;
+  const b = bDeg * DEG;
+  const x = Math.cos(b) * Math.cos(l);
+  const y = Math.cos(b) * Math.sin(l);
+  const z = Math.sin(b);
+  return normalize(
+    add(add(scale(GALACTIC_CENTER, x), scale(GALACTIC_L90, y)), scale(GALACTIC_NORTH, z)),
+  );
+}
+
+/** Distance to the galactic center: 26,670 light-years (GRAVITY 2019, 8,178 pc). */
+export const SUN_TO_GALACTIC_CENTER_LY = 26670;
+
+export const FRAMES = {
+  universe: { parent: null, kmPerUnit: KM_PER_MPC, origin: { x: 0, y: 0, z: 0 } },
+  galaxy: { parent: 'universe', kmPerUnit: KM_PER_LIGHT_YEAR, origin: { x: 0, y: 0, z: 0 } },
+  solar: {
+    parent: 'galaxy',
+    kmPerUnit: 1,
+    origin: scale(GALACTIC_CENTER, -SUN_TO_GALACTIC_CENTER_LY), // in galaxy units
+  },
+};
+
+function pathToRoot(name) {
+  const path = [];
+  for (let id = name; id; id = FRAMES[id].parent) path.push(id);
+  return path;
+}
+
+function toParent(position, name) {
+  const frame = FRAMES[name];
+  const ratio = frame.kmPerUnit / FRAMES[frame.parent].kmPerUnit;
+  return add(scale(position, ratio), frame.origin);
+}
+
+function fromParent(position, name) {
+  const frame = FRAMES[name];
+  const ratio = FRAMES[frame.parent].kmPerUnit / frame.kmPerUnit;
+  return scale(sub(position, frame.origin), ratio);
+}
+
+/** Express a position in another frame. Missing `frame` means 'solar'. */
+export function toFrame(position, target) {
+  const source = position.frame ?? 'solar';
+  if (source === target) return { ...position, frame: target };
+  const down = pathToRoot(target);
+  let current = position;
+  let name = source;
+  while (!down.includes(name)) {
+    current = toParent(current, name);
+    name = FRAMES[name].parent;
+  }
+  for (let i = down.indexOf(name) - 1; i >= 0; i--) current = fromParent(current, down[i]);
+  return { ...current, frame: target };
+}
+
+/**
+ * Vector from `from` to `to` in km. Positions in the same frame are subtracted
+ * there, before any rounding from a unit change, which is what stops jitter.
+ */
+export function displacementKm(from, to) {
+  const frame = to.frame ?? 'solar';
+  const start = (from.frame ?? 'solar') === frame ? from : toFrame(from, frame);
+  const delta = sub(to, start);
+  return frame === 'solar' ? delta : scale(delta, FRAMES[frame].kmPerUnit);
+}

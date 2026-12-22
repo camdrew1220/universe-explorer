@@ -1,0 +1,53 @@
+// User settings, saved in the browser. Changing one emits 'settings:changed'.
+
+const STORAGE_KEY = 'universe-explorer.settings';
+
+export const DEFAULT_SETTINGS = Object.freeze({
+  units: 'mi', // 'mi' | 'km'
+  quality: 'medium', // 'low' | 'medium' | 'high'
+  labels: true,
+  markers: true,
+  beltOverlay: false,
+  masterVolume: 0.7,
+  musicVolume: 0.6,
+  effectsVolume: 0.7,
+  muted: false,
+  mouseSensitivity: 1,
+  invertY: false,
+  guideSeen: false,
+});
+
+function browserStorage() {
+  try {
+    return globalThis.localStorage;
+  } catch {
+    return null; // blocked in some private windows
+  }
+}
+
+export function createSettings(events, storage = browserStorage()) {
+  const values = { ...DEFAULT_SETTINGS };
+  try {
+    const saved = JSON.parse(storage?.getItem(STORAGE_KEY) ?? '{}');
+    for (const key of Object.keys(DEFAULT_SETTINGS)) {
+      if (typeof saved?.[key] === typeof DEFAULT_SETTINGS[key]) values[key] = saved[key];
+    }
+  } catch {
+    // Damaged settings fall back to the defaults.
+  }
+  return {
+    get: (key) => values[key],
+    all: () => ({ ...values }),
+    set(key, value) {
+      if (!(key in DEFAULT_SETTINGS)) throw new Error(`Unknown setting: ${key}`);
+      if (values[key] === value) return;
+      values[key] = value;
+      try {
+        storage?.setItem(STORAGE_KEY, JSON.stringify(values));
+      } catch {
+        // Full or blocked storage: the setting still applies for this visit.
+      }
+      events.emit('settings:changed', { key, value });
+    },
+  };
+}

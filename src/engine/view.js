@@ -1,0 +1,180 @@
+// Rendering core: floating origin, depth, layers, HDR and photo capture.
+//
+// Floating origin: the camera always sits at (0, 0, 0). Each frame every object
+// is placed at (its position - the camera's position), subtracted in double
+// precision before anything reaches the GPU's 32-bit floats. The camera is
+// stored as an anchor (the ship) plus a small offset, so things near the ship
+// keep sub-millimeter precision even beyond Pluto.
+//
+// Depth: a logarithmic depth buffer covers 10 cm to 10^11 km in one pass.
+//
+// Layers draw back to front with depth cleared in between. Each has its own
+// unit, so later stages can add light-year or megaparsec layers behind 'space'.
+
+import * as THREE from 'three';
+import { FRAMES } from '../core/frames.js';
+import { relativeToCamera } from '../core/floating-origin.js';
+import { addScaled, vec, quatIdentity } from '../core/vec3.js';
+import { createBasicPost } from './post.js';
+import { getQuality } from './quality.js';
+
+export const DEFAULT_FOV = 50;
+
+export function createView(canvas, settings, events) {
+  const renderer = new THREE.WebGLRenderer({
+    canvas, antialias: false, logarithmicDepthBuffer: true, powerPreference: 'high-performance',
+  });
+  renderer.autoClear = false;
+  renderer.info.autoReset = false;
+  // Scenes render to linear HDR; the post step does exposure, tone and sRGB.
+  renderer.toneMapping = THREE.NoToneMapping;
+
+  const layers = [];
+  const camera = { anchor: { ...vec(), frame: 'solar' }, offset: vec(), orientation: quatIdentity(), fov: DEFAULT_FOV };
+  const size = { width: 1, height: 1, pixelRatio: 1 };
+  let target = null;
+  let post = createBasicPost();
+
+  function addLayer({ name, order, kmPerUnit = 1, near, far }) {
+    const layer = {
+      name, order, kmPerUnit,
+      scene: new THREE.Scene(),
+      camera: new THREE.PerspectiveCamera(camera.fov, size.width / size.height, near, far),
+    };
+    layers.push(layer);
+    layers.sort((a, b) => a.order - b.order);
+    return layer;
+  }
+
+  // Directions only, for things too far away to shift: stars and the Milky Way.
+  addLayer({ name: 'sky', order: 0, near: 0.1, far: 100 });
+  // One unit is one kilometer.
+  addLayer({ name: 'space', order: 10, near: 1e-4, far: 1e11 });
+
+  const getLayer = (name) => {
+    const layer = layers.find((entry) => entry.name === name);
+    if (!layer) throw new Error(`Unknown layer: ${name}`);
+    return layer;
+  };
+
+  /** Camera-relative vector in km, computed in double precision. */
+  const relativeKm = (position) => relativeToCamera(camera, position);
+
+  function resize() {
+    const width = Math.max(1, canvas.clientWidth);
+    const height = Math.max(1, canvas.clientHeight);
+    const quality = getQuality(settings);
+    const pixelRatio = Math.min(globalThis.devicePixelRatio || 1, quality.pixelRatio);
+    if (target && width === size.width && height === size.height
+      && pixelRatio === size.pixelRatio && target.samples === quality.msaa) return;
+    Object.assign(size, { width, height, pixelRatio });
+    renderer.setPixelRatio(pixelRatio);
+    renderer.setSize(width, height, false);
+    const w = renderer.domElement.width;
+    const h = renderer.domElement.height;
+    target?.dispose();
+    target = new THREE.WebGLRenderTarget(w, h, {
+      type: THREE.HalfFloatType, samples: quality.msaa, depthBuffer: true,
+    });
+    post.setSize(w, h);
+    events.emit('view:resized', { ...size });
+  }
+
+  function render(frame) {
+    resize();
+    renderer.info.reset();
+    renderer.setRenderTarget(target);
+    renderer.setClearColor(0x000000, 1);
+    renderer.clear(true, true, false);
+    for (const layer of layers) {
+      renderer.clearDepth();
+      const cam = layer.camera;
+      cam.position.set(0, 0, 0);
+      cam.quaternion.copy(camera.orientation);
+      if (cam.fov !== camera.fov || cam.aspect !== size.width / size.height) {
+        cam.fov = camera.fov;
+        cam.aspect = size.width / size.height;
+        cam.updateProjectionMatrix();
+      }
+      renderer.render(layer.scene, cam);
+    }
+    renderer.setRenderTarget(null);
+    post.render(renderer, target, frame);
+  }
+
+  return {
+    renderer,
+    canvas,
+    size,
+    /** Read-only for everyone except flight, which calls setCamera. */
+    camera,
+    addLayer,
+    getLayer,
+
+    /**
+     * Put the camera at `anchor + offset`. `anchor` is a solar-system position
+     * (normally the ship); `offset` is a small vector in km from it.
+     */
+    setCamera({ anchor, offset = vec(), orientation, fov = DEFAULT_FOV }) {
+      camera.anchor = { frame: 'solar', ...anchor };
+      camera.offset = { ...offset };
+      camera.orientation = { ...orientation };
+      camera.fov = fov;
+    },
+    cameraPosition() {
+      const { frame } = camera.anchor;
+      return { ...addScaled(camera.anchor, camera.offset, 1 / FRAMES[frame].kmPerUnit), frame };
+    },
+    relativeKm,
+
+    /** Place an Object3D at a position. Call every frame, after setCamera. */
+    place(object, position, layerName = 'space') {
+      const relative = relativeKm(position);
+      const { kmPerUnit } = getLayer(layerName);
+      object.position.set(relative.x / kmPerUnit, relative.y / kmPerUnit, relative.z / kmPerUnit);
+    },
+
+    /**
+     * Screen position in CSS pixels, for labels. `radiusPx` is the true
+     * apparent radius if `radiusKm` is given.
+     */
+    project(position, radiusKm = 0) {
+      const relative = relativeKm(position);
+      const q = camera.orientation;
+      const v = new THREE.Vector3(relative.x, relative.y, relative.z)
+        .applyQuaternion(new THREE.Quaternion(-q.x, -q.y, -q.z, q.w));
+      const distanceKm = Math.hypot(relative.x, relative.y, relative.z);
+      const focal = size.height / 2 / Math.tan((camera.fov * Math.PI) / 360);
+      const inFront = v.z < 0;
+      const depth = Math.max(Math.abs(v.z), 1e-9);
+      const x = size.width / 2 + (v.x / depth) * focal;
+      const y = size.height / 2 - (v.y / depth) * focal;
+      return {
+        x, y, inFront, distanceKm,
+        onScreen: inFront && x >= 0 && x <= size.width && y >= 0 && y <= size.height,
+        radiusPx: distanceKm > radiusKm
+          ? focal * Math.tan(Math.asin(radiusKm / distanceKm)) : Infinity,
+      };
+    },
+
+    /**
+     * Replace the final image step (bloom, glare, tone mapping). `next` has
+     * setSize(w, h), render(renderer, hdrTarget, frame) and dispose().
+     */
+    setPost(next) {
+      post.dispose();
+      post = next;
+      if (target) post.setSize(target.width, target.height);
+    },
+
+    render,
+
+    /** Render one frame and return it as a PNG Blob. */
+    capture(frame) {
+      render(frame);
+      return new Promise((resolve, reject) => {
+        canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Could not save the image'))), 'image/png');
+      });
+    },
+  };
+}

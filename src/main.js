@@ -1,0 +1,59 @@
+// Starts the app and wires the systems together. Each system lives in its own
+// folder and is reached only through `ctx`; see CLAUDE.md for the contracts.
+
+import { createSolarSystem } from './core/solar-system.js';
+import { createEvents } from './engine/events.js';
+import { createSettings } from './engine/settings.js';
+import { createView } from './engine/view.js';
+import { createSunlight } from './engine/sunlight.js';
+import { createLoop } from './engine/loop.js';
+import { createWorlds } from './worlds/index.js';
+import { createFlight } from './flight/index.js';
+import { createSky } from './sky/index.js';
+import { createUI } from './ui/index.js';
+import { createAudio } from './audio/index.js';
+
+const boot = document.getElementById('boot');
+
+/** ?date=2030-01-01T00:00:00Z overrides the device's date, for testing. */
+function sessionDate(params) {
+  const date = new Date(params.get('date') ?? Date.now());
+  return Number.isNaN(date.getTime()) ? new Date() : date;
+}
+
+function start() {
+  const params = new URLSearchParams(location.search);
+  const events = createEvents();
+  const settings = createSettings(events);
+  const system = createSolarSystem(sessionDate(params));
+  const view = createView(document.getElementById('view'), settings, events);
+  const sunlight = createSunlight(view, system);
+
+  const ctx = { params, events, settings, system, view, sunlight, input: { blocked: false } };
+  ctx.flight = createFlight(ctx);
+  ctx.worlds = createWorlds(ctx);
+  ctx.sky = createSky(ctx);
+  ctx.audio = createAudio(ctx);
+  ctx.ui = createUI(ctx, document.getElementById('ui'));
+
+  ctx.loop = createLoop((frame) => {
+    ctx.flight.update(frame); // moves the ship, then calls view.setCamera
+    sunlight.update();
+    ctx.worlds.update(frame);
+    ctx.sky.update(frame);
+    ctx.audio.update(frame);
+    ctx.ui.update(frame);
+    view.render(frame);
+  });
+
+  globalThis.explorer = ctx; // for tools/ and the browser console
+  boot.textContent = '';
+  if (!params.has('paused')) ctx.loop.start();
+}
+
+try {
+  start();
+} catch (error) {
+  console.error(error);
+  boot.textContent = 'Universe Explorer could not start 3D graphics. Try a current version of Chrome or Safari with hardware acceleration turned on.';
+}
