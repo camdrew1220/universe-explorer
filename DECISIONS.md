@@ -50,7 +50,7 @@ Choices made along the way, and why. Each area writes under its own heading.
 - **Fine control is Shift**, a tenth of the selected speed with gentler steering, on top of the three fine speeds.
 - **Slow, shallow passes slide along the safety limit** (up to 192 km/s and 30° down) so low flight over a planet works. Anything faster or steeper stops there. While sliding, the display shows the real, slightly lower speed.
 - **The ship can fly through rings.** Real ring particles are far apart compared with a small ship, and only planets, moons and the Sun are solid.
-- **The ship is Imagined**: an original 13 m scout called the Wren, built in code with no outside model or texture. Its engine glow turns violet above light speed purely for looks.
+- **The first ship is Imagined**: an original 13 m scout called the Wren, built in code with no outside model or texture. Its engine glow turns violet above light speed purely for looks.
 - **Ship lighting is in the ship's own materials:** a dim starlight reflection, light bounced from the nearest world, and darkness when a planet hides the Sun. The Sun stays the only light in the scene.
 - **The cockpit console shows no readouts**, because the interface owns every number.
 
@@ -67,6 +67,18 @@ Choices made along the way, and why. Each area writes under its own heading.
 - **Drifting dust is a visual effect, and the info screen says so.** This replaces the first round's decision to show none. The specks follow the logarithm of speed, at most 330 meters a second, because true speed would be invisible.
 - **Camera sway only slides the camera and never turns it**, so the ship moves a little on screen while planets hold perfectly still.
 - **Reduced motion** turns off dust, sway, the pull-ahead and the wider view. It starts on if the computer asks for less motion.
+
+## Ship
+
+- **The Samara is the default ship**: an original living tree-ship, about 15 m of hull and 27 m with its roots, grown in code from a fixed seed so it is the same every time. It is Imagined. The Wren stays as a choice in Settings.
+- **The hull is a seed that never stopped growing.** Nine strands of wood wind around it and come apart at the tail into roots, so the engines look grown and not attached. A husk opens at the nose around a drop of clear resin, which is the window.
+- **The roots are the engines.** They gather when the ship is still, spread and brighten with power, and trail behind a turn. In reverse they curl forward like fern fronds and glow ember orange. Above light speed the glow turns violet, purely for looks.
+- **Root movement is worked out on the CPU, 35 points per root**, and sent to the GPU as a small table. It costs little, tests can check it, and roots never stretch.
+- **The ship does its own lighting**, because the Sun is the only light in the scene. Shade from the hull and leaves is worked out from simple rounded shapes instead of shadow maps, which would not survive the huge depth range. Wood is kept under half as bright as white, so it never washes out in full sunlight.
+- **The camera sits to the ship's right**, so the ship flies at the lower left, clear of the planet ahead (Saturn's rings nearly so) and the speed controls. The Wren uses the same placement.
+- **The cabin window is wider than it is tall** and always clears a planet at arrival distance. There are no readouts on the wood, because the interface owns every number. Sunlight really comes in through the window and moves across the wood as you turn.
+- **Reduced motion** slows the leaves, blossoms, sap and roots to about a third.
+- **Reviewed over eleven rounds of screenshots** with `node tools/ship.mjs`, in sunlight, in shadow, moving, in reverse and from inside.
 
 ## Interface
 
