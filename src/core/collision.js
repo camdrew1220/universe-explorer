@@ -4,7 +4,7 @@
 import { addScaled, dot, length, sub } from './vec3.js';
 
 /** Closest the ship may come to a body's center. */
-export const clearanceRadiusKm = (body) => body.radiusKm + Math.max(1, body.radiusKm * 0.02);
+export const clearanceRadiusKm = (body) => body.radiusKm + (body.cloudTopKm ?? 0) + Math.max(1, body.radiusKm * 0.02);
 
 /** Distance along unit `direction` to a sphere, or Infinity. 0 if inside and moving in. */
 export function distanceToSphere(origin, direction, center, radius) {

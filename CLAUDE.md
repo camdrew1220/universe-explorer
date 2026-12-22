@@ -11,6 +11,7 @@ A true-to-scale 3D space explorer. Plain HTML, CSS, JavaScript modules and a bun
 - `node tools/jitter.mjs` — measures jitter at Earth, Saturn and Pluto
 - `node tools/sound.mjs [file.wav]` — renders the music and ship sounds and checks loudness
 - `node tools/flight.mjs` — flies the real app: keys, mouse, autopilot to every body
+- `python3 tools/worlds/bake-maps.py <sources> [body ...]` — rebuilds `assets/worlds/` from the original maps (rarely needed)
 - `node tools/shots.mjs [body ...]` — screenshots into `screenshots/` (not committed)
 
 The browser tools need Playwright: if it is installed globally, `export NODE_PATH=$(npm root -g)`.
@@ -36,13 +37,13 @@ In `DECISIONS.md` and `CREDITS.md`, write only under your own heading.
 
 Each area exports one `create…(ctx)` from its `index.js` and returns an object with `update(frame)`. `ctx` holds `system, view, sunlight, settings, events, input, params, loop`, plus `flight, worlds, sky, audio, ui`. Creation order is flight, worlds, sky, audio, ui, so read a later one only inside `update`. Update order each frame: flight, sunlight, worlds, sky, audio, ui, render. `frame` is `{ index, time, dt }` in real seconds.
 
-**system** — `bodies` (parents before moons), `get(id)`, `moonsOf(id)`, `orientationAt(body, time)`, `date`. A body has `id, name, kind ('star'|'planet'|'dwarf'|'moon'), parent, position, radiusKm, radiiKm, color, rings?, spin, orbit`.
+**system** — `bodies` (parents before moons), `get(id)`, `moonsOf(id)`, `orientationAt(body, time)`, `date`. A body has `id, name, kind ('star'|'planet'|'dwarf'|'moon'), parent, position, radiusKm, radiiKm, color, cloudTopKm?, rings?, spin, orbit`. `cloudTopKm` raises the ship's safety limit above opaque clouds.
 
 **view** — `getLayer('space'|'sky').scene`, `place(object, position)` every frame, `project(position, radiusKm)` for labels, `relativeKm(position)`, `setPost(post)`, `capture(frame)` for photos, `camera` (only flight calls `setCamera`).
 
 **flight** — `state` is read-only outside flight: `position, orientation, speedKmS, speedId, throttle, mode, cameraMode, targetId, trip, nearestId, altitudeKm`. `trip` is null or `{ targetId, elapsedSeconds, totalSeconds, remainingSeconds, remainingKm, distanceKm, aroundIds }`; `distanceKm` is the length of the whole path and `aroundIds` lists bodies it bends around. `setThrottle` does nothing during autopilot. Commands: `selectSpeed(id), setThrottle(0..1), setTarget(id|null), engageAutopilot(), cancelAutopilot(), jumpTo(id), setCameraMode('chase'|'cockpit')`.
 
-**worlds** — `accuracyOf(body)` returns `{ label: 'real'|'modeled'|'imagined', note }` for the current look. Draws the belt overlay when the `beltOverlay` setting is on.
+**worlds** — `accuracyOf(body)` returns `{ label: 'real'|'modeled'|'imagined', note }` for the current look. `whenReady()` settles when every map now wanted is loaded; step the loop once, wait for it, then step again before a screenshot. Draws the belt overlay when the `beltOverlay` setting is on. Each world is a scene child named by body id. Looks, labels and notes are data in `src/worlds/looks.js`.
 
 **sky** — `ready` (settles when the stars and Milky Way are loaded; wait for it before a screenshot), `accuracy` `{ label, note }`. It also owns the final image step: bloom, Sun glare and tone mapping.
 
@@ -69,7 +70,3 @@ Each area exports one `create…(ctx)` from its `index.js` and returns an object
 ## Conventions
 
 American spelling. Kilometers and seconds inside; convert only for display with `src/core/units.js`, miles by default. True scale always. Record choices in `DECISIONS.md` and every outside source in `CREDITS.md`.
-
-## Stand-ins from Phase 1, to be replaced
-
-- Worlds: plain spheres, no rings. Bodies under 0.4 pixels wide are hidden; draw them as points of light without enlarging them.

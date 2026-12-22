@@ -9,7 +9,12 @@ const ids = wanted.length ? wanted : await page.evaluate(() => explorer.system.b
 mkdirSync('screenshots', { recursive: true });
 await page.evaluate(() => explorer.sky.ready);
 for (const id of ids) {
-  await page.evaluate((target) => { explorer.flight.jumpTo(target); explorer.loop.step(0); explorer.loop.step(0); }, id);
+  await page.evaluate(async (target) => {
+    explorer.flight.jumpTo(target);
+    explorer.loop.step(0);
+    await explorer.worlds.whenReady?.();
+    explorer.loop.step(0);
+  }, id);
   await page.screenshot({ path: `screenshots/${id}.png` });
   console.log(`screenshots/${id}.png`);
 }
