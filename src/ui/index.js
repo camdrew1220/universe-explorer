@@ -47,9 +47,10 @@ export function createUI(ctx, root) {
     h('button', { onclick: () => togglePhoto() }, 'Photo', key('P')),
     h('button', { onclick: () => toggleMute() }, soundText, key('M')),
     h('button', { onclick: () => menu.open('settings') }, 'Settings'),
-    h('button', { onclick: () => menu.open('controls') }, 'Help', key('H')));
+    h('button', { onclick: () => menu.open('controls') }, 'Help', key('H')),
+    frameRate.element);
 
-  root.append(labels.layer, ...hud.elements, top, info.panel, destinations.panel, h('div.notices', {}, guide.card, message), photo.bar, frameRate.element, menu.dialog);
+  root.append(labels.layer, ...hud.elements, top, info.panel, destinations.panel, h('div.notices', {}, guide.card, message), photo.bar, menu.dialog);
 
   // Panels ---------------------------------------------------------------
   let boxesAge = Infinity;
@@ -90,7 +91,7 @@ export function createUI(ctx, root) {
   function measure() {
     const { width, height } = view.size;
     const box = (node) => node.getBoundingClientRect();
-    const solid = [hud.place, top, hud.bottom, info.panel, destinations.panel, guide.card].filter((node) => !node.hidden);
+    const solid = [hud.place, top, frameRate.element, hud.bottom, info.panel, destinations.panel, guide.card].filter((node) => !node.hidden);
     taken = solid.map(box);
     clearArea = {
       left: info.isOpen ? box(info.panel).right + 24 : 32,
