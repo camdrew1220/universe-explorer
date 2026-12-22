@@ -21,7 +21,7 @@ _Nothing yet._
 
 ## Flight
 
-_Nothing yet._
+- **The ship, cockpit and engine effects** are original work made in code for this project. No outside models or textures.
 
 ## Interface
 
@@ -39,4 +39,4 @@ _Nothing yet._
 
 Simple versions used until something better is available.
 
-- Every world is a plain colored sphere, and the ship is a cone.
+- Every world is a plain colored sphere.
