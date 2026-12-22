@@ -153,3 +153,4 @@ Choices made along the way, and why. Each area writes under its own heading.
 - **Saturn's name keeps off its rings**, where it was hard to read.
 - **Pluto's tint moved slightly from green to tan.**
 - **`?fps` shows the frame rate, the slowest frames and the sharpness.** The cloud computers that test this app have no graphics card, so only a real computer can show whether it holds 60. It is off by default.
+- **Drawing time was measured on a real MacBook Pro (M2 Pro) at Medium.** Everything fit 60 frames a second except the Sun. The Sun's shader now skips noise that would not show, edges are smoothed once a frame instead of twice, and the check for a hidden Sun runs once a frame instead of in every pixel. Planets look exactly the same, and the Sun nearly so.

@@ -64,28 +64,46 @@ const GROW = `${HEADER}
     outColor = vec4(c / 16.0, 1.0);
   }`;
 
+// The finishing step's corners. Whether the Sun is hidden is the same for the whole
+// image, so it is worked out here and not in every pixel.
+const FINISH_VERTEX = `
+  in vec3 position;
+  out vec2 vUv;
+  flat out float sunSeen;
+  uniform sampler2D image;
+  uniform vec2 texel;
+  uniform vec2 sun;
+  uniform float sunRadius, aspect, glare;
+
+  // Is the Sun hidden by something that is not a planet, such as the ship?
+  // Only answerable while the disk is at least a few pixels wide.
+  float sunInImage() {
+    float pixels = sunRadius / texel.y;
+    if (glare <= 0.0 || pixels < 1.5 || any(lessThan(sun, vec2(0.0))) || any(greaterThan(sun, vec2(1.0)))) return 1.0;
+    float seen = 0.0;
+    for (int i = 0; i < 9; i++) {
+      float turn = float(i) * 2.4;
+      vec2 p = vec2(cos(turn) / aspect, sin(turn)) * sunRadius * 0.85 * sqrt(float(i) / 8.0);
+      vec3 c = textureLod(image, sun + p, 0.0).rgb;
+      seen += smoothstep(1.0, 3.0, max(c.r, max(c.g, c.b)));
+    }
+    return mix(1.0, seen / 9.0, smoothstep(1.5, 3.0, pixels));
+  }
+
+  void main() {
+    vUv = position.xy * 0.5 + 0.5;
+    sunSeen = sunInImage();
+    gl_Position = vec4(position.xy, 0.0, 1.0);
+  }`;
+
 const FINISH = `${HEADER}
+  flat in float sunSeen;
   uniform sampler2D bloom;
   uniform float bloomStrength;
   uniform vec2 sun;        // where the Sun is, 0 to 1 across the image
   uniform float sunRadius; // as a share of the image height
   uniform float glare;
   uniform float aspect;
-
-  // Is the Sun hidden by something that is not a planet, such as the ship?
-  // Only answerable while the disk is at least a few pixels wide.
-  float sunInImage() {
-    float pixels = sunRadius / texel.y;
-    if (pixels < 1.5 || any(lessThan(sun, vec2(0.0))) || any(greaterThan(sun, vec2(1.0)))) return 1.0;
-    float seen = 0.0;
-    for (int i = 0; i < 9; i++) {
-      float turn = float(i) * 2.4;
-      vec2 p = vec2(cos(turn) / aspect, sin(turn)) * sunRadius * 0.85 * sqrt(float(i) / 8.0);
-      vec3 c = texture(image, sun + p).rgb;
-      seen += smoothstep(1.0, 3.0, max(c.r, max(c.g, c.b)));
-    }
-    return mix(1.0, seen / 9.0, smoothstep(1.5, 3.0, pixels));
-  }
 
   vec3 sunGlare() {
     vec2 p = (vUv - sun) * vec2(aspect, 1.0);
@@ -112,7 +130,7 @@ const FINISH = `${HEADER}
   void main() {
     vec3 c = clamp(texture(image, vUv).rgb, 0.0, 65000.0);
     if (bloomStrength > 0.0) c += texture(bloom, vUv).rgb * bloomStrength;
-    if (glare > 0.0) c += sunGlare() * glare * sunInImage();
+    if (glare > 0.0) c += sunGlare() * glare * sunSeen;
     c = film(c);
     // A fixed grain under one brightness step hides bands in dark gradients.
     float grain = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
@@ -130,7 +148,7 @@ export function createSkyPost() {
     bloom: { value: null }, bloomStrength: { value: 0 },
     sun: { value: new THREE.Vector2(-9, -9) }, sunRadius: { value: 0 },
     glare: { value: 0 }, aspect: { value: 1 },
-  });
+  }, { vertexShader: FINISH_VERTEX });
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
   const triangle = new THREE.Mesh(geometry, finish);

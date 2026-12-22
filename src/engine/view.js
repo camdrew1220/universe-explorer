@@ -80,7 +80,7 @@ export function createView(canvas, settings, events) {
     const h = renderer.domElement.height;
     target?.dispose();
     target = new THREE.WebGLRenderTarget(w, h, {
-      type: THREE.HalfFloatType, samples: quality.msaa, depthBuffer: true,
+      type: THREE.HalfFloatType, samples: quality.msaa, depthBuffer: true, resolveDepthBuffer: false,
     });
     post.setSize(w, h);
     events.emit('view:resized', { ...size });
@@ -93,7 +93,11 @@ export function createView(canvas, settings, events) {
     renderer.setRenderTarget(target);
     renderer.setClearColor(0x000000, 1);
     renderer.clear(true, true, false);
+    const { samples } = target;
     for (const layer of layers) {
+      // Three.js smooths edges after every scene, which is slow and then throws the
+      // sharp picture away. Hiding `samples` until the last layer makes it happen once.
+      target.samples = layer === layers.at(-1) ? samples : 0;
       renderer.clearDepth();
       const cam = layer.camera;
       cam.position.set(0, 0, 0);
