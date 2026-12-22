@@ -5,7 +5,10 @@ import { openApp } from './browser.mjs';
 
 const { page, problems, close } = await openApp('paused&date=2026-12-22T19:00:00Z', { width: 640, height: 360 });
 const step = (seconds, count = 1) => page.evaluate(([dt, n]) => {
-  for (let i = 0; i < n; i++) explorer.loop.step(dt);
+  // Only the last step draws. The picture does not change how the ship flies.
+  const { flight, loop } = explorer;
+  for (let i = 1; i < n; i++) flight.update({ time: loop.frame.time += dt, dt });
+  loop.step(dt);
   const { state } = explorer.flight;
   return { ...state, position: { ...state.position }, blocked: globalThis.blocked };
 }, [seconds, count]);
@@ -16,6 +19,7 @@ try {
   await page.evaluate(() => {
     globalThis.blocked = [];
     explorer.settings.set('quality', 'low');
+    explorer.settings.set('ship', 'wren'); // quicker to update; tools/ship.mjs checks the tree-ship
     explorer.events.on('flight:blocked', ({ bodyId }) => globalThis.blocked.push(bodyId));
   });
   await page.locator('canvas').first().focus();
