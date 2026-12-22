@@ -2,6 +2,7 @@
 // Numbers refresh ten times a second; names and markers move every frame.
 
 import { formatDistance, formatDuration } from '../core/units.js';
+import { distance } from '../core/vec3.js';
 import { createDestinations } from './destinations.js';
 import { h, key, setText } from './dom.js';
 import { createGuide } from './guide.js';
@@ -143,7 +144,10 @@ export function createUI(ctx, root) {
     say(`You have arrived at ${nameOf(targetId)}. The trip took ${totalSeconds < 1 ? 'less than a second' : formatDuration(totalSeconds)}.`);
   });
   events.on('flight:blocked', ({ bodyId }) => {
-    say(`Safety stop ${formatDistance(flight.state.altitudeKm, settings.get('units'))} from ${nameOf(bodyId)}. Turn away to fly on.`);
+    // state.altitudeKm is still last frame's here, which is far off at high speed.
+    const { position, radiusKm, name } = system.get(bodyId);
+    const km = distance(flight.state.position, position) - radiusKm;
+    say(`Safety stop ${formatDistance(km, settings.get('units'))} from ${name}. Turn away to fly on.`);
   });
   events.on('flight:canceled', () => say('Autopilot off. You have the controls.'));
   events.on('flight:jumped', ({ targetId }) => say(`Jumped to ${nameOf(targetId)}.`));

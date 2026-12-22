@@ -10,6 +10,7 @@ A true-to-scale 3D space explorer. Plain HTML, CSS, JavaScript modules and a bun
 - `node tools/ui.mjs` — real browser: guide, destination picker, accuracy label, settings, photo mode
 - `node tools/jitter.mjs` — measures jitter at Earth, Saturn and Pluto
 - `node tools/sound.mjs [file.wav]` — renders the music and ship sounds and checks loudness
+- `node tools/flight.mjs` — flies the real app: keys, mouse, autopilot to every body
 - `node tools/shots.mjs [body ...]` — screenshots into `screenshots/` (not committed)
 
 The browser tools need Playwright: if it is installed globally, `export NODE_PATH=$(npm root -g)`.
@@ -39,7 +40,7 @@ Each area exports one `create…(ctx)` from its `index.js` and returns an object
 
 **view** — `getLayer('space'|'sky').scene`, `place(object, position)` every frame, `project(position, radiusKm)` for labels, `relativeKm(position)`, `setPost(post)`, `capture(frame)` for photos, `camera` (only flight calls `setCamera`).
 
-**flight** — `state` is read-only outside flight: `position, orientation, speedKmS, speedId, throttle, mode, cameraMode, targetId, trip, nearestId, altitudeKm`. `trip` is null or `{ targetId, elapsedSeconds, totalSeconds, remainingSeconds, remainingKm, distanceKm }`. Commands: `selectSpeed(id), setThrottle(0..1), setTarget(id|null), engageAutopilot(), cancelAutopilot(), jumpTo(id), setCameraMode('chase'|'cockpit')`.
+**flight** — `state` is read-only outside flight: `position, orientation, speedKmS, speedId, throttle, mode, cameraMode, targetId, trip, nearestId, altitudeKm`. `trip` is null or `{ targetId, elapsedSeconds, totalSeconds, remainingSeconds, remainingKm, distanceKm, aroundIds }`; `distanceKm` is the length of the whole path and `aroundIds` lists bodies it bends around. `setThrottle` does nothing during autopilot. Commands: `selectSpeed(id), setThrottle(0..1), setTarget(id|null), engageAutopilot(), cancelAutopilot(), jumpTo(id), setCameraMode('chase'|'cockpit')`.
 
 **worlds** — `accuracyOf(body)` returns `{ label: 'real'|'modeled'|'imagined', note }` for the current look. Draws the belt overlay when the `beltOverlay` setting is on.
 
@@ -51,7 +52,7 @@ Each area exports one `create…(ctx)` from its `index.js` and returns an object
 
 **settings** — names and defaults are in `src/engine/settings.js`; what each quality level allows is in `src/engine/quality.js`.
 
-**keys** — Flight: W S A D Q E R F X C G J T, arrows, `[ ]`, 1–9, Space, Shift, mouse on the canvas. Interface: H (help), L (labels), M (mute), O (destinations), P (photo), I (info), Esc. The interface sets `ctx.input.blocked = true` while a panel needs the keyboard, and flight then ignores input. `#ui` ignores the pointer; turn `pointer-events` on for real controls only.
+**keys** — Flight: Space go/stop, W S throttle, 1–9 speed, `[ ]` slower/faster, Shift fine control, A D and arrows steer, Q E roll, F face target, R level, T next target (Shift+T previous), G autopilot, J jump, X full stop, C view. On the canvas: drag steers (looks around in autopilot), right-drag looks around, wheel zooms. Interface: H (help), L (labels), M (mute), O (destinations), P (photo), I (info), Esc. The interface sets `ctx.input.blocked = true` while a panel needs the keyboard, and flight then ignores input. `#ui` ignores the pointer; turn `pointer-events` on for real controls only.
 
 **credits** — the in-app credits screen loads `./CREDITS.md`, so that file is the only list.
 
@@ -72,4 +73,3 @@ American spelling. Kilometers and seconds inside; convert only for display with 
 ## Stand-ins from Phase 1, to be replaced
 
 - Worlds: plain spheres, no rings. Bodies under 0.4 pixels wide are hidden; draw them as points of light without enlarging them.
-- Flight: cone ship, bare controls, autopilot flies one straight line and stops if a body is in the way instead of going around.

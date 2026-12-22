@@ -108,7 +108,9 @@ export function createHud({ flight, system, settings, worlds }, actions) {
     throttle.classList.toggle('locked', flying);
     const how = flying ? 'Autopilot'
       : state.speedKmS === 0 ? 'Stopped' : `${Math.round(state.throttle * 100)}% throttle`;
-    setText(speedStatus, `${how}, set to ${formatShipSpeed(selected.kmPerSecond, units)}`);
+    const around = flying && state.trip?.aroundIds?.length ? system.get(state.trip.aroundIds[0]).name : null;
+    setText(speedStatus, around ? `Autopilot, steering around ${around}`
+      : `${how}, set to ${formatShipSpeed(selected.kmPerSecond, units)}`);
     bottom.classList.toggle('is-ftl', selected.fasterThanLight);
     for (const { speed, button, label } of stops.values()) {
       const on = speed.id === state.speedId;

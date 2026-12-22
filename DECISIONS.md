@@ -29,7 +29,16 @@ _Nothing yet._
 
 ## Flight
 
-_Nothing yet._
+- **Autopilot bends around anything in the way.** A route is straight lines joined by arcs that stay about 15% of a radius above the surface. Progress is speed times elapsed time along that path, so arrival stays exact however it bends. If the speed changes on the way, the path stays the same and only the remaining time is worked out again.
+- **Autopilot stops on the day side.** It takes the approach side, but swings around by as much as needed to keep the Sun within 65° behind the viewpoint. Arriving at an unlit disk would be accurate but dull. The path is slightly longer and the trip clock includes it.
+- **Speed changes at once, with no ramp.** A ramp would make the shown speed wrong for a moment. The sense of push comes from the camera easing back, a slightly wider view and brighter engines.
+- **Fine control is Shift**, a tenth of the selected speed with gentler steering, on top of the three fine speeds.
+- **Slow, shallow passes slide along the safety limit** (up to 192 km/s and 30° down) so low flight over a planet works. Anything faster or steeper stops there. While sliding, the display shows the real, slightly lower speed.
+- **The ship can fly through rings.** Real ring particles are far apart compared with a small ship, and only planets, moons and the Sun are solid.
+- **The ship is Imagined**: an original 13 m scout called the Wren, built in code with no outside model or texture. Its engine glow turns violet above light speed purely for looks.
+- **Ship lighting is in the ship's own materials:** a dim starlight reflection, light bounced from the nearest world, and darkness when a planet hides the Sun. The Sun stays the only light in the scene.
+- **No streaks or dust fly past.** Space is empty enough that nothing would, even at light speed.
+- **The cockpit console shows no readouts**, because the interface owns every number.
 
 ## Interface
 
