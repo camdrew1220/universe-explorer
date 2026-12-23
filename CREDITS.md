@@ -70,6 +70,7 @@ NASA, ESA and USGS do not endorse this app. Maps were resized, and most had thei
 - **Stars:** XHIP, an Extended Hipparcos Compilation (Anderson and Francis, 2012, VizieR V/137D), from ESA's Hipparcos mission. Read from d3-celestial 0.7.35, copyright 2015 Olaf Frohn, BSD 3-Clause License (full text in `assets/sky/LICENSE-d3-celestial.txt`). https://github.com/ofrohn/d3-celestial
 - **Star colors:** temperature formula by F. J. Ballesteros (2012); blackbody colors by Kim and others (2002).
 - **Bloom:** sampling pattern by Jorge Jimenez, "Next Generation Post Processing in Call of Duty: Advanced Warfare" (2014).
+- **Title pictures** (dust pillars, galaxy and cosmic web): original, generated in the browser. Inspired by features seen by the Webb and Hubble telescopes; no image was copied or used.
 - **Title music, flight music and ship sounds:** original, generated in the browser with Web Audio.
 
 ## Stand-ins

@@ -6,9 +6,6 @@ import { createTitleScreen } from '../ui/title/index.js';
 import { startMode } from '../ui/title/mode.js';
 import { STARTS, createTitleClock, textAt } from './timeline.js';
 
-/** Shown to everyone only once the whole sequence runs through; until then, open `?title`. */
-export const TITLE_ON = false;
-
 const OFF = Object.freeze({
   phase: 'off', mode: null, time: 0, loops: 0, scene: null, ambient: 0, holding: false, begun: false,
   dive: 0, diveSeconds: 0, text: Object.freeze({ title: 0, line: 0, prompt: 0, imagined: 0 }),
@@ -16,13 +13,13 @@ const OFF = Object.freeze({
 
 /**
  * ?title=off skips it; ?title=intro, cathedral or calm picks how it opens; ?t=21
- * picks the moment. Test pages (?paused, ?at) go straight to the game.
+ * picks the moment. Pages opened at a place or for testing (?at, ?paused) go straight to the game.
  * @returns {{mode: string, time?: number} | null}
  */
 export function titleRequest(params, settings) {
   const asked = params.get('title');
   if (asked === 'off') return null;
-  if (asked === null && (!TITLE_ON || params.has('paused') || params.has('at'))) return null;
+  if (asked === null && (params.has('paused') || params.has('at'))) return null;
   const time = params.has('t') ? Number(params.get('t')) : undefined;
   return { mode: asked in STARTS ? asked : startMode(settings, params), time: Number.isFinite(time) ? time : undefined };
 }

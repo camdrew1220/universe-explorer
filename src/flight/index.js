@@ -52,6 +52,8 @@ export function createFlight({ view, system, settings, events, input, params }) 
   // from adding up frames. A new leg starts when the speed or the trip length changes.
   let plan = null;
   let clock = 0;
+  // While the title plays, a trip stands still: null, 'now', or 'last' for the frame it ends on.
+  let standing = null;
   let goal = null; // orientation to settle into, or null when the player is steering
   let blockedBy = null; // the body we are already resting against
 
@@ -372,6 +374,8 @@ export function createFlight({ view, system, settings, events, input, params }) 
     };
   }
 
+  events.on('title:started', () => { standing = 'now'; });
+  events.on('title:done', () => { standing = 'last'; });
   events.on('settings:changed', ({ key }) => {
     if (key === 'cruiseSeconds' && plan) startLeg();
   });
@@ -385,6 +389,8 @@ export function createFlight({ view, system, settings, events, input, params }) 
     lightAt: shipLight,
     ...commands,
     update({ time, dt }) {
+      if (standing && plan) plan.leg.startedAt += time - dt - clock;
+      if (standing === 'last') standing = null;
       clock = time;
       const axes = controls.read();
       cameras.zoom(axes.wheel);

@@ -156,6 +156,20 @@ Choices made along the way, and why. Each area writes under its own heading.
 - **Frame rate was measured on a real MacBook Pro (M2 Pro, 1512 by 860 window) at Medium.** Every planet and moon holds 120 frames a second, the most its screen can show, and the Sun about 90 from the usual distance. Low over the Sun it was 43, so its shader was made cheaper again: simpler noise bends the pattern, layers stop at the detail that shows, and flames are worked out only where they stand. Its spots moved, but the look is the same.
 - **Edges are smoothed once a frame instead of twice, and the check for a hidden Sun runs once a frame instead of in every pixel.** Planets look exactly the same.
 
+## Title sequence: the picture
+
+- **The whole film is one long pull-back at a fixed angle.** Every scene is the same camera at a greater distance, so there is nothing to cut. Begin runs the same road backward, always in 4 seconds.
+- **The ship, Earth and the Sun are the game's own, at true size.** That is why the dive can end exactly in the flight view. If Replay intro is used elsewhere, the dive ends wherever the ship was, and a trip under way waits.
+- **The pillars are worked out once and kept as 3D textures**, light and shadow included, and only the fine wear on their edges is added while drawing. This gives real depth as the camera passes and still leaves time for 60 frames a second.
+- **The pillars are drawn at part of the screen's sharpness and blended with earlier frames.** Dust is soft, so little is lost. Low, Medium and High change the sharpness, the number of steps through the dust and the detail of the textures.
+- **Nearly matched, never mirrored.** Pillars stand in uneven pairs around one light at the far end. The symmetry carries the feeling, and nothing forms an arch or a window.
+- **The dust is lit by one source, plus newborn stars.** Warm where starlight strikes, blue-green in the far gas, near black in shadow.
+- **The title waits rather than skipping.** Shaders and textures are prepared behind the first scenes. If one is late, the picture holds where it is and small movements go on.
+- **It opens from black over about 1.4 seconds**, which also hides the first loading on return visits.
+- **With reduced motion the camera stands still in the cathedral**, only the light breathes, and Begin fades through black into the game.
+- **All of the title's textures and shapes are freed when the game starts.** Replay intro builds them again.
+- **It is original.** The pillars, galaxy and web are generated in the browser from features seen by Webb and Hubble. No image was used.
+
 ## Title sequence: words and music
 
 - **The title is set in Marcellus**, whose letters follow Roman ones cut in stone. It keeps its shape over bright dust where thinner faces broke up. The words sit above the middle so the ship keeps the center to itself.
