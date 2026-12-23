@@ -1,4 +1,4 @@
-// The words over the title sequence: the title, the line below it, Begin, the
+// The words over the title sequence: the title, the line below it, Skip and Begin, the
 // button that plays it again, the sound button and the Imagined label. How visible each one is comes from
 // `title.text`; see src/title/timeline.js.
 
@@ -34,13 +34,15 @@ export function createTitleScreen({ title, audio, settings, events }, root) {
   const name = titleLetters();
   const line = h('p', {}, LINE);
   const words = h('div.words', {}, name, line);
+  // Both start the game from wherever the film is. Skip says that there is more to see.
+  const skip = h('button.skip', { onclick: () => start() }, 'Skip');
   const begin = h('button.begin', { onclick: () => start() }, 'Begin');
   const imagined = truthMark('imagined');
   const soundText = h('span', {});
   const sound = h('button.sound', { onclick: () => toggleSound() }, h('i', { 'aria-hidden': 'true' }), soundText);
   const again = h('button.again', { onclick: () => title.playAgain() }, h('i', { 'aria-hidden': 'true' }, '↺'), 'Play from the beginning');
   const wait = h('p.wait', { role: 'status' });
-  root.append(words, begin, imagined, again, sound, wait);
+  root.append(words, skip, begin, imagined, again, sound, wait);
 
   // Begin and sound ----------------------------------------------------------
   const isPlaying = () => Boolean(audio?.running) && !settings.get('muted');
@@ -95,7 +97,8 @@ export function createTitleScreen({ title, audio, settings, events }, root) {
       const opening = (mode !== 'intro' ? smooth(ambient / OPENING_SECONDS) : 1) * (1 - rewind);
       fade(name, text.title * opening, '--light');
       fade(line, text.line * opening);
-      fade(begin, text.prompt * opening);
+      fade(skip, text.skip * opening);
+      fade(begin, text.begin * opening);
       fade(imagined, text.imagined * opening);
       fade(again, text.again * opening * AGAIN_LIGHT);
       setText(soundText, isPlaying() ? 'Sound off' : 'Sound on');

@@ -10,7 +10,7 @@ const REWIND_SECONDS = 1.2;
 
 const OFF = Object.freeze({
   phase: 'off', mode: null, time: 0, told: false, resting: 0, scene: null, ambient: 0, holding: false, begun: false,
-  dive: 0, diveSeconds: 0, rewind: 0, text: Object.freeze({ title: 0, line: 0, prompt: 0, imagined: 0, again: 0 }),
+  dive: 0, diveSeconds: 0, rewind: 0, text: Object.freeze({ title: 0, line: 0, skip: 0, begin: 0, imagined: 0, again: 0 }),
 });
 
 /**
@@ -97,7 +97,7 @@ export function createTitle(ctx) {
   };
   Object.assign(title, {
     /** For tools/title.mjs: hold the film at one story time, or part way through a dive from there. Null lets it run. */
-    show(time, dive = 0) { held = time === null ? null : { time, dive, text: textAt(time, clock.state) }; },
+    show(time, dive = 0) { held = time === null ? null : { time, dive, text: textAt(time, clock.state.mode) }; },
   });
   Object.defineProperty(title, 'film', { get: () => film });
   // ctx.title.phase, .time, .text and the rest are the clock's; see timeline.js.
