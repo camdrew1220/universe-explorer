@@ -14,11 +14,11 @@ export const HOLLOW = `
     // Lumps of the wall lean inward; between them the light has worn deep bays.
     float d = r - 1.0 + (big.r - 0.45) * 0.42 + (mid.r - 0.45) * 0.24 + (mid.a - 0.6) * 0.10;
     // On the open side the gas has burst out and no wall is left.
-    float gone = smoothstep(0.05, 0.75, facing + 0.7 * (big.b - 0.5));
-    float thick = 0.42 + 0.5 * (big.b - 0.4);
-    float dust = smoothstep(0.0, 0.11, d) * smoothstep(thick + 0.35, thick, d) * (1.0 - gone);
+    float gone = smoothstep(-0.30, 0.45, facing + 0.9 * (big.b - 0.5) + 0.5 * (mid.b - 0.5));
+    float thick = 0.10 + 0.9 * max(big.b - 0.38, 0.0);
+    float dust = smoothstep(0.0, 0.11, d) * smoothstep(thick + 0.42, thick, d + 0.25 * (mid.r - 0.4)) * (1.0 - gone);
     dust *= 0.30 + 0.70 * smoothstep(0.34, 0.62, mid.b * 0.55 + big.r * 0.55);
     float wall = bump(d + 0.05, 0.10) * (1.0 - 0.8 * gone);
-    float mist = smoothstep(0.12, -0.35, d) * (0.25 + 0.75 * smoothstep(0.38, 0.72, mid.b * 0.5 + big.a * 0.45)) * (1.0 - 0.5 * gone);
+    float mist = smoothstep(0.42, -0.30, d) * (0.25 + 0.75 * smoothstep(0.38, 0.72, mid.b * 0.5 + big.a * 0.45)) * (1.0 - 0.5 * gone);
     return vec4(dust, wall, mist, d);
   }`;

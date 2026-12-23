@@ -9,7 +9,7 @@ const nebula = (id, name, ra, dec, ly, radiusLy, extra = {}) => ({
 export const NEBULAE = [
   nebula('orion-nebula', 'Orion Nebula', 83.8221, -5.3911, 1344, 11, { drawn: true, scene: () => import('../nebulae/orion.js') }),
   nebula('eagle-nebula', 'Eagle Nebula', 274.7, -13.807, 5700, 30, { drawn: true, scene: () => import('../nebulae/eagle.js') }),
-  nebula('carina-nebula', 'Carina Nebula', 161.265, -59.684, 7500, 150),
+  nebula('carina-nebula', 'Carina Nebula', 161.265, -59.684, 7500, 85, { drawn: true, scene: () => import('../nebulae/carina.js') }),
   nebula('ring-nebula', 'Ring Nebula', 283.3962, 33.0292, 2570, 1.3, { drawn: true, scene: () => import('../nebulae/ring.js') }),
   nebula('helix-nebula', 'Helix Nebula', 337.4107, -20.8372, 650, 1.45, { drawn: true, scene: () => import('../nebulae/helix.js') }),
   nebula('crab-nebula', 'Crab Nebula', 83.6332, 22.0145, 6500, 5.5, { drawn: true, scene: () => import('../nebulae/crab.js') }),
