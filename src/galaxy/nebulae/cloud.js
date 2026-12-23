@@ -31,7 +31,7 @@ import { createCloudStars } from './cloud-stars.js';
 /** `most` caps the pixels, so a big window does not cost more than the graphics card has time for. */
 const LEVELS = {
   low: { scale: 0.42, most: 0.26e6, steps: 72, fine: 1.7 },
-  medium: { scale: 0.62, most: 0.52e6, steps: 104, fine: 1.2 },
+  medium: { scale: 0.62, most: 0.42e6, steps: 88, fine: 1.4 },
   high: { scale: 0.75, most: 0.9e6, steps: 160, fine: 0.85 },
 };
 const FADE = { from: 55, to: 24 }; // radii from the center

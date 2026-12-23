@@ -12,7 +12,7 @@ import { createRandom, heatColor } from '../nebulae/cloud-stars.js';
 import { DISK_AXIS } from './axis.js';
 import { bendingTable, shadowAngle } from './lens.js';
 
-const LEVELS = { low: { scale: 0.4, steps: 60, face: 256 }, medium: { scale: 0.6, steps: 96, face: 384 }, high: { scale: 0.8, steps: 140, face: 512 } };
+const LEVELS = { low: { scale: 0.4, most: 0.2e6, steps: 60, face: 256 }, medium: { scale: 0.6, most: 0.42e6, steps: 96, face: 384 }, high: { scale: 0.8, most: 1e6, steps: 140, face: 512 } };
 const TABLE = 256;
 const LENS_FROM = 3e6; // radii: farther out the bending is under a pixel
 const DISK_FROM = 6000;
@@ -160,7 +160,7 @@ const LENS = `${HEADER}
       if (here < 1.0) c = mix(uHasAround > 0.5 ? around(from) : vec3(0.0), c, here);
       // Beside the glowing disk the eye adapts: the haze of the galaxy sinks away and its stars stay.
       float light = max(c.r, max(c.g, c.b));
-      c *= mix(1.0, light * 1.25 / (light + 0.32), uDark);
+      c *= mix(1.0, light * 1.6 / (light + 0.62), uDark);
       c *= smoothstep(-1.0, 1.0, past);
     }
     if (uDiskShown > 0.0) {
@@ -230,7 +230,7 @@ export function create(ctx, place) {
   const { view, settings } = ctx;
   const { renderer } = view;
   const quality = settings.get('quality');
-  const { scale, steps, face } = LEVELS[quality] ?? LEVELS.medium;
+  const { scale, most, steps, face } = LEVELS[quality] ?? LEVELS.medium;
   const lightSeconds = place.radiusKm / LIGHT_SPEED_KM_S;
   const makeTarget = (w = 1, h = 1) => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false });
   const picture = makeTarget();
@@ -357,7 +357,8 @@ export function create(ctx, place) {
       u.uDark.value = 1 - THREE.MathUtils.smoothstep(Math.log10(r), 1.7, 3.6);
       if (u.uDiskShown.value > 0) {
         disk.uniforms.uTime.value = clock / lightSeconds;
-        glow.setSize(Math.ceil(w * scale), Math.ceil(h * scale));
+        const sharp = Math.min(scale, Math.sqrt(most / (w * h)));
+        glow.setSize(Math.ceil(w * sharp), Math.ceil(h * sharp));
         const before = renderer.getRenderTarget();
         renderer.setRenderTarget(glow);
         renderer.render(diskScene, flat);
