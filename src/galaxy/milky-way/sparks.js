@@ -30,7 +30,7 @@ const VERTEX = `
   uniform mat3 toView;
   uniform float focal, exposure;
   varying vec3 vColor;
-  varying float vRing;
+  varying float vRing, vLuck;
   vec4 mapAt(vec2 p, float blur) { vec4 m = textureLod(map, p / ${MAP_WIDTH.toFixed(1)} + 0.5, blur); return m * m; }
   void main() {
     vec3 away = position - eye;
@@ -43,7 +43,7 @@ const VERTEX = `
     float sigma = kind.z * focal / distance; // pixels
     float drawn = max(sigma, 0.62);
     // Too close to be one soft spot: let it go.
-    seen *= smoothstep(56.0, 22.0, sigma);
+    seen *= smoothstep(0.034, 0.013, kind.z / distance);
     if (what == ${OMEGA}) seen *= smoothstep(2.0, 4.0, distance);
     if (seen <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 1.0; return; }
     // Dust on the way, from the part of the path that is inside its thin sheet.
@@ -58,24 +58,32 @@ const VERTEX = `
     depth *= (to - from) / 7.0 * 7.0;
     vec3 tint = color * exp(-min(depth, 30.0) * vec3(0.66, 1.0, 1.48));
     vColor = tint * min(kind.w * exposure * (sigma * sigma) / (drawn * drawn), 5.0) * seen;
+    vLuck = kind.y;
     vRing = what == ${GAS} ? 1.0 : what == ${GLOBULAR} || what == ${OMEGA} ? 2.0 : 0.0;
     gl_Position = projectionMatrix * vec4(toView * ray * 40.0, 1.0);
     gl_PointSize = drawn * 7.0;
     if (max(vColor.r, vColor.b) < 0.003) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
   }`;
 const FRAGMENT = `
+  precision highp sampler3D;
+  uniform sampler3D uNoise;
   varying vec3 vColor;
-  varying float vRing;
+  varying float vRing, vLuck;
   void main() {
     vec2 p = (gl_PointCoord - 0.5) * 7.0;
     float d = dot(p, p);
     if (d > 12.25) discard;
     float glow = exp(-d * 0.5);
     if (vRing > 1.5) glow = pow(1.0 + d * 1.6, -1.7) - 0.0131; // a crowded middle and a wide thin halo
+    else if (vRing > 0.5) {
+      // A torn cloud with a bright heart, not a soft ball.
+      vec4 n = texture(uNoise, vec3(p * 0.075, vLuck * 7.0));
+      glow = exp(-d * mix(0.25, 1.5, n.r)) * smoothstep(0.30, 0.68, n.b + 0.22 * exp(-d)) * 1.5;
+    }
     gl_FragColor = vec4(vColor * max(glow, 0.0), 1.0);
   }`;
 
-export function createSparks({ view, settings }, map) {
+export function createSparks({ view, settings, noise }, map) {
   let state = 77345;
   const random = () => {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
@@ -96,7 +104,7 @@ export function createSparks({ view, settings }, map) {
       kind.push(what, random(), 0.013 * great ** 0.5, 0.20 * great ** 0.45);
       color.push(0.50 + 0.2 * random(), 0.70 + 0.1 * random(), 1);
     } else if (what === GAS) {
-      kind.push(what, random(), 0.030 * great ** 0.6, 0.26 * great ** 0.35);
+      kind.push(what, random(), 0.034 * great ** 0.6, 0.44 * great ** 0.35);
       color.push(1, 0.20 + 0.14 * random(), 0.34 + 0.18 * random());
     } else {
       kind.push(what, random(), 0.0015, 16 * great ** 0.9);
@@ -129,6 +137,7 @@ export function createSparks({ view, settings }, map) {
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(color, 3));
   const uniforms = {
     map: { value: map }, eye: { value: new THREE.Vector3() }, toView: { value: new THREE.Matrix3() }, focal: { value: 1000 }, exposure: { value: 1 },
+    uNoise: { value: noise },
   };
   const material = new THREE.ShaderMaterial({
     depthTest: false, depthWrite: false, transparent: true, blending: THREE.AdditiveBlending, vertexColors: true,

@@ -2,7 +2,9 @@
 // Sources are in CREDITS.md under "Galaxy: stars".
 
 import { companionOrbit, planetOrbit } from '../../core/far-orbits.js';
+import { directionFromGalactic } from '../../core/frames.js';
 
+const NORTH = directionFromGalactic(0, 90); // of the galaxy
 const SUN_KM = 695700;
 const EARTH_KM = 6371;
 const star = (id, name, at, solarRadii, shines, extra = {}) => ({
@@ -56,11 +58,13 @@ export const STARS = [
   {
     id: 'pleiades', name: 'The Pleiades', kind: 'cluster', group: 'clusters', at: { ra: 56.601, dec: 24.114, ly: 444 }, radiusLy: 13,
     label: 'real', drawn: true, scene: () => import('../stars/pleiades.js'), loadLy: 260,
+    arriveFrom: directionFromGalactic(192, -20), arriveUp: NORTH, // the bright side of the Milky Way behind it
     note: 'All 1,131 stars are in their measured places, with their measured colors. The blue dust between them is real, but its depth and strands are filled in.',
   },
   {
     id: 'omega-centauri', name: 'Omega Centauri', kind: 'cluster', group: 'clusters', at: { ra: 201.697, dec: -47.4795, ly: 17700 }, radiusLy: 75,
     label: 'modeled', drawn: true, scene: () => import('../stars/omega-centauri.js'), loadLy: 5000,
+    arriveFrom: directionFromGalactic(205, 24), arriveUp: NORTH, // from outside the galaxy, with all of it behind the cluster
     note: 'Its 17,557 brightest stars are where we see them on the sky, with their measured colors. How deep each one lies is filled in, and so are fainter stars: a small part of the ten million that are there.',
   },
 ];

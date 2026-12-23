@@ -127,7 +127,7 @@ const march = (steps) => `${HEADER}
         vec3 light = m.r * (exp(-high / 0.40) * mix(vec3(1.0, 0.68, 0.38), vec3(1.0, 0.77, 0.58), smoothstep(6.0, 24.0, r)) * 0.27
           + exp(-high / 1.1) * vec3(1.0, 0.80, 0.62) * 0.05); // and the thick disk
         light += m.g * exp(-high / 0.15) * vec3(0.29, 0.52, 1.0) * 1.6 * mix(1.0, 0.7 + 0.6 * torn, close2) * mix(1.0, 0.55 * smoothstep(0.2, 6.0, t), uInside);
-        light += m.b * exp(-high / 0.11) * vec3(1.0, 0.20, 0.30) * 0.85 * mix(1.0, 2.0 * torn * n.a, close2);
+        light += m.b * exp(-high / 0.11) * vec3(1.0, 0.20, 0.30) * 1.35 * mix(1.0, 2.0 * torn * n.a, close2);
         light *= mix(1.0, smoothstep(-0.2, 1.4, t), uInside); // so near, stars show one by one
         // Dust lies in a thin sheet with chimneys and holes.
         float tall = 0.06 + 0.24 * smoothstep(0.36, 0.72, n.g);
@@ -152,8 +152,11 @@ const march = (steps) => `${HEADER}
 const OVER = `${HEADER}
   uniform sampler2D image;
   void main() {
-    vec2 t = 0.75 / vec2(textureSize(image, 0));
-    outColor = 0.25 * (texture(image, vUv + t) + texture(image, vUv - t) + texture(image, vUv + vec2(t.x, -t.y)) + texture(image, vUv + vec2(-t.x, t.y)));
+    // The steps are shuffled in a pattern that nine neighbors even out.
+    vec2 t = 1.0 / vec2(textureSize(image, 0));
+    vec4 sum = vec4(0.0);
+    for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) sum += texture(image, vUv + t * vec2(x, y));
+    outColor = sum / 9.0;
   }`;
 
 export function createVolume({ view, settings }, noise) {

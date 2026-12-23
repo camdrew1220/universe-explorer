@@ -42,6 +42,7 @@ for (const [n, spec] of views.entries()) {
       loop.step(0);
       await Promise.all([worlds.whenReady(), galaxy.whenReady()]);
       loop.step(0.016);
+      galaxy.update({ index: 0, time: 0, dt: 5 }); // long enough for things to fade in
       loop.step(0);
       return;
     }
