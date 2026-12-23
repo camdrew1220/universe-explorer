@@ -3,11 +3,13 @@
 import { formatDistance } from '../core/units.js';
 import { LEFT_HOME_KM } from '../core/atlas.js';
 import { distanceKm, moveKm } from '../core/frames.js';
+import { galacticPlace } from '../core/navigation.js';
 import { rotate, vec } from '../core/vec3.js';
 import { h, setHidden, setText } from './dom.js';
 import { edgeArrow, isClear, isCovered, placeLabels, ringCover } from './label-layout.js';
 
-const RANK = { star: 700, planet: 600, dwarf: 400, moon: 200, 'black-hole': 700, nebula: 650, region: 650, cluster: 640, 'neutron-star': 300 };
+const RANK = { star: 700, planet: 600, dwarf: 400, moon: 200, 'black-hole': 700, nebula: 650, region: 650, cluster: 640, 'neutron-star': 300, galaxy: 100 };
+const CROWD_PX = 34; // among the stars, a lesser name this close to a greater one is left out
 const FORWARD = vec(0, 0, -1);
 const reticleSize = (spot) => Math.max(26, 2 * (spot.radiusPx + Math.min(spot.radiusPx * 0.1, 10)));
 const move = (node, x, y) => { node.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; };
@@ -53,7 +55,7 @@ export function createLabels({ view, system, atlas, flight, settings }) {
     return Math.hypot(parent.x - spot.x, parent.y - spot.y) > Math.max(26, parent.radiusPx * 1.05);
   }
 
-  function drawNames(spots, blockers, taken) {
+  function drawNames(spots, blockers, taken, away) {
     const wanted = [];
     if (settings.get('labels')) {
       for (const entry of names.values()) {
@@ -70,7 +72,8 @@ export function createLabels({ view, system, atlas, flight, settings }) {
         wanted.push({
           entry, x: spot.x, y: spot.y, radiusPx: spot.radiusPx, width: entry.width, height: entry.height, slot: entry.slot, rings: ringsOf(body, spot),
           frame: isTarget && settings.get('markers') ? reticleSize(spot) / 2 : 0,
-          priority: isTarget ? 1e4 : RANK[body.kind] + Math.min(150, spot.radiusPx) + Math.log10(body.radiusKm),
+          crowd: away && !isTarget ? CROWD_PX : 0,
+          priority: isTarget ? 1e4 : away && body === sun ? 2000 : RANK[body.kind] + Math.min(150, spot.radiusPx) + Math.log10(body.radiusKm),
         });
       }
     }
@@ -129,11 +132,12 @@ export function createLabels({ view, system, atlas, flight, settings }) {
         // Near home, only the solar system. Between the stars, that is one point: the Sun.
         const counts = away ? body.galactic || body === sun : !body.galactic;
         if (!counts && body.id !== flight.state.targetId) continue;
+        if (body.kind === 'galaxy' && !galacticPlace(flight.state.position).isOutside) continue; // you are in it
         const spot = view.project(body.position, body.radiusKm);
         spots.set(body.id, spot);
         if (spot.inFront && spot.radiusPx > 2 && body.solid !== false) blockers.push(spot);
       }
-      drawNames(spots, blockers, taken);
+      drawNames(spots, blockers, taken, away);
       drawMarkers(spots, blockers, area);
     },
   };

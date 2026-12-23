@@ -8,6 +8,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   labels: true,
   markers: true,
   beltOverlay: false,
+  lightFromHome: true, // between the stars: when the Earthlight here left home
+  galaxyMap: false,
   masterVolume: 0.7,
   musicVolume: 0.6,
   effectsVolume: 0.7,

@@ -1,58 +1,76 @@
-// The destination picker: every world, how far it is, and how long it takes.
+// The destination picker: every place, how far it is, and how long it takes.
 
 import { FTL_WARNING, getSpeed } from '../core/speeds.js';
 import { LIGHT_SPEED_KM_S, formatDistance } from '../core/units.js';
+import { LEFT_HOME_KM } from '../core/atlas.js';
 import { distanceKm } from '../core/frames.js';
-import { h, key, setHidden, setText } from './dom.js';
+import { h, key, setHidden, setText, truthMark } from './dom.js';
 import { formatShipSpeed, formatTripTime, formatTrueSpeed } from './format.js';
 import { speedName } from './hud.js';
+import { matches, pickerSections, plain } from './picker-groups.js';
 import { createSpeedPicker } from './speed-picker.js';
 import { cruiseTopSpeed, tripReadout } from './trip-readout.js';
 import { createTripStyle } from './trip-style.js';
 
 const LONG_WAIT_S = 1800;
+const FAR_TRIP_S = 31557600; // a year
+const FAR_CRUISE_S = 30; // suggested where the chosen speed would take that long
 
-const orbitSize = ({ orbit }) => (orbit ? orbit.a ?? orbit.values[0] : 0);
-
-export function createDestinations({ flight, system, atlas, settings }, { close }) {
+export function createDestinations({ flight, atlas, settings }, { close, goHome }) {
   const { state } = flight;
   let picked = null;
 
-  const search = h('input', { type: 'search', placeholder: 'Find a world', autocomplete: 'off', spellcheck: false, 'aria-label': 'Find a world' });
+  const search = h('input', { type: 'search', placeholder: 'Search everywhere', autocomplete: 'off', spellcheck: false, 'aria-label': 'Search everywhere' });
   const list = h('div.worlds', {});
   const entries = []; // in the order shown
-  const addGroup = (moonsOf) => (body) => {
-      const far = h('span.far', {});
-      const main = h('button.world', { onclick: () => pick(body.id), ondblclick: () => go() },
-        h('span', {}, body.name), far);
-      entries.push({ body, node: main });
-      const moons = moonsOf(body.id).map((moon) => {
-        const node = h('button.moon', { onclick: () => pick(moon.id), ondblclick: () => go() }, moon.name);
-        const entry = { body: moon, node };
-        entries.push(entry);
-        return entry;
-      });
-      const node = h('div.system', {}, main,
-        moons.length > 0 && h('div.moons', {}, ...moons.map((moon) => moon.node)));
-      list.append(node);
-      return { body, far, node, moons, main };
-    };
-  const home = system.bodies.filter((body) => body.kind !== 'moon').sort((a, b) => orbitSize(a) - orbitSize(b)).map(addGroup(system.moonsOf));
-  const beyondLine = h('h3.beyond', {}, 'Beyond the solar system');
-  list.append(beyondLine);
-  const sun = system.get('sun').position;
-  const beyond = atlas.places.filter(({ drawn, parent }) => drawn && !parent)
-    .sort((a, b) => distanceKm(a.position, sun) - distanceKm(b.position, sun))
-    .map(addGroup((id) => atlas.around(id).filter(({ drawn }) => drawn)));
-  const groups = [...home, ...beyond];
-  const nothing = h('p.dim', { hidden: true }, 'No world by that name here. Try “Titan” or “Vega”.');
+  function addGroup({ body, moons }) {
+    const far = h('span.far', {});
+    const main = h('button.world', { onclick: () => choose(body.id), ondblclick: () => go() }, h('span', {}, body.name), far);
+    entries.push({ body, node: main });
+    const around = moons.map((moon) => {
+      const node = h('button.moon', { onclick: () => choose(moon.id), ondblclick: () => go() }, moon.name);
+      const entry = { body: moon, node };
+      entries.push(entry);
+      return entry;
+    });
+    const node = h('div.system', {}, main, around.length > 0 && h('div.moons', {}, ...around.map((moon) => moon.node)));
+    return { body, far, node, moons: around };
+  }
+  const sections = pickerSections(atlas).map((section) => {
+    const title = h('h3.section', {}, h('span', {}, section.title), section.imagined && truthMark('imagined'));
+    const groups = section.groups.map(addGroup);
+    const node = h('div', {}, title, ...groups.map((group) => group.node));
+    list.append(node);
+    return { ...section, title, groups, node };
+  });
+  const groups = sections.flatMap((section) => section.groups);
+  const nothing = h('p.dim', { hidden: true }, 'Nothing by that name here. Try “Titan”, “Vega” or “Orion”.');
   list.append(nothing);
+
+  // Two lists, and a search that covers both.
+  let tab = 'solar';
+  const lastPicked = { solar: 'moon', galaxy: atlas.has('proxima') ? 'proxima' : null };
+  const tabOf = (id) => (atlas.get(id).galactic ? 'galaxy' : 'solar');
+  const tabButtons = [['solar', 'Solar system'], ['galaxy', 'Galaxy']].map(([id, text]) => ({
+    id, node: h('button', { onclick: () => { search.value = ''; showTab(id); pick(lastPicked[id] ?? picked); } }, text),
+  }));
+  const homeButton = h('button.go-home', { title: 'Fly back to Earth from anywhere, in one Cruise', onclick: () => { close(); goHome(); } }, 'Go home');
+  const tabs = h('div.tabs', { role: 'group', 'aria-label': 'Which places' }, ...tabButtons.map(({ node }) => node), homeButton,
+    h('button.close', { onclick: close, 'aria-label': 'Close' }, key('Esc')));
 
   const pickedName = h('h3', {});
   const pickedFar = h('p.dim', {});
   // Choices here wait for "Fly there", so browsing never disturbs a trip in progress.
+  let chosenSeconds = null; // a trip style picked here, or null to follow the setting
   let cruiseSeconds = 0;
-  const tripStyle = createTripStyle(() => cruiseSeconds, (seconds) => { cruiseSeconds = seconds; draw(); });
+  const tripStyle = createTripStyle(() => cruiseSeconds, (seconds) => { chosenSeconds = seconds; draw(); });
+  /** Between the stars most speeds take ages, so a Cruise is suggested there. It changes no setting. */
+  function suggestStyle() {
+    cruiseSeconds = chosenSeconds ?? settings.get('cruiseSeconds');
+    if (chosenSeconds !== null || cruiseSeconds) return;
+    const { arriveSeconds, here } = preview(getSpeed(speeds.value).kmPerSecond);
+    if (!here && arriveSeconds > FAR_TRIP_S) cruiseSeconds = FAR_CRUISE_S;
+  }
   // Previews ignore a trip in progress: a new trip would start from here.
   const preview = (kmPerSecond) => tripReadout({ ...state, trip: null, speedKmS: 0 }, atlas.get(picked), kmPerSecond);
   const speeds = createSpeedPicker((speed) => {
@@ -60,7 +78,7 @@ export function createDestinations({ flight, system, atlas, settings }, { close 
     const name = speedName(speed);
     const pace = formatShipSpeed(speed.kmPerSecond, settings.get('units'));
     return [name === 'Fine control' ? pace : name, here ? 'you are here' : formatTripTime(arriveSeconds)];
-  }, () => draw());
+  }, () => { chosenSeconds = 0; draw(); });
   const topSpeed = h('p.top-speed', {});
   const goButton = h('button.primary', { onclick: () => go() }, 'Fly there', key('Enter'));
   const jumpButton = h('button', { title: 'Skip the trip and appear there', onclick: () => jump() }, 'Jump');
@@ -70,9 +88,15 @@ export function createDestinations({ flight, system, atlas, settings }, { close 
     h('div.actions', {}, goButton, jumpButton, aimButton));
 
   const panel = h('section.panel.destinations', { hidden: true, 'aria-label': 'Destinations' },
-    h('header', {}, h('h2', {}, 'Destinations'), h('button.close', { onclick: close, 'aria-label': 'Close' }, key('Esc'))),
-    search, list, footer);
+    tabs, search, list, footer);
 
+  /** Only the lists change here, not the choice. */
+  function showTab(id) {
+    tab = id;
+    filter();
+    list.scrollTop = 0;
+  }
+  const choose = (id) => { lastPicked[tabOf(id)] = id; pick(id); };
   function pick(id) {
     picked = id;
     for (const { body, node } of entries) node.setAttribute('aria-pressed', String(body.id === id));
@@ -83,9 +107,9 @@ export function createDestinations({ flight, system, atlas, settings }, { close 
     if (goButton.disabled) return;
     if (picked !== state.targetId) flight.setTarget(picked);
     if (!cruiseSeconds) flight.selectSpeed(speeds.value);
-    settings.set('cruiseSeconds', cruiseSeconds);
+    if (chosenSeconds !== null) settings.set('cruiseSeconds', chosenSeconds);
     close();
-    flight.engageAutopilot();
+    flight.engageAutopilot({ seconds: cruiseSeconds || null });
   }
   function jump() {
     close();
@@ -96,26 +120,32 @@ export function createDestinations({ flight, system, atlas, settings }, { close 
     close();
   }
 
-  const visible = () => entries.filter(({ node }) => !node.hidden && !node.closest('.system').hidden);
+  const visible = () => entries.filter(({ node }) => !node.hidden && !node.closest('.system').hidden && !node.closest('.worlds > div').hidden);
   function filter() {
-    const text = search.value.trim().toLowerCase();
+    const text = plain(search.value);
+    const scores = new Map(entries.map(({ body }) => [body.id, matches(body, text)]));
     for (const group of groups) {
-      const whole = group.body.name.toLowerCase().includes(text);
+      const whole = scores.get(group.body.id) > 0;
       let any = whole;
       for (const { body, node } of group.moons) {
-        const match = whole || body.name.toLowerCase().includes(text);
+        const match = whole || scores.get(body.id) > 0;
         setHidden(node, !match);
         any ||= match;
       }
       setHidden(group.node, !any);
     }
-    setHidden(beyondLine, beyond.every(({ node }) => node.hidden));
+    for (const section of sections) {
+      const isOn = text ? section.groups.some(({ node }) => !node.hidden) : section.tab === tab;
+      setHidden(section.node, !isOn);
+      setHidden(section.title, !text && section.tab === 'solar');
+    }
+    for (const { id, node } of tabButtons) node.setAttribute('aria-pressed', String(!text && id === tab));
     const shown = visible();
     setHidden(nothing, shown.length > 0);
     if (text) {
-      const best = shown.find(({ body }) => body.name.toLowerCase().startsWith(text))
-        ?? shown.find(({ body }) => body.name.toLowerCase().includes(text));
-      if (best) pick(best.body.id);
+      let best = null;
+      for (const { body } of shown) if (scores.get(body.id) > (best ? scores.get(best.id) : 0)) best = body;
+      if (best) pick(best.id);
     }
   }
   search.addEventListener('input', filter);
@@ -125,7 +155,7 @@ export function createDestinations({ flight, system, atlas, settings }, { close 
       const shown = visible();
       const index = shown.findIndex(({ body }) => body.id === picked);
       const next = shown[Math.min(shown.length - 1, Math.max(0, index + step))];
-      if (next) pick(next.body.id);
+      if (next) choose(next.body.id);
       event.preventDefault();
     } else if (event.code === 'Enter' && (event.target === search || event.target.matches('.world, .moon'))) {
       event.preventDefault();
@@ -140,6 +170,7 @@ export function createDestinations({ flight, system, atlas, settings }, { close 
     const body = atlas.get(picked);
     setText(pickedName, body.name);
     setText(pickedFar, `${from(body)} away`);
+    suggestStyle();
     tripStyle.draw();
     speeds.draw();
     const exact = cruiseSeconds === 0;
@@ -161,9 +192,10 @@ export function createDestinations({ flight, system, atlas, settings }, { close 
     draw,
     open() {
       search.value = '';
-      filter();
-      cruiseSeconds = settings.get('cruiseSeconds');
-      picked = state.targetId ?? 'moon';
+      chosenSeconds = null;
+      const isAway = distanceKm(state.position, atlas.get('sun').position) > LEFT_HOME_KM;
+      picked = state.targetId ?? lastPicked[isAway ? 'galaxy' : 'solar'] ?? 'moon';
+      showTab(tabOf(picked));
       speeds.value = state.speedId;
       setHidden(panel, false);
       pick(picked);
