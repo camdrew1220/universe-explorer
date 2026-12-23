@@ -3,6 +3,7 @@
 // part of the screen's sharpness, because dust is soft, and then laid over the sky.
 
 import * as THREE from 'three';
+import { compile } from '../../engine/compile.js';
 import { VOLUME } from './bake.js';
 import { BOX, KEY_LIGHT } from './shape.js';
 
@@ -83,7 +84,7 @@ const FRAGMENT = `
         vec4 light = textureLod(uLight, u, 0.0);
 
         // The pillars grow out of the dark from the ground up.
-        float grown = smoothstep(uRise + 3.0, uRise - 3.0, p.y + 1.5 * (baked.g - 0.5));
+        float grown = smoothstep(uRise + 4.0, uRise - 4.0, p.y + 0.14 * (p.z + 20.0) + 9.0 * (baked.g - 0.5));
         float fineness = smoothstep(50.0, 12.0, here);
         vec3 drift = vec3(0.0, -uTime * 0.006, uTime * 0.004);
         if (dust > 0.004 && dust < 0.995) {
@@ -94,13 +95,15 @@ const FRAGMENT = `
           dust = clamp((dust - wear * 0.42 * (1.0 - dust)) / (1.0 - 0.42 * wear * 0.6), 0.0, 1.0);
         }
         dust *= grown;
-        float haze = 0.0019 * (0.35 + 1.3 * textureLod(uDetail, p * 0.05 + drift * 0.4, 0.0).b) * smoothstep(17.0, 2.0, p.y) * grown;
+        float haze = 0.0019 * (0.35 + 1.3 * textureLod(uDetail, p * 0.05 + drift * 0.4, 0.0).b) * smoothstep(22.0, 1.0, p.y) * grown;
+        vec3 edge = smoothstep(vec3(0.0), vec3(0.2, 0.25, 0.05), u) * smoothstep(vec3(0.0), vec3(0.2, 0.3, 0.3), 1.0 - u);
+        haze *= edge.x * edge.y * edge.z;
 
         float block = dust * 5.2;
         vec3 thick = (block * vec3(0.82, 1.0, 1.22) + haze * 1.6) * stride;
         vec3 left = exp(-thick);
 
-        vec3 warm = mix(vec3(0.62, 0.36, 0.20), vec3(0.95, 0.66, 0.42), baked.g);
+        vec3 warm = mix(vec3(0.66, 0.26, 0.17), vec3(0.98, 0.66, 0.40), smoothstep(0.32, 0.66, baked.g));
         vec3 glow = light.rgb * uSwell;
         vec3 lit = warm * glow * block * (0.32 + 0.12 * phase(toward, 0.35));
         // Where hard starlight meets the dust, a thin skin of gas shines by itself.
@@ -109,7 +112,7 @@ const FRAGMENT = `
         lit += skin * vec3(0.10, 0.42, 0.50) * light.b * 0.55 * uSwell;
         // Shafts: thin haze shining wherever the light gets through.
         float near = exp(-distance(p, KEY) / 17.0);
-        lit += haze * glow * light.a * glowAhead * vec3(1.0, 0.78, 0.60) * (0.5 + 6.0 * near);
+        lit += haze * glow * light.a * glowAhead * mix(vec3(0.20, 0.36, 0.62), vec3(1.0, 0.62, 0.32), smoothstep(0.12, 0.6, near)) * (0.5 + 5.0 * near);
         lit += haze * mix(vec3(0.03, 0.10, 0.20), vec3(0.03, 0.15, 0.20), baked.g) * 2.4;
 
         c += clear * lit * (1.0 - left) / max(thick / stride, 1e-4);
@@ -119,7 +122,7 @@ const FRAGMENT = `
     }
     // The light itself, far down the aisle, seen through whatever stands in front of it.
     float away = acos(clamp(toward, -1.0, 1.0));
-    vec3 source = vec3(1.0, 0.82, 0.58) * (1.5 * exp(-away * 70.0) + 0.07 * exp(-away * 10.0)) + vec3(0.32, 0.42, 0.55) * 0.05 * exp(-away * 2.6);
+    vec3 source = vec3(1.0, 0.78, 0.50) * (1.5 * exp(-away * 70.0) + 0.07 * exp(-away * 10.0)) + vec3(0.32, 0.42, 0.55) * 0.05 * exp(-away * 2.6);
     c += clear * source * uSwell * smoothstep(-2.0, 9.0, uRise) * uFar;
     // Far gas behind everything, in the blue-green of glowing oxygen.
     vec3 far = ray * 1.3 + 0.2;
@@ -155,7 +158,7 @@ const SETTLE = `
     }
     mean /= 9.0;
     vec3 ray = uTurn * vec3((vUv * 2.0 - 1.0) * uSpread, -1.0);
-    float reach = min(min(5.2 / max(abs(ray.x), 1e-3), 5.0 / max(-ray.y, 1e-3)), 34.0);
+    float reach = min(min(6.6 / max(abs(ray.x), 1e-3), 5.0 / max(-ray.y, 1e-3)), 34.0);
     vec3 back = (uEye + ray * reach - uLastEye) * uLastTurn;
     vec2 uv = 0.5 - back.xy / back.z / uSpread * 0.5;
     float keep = uKeep * step(0.0, min(uv.x, uv.y)) * step(max(uv.x, uv.y), 1.0) * step(back.z, 0.0);
@@ -207,7 +210,7 @@ const LAY_OVER = `
       + g1.y * (g0.x * texture(image, vec2(a.x, b.y)) + g1.x * texture(image, b));
     float away = length((vUv - uLight) * vec2(uAspect, 1.0));
     float beam = texture(shafts, vUv).r;
-    outColor.rgb += beam * mix(vec3(1.0, 0.80, 0.56), vec3(0.60, 0.72, 0.85), smoothstep(0.1, 0.9, away)) * uShafts;
+    outColor.rgb += beam * mix(vec3(1.0, 0.70, 0.40), vec3(0.22, 0.38, 0.62), smoothstep(0.08, 0.62, away)) * uShafts;
   }`;
 
 export function createMarch(renderer, bake, quality) {
@@ -262,11 +265,11 @@ export function createMarch(renderer, bake, quality) {
     async compile() {
       for (const material of [march, settle, shafts]) {
         triangle.material = material;
-        await renderer.compileAsync(marchScene, camera);
+        await compile(renderer, marchScene, camera, target);
       }
     },
     /** @param place { eye, turn (Matrix3), spread, time, rise, shown, swell, far } */
-    draw({ eye, turn, spread, time, rise = 99, shown = 1, swell = 1, far = 1 }, width, height) {
+    draw({ eye, turn, spread, time, rise = 99, shown = 1, swell = 1, far = 1, still = false }, width, height) {
       const w = Math.max(1, Math.round(width * scale));
       const h = Math.max(1, Math.round(height * scale));
       if (target.width !== w || target.height !== h) {
@@ -291,7 +294,7 @@ export function createMarch(renderer, bake, quality) {
       triangle.material = settle;
       const [earlier, now] = turnNumber % 2 ? pictures : [pictures[1], pictures[0]];
       settle.uniforms.history.value = earlier.texture;
-      settle.uniforms.uKeep.value = fresh ? 0 : 0.88;
+      settle.uniforms.uKeep.value = fresh ? 0 : still ? 0.93 : 0.88;
       renderer.setRenderTarget(now);
       renderer.render(marchScene, camera);
       settle.uniforms.uLastEye.value.copy(u.uEye.value);

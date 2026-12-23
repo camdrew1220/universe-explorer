@@ -1,9 +1,10 @@
 // The title sequence: runs the shared clock, draws the film, and hands over to
 // the game. The words over it are in src/ui/title/ and its music is in src/audio/.
 
+import { createFilm } from './film.js';
 import { createTitleScreen } from '../ui/title/index.js';
 import { startMode } from '../ui/title/mode.js';
-import { STARTS, createTitleClock } from './timeline.js';
+import { STARTS, createTitleClock, textAt } from './timeline.js';
 
 /** Shown to everyone only once the whole sequence runs through; until then, open `?title`. */
 export const TITLE_ON = false;
@@ -30,8 +31,10 @@ export function createTitle(ctx) {
   const { events, input, params, settings } = ctx;
   const root = document.getElementById('title');
   let clock = null;
+  let film = null;
   let lastScene = null;
   let waited = false;
+  let held = null;
 
   const title = {
     /** Starts from `mode`: 'intro' | 'cathedral' | 'calm'. */
@@ -41,6 +44,7 @@ export function createTitle(ctx) {
       waited = false;
       input.blocked = true;
       root.hidden = false;
+      film = createFilm(ctx, mode);
       events.emit('title:started', { mode });
     },
     /** Dive into the game. Safe to call at any moment, more than once. */
@@ -49,7 +53,9 @@ export function createTitle(ctx) {
     },
     /** The game loop calls this instead of the game's updates while `phase` is not 'off'. */
     update(frame) {
-      clock.update(frame.dt, () => true, true);
+      // Wait in the dark until the first picture is ready.
+      if (held) Object.assign(clock.state, held);
+      else if (film.canOpen) clock.update(frame.dt, film.sceneReady, film.gameReady);
       const { state } = clock;
       if (state.scene !== lastScene) {
         lastScene = state.scene;
@@ -64,8 +70,11 @@ export function createTitle(ctx) {
         state.announced = true;
         events.emit('title:begin', { mode: state.mode, scene: state.scene, time: state.time, seconds: state.diveSeconds });
       }
+      film.update(frame, state);
       screen.update(frame);
       if (state.phase === 'off') {
+        film.dispose();
+        film = null;
         clock = null;
         root.hidden = true;
         input.blocked = false;
@@ -73,6 +82,11 @@ export function createTitle(ctx) {
       }
     },
   };
+  Object.assign(title, {
+    /** For tools/title.mjs: hold the film at one story time, or part way through a dive from there. */
+    show(time, dive = 0) { held = { time, dive, text: textAt(time, clock.state) }; },
+  });
+  Object.defineProperty(title, 'film', { get: () => film });
   // ctx.title.phase, .time, .text and the rest are the clock's; see timeline.js.
   for (const key of Object.keys(OFF)) Object.defineProperty(title, key, { get: () => (clock?.state ?? OFF)[key] });
 

@@ -100,11 +100,13 @@ const JET_FRAGMENT = `
     float beam = exp(-wander * wander * mix(34.0, 60.0, s));
     float knots = 0.25 + pow(wave(flow), 3.0) * 0.9 + 0.5 * pow(wave(flow * 1.73 + 2.0), 6.0);
     float c = beam * knots * smoothstep(0.93, 0.55, s) * smoothstep(0.0, 0.05, s);
-    float front = s + 0.085 * off * off * 2.2;
-    float shock = exp(-pow((front - 0.94) / 0.018, 2.0)) * smoothstep(1.0, 0.35, off) + 0.35 * exp(-pow((front - 0.80) / 0.014, 2.0)) * smoothstep(0.8, 0.2, off);
+    // The shocks are ragged caps of light, brightest at the nose.
+    float front = s + 0.05 * off * off + 0.012 * sin(vAt.y * 9.0 + vAt.z);
+    float shock = smoothstep(0.80, 0.955, front) * smoothstep(0.985, 0.95, front) * exp(-off * off * 7.0);
+    shock += 0.4 * smoothstep(0.66, 0.77, front) * smoothstep(0.80, 0.76, front) * exp(-off * off * 11.0);
     float sheath = 0.07 * exp(-off * off * 6.0) * smoothstep(1.0, 0.5, s) * smoothstep(0.0, 0.1, s);
     vec3 color = mix(vec3(1.0, 0.88, 0.70), vec3(0.42, 0.80, 0.95), smoothstep(0.05, 0.7, s));
-    vec3 light = color * (c * 0.9 + sheath) + vec3(0.95, 0.42, 0.40) * shock * 0.75;
+    vec3 light = color * (c * 0.9 + sheath) + vec3(0.95, 0.46, 0.42) * shock * 0.7;
     gl_FragColor = vec4(light * vSeen * uShown * mix(1.0, uSwell, 0.6), 1.0);
   }`;
 

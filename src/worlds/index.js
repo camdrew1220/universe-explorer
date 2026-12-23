@@ -197,7 +197,7 @@ export function createWorlds(ctx) {
     if (brightness === 0) point.visible = false;
   }
 
-  function updateWorld(world, frame) {
+  function updateWorld(world, frame, keepMaps) {
     const { body, group } = world;
     view.place(group, body.position);
     const orientation = system.orientationAt(body, frame.time);
@@ -220,7 +220,7 @@ export function createWorlds(ctx) {
       return;
     }
 
-    wantMaps(world, radiusPx);
+    wantMaps(world, radiusPx, !keepMaps);
     if (world.air) world.air.visible = radiusPx > 3;
     if (world.ring) world.ring.mesh.visible = radiusPx > 0.4;
     if (world.plumes) world.plumes.visible = radiusPx > 8;
@@ -291,8 +291,9 @@ export function createWorlds(ctx) {
   });
 
   return {
-    update(frame) {
-      for (const world of worlds.values()) updateWorld(world, frame);
+    /** The title sequence sets `keepMaps`, so Earth still has its maps when it dives back. */
+    update(frame, { keepMaps = false } = {}) {
+      for (const world of worlds.values()) updateWorld(world, frame, keepMaps);
       if (belts) {
         view.place(belts.group, sun.position);
         belts.setPixelRatio(view.size.pixelRatio);

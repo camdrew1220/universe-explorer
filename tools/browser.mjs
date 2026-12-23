@@ -16,7 +16,9 @@ export async function openApp(query = 'paused', { width = 1280, height = 720, sc
   });
   page.on('pageerror', (error) => problems.push(String(error)));
   page.on('response', (response) => { if (response.status() >= 400) problems.push(`${response.status()} ${response.url()}`); });
-  await page.goto(`${server.url}?${query}`);
+  // The title sequence would cover the game, so checks ask for it by name.
+  const full = /(^|&)title/.test(query) ? query : `${query}&title=off`;
+  await page.goto(`${server.url}?${full}`);
   await page.waitForFunction(() => globalThis.explorer || document.getElementById('boot').textContent.includes('could not'));
   return { page, problems, async close() { await browser.close(); server.close(); } };
 }

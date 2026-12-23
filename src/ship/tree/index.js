@@ -47,10 +47,11 @@ export function createTreeShip(renderer) {
 
   const outside = new THREE.Group();
   const shield = createShield(shared);
+  const leafMesh = createLeaves(shared, leaves);
   outside.add(
     createWood(createWoodMaterial(shared, bark), builder, blossoms),
     createRoots(shared, bark, roots, tableTexture),
-    createLeaves(shared, leaves), createBlossoms(shared, blossoms), createDew(shared),
+    leafMesh, createBlossoms(shared, blossoms), createDew(shared),
     createStreams(shared, roots, tableTexture), shield,
   );
   const cockpit = createTreeCockpit(shared, bark);
@@ -68,7 +69,8 @@ export function createTreeShip(renderer) {
     root,
     framing: FRAMING,
     /** For the title sequence: where things grow, the parts seen from outside, and the shared uniforms. */
-    grown: { leaves, blossoms, wood: builder.data.position }, outside, shared,
+    grown: { leaves, blossoms, wood: builder.data.position, triangles: builder.index }, outside, shared,
+    leafSizes: leafMesh.geometry.getAttribute('spot'),
     /** See src/ship/index.js for the signals. */
     update({ dt, power, reverse, ftl, inCockpit, light, orientation, eye, reducedMotion, wake }) {
       const u = shared;

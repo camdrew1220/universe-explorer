@@ -1,0 +1,39 @@
+// Pictures of the title sequence at any moment.
+// Usage: node tools/title.mjs [second ...]   writes screenshots/title-<second>.png
+//   20+0.4 is the dive, 40% done, if Begin was pressed at 20 seconds.
+//   MODE=calm, QUALITY=high, W=1920 H=1080, TEXT=1 (keep the words), FRAMES=6 (settle longer)
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { openApp } from './browser.mjs';
+
+const wanted = process.argv.slice(2);
+if (!wanted.length) wanted.push('1', '3', '5', '7', '8.6', '10', '12', '14', '17', '21', '26', '30', '31', '32', '33.5', '35.5', '37', '38.5', '39.5');
+const { MODE = 'intro', QUALITY = 'medium', W = 1280, H = 720, TEXT, FRAMES = 5 } = process.env;
+const { page, problems, close } = await openApp(`paused&title=off&date=2026-12-22T19:00:00Z`, { width: +W, height: +H });
+mkdirSync('screenshots', { recursive: true });
+await page.evaluate(async ({ MODE, QUALITY, TEXT }) => {
+  const { settings, sky, title, loop } = explorer;
+  settings.set('quality', QUALITY);
+  await sky.ready;
+  if (!TEXT) document.getElementById('title').style.visibility = 'hidden';
+  title.start(MODE);
+  loop.step(1e-4); // asks for the maps
+  title.film.finish();
+  while (!['leaving', 'cathedral', 'web'].every(title.film.sceneReady)) await new Promise((resolve) => setTimeout(resolve, 20));
+}, { MODE, QUALITY, TEXT });
+for (const name of wanted) {
+  const [time, dive = 0] = name.split('+').map(Number);
+  const began = Date.now();
+  const image = await page.evaluate(async ({ time, dive, FRAMES, TEXT }) => {
+    const { title, view, loop } = explorer;
+    title.show(time, dive);
+    const steps = time > 12.4 && time < 31.5 ? +FRAMES : 2;
+    for (let i = 0; i < steps; i++) loop.step(1e-4);
+    return TEXT ? null : view.canvas.toDataURL('image/jpeg', 0.92).slice(23);
+  }, { time, dive, FRAMES, TEXT });
+  const file = `screenshots/title-${name}.jpg`;
+  if (image) writeFileSync(file, Buffer.from(image, 'base64'));
+  else await page.screenshot({ path: file, type: 'jpeg', quality: 92 });
+  console.log(file, `${Date.now() - began} ms`);
+}
+for (const problem of new Set(problems)) console.log('PROBLEM', problem.slice(0, 1200));
+await close();

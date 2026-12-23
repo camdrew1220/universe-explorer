@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { FRAMES } from '../core/frames.js';
 import { relativeToCamera } from '../core/floating-origin.js';
 import { addScaled, vec, quatIdentity } from '../core/vec3.js';
+import { compile } from './compile.js';
 import { createPace } from './pace.js';
 import { createBasicPost } from './post.js';
 import { getQuality } from './quality.js';
@@ -103,9 +104,11 @@ export function createView(canvas, settings, events) {
       target.samples = layer === drawn.at(-1) ? samples : 0;
       renderer.clearDepth();
       const cam = layer.camera;
-      cam.position.set(0, 0, 0);
-      cam.quaternion.copy(camera.orientation);
-      if (cam.fov !== camera.fov || cam.aspect !== size.width / size.height) {
+      if (!layer.own) {
+        cam.position.set(0, 0, 0);
+        cam.quaternion.copy(camera.orientation);
+      }
+      if (!layer.own && (cam.fov !== camera.fov || cam.aspect !== size.width / size.height)) {
         cam.fov = camera.fov;
         cam.aspect = size.width / size.height;
         cam.updateProjectionMatrix();
@@ -187,9 +190,12 @@ export function createView(canvas, settings, events) {
     /**
      * Lets the title sequence choose what is drawn, or null for the game. `stage` has
      * prepare(width, height), for its own off-screen work, and layers(gameLayers), which
-     * returns the layers to draw from back to front.
+     * returns the layers to draw from back to front. A layer marked `own` keeps its camera.
      */
     setStage(next) { stage = next; },
+
+    /** Get a layer's shaders ready ahead of time, without holding up the page. */
+    compile: ({ scene, camera: cam }) => compile(renderer, scene, cam, target),
 
     render: (frame) => render(frame),
 

@@ -325,7 +325,7 @@ export function createBlossoms(shared, blossoms) {
         if (vPetal.z > 1.5) {
           c = vec3(1.0, 0.62, 0.2) * vWake * (0.7 + 1.1 * pulse) * (0.4 + 0.6 * max(dot(n, v), 0.0));
         } else {
-          float t = vPetal.y;
+          float t = clamp(vPetal.y, 0.0, 1.0); // smoothed edges can read a little outside the petal
           vec3 albedo = mix(uBloom * 0.4, vec3(0.50, 0.27, 0.42), smoothstep(0.25, 1.0, t));
           float line = 0.5 + 0.5 * cos(vPetal.x * 48.0);
           float sun = sunAt(vP);
@@ -522,7 +522,7 @@ export function createShield(shared) {
         float film = 1.6 * facing + 0.9 * noise(vP * 0.35 + vec3(0.0, 0.0, -uFlow * 0.5)) + 0.25 * vUnit.y;
         vec3 tint = 0.55 + 0.45 * cos(6.2832 * (film + vec3(0.02, 0.36, 0.62)));
         tint = mix(vec3(0.35, 0.80, 0.85), tint, 0.55);
-        vec3 c = tint * edge * (0.075 + 0.16 * uGust) * uStarlight;
+        vec3 c = tint * edge * (0.075 + 0.16 * uGust);
         // Light from the Sun catches one side.
         c += vec3(1.0, 0.95, 0.85) * pow(max(dot(n, normalize(uSun + v)), 0.0), 170.0) * 0.08 * uSunlit;
         // At speed, ripples run along it from the end that leads.
@@ -532,7 +532,7 @@ export function createShield(shared) {
         float streak = pow(noise(q) * 0.65 + noise(q * vec3(2.7, 2.7, 1.8)) * 0.35, 5.0) * 5.0;
         c += mix(uSap, tint, 0.5) * streak * uGust * uGust * (0.12 + 0.9 * edge) * (0.25 + lead) * 0.8;
         c += uSap * pow(lead, 6.0) * uGust * uGust * (0.05 + 0.35 * edge);
-        gl_FragColor = vec4(c, 1.0);
+        gl_FragColor = vec4(c * uStarlight, 1.0);
       }`,
   }), 14);
 }

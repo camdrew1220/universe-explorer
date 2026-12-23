@@ -4,6 +4,7 @@
 // spread over many frames, so the first scenes stay smooth.
 
 import * as THREE from 'three';
+import { compile } from '../../engine/compile.js';
 import { BOX, KEY_LIGHT, PILLARS, YOUNG_STARS } from './shape.js';
 
 const vec3 = (v) => `vec3(${v.map((x) => x.toFixed(4)).join(', ')})`;
@@ -85,32 +86,32 @@ const DUST = `
       float h = clamp((p.y + 6.0) / (a.w + 6.0), 0.0, 1.0);
       vec2 middle = a.xy + b.xy * h * 1.6 + 0.4 * a.z * vec2(sin(p.y * 0.42 + b.z), cos(p.y * 0.33 + b.z * 1.7));
       // Wide feet, a narrow waist, and a heavier head that shelters what is below it.
-      float r = a.z * (mix(1.55, 0.62, smoothstep(0.0, 0.62, h)) + 0.34 * exp(-pow((h - 0.86) / 0.1, 2.0)));
-      r *= 1.0 + 0.16 * sin(p.y * 1.05 + b.z * 3.0) + 0.09 * sin(p.y * 2.3 + b.z * 5.0);
+      float r = a.z * (mix(1.75, 0.72, smoothstep(0.0, 0.6, h)) + 0.24 * exp(-pow((h - 0.88) / 0.09, 2.0)));
+      r *= 1.0 + 0.09 * sin(p.y * 0.8 + b.z * 3.0) + 0.05 * sin(p.y * 1.9 + b.z * 5.0);
       vec2 q = p.xz - middle;
       float turn = atan(q.y, q.x);
-      r *= 1.0 + 0.12 * sin(turn * 3.0 + b.z + p.y * 0.5) + 0.07 * sin(turn * 7.0 - p.y * 0.9 + b.z * 2.0); // folds
+      r *= 1.0 + 0.14 * sin(turn * 3.0 + b.z + p.y * 0.3) + 0.09 * sin(turn * 8.0 - p.y * 0.35 + b.z * 2.0); // folds
       float side = length(q) - r;
       float cap = p.y - a.w;
       float one = length(max(vec2(side + 0.6 * a.z, cap + 0.6 * a.z), 0.0)) - 0.6 * a.z + min(max(side, cap) + 0.6 * a.z, 0.0);
       d = blend(d, one, 1.5);
     }
     // A cloud floor that climbs toward the pillars and leaves a valley down the middle.
-    float floorTop = -5.6 + 0.055 * p.x * p.x + 1.5 * sin(p.z * 0.33 + 1.0) * 0.5 + 2.6 * (cloudAt(at * 0.03 + 0.4).b - 0.5);
+    float floorTop = -5.6 + 0.036 * p.x * p.x + 1.5 * sin(p.z * 0.33 + 1.0) * 0.5 + 2.6 * (cloudAt(at * 0.03 + 0.4).b - 0.5);
     d = blend(d, (p.y - min(floorTop, 0.5)) * 0.8, 2.4);
 
-    vec4 rough = cloudAt(at * 0.085 + 0.2);
-    vec4 finer = cloudAt(at * vec3(0.23, 0.13, 0.23) + 0.6);
+    vec4 rough = cloudAt(at * vec3(0.105, 0.05, 0.105) + 0.2);
+    vec4 finer = cloudAt(at * vec3(0.25, 0.11, 0.25) + 0.6);
     // Lumps swell the surface; between them it is worn away in streaks.
-    float worn = (rough.r - 0.42) * 1.7 + (finer.r - 0.42) * 1.5 + (finer.g - 0.4) * 0.9 + (finer.a - 0.6) * 0.9;
+    float worn = (rough.r - 0.42) * 1.35 + (finer.r - 0.42) * 1.5 + (finer.g - 0.4) * 0.9 + (finer.a - 0.6) * 0.9;
     float dust = clamp((worn * 0.75 - d) * 1.15 + 0.08, 0.0, 1.0);
     // A thin veil of loose gas drifts off the surface.
     float veil = 0.11 * smoothstep(1.7, 0.0, d) * smoothstep(0.42, 0.85, finer.a * 0.6 + rough.a * 0.5);
     dust = max(dust, veil);
 
     // Fade at the sides of the block, so it never looks like a box.
-    vec3 u = vec3(vUv, uLayer);
-    vec3 edge = smoothstep(vec3(0.0), vec3(0.09, 0.02, 0.06), u) * smoothstep(vec3(0.0), vec3(0.09, 0.12, 0.10), 1.0 - u);
+    vec3 u = vec3(vUv, uLayer) - vec3(0.12, 0.16, 0.05) * sign(vec3(0.5) - vec3(vUv, uLayer)) * (rough.b - 0.25);
+    vec3 edge = smoothstep(vec3(0.0), vec3(0.09, 0.08, 0.06), u) * smoothstep(vec3(0.0), vec3(0.09, 0.12, 0.10), 1.0 - u);
     dust *= edge.x * edge.y * edge.z;
     outColor = vec4(sqrt(dust), rough.b, clamp((d - 2.3) / 6.0, 0.0, 1.0), 1.0); // the third is room to skip ahead
   }`;
@@ -135,15 +136,15 @@ const LIGHT = `
   // Light that bounces around inside the dust reaches deeper than a straight ray,
   // and red goes deepest of all.
   vec3 through(float depth) {
-    vec3 thick = depth * vec3(1.35, 1.9, 2.7);
-    return exp(-thick) + 0.045 * exp(-0.2 * thick);
+    vec3 thick = depth * vec3(1.5, 2.3, 3.5);
+    return exp(-thick) + 0.035 * exp(-0.2 * thick);
   }
   void main() {
     vec3 p = BOX_MIN + vec3(vUv, uLayer) * BOX_SIZE;
     float keyDepth = depthTo(p, KEY, int(uSteps));
     // A cool light from high above, for the tops and upper rims.
     float skyDepth = depthTo(p, p + vec3(0.0, 13.0, -5.0), int(uSteps * 0.4));
-    vec3 c = vec3(1.0, 0.76, 0.50) * through(keyDepth) * (12.0 / (5.0 + distance(p, KEY)));
+    vec3 c = vec3(1.0, 0.76, 0.50) * through(keyDepth) * (17.0 / (5.0 + distance(p, KEY))) * exp(-distance(p, KEY) / 45.0);
     c += vec3(0.16, 0.42, 0.60) * through(skyDepth) * 0.5 * smoothstep(-8.0, 12.0, p.y);
     for (int i = 0; i < ${YOUNG_STARS.length}; i++) {
       float away = distance(p, uStarAt[i].xyz);
@@ -164,7 +165,7 @@ const HEADER = `
   ${VOLUME}`;
 
 /** Voxels for each quality level: [x, y, z] of the dust; light is baked at half of that. */
-const SIZES = { low: [112, 96, 200], medium: [168, 144, 300], high: [224, 192, 400] };
+const SIZES = { low: [136, 120, 200], medium: [204, 184, 300], high: [272, 248, 400] };
 const LIGHT_STEPS = { low: 40, medium: 64, high: 80 };
 
 export function createBake(renderer, quality) {
@@ -228,7 +229,7 @@ export function createBake(renderer, quality) {
     async compile() {
       for (const { material } of jobs) {
         triangle.material = material;
-        await renderer.compileAsync(scene, camera);
+        await compile(renderer, scene, camera, light);
       }
     },
     /** Bake up to `slices` more slices. */

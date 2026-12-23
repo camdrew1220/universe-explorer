@@ -43,15 +43,18 @@ const EARTH_KM = 6378;
 // Scenes 1 and 2 ------------------------------------------------------------
 
 /** Meters from the camera to what it looks at on the ship. */
-const shipDistance = createCurve([[0, 1.9], [1.6, 2.2], [3.4, 11], [6, 46], [8.6, 62], [10.5, 190], [13, 1500]]);
+const shipDistance = createCurve([[0, 1.15], [1.6, 1.35], [3.4, 11], [6, 46], [8.6, 62], [10.5, 190], [13, 1500]]);
 /** 0: looking at the first blossom. 1: looking at the whole ship. */
 const shipFocus = createCurve([[0, 0], [1.6, 0.04], [4.2, 0.85], [6, 1]]);
 /** Kilometers from Earth's center, as a logarithm. */
-const homeDistance = createCurve([[8.4, Math.log(2.6 * EARTH_KM)], [9.3, Math.log(3.4 * EARTH_KM)], [11.2, Math.log(5e6)], [13.4, Math.log(9e8)]]);
+const homeDistance = createCurve([[8.4, Math.log(1.6 * EARTH_KM)], [9.3, Math.log(2.2 * EARTH_KM)], [11.2, Math.log(5e6)], [13.4, Math.log(9e8)]]);
 /** Degrees the Sun has climbed above the point where it touches Earth's edge. */
 const sunClimb = createCurve([[0, -1.7], [6, -1.1], [8.2, 0.02], [9.6, 1.5], [13, 2]]);
 
-export function homeAt(time) {
+export function homeAt(filmTime) {
+  // As the loop closes, the first blossom is already waiting where the web comes together.
+  const closing = filmTime > 20;
+  const time = closing ? 0 : filmTime;
   return {
     shipMeters: shipDistance(time),
     shipFocus: shipFocus(time),
@@ -60,7 +63,7 @@ export function homeAt(time) {
     /** How far the light has spread from blossom to blossom, in meters. */
     wake: time < 0.8 ? 0 : 34 * ((time - 0.8) / 4.6) ** 2.3,
     /** The first blossom, from a spark to full light. */
-    spark: 0.1 + 0.9 * smooth(0.5, 2.4, time),
+    spark: closing ? 0.1 * smooth(38.7, 39.9, filmTime) : 0.1 + 0.9 * smooth(0.5, 2.4, time),
     starlight: smooth(3.2, 7, time),
     /** Darkness over everything beyond the ship. */
     veil: 1 - smooth(3.6, 6.8, time),
@@ -75,23 +78,26 @@ export function homeAt(time) {
 
 const aisle = createCurve([[12.2, -18], [14.4, -7.5], [17.2, 0.6], [21, 3.4], [30, 8.5]]);
 const pullBack = createCurve([
-  [30, Math.log(8.5 - CATHEDRAL_MIDDLE)], [31.1, 4.4], [32.2, 8.2], [33.3, Math.log(72000)], [34.4, Math.log(100000)],
-  [35.6, 15.6], [36.9, Math.log(1.6e8)], [38.4, Math.log(1.9e8)], [LOOP_SECONDS, Math.log(1.95e8)],
+  [30, Math.log(8.5 - CATHEDRAL_MIDDLE)], [31.1, 4.4], [32.2, 8.2], [33.3, Math.log(56000)], [34.3, Math.log(70000)],
+  [35.2, 14.6], [36.5, Math.log(1.3e8)], [38.2, Math.log(1.75e8)], [LOOP_SECONDS, Math.log(1.8e8)],
 ]);
 
 /** Distance from the middle of the cathedral, in its units. */
 export const distanceAt = (time) => (time < 30 ? aisle(time) - CATHEDRAL_MIDDLE : Math.exp(pullBack(time)));
+const logDistance = (time) => Math.log(Math.max(1, distanceAt(time)));
 
 export function cathedralAt(time) {
   const far = distanceAt(time);
   return {
-    shown: smooth(12.4, 14.0, time) * (1 - smooth(4.6, 6.0, Math.log(far))) * (time > 34 ? 0 : 1),
+    shown: smooth(12.4, 14.0, time) * (1 - smooth(4.6, 6.4, logDistance(time))) * (time > 34 ? 0 : 1),
+    /** The light down the aisle, lost to sight once the camera is well outside. */
+    light: 1 - smooth(3.3, 4.3, logDistance(time)),
     z: CATHEDRAL_MIDDLE + far,
     x: 0.35 * Math.sin((time - 13) * 0.19) * window_(13, 17, 28, 31, time),
     y: 0.3 * smooth(13, 20, time) + 1.4 * smooth(29.5, 31.5, time),
     pitch: 7.5 * window_(13.5, 18, 29.8, 32, time), // degrees
     /** The height the pillars have grown to. */
-    rise: -9 + 33 * smooth(12.4, 17.5, time),
+    rise: -11 + 45 * smooth(12.4, 17.5, time),
     /** Everything brightens slowly toward the middle of the scene. */
     swell: 0.42 + 0.58 * smooth(14, 21, time) - 0.12 * smooth(28, 31, time),
   };
@@ -101,14 +107,14 @@ export function cathedralAt(time) {
 
 export function galaxyAt(time) {
   const lightYears = distanceAt(time) * LIGHT_YEARS_PER_UNIT;
-  const log = Math.log(lightYears);
+  const log = Math.log(Math.max(1, lightYears));
   return {
     lightYears,
-    shown: time < 29 ? 0 : smooth(5.2, 7.5, log) * (1 - smooth(13.4, 15.2, log)),
+    shown: time < 29 ? 0 : smooth(7.4, 9.7, log) * (1 - smooth(13.0, 15.8, log)),
     /** 0: the nebula is in the middle of the picture. 1: the whole galaxy is. */
     centered: smooth(8.2, 11.6, log),
     /** The nebula as one glow in a spiral arm. */
-    spot: time < 29 ? 0 : smooth(5.0, 6.4, log) * (1 - smooth(13.0, 14.5, log)),
+    spot: time < 29 ? 0 : smooth(5.0, 6.8, log) * (1 - smooth(12.4, 15.2, log)),
   };
 }
 
@@ -116,18 +122,18 @@ export function webAt(time) {
   const megaLightYears = (distanceAt(time) * LIGHT_YEARS_PER_UNIT) / 1e6;
   return {
     megaLightYears,
-    shown: time < 33 ? 0 : smooth(13.2, 16.5, Math.log(megaLightYears * 1e6)) * (1 - smooth(38.7, 39.8, time)),
+    shown: time < 33 ? 0 : smooth(13.4, 16, Math.log(Math.max(1, megaLightYears * 1e6))) * (1 - smooth(38.7, 39.8, time)),
     /** Strands of galaxies drawing together into branches. */
     branches: smooth(36.9, 39.0, time),
     /** The speck in the middle: our galaxy, then the first blossom. */
-    speck: smooth(33.9, 35.2, time),
+    speck: smooth(33.9, 35.2, time) * (1 - smooth(38.8, 39.9, time)),
   };
 }
 
 /** Stars streaming past, only while the camera moves quickly. */
 export const streamingAt = (time) => Math.max(window_(9.8, 11.2, 13.4, 15.2, time), window_(30.2, 31, 32.2, 32.9, time));
 /** A clock for the streaming stars that runs with the logarithm of distance. */
-export const streamClock = (time) => (time < 16 ? homeDistance(time) : Math.log(distanceAt(time)));
+export const streamClock = (time) => (time < 16 ? homeDistance(time) : logDistance(time));
 
 /** The real starry sky behind everything. */
 export const skyAt = (time) => (time < 20 ? 1 - 0.55 * smooth(13.5, 16, time) : 0.45 * (1 - smooth(30.4, 31.6, time)));
@@ -138,8 +144,8 @@ export function lanternAt(time) {
   return {
     light: smooth(10.6, 12.4, time) * (1 - smooth(30, 31.2, time)),
     x: 0.012 * Math.sin(time * 0.31) * inAisle,
-    y: -0.035 - 0.105 * inAisle + 0.006 * Math.sin(time * 0.53) * inAisle,
-    size: 1 + 0.5 * inAisle - 0.55 * smooth(17, 30, time),
+    y: -0.035 - 0.225 * inAisle + 0.006 * Math.sin(time * 0.53) * inAisle,
+    size: 1 + 0.1 * inAisle - 0.35 * smooth(17, 30, time),
   };
 }
 
