@@ -36,10 +36,11 @@
   text-shadow: 0 0 10px rgb(2 4 10 / .9), 0 0 3px rgb(2 4 10 / .8);
 }
 #title :focus-visible { outline: 1px solid currentcolor; outline-offset: 2px; }
-#title .begin {
+#title :is(.begin, .skip) {
   position: absolute; left: 50%; bottom: calc(var(--edge) + 5.5vh); transform: translateX(-50%);
   font: 400 clamp(19px, calc(var(--size) * .34), 30px)/1.2 Marcellus, Georgia, serif; letter-spacing: .16em; text-indent: .16em;
 }
+#title .skip { font-size: clamp(16px, calc(var(--size) * .26), 23px); }
 #title .begin::after {
   content: ""; position: absolute; left: 50%; bottom: 4px; width: 2.6em; height: 1px; margin-left: -1.3em; background: currentcolor; opacity: .55;
   transition: width .6s, margin .6s, opacity .6s;
@@ -58,6 +59,6 @@
 #title.is-playing .sound i { background-size: 2px 9px, 2px 15px, 2px 9px; }
 #title .wait { position: absolute; left: 0; right: 0; bottom: calc(var(--edge) + 7vh); font-size: 18px; letter-spacing: .08em; opacity: .85; }
 
-/* On a phone the two small buttons need the corner, so Begin moves above them. */
-@media (max-width: 700px) { #title .begin { bottom: calc(var(--edge) + 112px); } }
+/* On a phone the two small buttons need the corner, so Begin and Skip move above them. */
+@media (max-width: 700px) { #title :is(.begin, .skip) { bottom: calc(var(--edge) + 112px); } }
 @media (prefers-reduced-motion: reduce) { #title * { transition: none !important; } }

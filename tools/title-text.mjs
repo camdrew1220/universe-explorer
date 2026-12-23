@@ -34,7 +34,7 @@ try {
   // First visit: from black, with the display hidden and only the sound button offered.
   await step(0.5);
   assert.deepEqual(await state(), { phase: 'playing', mode: 'intro', begun: false, sound: false, blocked: true, muted: false });
-  assert.equal(await see('.begin').isVisible(), false);
+  assert.deepEqual([await see('.begin').isVisible(), await see('.skip').isVisible()], [false, false]);
   assert.equal(await see('h1').isVisible(), false);
   assert.equal(await page.locator('#ui .top').isVisible(), false);
 
@@ -50,14 +50,20 @@ try {
   assert.equal(await page.locator('#ui .destinations').isVisible(), false);
 
   // The words follow the timeline.
-  await step(34.5);
+  await step(9.5);
+  assert.deepEqual([await opacity('.skip'), await see('.begin').isVisible()], [0.62, false], 'a faint Skip while the film plays');
+  await step(25);
   await page.getByRole('heading', { name: 'Explore Our Universe' }).waitFor();
   await page.getByText('All this light, and most of it still unseen.').waitFor();
-  assert.deepEqual([await opacity('.words p'), await opacity('.begin'), await opacity('.truth')], [1, 1, 1]);
+  assert.deepEqual([await opacity('.words p'), await opacity('.begin'), await opacity('.truth')].map(Math.round), [1, 0, 1]);
+  const early = await opacity('.begin');
+  assert.ok(early > 0.25 && !(await see('.skip').isVisible()), 'Begin has taken over, not yet at full light');
   assert.equal(await see('.again').isVisible(), false, 'not while the story is still playing');
 
   // The story plays once, then settles on the title with Begin fully up, and stays.
-  await step(8);
+  await step(4);
+  assert.ok(await opacity('.begin') > early + 0.2, 'and brightens');
+  await step(4);
   assert.equal(await page.evaluate(() => explorer.title.told), true);
   assert.ok(await see('.again').isVisible() && await opacity('.again') < 1);
   for (const wait of [20, 90]) {
@@ -73,17 +79,18 @@ try {
     assert.deepEqual(await page.evaluate(() => [explorer.title.scene, explorer.title.told, explorer.title.begun, explorer.title.mode]), ['blossom', false, false, 'intro']);
     assert.equal(await see('.again').isVisible(), false);
     await step(15);
-    assert.deepEqual([await see('h1').isVisible(), await opacity('.begin')], [false, 0.5], 'the galaxy, with Begin waiting quietly');
+    assert.deepEqual([await see('h1').isVisible(), await opacity('.skip')], [false, 0.62], 'the galaxy, with Skip again');
     await step(35);
     assert.equal(await page.evaluate(() => explorer.title.told), true);
   }
 
   // Begin works before the prompt is even visible, by Enter, Space, the button or a click anywhere.
   const presses = {
+    'intro&t=12': () => page.keyboard.press('NumpadEnter'),
     'intro&t=0': () => page.keyboard.press('Enter'),
     'intro&t=9': () => page.keyboard.press('Space'),
     'cathedral&t=30': () => see('.begin').click(),
-    'intro&t=16': () => page.keyboard.press('NumpadEnter'),
+    'intro&t=16': () => see('.skip').click(),
     'intro&t=22': () => page.mouse.click(300, 200),
   };
   for (const [query, press] of Object.entries(presses)) {
@@ -93,7 +100,7 @@ try {
     await soundRuns(true);
     assert.equal((await state()).begun, true, query);
     await step(1);
-    assert.equal(await see('.begin').isVisible(), false, 'the words are gone');
+    assert.ok(!(await see('.begin').isVisible()) && !(await see('.skip').isVisible()), 'the words are gone');
     await step(5);
     assert.deepEqual(await state(), { phase: 'off', mode: null, begun: false, sound: true, blocked: false, muted: false });
     assert.equal(await page.evaluate(() => explorer.flight.state.speedKmS), 0, 'the key that begins does not fly the ship');

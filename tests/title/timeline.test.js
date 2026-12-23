@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DIVE, FADE, MOMENTS, REST, SCENES, STARTS, TEXT, TOLD_AT, createTitleClock, sceneAt, textAt } from '../../src/title/timeline.js';
+import { BEGIN, DIVE, FADE, MOMENTS, REST, SCENES, STARTS, TEXT, TOLD_AT, createTitleClock, sceneAt, textAt } from '../../src/title/timeline.js';
 
 const ready = () => true;
 const run = (clock, seconds, sceneReady = ready, gameReady = true, dt = 1 / 60) => {
@@ -16,18 +16,20 @@ test('the scenes fill the story with no gaps', () => {
 });
 
 test('the line follows the title, and the words come once', () => {
-  for (const track of Object.values(TEXT)) {
+  const { skip, ...words } = TEXT;
+  for (const track of [...Object.values(words), BEGIN]) {
     track.slice(1).forEach(([time, value], i) => assert.ok(time > track[i][0] && value >= track[i][1]));
     assert.equal(track.at(-1)[1], 1);
-    assert.ok(track.at(-1)[0] < TOLD_AT);
+    assert.ok(track.at(-1)[0] < TOLD_AT + 2);
   }
   assert.ok(textAt(31).title === 1 && textAt(31).line === 0);
-  assert.deepEqual(textAt(16), { title: 0, line: 0, imagined: 0, prompt: 0.5 }, 'Begin stays quiet while there is more to see');
+  assert.deepEqual(textAt(16), { title: 0, line: 0, imagined: 0, skip: 0.62, begin: 0 }, 'leaving early is a faint Skip');
+  assert.equal(skip.at(-1)[1], 0);
 });
 
 test('return visits open with the title showing, reduced motion stays calm', () => {
   const back = createTitleClock('cathedral').state;
-  assert.equal(back.text.prompt, 1);
+  assert.equal(back.text.begin, 1);
   assert.equal(back.scene, 'cathedral');
   assert.equal(back.text.title, 1);
   const calm = run(createTitleClock('calm'), 60);
@@ -46,10 +48,12 @@ test('the story plays once in full, then settles and stays', () => {
     const move = state.time - before.time;
     assert.ok(Math.abs(move - before.move) < 0.0005, `the pace jumps at ${i / 60} s`);
     for (const name of Object.keys(before.text)) assert.ok(Math.abs(state.text[name] - before.text[name]) < 0.05, `${name} jumps at ${i / 60} s`);
+    assert.ok(state.text.skip === 0 || state.text.begin === 0, 'never both');
+    assert.ok(state.text.begin >= before.text.begin, 'Begin only gets brighter');
     before = { time: state.time, move, text: { ...state.text } };
     if (i / 60 > 45) {
       assert.ok(state.time >= REST.near - 1e-6 && state.time <= REST.far + 1e-6);
-      assert.deepEqual(state.text, { title: 1, line: 1, prompt: 1, imagined: 1, again: 1 });
+      assert.deepEqual(state.text, { title: 1, line: 1, skip: 0, begin: 1, imagined: 1, again: 1 });
       assert.equal(state.told, true);
     } else if (i / 60 < TOLD_AT - 0.1) assert.ok(!state.told && state.text.again === 0);
   }
@@ -65,7 +69,7 @@ test('a return visit settles in the same place and keeps its words', () => {
     assert.ok(Math.abs(clock.state.time - before) < 0.02);
     assert.equal(clock.state.scene, 'cathedral');
     const { again, ...words } = clock.state.text;
-    assert.deepEqual(words, { title: 1, line: 1, prompt: 1, imagined: 1 });
+    assert.deepEqual(words, { title: 1, line: 1, skip: 0, begin: 1, imagined: 1 });
     before = clock.state.time;
   }
   assert.ok(before >= REST.near && before <= REST.far);

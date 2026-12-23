@@ -29,11 +29,17 @@ export const MOMENTS = Object.freeze({
 export const TEXT = Object.freeze({
   title: Object.freeze([[28, 0], [31, 1]]),
   line: Object.freeze([[31.5, 0], [34.5, 1]]),
-  // Begin works from the start, but stays quiet until the story has arrived.
-  prompt: Object.freeze([[3.5, 0], [5.5, 0.5], [32.5, 0.5], [35, 1]]),
+  // Leaving early is called Skip and stays faint. As the title arrives it makes way for Begin.
+  skip: Object.freeze([[2, 0], [4, 0.62], [28.5, 0.62], [30, 0]]),
   // The accuracy label: the cathedral is Imagined.
   imagined: Object.freeze([[25.5, 0], [27.5, 1]]),
 });
+
+/**
+ * Begin brightens slowly until the story has ended, to say that there is nothing left to
+ * wait for. In seconds since the story began, because story time slows down by then.
+ */
+export const BEGIN = Object.freeze([[30.5, 0], [32.5, 0.3], [41, 1]]);
 
 /** Where each kind of visit starts. */
 export const STARTS = Object.freeze({
@@ -84,10 +90,14 @@ export function readTrack(track, time) {
 
 export const sceneAt = (time) => SCENES.find((scene) => time < scene.end) ?? SCENES.at(-1);
 
-/** Text opacities. Return visits and reduced motion have the words up from the start. */
-export function textAt(time, { mode = 'intro' } = {}) {
-  if (mode !== 'intro') return { title: 1, line: 1, prompt: 1, imagined: 1 };
-  return Object.fromEntries(Object.entries(TEXT).map(([name, track]) => [name, readTrack(track, time)]));
+/**
+ * Text opacities. Return visits and reduced motion have the words up from the start.
+ * @param seconds since the story began
+ */
+export function textAt(time, mode = 'intro', seconds = time) {
+  if (mode !== 'intro') return { title: 1, line: 1, skip: 0, begin: 1, imagined: 1 };
+  const text = Object.fromEntries(Object.entries(TEXT).map(([name, track]) => [name, readTrack(track, time)]));
+  return { ...text, begin: readTrack(BEGIN, seconds) };
 }
 
 /** Story time after `seconds` of playing. Every visit ends in the same slow drift. */
@@ -126,7 +136,7 @@ export function createTitleClock(mode, startTime = STARTS[mode].time) {
     dive: 0, // 0 to 1 through the dive or the fade
     rewind: 0, // 0 to 1: how dark it is before the story plays again; see index.js
     diveSeconds: mode === 'calm' ? FADE.seconds : DIVE.seconds,
-    text: { ...textAt(startTime, { mode }), again: 0 }, // `again` offers the story from the beginning
+    text: { ...textAt(startTime, mode), again: 0 }, // `again` offers the story from the beginning
   };
   const road = createRoad(mode, startTime);
   let played = 0; // seconds along the road; stands still while the story holds
@@ -171,7 +181,7 @@ export function createTitleClock(mode, startTime = STARTS[mode].time) {
         state.resting = Math.max(0, played - road.restingAt);
       }
       if (state.told && mode !== 'calm') again = Math.min(1, again + step / AGAIN_SECONDS);
-      state.text = { ...textAt(state.time, state), again: smooth(again) };
+      state.text = { ...textAt(state.time, mode, startTime + played), again: smooth(again) };
       if (state.begun) {
         sinceBegin += step;
         const left = 1 - smooth(clamp01(sinceBegin / DIVE.textFadeSeconds));

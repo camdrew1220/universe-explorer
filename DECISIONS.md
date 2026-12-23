@@ -189,11 +189,11 @@ Choices made along the way, and why. Each area writes under its own heading.
 ## Title sequence: words and music
 
 - **The title is set in Marcellus**, whose letters follow Roman ones cut in stone. It keeps its shape over bright dust where thinner faces broke up. The words sit above the middle so the ship keeps the center to itself.
-- **Begin is half bright during the story and fully bright only on the settled title.** Brightness says when to press it, and it still works at any moment before that.
+- **Leaving early is called Skip; Begin comes only with the title.** A dim Begin during the film did not say that there was more to see. Skip is small and faint, fades out as the title appears, and Begin takes its place and brightens over about ten seconds until the story has ended. Both do the same: they dive to the ship from wherever the film is.
 - **Light reaches the middle of the title first and spreads to both ends**, and leaves the same way in reverse.
 - **A soft pool of shade fades in with the title**, so it reads over any background without a visible box.
 - **Play from the beginning appears once the story has ended**, in the corner above the sound button and dimmer than Begin. The picture fades out and the story starts again. With reduced motion it is not offered.
-- **A click anywhere begins**, not only on the word Begin. Only the sound button and Play from the beginning are left out. The words, Begin included, follow the timeline.
+- **A click anywhere begins**, not only on the word Begin. Only the sound button and Play from the beginning are left out. The words, Skip and Begin included, follow the timeline.
 - **On the title screen, sound starts only when asked for:** the sound button, M or Begin. Elsewhere any key or click still starts it. Turning sound off there is the same setting as Mute, so it stays off in the game.
 - **The title music is never scheduled ahead.** Each frame it asks which chord and loudness belong to that moment of the picture. It can start halfway, wait while a scene holds, and stay on the last scene for any length of time. It thins out at the web, is fullest as the title appears, and then its four chords turn slowly.
 - **It is in D major, the key of Earth's flight music.** The dive gathers on an unresolved chord and opens into D as the ship appears, and the flight music comes in underneath on the same chord.
