@@ -62,6 +62,7 @@ try {
     'intro&t=0': () => page.keyboard.press('Enter'),
     'intro&t=9': () => page.keyboard.press('Space'),
     'cathedral&t=24': () => see('.begin').click(),
+    'intro&t=33': () => page.keyboard.press('NumpadEnter'),
     'intro&t=37': () => page.mouse.click(300, 200),
   };
   for (const [query, press] of Object.entries(presses)) {
