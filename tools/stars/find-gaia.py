@@ -2,7 +2,7 @@
 
 Usage: python3 tools/stars/find-gaia.py <output folder>
 Needs numpy and pyarrow. It streams the public copy of Gaia DR3 on Amazon S3 (about
-80 GB, 25 minutes) and keeps stars brighter than magnitude 13. Then run build-distances.py.
+80 GB, 25 minutes) and keeps stars brighter than magnitude 13. Then run find-distances.py.
 """
 import importlib.util, os, sys, time
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed

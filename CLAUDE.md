@@ -1,6 +1,6 @@
 # Universe Explorer
 
-A true-to-scale 3D space explorer. Plain HTML, CSS, JavaScript modules and a bundled Three.js. No build step. Hosted on GitHub Pages at `/universe-explorer/`, so every path is relative.
+A true-to-scale 3D space explorer: the solar system and the Milky Way. Plain HTML, CSS, JavaScript modules and a bundled Three.js. No build step. Hosted on GitHub Pages at `/universe-explorer/`, so every path is relative.
 
 ## Commands
 
@@ -10,7 +10,9 @@ A true-to-scale 3D space explorer. Plain HTML, CSS, JavaScript modules and a bun
 - `node tools/ui.mjs` — real browser: guide, destination picker, accuracy label, settings, photo mode
 - `node tools/title.mjs [second ...]` — pictures of the title at any moment; `20+0.4` is the dive from 20 s, 40% done and `s58` is 58 seconds after opening (`MODE=calm`, `QUALITY=high`, `TEXT=1`)
 - `node tools/title-text.mjs` — real browser: title words, Begin, sound button, Replay intro, return visits, Play from the beginning
-- `node tools/jitter.mjs` — measures jitter at Mercury, Earth, Saturn and Pluto
+- `node tools/jitter.mjs` — measures jitter at four planets and two far stars
+- `node tools/journey.mjs [quality=low] [place ...]` — flies from Earth to a place in the galaxy and back, and fails on any visible cut
+- `node tools/galaxy.mjs [view ...]` — pictures from anywhere in the galaxy: `vega`, or a free camera such as `0,90,60000>center@60`
 - `node tools/motion.mjs` — checks that Reverse, Keep in view and Cruise do not shake at eight planets, even with uneven frames
 - `node tools/ship.mjs [view ...]` — ship close-ups from every side and state (`SHIP=wren`, `AT=saturn`)
 - `node tools/sound.mjs [file.wav]` — renders the music and ship sounds and checks loudness
@@ -18,6 +20,7 @@ A true-to-scale 3D space explorer. Plain HTML, CSS, JavaScript modules and a bun
 - `python3 tools/worlds/bake-maps.py <sources> [body ...]` — rebuilds `assets/worlds/` from the original maps (rarely needed)
 - `node tools/worlds/gallery.mjs out.jpg earth:60 venus:20 sky:0:0:80` — contact sheet of worlds and sky without the ship
 - `python3 tools/sky/sum-gaia.py <folder>`, then `bake-milky-way.py <folder>` — rebuilds the Milky Way (streams 30 GB; rarely needed)
+- `python3 tools/stars/find-gaia.py <folder>`, then `find-distances.py`, then `node tools/build-star-distances.mjs` — rebuilds the star distances (rarely needed)
 - `node tools/shots.mjs [body ...]` — screenshots into `screenshots/` (not committed)
 
 The browser tools need Playwright: if it is installed globally, `export NODE_PATH=$(npm root -g)`.
@@ -36,18 +39,24 @@ Each area is worked on separately. Edit only your own files. If you need a chang
 | Title sequence | `src/title/`, `tests/title/` |
 | Interface | `src/ui/`, `css/ui.css`, `css/title.css`, `assets/ui/`, `tests/ui/` |
 | Sky and sound | `src/sky/`, `src/audio/`, `assets/sky/`, `assets/audio/`, `tests/sky/`, `tests/audio/` |
+| Galaxy foundation (shared) | `src/galaxy/index.js`, `scenes.js`, `noise.js`, `src/galaxy/places/index.js`, `tests/galaxy/places.test.js`, `sky.test.js` |
+| Galaxy: stars and the Milky Way | `src/galaxy/stars/`, `src/galaxy/milky-way/`, `src/galaxy/places/stars.js`, `assets/stars/`, `tests/galaxy/stars/` |
+| Galaxy: nebulae, black hole, Imagined | `src/galaxy/nebulae/`, `src/galaxy/black-hole/`, `src/galaxy/imagined/`, `src/galaxy/places/nebulae.js`, `places/imagined.js`, `assets/nebulae/`, `tests/galaxy/nebulae/` |
+| Galaxy: flight, interface, sound | the Flight and Interface rows, `src/audio/`, `src/core/cruise.js`, `src/core/navigation.js` |
 
-In `DECISIONS.md` and `CREDITS.md`, write only under your own heading.
+In `DECISIONS.md` and `CREDITS.md`, write only under your own heading. `CREDITS.md` has “Galaxy: stars” and “Galaxy: nebulae” ready.
 
 `src/core/` is pure math and data: no Three.js and no DOM, so Node can test it. Put new physics there or in a pure file in your own folder.
 
 ## How the parts connect
 
-Each area exports one `create…(ctx)` from its `index.js` and returns an object with `update(frame)`. `ctx` holds `system, view, sunlight, settings, events, input, params, loop`, plus `flight, worlds, sky, audio, ui`. Creation order is flight, worlds, sky, audio, ui, so read a later one only inside `update`. Update order each frame: flight, sunlight, worlds, sky, audio, ui, render. `frame` is `{ index, time, dt }` in real seconds.
+Each area exports one `create…(ctx)` from its `index.js` and returns an object with `update(frame)`. `ctx` holds `system, atlas, view, sunlight, settings, events, input, params, loop, noise`, plus `flight, worlds, sky, galaxy, audio, ui`, and `accuracyOf(place or null)`, the label on screen (null is open space). Creation order is flight, worlds, sky, galaxy, audio, ui, so read a later one only inside `update`. Update order each frame: flight, sunlight, worlds, sky, galaxy, audio, ui, render. `frame` is `{ index, time, dt }` in real seconds.
 
 **system** — `bodies` (parents before moons), `get(id)`, `moonsOf(id)`, `orientationAt(body, time)`, `date`. A body has `id, name, kind ('star'|'planet'|'dwarf'|'moon'), parent, position, radiusKm, radiiKm, color, cloudTopKm?, rings?, spin, orbit`. `cloudTopKm` raises the ship's safety limit above opaque clouds.
 
-**view** — `getLayer('space'|'sky').scene`, `place(object, position)` every frame, `project(position, radiusKm)` for labels, `relativeKm(position)`, `setPost(post)`, `capture(frame)` for photos, `camera` (only flight and the title call `setCamera`). `setStage({ prepare, layers })` lets the title draw its own layers around the game's, and `compile(layer)` prepares shaders without a stall.
+**atlas** — every place, near and far, behind one interface; use it instead of `system` for anything the ship can reach. `get(id)`, `has(id)`, `bodies` (all that is solid and drawn), `places` (all beyond the solar system), `stars`, `around(id)`, `starOf(body)`, `lyFromHome(position)`. Places have the same fields as bodies, plus `galactic: true`.
+
+**view** — `getLayer('space'|'galaxy'|'sky').scene`, `place(object, position)` every frame, `project(position, radiusKm)` for labels, `relativeKm(position)`, `setPost(post)`, `capture(frame)` for photos, `camera` (only flight and the title call `setCamera`). `setStage({ prepare, layers })` lets the title draw its own layers around the game's, and `compile(layer)` prepares shaders without a stall.
 
 **flight** — `state` is read-only outside flight: `position, orientation, speedKmS` (never negative), `speedId, throttle` (-1 to 1), `reverse, mode, cameraMode, targetId, keepInViewId, looking, trip, nearestId, altitudeKm`. `trip` is null or `{ targetId, elapsedSeconds, totalSeconds, remainingSeconds, remainingKm, distanceKm, aroundIds, cruise, topSpeedKmS }`; `distanceKm` is the length of the whole path and `aroundIds` lists bodies it bends around. The trip's target can differ from `state.targetId`. `setThrottle` and `flipDirection` do nothing during autopilot. Commands: `selectSpeed(id), setThrottle(-1..1), flipDirection(), setTarget(id|null), engageAutopilot(), cancelAutopilot(), jumpTo(id), keepInView(id|null), setCameraMode('chase'|'cockpit')`. Autopilot holds the selected speed, or flies a timed Cruise (`src/core/cruise.js`) if the `cruiseSeconds` setting is not 0. Only `cancelAutopilot`, `jumpTo`, arrival or a safety stop ends a trip.
 
@@ -61,22 +70,44 @@ Each area exports one `create…(ctx)` from its `index.js` and returns an object
 
 **title** — the opening film. The intro plays its five scenes once (blossom, leaving, galaxy, web, cathedral) and stays in the last with the title and Begin; return visits open there. `src/title/timeline.js` holds every time (scenes, text, dive) and is the only place to change one. `ctx.title` has `phase ('off'|'playing'|'diving'), mode ('intro'|'cathedral'|'calm'), time, told (the story has been played), resting (seconds since the camera began to settle in the cathedral), scene, ambient, holding, begun, dive (0 to 1), diveSeconds, rewind, text {title, line, skip, begin, imagined, again}`, `start(mode, time)`, `begin()` and `playAgain()`. While `phase` is not 'off' it replaces the game's updates and `ctx.input.blocked` is true. The words are in `src/ui/title/` and `css/title.css`, drawn into `#title`; `#ui` has the class `is-title` and is hidden meanwhile. `film.js` is the picture: `path.js` (pure) says where everything is at each second, `home.js` places the real ship, Earth and Sun, `cathedral/` bakes the pillars into 3D textures and draws them, `far.js` is the galaxy, dawn and passing stars, `web.js` the web of galaxies whose strands stand up into the pillars. The film exists only while `phase` is not 'off'. Pages with `?at` or `?paused` skip the title.
 
+**galaxy** — see “The galaxy” below. `accuracyOf(place)`, `whenReady()` (settles when the galaxy and the scenes now wanted can be drawn). For a picture away from home wait for `sky.allReady` too, which includes the star distances.
+
 **events** — `title:started {mode}`, `title:scene {scene, told}`, `title:waiting`, `title:begin {mode, scene, time, seconds}` (the dive starts now), `title:done`, `title:replay` (send this to play it again), `settings:changed {key, value}`, `view:resized`, `flight:speed`, `flight:target`, `flight:departed`, `flight:arrived`, `flight:canceled`, `flight:blocked {bodyId, backward}`, `flight:jumped`, `flight:view {bodyId|null}`, `flight:camera {cameraMode, keepingId}`.
 
 **settings** — names and defaults are in `src/engine/settings.js`; what each quality level allows is in `src/engine/quality.js`. `src/engine/pace.js` lowers the resolution when frames come slowly, so read `view.size.pixelRatio` each frame instead of keeping it.
 
-**keys** — Flight: Space go/stop, W S throttle (S past zero is reverse), B flip direction, 1–9 speed, `[ ]` slower/faster, Shift fine control, A D and arrows steer, Q E roll, F face target, R level, T next target (Shift+T previous), G autopilot, N trip style, J jump, X full stop, V keep in view, C view. On the canvas: drag looks around, right-drag or Option-drag steers (the `drag` setting swaps them; in autopilot both look), wheel zooms. Interface: H (help), L (labels), M (mute), O (destinations), P (photo), I (info), Esc. The interface sets `ctx.input.blocked = true` while a panel needs the keyboard, and flight then ignores input. `#ui` ignores the pointer; turn `pointer-events` on for real controls only.
+**keys** — Flight: Space go/stop, W S throttle (S past zero is reverse), B flip direction, 1–9 0 − = the twelve speeds, `[ ]` slower/faster, Shift fine control, A D and arrows steer, Q E roll, F face target, R level, T next target (Shift+T previous), G autopilot, N trip style, J jump, X full stop, V keep in view, C view. On the canvas: drag looks around, right-drag or Option-drag steers (the `drag` setting swaps them; in autopilot both look), wheel zooms. Interface: H (help), L (labels), M (mute), O (destinations), P (photo), I (info), Esc. The interface sets `ctx.input.blocked = true` while a panel needs the keyboard, and flight then ignores input. `#ui` ignores the pointer; turn `pointer-events` on for real controls only.
 
 **credits** — the in-app credits screen loads `./CREDITS.md`, so that file is the only list.
+
+## The galaxy
+
+**Frames.** A position is `{ x, y, z, frame }`. `solar` is km from the Sun (the default when `frame` is missing), `galaxy` is light-years from the galactic center. Every place beyond home has its own frame in km, named by its id, and open space uses `deep:x,y,z`. So never subtract positions yourself: use `displacementKm`, `distanceKm`, `moveKm` and `toFrame` from `src/core/frames.js`. The ship changes frame by itself (`atlas.rehome`), which keeps a meter exact anywhere.
+
+**Adding a place.** Put a plain record in your file in `src/galaxy/places/`:
+
+- `id, name, group ('stars'|'planets'|'clusters'|'nebulae'|'imagined')` and `kind ('star'|'planet'|'neutron-star'|'black-hole'|'cluster'|'nebula'|'region')`. Clusters, nebulae and regions can be flown into; the rest are solid, unless `solid` says otherwise.
+- `at`: `{ ra, dec, ly }` or `{ l, b, ly }` in degrees from the Sun, `{ x, y, z }` in the `galaxy` frame, or `{ near: id, offsetKm(days) }` for something beside an earlier record (`src/core/far-orbits.js` has orbits).
+- `radiusKm` or `radiusLy`. Optional: `viewingKm` (where autopilot stops), `arriveFrom` (a direction from the center to the best viewpoint; autopilot arrives there).
+- `label` and `note`: how true it is. `star: { magnitude, colorIndex, kelvin, luminosity }` for stars.
+- `drawn: true` once there is something to see. Until then nobody can find, name or hit it.
+- `scene: () => import('../nebulae/orion.js')`: the module that draws it. Optional `loadLy`: how near the ship must be to load it (60 radii by default).
+
+**Scenes.** `src/galaxy/scenes.js` loads a scene module when the ship comes near or heads there, and drops it when the ship leaves. The module exports `create(ctx, place)`, which returns `{ object, layer, ready, accuracy, update({ frame, km, radii, shownSeconds }), dispose() }`. `object` is placed at the center for you, in `layer`: `'galaxy'` (default, units are light-years, for anything large) or `'space'` (km, for solid things). `ready` is an optional promise; `accuracy` an optional `{ label, note }` that wins over the record's. A scene must fade itself in from nothing as it nears, must not stall a frame (use `view.compile`, bake in slices), and is rebuilt when the quality changes. `update` runs only while it is near. Suns, the star field and the Milky Way are always on instead, so they are not scenes.
+
+**From sky to space.** The star field (`src/sky/stars.js`) is always 3D. Gaia's map fades into the model in `src/galaxy/milky-way/` between 120 and 2,500 light-years from home (`src/sky/handover.js`). `src/galaxy/milky-way/model.js` is the one description of the galaxy's shape. The sky from Earth must not change.
+
+**Noise.** `ctx.noise` is one repeating 64-cubed block of 3D noise for everyone: large lumps, fine lumps, cloud, wisps.
 
 ## Rendering rules
 
 - One unit is 1 km. Axes are J2000 ecliptic: +Z is north, not +Y. The camera is always at the origin.
 - Never put a raw position into an Object3D. Use `view.place`. Attach ship parts as children of one object placed at `flight.state.position`.
 - Body axes: +X is longitude 0, +Y is north, -Z is 90° east. This matches `SphereGeometry` with a standard -180° to 180° map. Scale a unit sphere by `radiiKm[0], radiiKm[2], radiiKm[1]`.
-- Depth is logarithmic. Custom shaders in `space` must include Three's `logdepthbuf_pars_*` and `logdepthbuf_*` chunks.
+- Layers are drawn in order: `sky` (light-years, no depth), `galaxy` (light-years), `space` (km). Each has its own depth, so everything in `space` is in front of everything in `galaxy`.
+- Depth is logarithmic. Custom shaders in `space` and `galaxy` must include Three's `logdepthbuf_pars_*` and `logdepthbuf_*` chunks.
 - Output linear HDR. A sunlit white surface is 1.6, so bloom should start above about 2 and the Sun should be far above it. Tone mapping happens once, in the post step.
-- The Sun is the only light in `space`. Don't add others: they would light every planet. Fill light for the ship belongs in its own materials.
+- The nearest bright star is the only light in `space` (`sunlight.source`), and the picture brightens as it gets dimmer. Don't add others: they would light every planet. Fill light for the ship belongs in its own materials.
 - Three.js is 0.188.0 in `vendor/three/`. If you need an add-on, copy that file from the same npm version into `vendor/three/addons/`, keeping its folder.
 
 ## Conventions
