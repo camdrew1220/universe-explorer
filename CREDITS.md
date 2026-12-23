@@ -87,6 +87,13 @@ NASA, ESA and USGS do not endorse this app. Maps were resized, and most had thei
 - **TRAPPIST-1 and its planets:** E. Agol and others (2021).
 - **Sizes, temperatures and colors of the other named stars:** published values, from general reference knowledge.
 
+## Galaxy: flight, interface and sound
+
+- **Fact cards:** rewritten from public pages by NASA, ESA, JPL and the University of Chicago: Betelgeuse's companion, Alpha Centauri and TRAPPIST-1 as seen by Webb, Barnard's Star and its planets, the Orion Nebula, the Pillars of Creation, the Ring Nebula, and Omega Centauri and its likely black hole (ESA/Hubble heic2409).
+- **Helix, Ring and Carina Nebulae:** ages and sizes also checked against Wikipedia (CC BY-SA 4.0).
+- **What was happening on Earth, for Light from home:** general history, with the oldest dates checked against Wikipedia's Timeline of prehistory (CC BY-SA 4.0). https://en.wikipedia.org/wiki/Timeline_of_prehistory
+- **The map** draws the app's own model of the galaxy. **The music** is generated in the browser.
+
 ## Galaxy: nebulae
 
 - **Places, distances and sizes:** published values, from general reference knowledge.

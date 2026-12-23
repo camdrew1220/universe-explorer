@@ -87,11 +87,13 @@ export function yearOf(date) {
 
 const roundTo = (value, step) => Math.round(value / step) * step;
 const digits = (value) => value.toLocaleString('en-US');
+const ROUGH_FROM_LY = 100; // farther than this, distances themselves are a little uncertain
+const roundingAt = (lightYears) => (lightYears < 300 ? 1 : lightYears < 10000 ? 10 : 100);
 
 /** "in 2001", "around 680", "around 24,600 BC": no more exact than the distance deserves. */
 export function formatYear(year, lightYears) {
-  const step = lightYears < 1000 ? 1 : lightYears < 10000 ? 10 : 100;
-  const word = step === 1 ? 'in' : 'around';
+  const step = roundingAt(lightYears);
+  const word = lightYears < ROUGH_FROM_LY ? 'in' : 'around';
   if (year >= 1) return `${word} ${step === 1 ? Math.floor(year) : Math.max(1, roundTo(year, step))}${year < 1000 ? ' AD' : ''}`;
   const before = Math.max(1, roundTo(1 - Math.floor(year), step));
   return `${word} ${before >= 10000 ? digits(before) : before} BC`;
@@ -101,8 +103,7 @@ export function formatYear(year, lightYears) {
 export function formatYearsAgo(lightYears) {
   if (lightYears < 1.05) return `${Math.max(1, Math.round(lightYears * 12))} months ago`;
   if (lightYears < 10) return `${lightYears.toFixed(1)} years ago`;
-  const step = lightYears < 1000 ? 1 : lightYears < 10000 ? 10 : 100;
-  return `${step === 1 ? '' : 'about '}${digits(roundTo(lightYears, step))} years ago`;
+  return `${lightYears < ROUGH_FROM_LY ? '' : 'about '}${digits(roundTo(lightYears, roundingAt(lightYears)))} years ago`;
 }
 
 /** @param lightYears from home, @param date today's */

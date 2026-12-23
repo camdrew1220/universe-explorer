@@ -32,9 +32,9 @@ test('light from home is as old as it is far', () => {
 });
 
 test('years have no year zero, and history is in order', () => {
-  assert.equal(formatYear(1.5, 500), 'in 1 AD');
-  assert.equal(formatYear(0.5, 500), 'in 1 BC');
-  assert.equal(formatYear(-0.5, 500), 'in 2 BC');
+  assert.equal(formatYear(1.5, 50), 'in 1 AD');
+  assert.equal(formatYear(0.5, 50), 'in 1 BC');
+  assert.equal(formatYear(-0.5, 50), 'in 2 BC');
   for (let i = 1; i < HISTORY.length; i++) assert.ok(HISTORY[i][0] > HISTORY[i - 1][0], HISTORY[i][1]);
   for (const [, event] of HISTORY) assert.ok(event.endsWith('.') && event.length < 110, event);
 });
