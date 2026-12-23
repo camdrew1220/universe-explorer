@@ -4,6 +4,7 @@
 //   sirius-a                a place's id: jump there, with the ship and interface
 //   l,b,ly>target@fov       a free camera: galactic longitude, latitude and light-years from the Sun,
 //                           looking at home, center, a place's id, or another l,b
+// Put model: in front to see the 3D model where Gaia's map would be, to compare the two.
 // For example: node tools/galaxy.mjs vega 0,0,0>0,0@70 0,90,60000>center@60
 import { mkdirSync } from 'node:fs';
 import { openApp } from './browser.mjs';
@@ -41,7 +42,7 @@ for (const [n, spec] of views.entries()) {
       loop.step(0);
       return;
     }
-    const [from, rest] = spec.split('>');
+    const [from, rest] = spec.replace('model:', '').split('>');
     const [target, fov = 60] = rest.split('@');
     const [l, b, ly] = from.split(',').map(Number);
     const home = { x: 0, y: 0, z: 0, frame: 'solar' };
@@ -60,6 +61,7 @@ for (const [n, spec] of views.entries()) {
     for (const part of [worlds, sky, galaxy]) { sunlight.update(); part.update(frame); }
     const dust = view.getLayer('space').scene.children.find(({ isPoints, isLineSegments }) => isPoints || isLineSegments);
     if (dust) dust.visible = false;
+    if (spec.startsWith('model:')) galaxy.milkyWay.compare();
     view.render(frame);
   }, spec);
   await page.screenshot({ path: `screenshots/galaxy-${n + 1}.png` });

@@ -57,6 +57,7 @@ export function createMilkyWay(renderer) {
   mesh.frustumCulled = false;
   mesh.renderOrder = 0;
   mesh.visible = false;
+  mesh.name = 'milky-way';
 
   const load = async (name, format, colorSpace) => {
     const response = await fetch(new URL(name, FOLDER));

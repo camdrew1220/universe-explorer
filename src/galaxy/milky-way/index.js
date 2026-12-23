@@ -46,6 +46,11 @@ export function createMilkyWay(ctx, noise) {
         volume.compile().catch(() => {}).finally(() => { mine.done = true; });
       } else if (compiled.done) volume.step();
     },
+    /** For tools/galaxy.mjs: the model alone, wherever the camera is. */
+    compare() {
+      scene.children.find(({ name }) => name === 'milky-way').visible = false;
+      volume.update({ share: 1, brightness: sky.dimming });
+    },
     hide() { volume.overlay.visible = false; stars.points.visible = false; },
     update(lyFromHome) {
       volume.update({ share: 1 - mapShare(lyFromHome), brightness: sky.dimming });

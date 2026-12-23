@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { compile } from '../../engine/compile.js';
 import { getQuality } from '../../engine/quality.js';
-import { MODEL_AXES, SHAPE, SHAPE_GLSL, toModel } from './model.js';
+import { MODEL_AXES, SHAPE, SHAPE_GLSL, crowding, toModel } from './model.js';
 
 const LEVELS = {
   1024: { map: 1024, scale: 0.4, steps: 28 },
@@ -69,7 +69,7 @@ const march = (steps) => `${HEADER}
   uniform vec2 uSpread;
   uniform float uBrightness, uExposure;
   const int STEPS = ${steps};
-  const float HALF = 1.3; // half the thickness of the slab
+  const float HALF = 2.4; // half the thickness of the slab
   const float REACH = 58.0;
   void main() {
     vec3 ray = normalize(uTurn * vec3((vUv * 2.0 - 1.0) * uSpread, -1.0));
@@ -107,13 +107,14 @@ const march = (steps) => `${HEADER}
         vec4 m = textureLod(uMap, p.xy / ${WIDTH.toFixed(1)} + 0.5, clamp(log2(max(t, 0.1) / 90.0) + 0.6, 0.0, 6.0));
         float high = abs(p.z);
         vec3 light = m.r * exp(-high / 0.34) * mix(vec3(1.0, 0.74, 0.48), vec3(0.95, 0.80, 0.68), smoothstep(4.0, 22.0, r)) * 0.36;
+        light += m.r * exp(-high / 1.1) * vec3(0.80, 0.90, 1.0) * 0.09; // the thick disk
         light += m.g * exp(-high / 0.16) * vec3(0.40, 0.62, 1.0) * 0.8;
         light += m.b * exp(-high / 0.13) * vec3(1.0, 0.28, 0.42) * 0.8;
         // Near the ship the map is too coarse, so dust breaks up into clouds of its own.
         vec4 puff = textureLod(uNoise, p * vec3(0.31, 0.31, 0.9), clamp(log2(max(t, 0.1) * 0.35), 0.0, 5.0));
         vec4 wisp = textureLod(uNoise, p * vec3(1.3, 1.3, 2.6) + 0.37, clamp(log2(max(t, 0.1) * 1.4), 0.0, 5.0));
         float torn = smoothstep(0.36, 0.72, puff.b * 0.55 + puff.a * 0.2 + wisp.a * 0.25);
-        float dust = m.a * 2.0 * exp(-pow(high / 0.17, 2.0)) * 4.2 * mix(1.0, 2.1 * torn, smoothstep(14.0, 5.0, t));
+        float dust = m.a * 2.0 * exp(-pow(high / 0.17, 2.0)) * 1.3 * mix(1.0, 2.1 * torn, smoothstep(14.0, 5.0, t));
         vec3 left = exp(-dust * stride * vec3(0.72, 1.0, 1.4)); // dust reddens what it hides
         c += clear * light * stride * mix(vec3(1.0), left, 0.5);
         clear *= left;
@@ -203,9 +204,9 @@ export function createVolume({ view, settings }, noise) {
       uTurn.value.setFromMatrix4(turn).premultiply(toModelAxes);
       const high = Math.tan((fov * Math.PI) / 360);
       uSpread.value.set((high * width) / height, high);
-      // Out of the plane there is less glare from the disk around you, and the whole can shine.
+      // Like an eye, darker where stars crowd around the ship. Outside, the whole can shine.
       const outside = THREE.MathUtils.smoothstep(Math.max(Math.abs(z) / 1000, Math.hypot(x, y) / 1000 - 45), 1, 14);
-      uExposure.value = 0.16 + 0.5 * outside;
+      uExposure.value = THREE.MathUtils.lerp(0.7 / Math.max(1, crowding(Math.hypot(x, y, z))), 0.5, Math.min(1, outside * 2.5));
       uBrightness.value = share * brightness * (1 + 0.5 * outside);
       const before = renderer.getRenderTarget();
       drawInto(target, walk);

@@ -23,6 +23,7 @@ export const STAR_VERTEX = `
     // The real range from Sirius to the faintest star here is over
     // a million to 1. The power squeezes it into what a screen can show.
     float light = min(pow(10.0, -0.4 * 0.68 * magnitude) * 4.6, 14.0);
+    light *= smoothstep(15.0, 12.0, magnitude); // or crowds of stars too faint to see would add up to a glow
     return mix(light, 60.0 * pow(10.0, -0.02 * (magnitude + 26.74)), smoothstep(8.0, 16.7, -magnitude));
   }
   void showStar(vec3 seen, float magnitude, vec3 tint) {
