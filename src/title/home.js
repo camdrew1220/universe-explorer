@@ -210,7 +210,10 @@ export function createHome({ system, view, flight, sunlight }) {
     facing,
     readGameView,
     showGameView,
-    /** Points on the wood near the first blossom, seen from the film's first picture, in meters. */
+    /**
+     * The wood near the first blossom, seen from the film's first picture, in meters:
+     * { points: [x, y, z, ...], limbs: [{ points: [[x, y, z], ...], radius }] }.
+     */
     branchesSeen() {
       const from = shipSeen(homeAt(0), new THREE.Vector3());
       const { wood, triangles } = grown;
@@ -231,7 +234,13 @@ export function createHome({ system, view, flight, sunlight }) {
         a.applyQuaternion(shipTurn).add(from);
         if (a.z < -0.3) out.push(a.x, a.y, a.z);
       }
-      return out;
+      const limbs = [];
+      for (const { points, radius } of grown.limbs) {
+        const seenAt = points.map((point) => a.set(...point).applyQuaternion(shipTurn).add(from).toArray());
+        const inView = seenAt.filter(([x, y, z]) => z < -0.6 && z > -9 && Math.abs(x) < -0.8 * z && Math.abs(y) < -0.5 * z);
+        if (inView.length > 2 && seenAt.every(([, , z]) => z < -0.3)) limbs.push({ points: seenAt, radius });
+      }
+      return { points: out, limbs };
     },
     /**
      * Set the camera, then the ship's place. Call before sunlight and worlds update.
@@ -243,6 +252,15 @@ export function createHome({ system, view, flight, sunlight }) {
       const far = pose.ship.distanceTo(earthAt);
       view.setCamera({ anchor: { x: pose.ship.x, y: pose.ship.y, z: pose.ship.z }, offset: pose.offset, orientation: plain(pose.camera) });
       return { ...now, landed: s, far };
+    },
+    /** Where Earth and the Sun are for the camera just set: directions, and the angle from Earth's middle to its edge. */
+    horizon(out) {
+      a.copy(pose.ship).add(pose.offset);
+      const undo = pose.camera.clone().invert();
+      out.earth.copy(earthAt).sub(a);
+      out.edge = Math.asin(Math.min(1, earth.radiusKm / out.earth.length()));
+      out.earth.normalize().applyQuaternion(undo);
+      out.sun.copy(sun.position).sub(a).normalize().applyQuaternion(undo);
     },
     updateShip({ dt, time }, now, landing) {
       const { ship } = flight;

@@ -6,9 +6,10 @@ import { DEFAULT_FOV } from '../engine/view.js';
 import { createBake } from './cathedral/bake.js';
 import { createLights } from './cathedral/lights.js';
 import { createMarch } from './cathedral/march.js';
-import { createGalaxy, createSpark, createStream, createWeb } from './far.js';
+import { createDawn, createGalaxy, createSpark, createStream } from './far.js';
 import { createHome } from './home.js';
 import { cathedralAt, diveAt, galaxyAt, HOME_TIME, lanternAt, skyAt, smooth, streamingAt, webAt } from './path.js';
+import { createWeb } from './web.js';
 
 const PATIENCE_MS = 20000; // a map that never comes should not hold the film forever
 const BAKE_PER_FRAME = { waiting: 26, playing: 5 };
@@ -26,6 +27,7 @@ export function createFilm(ctx, mode) {
   const lights = createLights(bake, quality);
   const galaxy = createGalaxy(renderer, bake.detail, quality);
   const stream = createStream({ low: 1200, medium: 2600, high: 4000 }[quality] ?? 2600);
+  const dawn = createDawn();
   const lantern = createSpark();
   const spot = createSpark();
   let web = null;
@@ -46,8 +48,9 @@ export function createFilm(ctx, mode) {
   const webLayer = layer();
   const dust = layer(march.overlay, lights.group);
   const front = layer(lantern.object);
+  const air = layer(dawn.object);
   const top = layer(curtain);
-  const mine = [far, webLayer, dust, front, top];
+  const mine = [far, webLayer, dust, air, front, top];
 
   // Getting ready --------------------------------------------------------------
   const ready = { game: false, earth: false, film: false };
@@ -111,6 +114,7 @@ export function createFilm(ctx, mode) {
         lights.update({ ...look, height });
       }
       galaxy.draw(now.galaxy, spread, width, height);
+      dawn.update(now.dawn, spread);
       stream.update({ time, shown: now.streaming, height });
       web?.update(now.web, ambient, height);
 
@@ -136,6 +140,7 @@ export function createFilm(ctx, mode) {
         now.closing && far,
         now.web.shown > 0 && webLayer,
         now.home && !now.closing && space,
+        now.dawn > 0 && air,
         now.cathedral.shown > 0 && dust,
         front, top,
       ].filter(Boolean);
@@ -194,6 +199,7 @@ export function createFilm(ctx, mode) {
         galaxy: galaxyAt(time), web: webAt(time), streaming: streamingAt(time) * (landing ? 1 - smooth(0, 0.35, landing.home) : 1),
         lantern: lamp,
         closing: time > CLOSING,
+        dawn: 0,
         home: !calm && (landing !== null || time < 14.2 || time > CLOSING),
         sky: landing ? 1 : skyAt(time),
       };
@@ -211,6 +217,8 @@ export function createFilm(ctx, mode) {
       }
       if (!onlyGame) {
         const scene = home.place(time, turnDown, landing);
+        now.dawn = landing ? 0 : scene.dawn;
+        if (now.dawn > 0) home.horizon(dawn.place);
         if (now.home) {
           home.updateShip(look ? { ...frame, dt: 0 } : frame, scene, landing);
           worlds.update(frame, KEEP);
@@ -233,7 +241,7 @@ export function createFilm(ctx, mode) {
     dispose() {
       view.setStage(null);
       home.dispose();
-      for (const part of [bake, march, lights, galaxy, stream, lantern, spot, web]) part?.dispose();
+      for (const part of [bake, march, lights, galaxy, stream, dawn, lantern, spot, web]) part?.dispose();
       curtain.geometry.dispose();
       curtain.material.dispose();
     },
