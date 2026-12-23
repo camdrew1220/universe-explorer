@@ -47,10 +47,11 @@ export function createTreeShip(renderer) {
 
   const outside = new THREE.Group();
   const shield = createShield(shared);
+  const leafMesh = createLeaves(shared, leaves);
   outside.add(
     createWood(createWoodMaterial(shared, bark), builder, blossoms),
     createRoots(shared, bark, roots, tableTexture),
-    createLeaves(shared, leaves), createBlossoms(shared, blossoms), createDew(shared),
+    leafMesh, createBlossoms(shared, blossoms), createDew(shared),
     createStreams(shared, roots, tableTexture), shield,
   );
   const cockpit = createTreeCockpit(shared, bark);
@@ -67,8 +68,11 @@ export function createTreeShip(renderer) {
   return {
     root,
     framing: FRAMING,
+    /** For the title sequence: where things grow, the parts seen from outside, and the shared uniforms. */
+    grown: { leaves, blossoms, wood: builder.data.position, triangles: builder.index }, outside, shared,
+    leafSizes: leafMesh.geometry.getAttribute('spot'),
     /** See src/ship/index.js for the signals. */
-    update({ dt, power, reverse, ftl, inCockpit, light, orientation, eye, reducedMotion }) {
+    update({ dt, power, reverse, ftl, inCockpit, light, orientation, eye, reducedMotion, wake }) {
       const u = shared;
       const step = Math.min(dt, 0.1);
       u.uPower.value += (power - u.uPower.value) * approach(dt, power > u.uPower.value ? 0.35 : 0.7);
@@ -76,7 +80,11 @@ export function createTreeShip(renderer) {
       const p = u.uPower.value;
       const back = u.uReverse.value;
       sap.copy(ftl ? SAP.ftl : SAP.forward).lerp(SAP.reverse, reverse);
-      u.uSap.value.lerp(sap, approach(dt, 0.4));
+      if (wake) sap.multiplyScalar(wake.sap);
+      u.uSap.value.lerp(sap, wake ? 1 : approach(dt, 0.4));
+      u.uWake.value = wake?.front ?? 1e3;
+      u.uSpark.value = wake?.spark ?? 1;
+      u.uStarlight.value = wake?.starlight ?? 1;
 
       const calm = reducedMotion ? 0.35 : 1;
       u.uTime.value = (u.uTime.value + step) % 3600;

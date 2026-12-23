@@ -20,10 +20,14 @@ export function createShips(renderer, settings) {
   let current = null;
   const eye = new Vector3();
 
-  function choose() {
-    const build = BUILDERS[settings.get('ship')] ?? BUILDERS.tree;
+  let forced = null; // the title sequence always shows the tree
+  const make = (build) => {
     if (!built.has(build)) built.set(build, build(renderer));
-    const next = built.get(build);
+    return built.get(build);
+  };
+
+  function choose() {
+    const next = make(forced ?? BUILDERS[settings.get('ship')] ?? BUILDERS.tree);
     if (next === current) return;
     root.clear();
     root.add(next.root);
@@ -33,6 +37,11 @@ export function createShips(renderer, settings) {
 
   return {
     root,
+    /** Show the tree-ship whatever the setting, and return it. `false` goes back to the setting. */
+    useTree(on) {
+      forced = on ? BUILDERS.tree : null;
+      return on ? make(BUILDERS.tree) : null;
+    },
     /** Camera distances for the ship in use, in meters. */
     get framing() { return current.framing; },
     update(signals) {

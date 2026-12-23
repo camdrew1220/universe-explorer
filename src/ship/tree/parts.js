@@ -49,7 +49,7 @@ const WOOD_FRAGMENT = `
     float ao = vShade.x * (0.45 + 0.55 * bark.r);
 
     vec3 c = light(albedo, bumped, v, vP, sunAt(vP + n * 0.05), ao, 0.12 * (1.0 - moss));
-    c += albedo * uBloom * vShade.z * (0.8 + 0.2 * sin(uPulse)) * mix(1.6, 0.9, uInside);
+    c += albedo * uBloom * vShade.z * awake(vP) * (0.8 + 0.2 * sin(uPulse)) * mix(1.6, 0.9, uInside);
 
     // Sap glows down in the cracks, in slow waves that run from nose to roots.
     float crack = 1.0 - smoothstep(0.0, 0.4, bark.g);
@@ -286,10 +286,11 @@ export function createBlossoms(shared, blossoms) {
     side: THREE.DoubleSide,
     vertex: `
       attribute float petal; attribute vec4 spot; attribute vec4 axis;
-      varying vec3 vP; varying vec3 vN; varying vec4 vPetal; // across, along, ring, pulse
+      varying vec3 vP; varying vec3 vN; varying vec4 vPetal; varying float vWake; // across, along, ring, pulse
       void main() {
         ${basis}
-        float pulse = 0.5 + 0.5 * sin(uPulse + axis.w);
+        float wake = awake(spot.xyz);
+        float pulse = (0.5 + 0.5 * sin(uPulse + axis.w)) * wake;
         float angle = petal + axis.w;
         vec3 out1 = x * cos(angle) + y * sin(angle);
         vec3 side = -x * sin(angle) + y * cos(angle);
@@ -299,7 +300,7 @@ export function createBlossoms(shared, blossoms) {
           vN = out1;
         } else {
           // Petals rise, then fold outward. They open and close with the pulse.
-          float rise = mix(0.55, 1.05, position.z) - 0.16 * pulse;
+          float rise = mix(0.55, 1.05, position.z) - 0.16 * pulse + 0.75 * (1.0 - wake); // asleep, it is a closed bud
           float t = position.y;
           float bend = rise - 0.95 * t * t;
           p = out1 * (0.05 + t * cos(bend) * 0.95) + up * t * sin(bend) * 0.95
@@ -307,13 +308,14 @@ export function createBlossoms(shared, blossoms) {
           p *= mix(1.0, 0.7, position.z);
           vN = normalize(up * cos(bend) - out1 * sin(bend) - side * position.x * 1.6);
         }
-        p = spot.xyz + p * spot.w;
+        p = spot.xyz + p * spot.w * mix(0.55, 1.0, wake);
         vP = p;
+        vWake = wake;
         vPetal = vec4(position.x, position.y, position.z, pulse);
         //PROJECT
       }`,
     fragment: `
-      varying vec3 vP; varying vec3 vN; varying vec4 vPetal;
+      varying vec3 vP; varying vec3 vN; varying vec4 vPetal; varying float vWake;
       void main() {
         //DEPTH
         vec3 v = normalize(uEye - vP);
@@ -321,16 +323,16 @@ export function createBlossoms(shared, blossoms) {
         float pulse = vPetal.w;
         vec3 c;
         if (vPetal.z > 1.5) {
-          c = vec3(1.0, 0.62, 0.2) * (0.7 + 1.1 * pulse) * (0.4 + 0.6 * max(dot(n, v), 0.0));
+          c = vec3(1.0, 0.62, 0.2) * vWake * (0.7 + 1.1 * pulse) * (0.4 + 0.6 * max(dot(n, v), 0.0));
         } else {
-          float t = vPetal.y;
+          float t = clamp(vPetal.y, 0.0, 1.0); // smoothed edges can read a little outside the petal
           vec3 albedo = mix(uBloom * 0.4, vec3(0.50, 0.27, 0.42), smoothstep(0.25, 1.0, t));
           float line = 0.5 + 0.5 * cos(vPetal.x * 48.0);
           float sun = sunAt(vP);
           c = light(albedo * 0.8, n, v, vP, sun, 0.8, 0.1) + albedo * max(-dot(n, uSun), 0.0) * sun * 0.6;
           float hollow = 0.35 + 0.65 * smoothstep(0.0, 0.3, abs(vPetal.x)); // a crease down the middle
           c *= hollow;
-          c += uBloom * vec3(0.9, 0.55, 1.0) * (0.12 + 0.75 * pulse) * (exp(-t * 3.4) * 1.5 + (0.03 + 0.22 * line * line) * (1.0 - 0.8 * t) + 0.12 * smoothstep(0.8, 1.0, t));
+          c += vWake * uBloom * vec3(0.9, 0.55, 1.0) * (0.12 + 0.75 * pulse) * (exp(-t * 3.4) * 1.5 + (0.03 + 0.22 * line * line) * (1.0 - 0.8 * t) + 0.12 * smoothstep(0.8, 1.0, t));
         }
         gl_FragColor = vec4(c, 1.0);
       }`,
@@ -346,21 +348,22 @@ export function createBlossoms(shared, blossoms) {
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertex: `
       attribute vec4 spot; attribute vec4 axis;
-      varying vec3 vGlow;
+      varying vec3 vGlow; varying float vWake;
       void main() {
         vec3 center = spot.xyz + axis.xyz * spot.w * 0.35;
         vec3 v = normalize(uEye - center);
         vec3 x = normalize(cross(vec3(0.0, 1.0, 0.001), v)), y = cross(v, x);
         vec3 p = center + v * spot.w * 0.6 + (x * position.x + y * position.y) * spot.w * 2.4;
+        vWake = awake(spot.xyz);
         vGlow = vec3(position.xy, 0.5 + 0.5 * sin(uPulse + axis.w));
         //PROJECT
       }`,
     fragment: `
-      varying vec3 vGlow;
+      varying vec3 vGlow; varying float vWake;
       void main() {
         //DEPTH
         float d = length(vGlow.xy);
-        gl_FragColor = vec4(uBloom * (0.04 + 0.12 * vGlow.z) * (1.0 - 0.7 * uInside) * pow(max(1.0 - d, 0.0), 2.5), 1.0);
+        gl_FragColor = vec4(uBloom * vWake * (0.04 + 0.12 * vGlow.z) * (1.0 - 0.7 * uInside) * pow(max(1.0 - d, 0.0), 2.5), 1.0);
       }`,
   });
   const group = new THREE.Group();
@@ -431,6 +434,7 @@ export function createDew(shared) {
         c += mix(vec3(1.0, 0.6, 0.22), uSap, step(0.5, hash(cell + 21.0))) * lamp * 1.1;
         float edge = pow(1.0 - facing, 3.0);
         c += edge * (vec3(0.16, 0.20, 0.22) + 0.35 * uBounceColor) + 0.03 * uBounceColor;
+        c *= uStarlight;
         vec3 h = normalize(uSun + v);
         float sun = uSunlit * hullShade(vP + n * 0.1);
         c += vec3(1.0, 0.95, 0.85) * (pow(max(dot(n, h), 0.0), 420.0) * 5.0 + pow(max(dot(n, h), 0.0), 40.0) * 0.03) * sun;
@@ -528,7 +532,7 @@ export function createShield(shared) {
         float streak = pow(noise(q) * 0.65 + noise(q * vec3(2.7, 2.7, 1.8)) * 0.35, 5.0) * 5.0;
         c += mix(uSap, tint, 0.5) * streak * uGust * uGust * (0.12 + 0.9 * edge) * (0.25 + lead) * 0.8;
         c += uSap * pow(lead, 6.0) * uGust * uGust * (0.05 + 0.35 * edge);
-        gl_FragColor = vec4(c, 1.0);
+        gl_FragColor = vec4(c * uStarlight, 1.0);
       }`,
   }), 14);
 }

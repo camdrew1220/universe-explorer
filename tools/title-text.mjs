@@ -3,15 +3,25 @@
 import assert from 'node:assert/strict';
 import { openApp } from './browser.mjs';
 
-const { page, problems, close } = await openApp('title&paused');
+const { page, problems, close } = await openApp('title&paused', { width: 640, height: 360 });
 const state = () => page.evaluate(() => {
   const { title, audio, input, settings } = explorer;
   return { phase: title.phase, mode: title.mode, begun: title.begun, sound: audio.running, blocked: input.blocked, muted: settings.get('muted') };
 });
 const step = (seconds) => page.evaluate((count) => { for (let i = 0; i < count; i++) explorer.loop.step(0.1); }, Math.round(seconds * 10));
+// Only the words matter here, so the pictures load but are not drawn.
+const getReady = () => page.evaluate(async () => {
+  const { loop, title, view } = explorer;
+  view.render = () => {};
+  const { film } = title;
+  loop.step(0);
+  film.finish();
+  while (!film.gameReady || !film.canOpen || !['leaving', 'web'].every(film.sceneReady)) await new Promise((resolve) => setTimeout(resolve, 20));
+});
 const open = async (query) => {
   await page.goto(`${page.url().split('?')[0]}?${query}`);
   await page.waitForFunction(() => globalThis.explorer);
+  await getReady();
   await step(2);
 };
 const soundRuns = (on) => page.waitForFunction((want) => { explorer.loop.step(0.01); return explorer.audio.running === want; }, on);
@@ -19,6 +29,8 @@ const see = (selector) => page.locator(`#title ${selector}`);
 const opacity = (selector) => see(selector).evaluate((node) => (node.style.visibility === 'hidden' ? 0 : Number(getComputedStyle(node).opacity)));
 
 try {
+  await getReady();
+  await page.setViewportSize({ width: 1280, height: 720 });
   // First visit: from black, with the display hidden and only the sound button offered.
   await step(0.5);
   assert.deepEqual(await state(), { phase: 'playing', mode: 'intro', begun: false, sound: false, blocked: true, muted: false });
@@ -77,6 +89,7 @@ try {
   await page.getByRole('button', { name: 'Settings' }).last().click();
   await page.getByRole('button', { name: 'Replay intro' }).click();
   await page.waitForTimeout(100);
+  await getReady();
   await step(0.5);
   assert.deepEqual([(await state()).mode, (await state()).phase, (await state()).blocked], ['intro', 'playing', true]);
 
