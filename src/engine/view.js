@@ -35,6 +35,7 @@ export function createView(canvas, settings, events) {
   const size = { width: 1, height: 1, pixelRatio: 1 };
   let target = null;
   let post = createBasicPost();
+  let stage = null; // the title sequence, while it runs
   const pace = createPace();
   let pixelRatioWanted = 0; // before slower computers get fewer pixels
 
@@ -90,14 +91,16 @@ export function createView(canvas, settings, events) {
     if (frame && !sharp) pace.add(frame.dt);
     resize(sharp);
     renderer.info.reset();
+    stage?.prepare(target.width, target.height);
+    const drawn = stage ? stage.layers(layers) : layers;
     renderer.setRenderTarget(target);
     renderer.setClearColor(0x000000, 1);
     renderer.clear(true, true, false);
     const { samples } = target;
-    for (const layer of layers) {
+    for (const layer of drawn) {
       // Three.js smooths edges after every scene, which is slow and then throws the
       // sharp picture away. Hiding `samples` until the last layer makes it happen once.
-      target.samples = layer === layers.at(-1) ? samples : 0;
+      target.samples = layer === drawn.at(-1) ? samples : 0;
       renderer.clearDepth();
       const cam = layer.camera;
       cam.position.set(0, 0, 0);
@@ -109,6 +112,7 @@ export function createView(canvas, settings, events) {
       }
       renderer.render(layer.scene, cam);
     }
+    target.samples = samples;
     renderer.setRenderTarget(null);
     post.render(renderer, target, frame);
   }
@@ -179,6 +183,13 @@ export function createView(canvas, settings, events) {
       post = next;
       if (target) post.setSize(target.width, target.height);
     },
+
+    /**
+     * Lets the title sequence choose what is drawn, or null for the game. `stage` has
+     * prepare(width, height), for its own off-screen work, and layers(gameLayers), which
+     * returns the layers to draw from back to front.
+     */
+    setStage(next) { stage = next; },
 
     render: (frame) => render(frame),
 

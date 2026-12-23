@@ -27,6 +27,11 @@ export function createSharedUniforms() {
     uBreeze: { value: 0 }, // clock for leaves
     uGust: { value: 0 }, // 0 calm, 1 full speed
     uPulse: { value: 0 }, // clock for blossoms
+    // The title sequence wakes the ship from the dark, blossom by blossom.
+    uWakeAt: { value: new THREE.Vector3() }, // the first blossom
+    uWake: { value: 1e3 }, // how far the light has spread from it, in meters
+    uSpark: { value: 1 }, // the first blossom's own light
+    uStarlight: { value: 1 },
     uSap: color(0.1, 0.9, 0.7),
     uBloom: color(0.95, 0.34, 0.62),
     uShadeCenter: { value: Array.from({ length: MAX_SHADES }, () => new THREE.Vector3(0, 99, 0)) },
@@ -50,7 +55,16 @@ export const COMMON = `
   uniform float uGust;
   uniform float uPulse;
   uniform vec3 uSap;
-  uniform vec3 uBloom;`;
+  uniform vec3 uBloom;
+  uniform vec3 uWakeAt;
+  uniform float uWake;
+  uniform float uSpark;
+  uniform float uStarlight;
+  /** Is a blossom here awake yet? 0 to 1. */
+  float awake(vec3 p) {
+    float away = distance(p, uWakeAt);
+    return max(smoothstep(away, away + 1.5 + 0.15 * uWake, uWake), uSpark * smoothstep(0.6, 0.1, away));
+  }`;
 
 export const LIGHT = `
   uniform vec3 uShadeCenter[${MAX_SHADES}];
@@ -110,7 +124,7 @@ export const LIGHT = `
     return uSunlit * hullShade(p) * leafShade(p, 0.75 * dapple);
   }
 
-  const vec3 STARLIGHT = vec3(0.075, 0.092, 0.135);
+  #define STARLIGHT (vec3(0.075, 0.092, 0.135) * uStarlight)
 
   vec3 light(vec3 albedo, vec3 n, vec3 v, vec3 p, float sun, float ao, float gloss) {
     float facing = max(dot(n, uSun), 0.0);

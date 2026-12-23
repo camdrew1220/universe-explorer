@@ -351,23 +351,22 @@ export function createFlight({ view, system, settings, events, input, params }) 
   const bounceDirection = new Vector3();
 
   /** Sunlight reaching the ship, and sunlight bounced off the nearest world. */
-  function shipLight() {
-    const body = system.get(state.nearestId);
-    const away = sub(state.position, body.position);
-    const km = Math.max(body.radiusKm, distance(state.position, body.position));
+  function shipLight(position = state.position, body = system.get(state.nearestId)) {
+    const away = sub(position, body.position);
+    const km = Math.max(body.radiusKm, distance(position, body.position));
     const toShip = normalize(away);
     bounceDirection.set(-toShip.x, -toShip.y, -toShip.z);
     let strength = 0;
     if (body !== sun) {
       const toSun = normalize(sub(sun.position, body.position));
       const lit = ((1 + toShip.x * toSun.x + toShip.y * toSun.y + toShip.z * toSun.z) / 2) ** 2;
-      const falloff = (distance(state.position, sun.position) / distance(body.position, sun.position)) ** 2;
+      const falloff = (distance(position, sun.position) / distance(body.position, sun.position)) ** 2;
       strength = SUNLIT_WHITE * lit * falloff * (body.radiusKm / km) ** 2;
     }
     const { r, g, b } = colors.get(body.id);
     return {
-      sunlit: sunVisibility(state.position, sun, bodies),
-      sunDirection: new Vector3().copy(normalize(sub(sun.position, state.position))),
+      sunlit: sunVisibility(position, sun, bodies),
+      sunDirection: new Vector3().copy(normalize(sub(sun.position, position))),
       bounceDirection,
       bounceColor: [r * strength, g * strength, b * strength],
     };
@@ -382,6 +381,8 @@ export function createFlight({ view, system, settings, events, input, params }) 
     /** Read-only for other systems. */
     state,
     ship,
+    /** Light on the ship if it were at `position`, near `body`. For the title sequence. */
+    lightAt: shipLight,
     ...commands,
     update({ time, dt }) {
       clock = time;

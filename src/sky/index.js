@@ -42,7 +42,8 @@ export function createSky(ctx) {
         + 'tones follow the measured colors. Both are shown much brighter than your eyes would see '
         + 'them next to a sunlit planet.',
     }),
-    update() {
+    /** The title sequence passes `stars` and `glare` (0 to 1) to turn down the sky and the Sun's glare. */
+    update(frame, { stars: starShare = 1, glare = 1 } = {}) {
       const sunRelative = view.relativeKm(sun.position);
       const blockers = others.map((body) => ({ relative: view.relativeKm(body.position), radiusKm: body.radiusKm }));
       const visible = sunVisibility({ relative: sunRelative, radiusKm: sun.radiusKm }, blockers);
@@ -56,14 +57,14 @@ export function createSky(ctx) {
       const outside = Math.max(0, Math.abs(x - 0.5) - 0.5, Math.abs(y - 0.5) - 0.5);
       const inView = spot.inFront ? Math.max(0, 1 - outside / 0.35) ** 2 : 0;
       const strength = visible * inView / (1 + (radius * 9) ** 2);
-      post.setSun({ x, y, radius, strength });
+      post.setSun({ x, y, radius, strength: strength * glare });
 
       // Bright things in view make faint ones harder to see.
       let lit = 0;
       for (const { relative, radiusKm } of blockers) lit += litSkyShare(relative, radiusKm, sunRelative);
       const dimming = (1 - 0.65 * visible * inView) / (1 + 5 * lit);
-      milkyWay.update(dimming);
-      stars.update(0.5 + 0.5 * dimming, pixelRatio);
+      milkyWay.update(dimming * starShare);
+      stars.update((0.5 + 0.5 * dimming) * starShare, pixelRatio);
     },
   };
 }
