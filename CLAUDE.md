@@ -8,6 +8,7 @@ A true-to-scale 3D space explorer. Plain HTML, CSS, JavaScript modules and a bun
 - `node --test tests/` — all tests (loads every `tests/<area>/*.test.js`)
 - `node tools/smoke.mjs` — real browser: exact speed, autopilot, collision, no console errors
 - `node tools/ui.mjs` — real browser: guide, destination picker, accuracy label, settings, photo mode
+- `node tools/title-text.mjs` — real browser: title words, Begin, sound button, Replay intro, return visits
 - `node tools/jitter.mjs` — measures jitter at Mercury, Earth, Saturn and Pluto
 - `node tools/motion.mjs` — checks that Reverse, Keep in view and Cruise do not shake at eight planets, even with uneven frames
 - `node tools/ship.mjs [view ...]` — ship close-ups from every side and state (`SHIP=wren`, `AT=saturn`)
@@ -32,7 +33,7 @@ Each area is worked on separately. Edit only your own files. If you need a chang
 | Flight | `src/flight/`, `assets/flight/`, `tests/flight/` |
 | Ship | `src/ship/`, `tests/ship/` |
 | Title sequence | `src/title/`, `tests/title/` |
-| Interface | `src/ui/`, `css/ui.css`, `assets/ui/`, `tests/ui/` |
+| Interface | `src/ui/`, `css/ui.css`, `css/title.css`, `assets/ui/`, `tests/ui/` |
 | Sky and sound | `src/sky/`, `src/audio/`, `assets/sky/`, `assets/audio/`, `tests/sky/`, `tests/audio/` |
 
 In `DECISIONS.md` and `CREDITS.md`, write only under your own heading.
@@ -55,9 +56,9 @@ Each area exports one `create…(ctx)` from its `index.js` and returns an object
 
 **sky** — `ready` (settles when the stars and Milky Way are loaded; wait for it before a screenshot), `accuracy` `{ label, note }`. It also owns the final image step: bloom, Sun glare and tone mapping.
 
-**audio** — `running`. Follows `flight` state, the `flight:*` events and the volume settings, so other areas have nothing to call. Starts at the first click or key press.
+**audio** — `running`, `start()` (only works inside a click or key press). Follows `flight` state, the `flight:*` events, `title` and the volume settings. Starts at the first click or key press, except on the title, where only Begin, M or the sound button start it. Created before the game, so read `ctx.flight` only inside `update`. The title music has no schedule: `src/audio/title-score.js` gives the chord and levels for any moment of the timeline, so it follows holds and retiming by itself.
 
-**title** — the opening film. `src/title/timeline.js` holds every time (scenes, text, dive) and is the only place to change one. `ctx.title` has `phase ('off'|'playing'|'diving'), mode ('intro'|'cathedral'|'calm'), time, loops, scene, ambient, holding, begun, dive (0 to 1), diveSeconds, text {title, line, prompt, imagined}`, `start(mode, time)` and `begin()`. While `phase` is not 'off' it replaces the game's updates and `ctx.input.blocked` is true. The words are in `src/ui/title/`, drawn into `#title`.
+**title** — the opening film. `src/title/timeline.js` holds every time (scenes, text, dive) and is the only place to change one. `ctx.title` has `phase ('off'|'playing'|'diving'), mode ('intro'|'cathedral'|'calm'), time, loops, scene, ambient, holding, begun, dive (0 to 1), diveSeconds, text {title, line, prompt, imagined}`, `start(mode, time)` and `begin()`. While `phase` is not 'off' it replaces the game's updates and `ctx.input.blocked` is true. The words are in `src/ui/title/` and `css/title.css`, drawn into `#title`; `#ui` has the class `is-title` and is hidden meanwhile.
 
 **events** — `title:started {mode}`, `title:scene {scene, loops}`, `title:waiting`, `title:begin {mode, scene, time, seconds}` (the dive starts now), `title:done`, `title:replay` (send this to play it again), `settings:changed {key, value}`, `view:resized`, `flight:speed`, `flight:target`, `flight:departed`, `flight:arrived`, `flight:canceled`, `flight:blocked {bodyId, backward}`, `flight:jumped`, `flight:view {bodyId|null}`, `flight:camera {cameraMode, keepingId}`.
 

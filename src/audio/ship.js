@@ -17,12 +17,14 @@ export function createShipSound(context, output) {
   const noise = createNoise(context);
   const engine = new GainNode(context, { gain: 0 });
   engine.connect(output);
+  const sources = []; // everything that runs all the time
   const loop = (frequency, type, q) => {
     const source = new AudioBufferSourceNode(context, { buffer: noise, loop: true });
     const filter = new BiquadFilterNode(context, { type, frequency, Q: q });
     const gain = new GainNode(context, { gain: 0 });
     source.connect(filter).connect(gain).connect(engine);
     source.start();
+    sources.push(source);
     return { filter, gain };
   };
   const hum = (frequency, type) => {
@@ -30,6 +32,7 @@ export function createShipSound(context, output) {
     const gain = new GainNode(context, { gain: 0 });
     oscillator.connect(gain).connect(engine);
     oscillator.start();
+    sources.push(oscillator);
     return { oscillator, gain, frequency };
   };
   const rumble = loop(90, 'lowpass', 0.6);
@@ -121,5 +124,10 @@ export function createShipSound(context, output) {
       tone(700, { seconds: 0.06, level: 0.04, type: 'triangle' });
     },
   };
-  return { setEngine, cue: (name, details) => cues[name](details) };
+  /** Fades out for good. */
+  function stop() {
+    engine.gain.setTargetAtTime(0, context.currentTime, 0.5);
+    for (const source of sources) source.stop(context.currentTime + 4);
+  }
+  return { setEngine, stop, cue: (name, details) => cues[name](details) };
 }

@@ -6,8 +6,10 @@ const ATTACK = 6;
 const RELEASE = 9;
 const AHEAD = 1.5; // seconds of notice before a chord starts
 
-export function createMusic(context, output, random = Math.random) {
-  const score = createScore(random);
+export function createMusic(context, destination, { random = Math.random, firstMove = null } = {}) {
+  const score = createScore(random, firstMove);
+  const output = new GainNode(context, { gain: 1 });
+  output.connect(destination);
   let nextAt = context.currentTime + 0.3;
 
   const echo = new DelayNode(context, { maxDelayTime: 2, delayTime: 0.63 });
@@ -85,6 +87,11 @@ export function createMusic(context, output, random = Math.random) {
       play(swell(at, seconds, 0.03, 200, 0), at, until, [{ type: 'sine', frequency: frequency(notes[0] - 12 < 28 ? notes[0] : notes[0] - 12) }]);
       for (const { after, note, strength } of bells) bell(at + after, note, strength);
       nextAt = at + seconds;
+    },
+    /** Fades out for good. Notes already queued end by themselves. */
+    stop(seconds = 3) {
+      output.gain.setTargetAtTime(0, context.currentTime, seconds / 3);
+      setTimeout(() => output.disconnect(), seconds * 3000);
     },
   };
 }

@@ -155,3 +155,17 @@ Choices made along the way, and why. Each area writes under its own heading.
 - **`?fps` shows the frame rate, small and under the menus.** Safari shows at most 60 even on a faster screen. The cloud computers that test this app have no graphics card, so only a real computer can show whether it holds 60. It is off by default.
 - **Frame rate was measured on a real MacBook Pro (M2 Pro, 1512 by 860 window) at Medium.** Every planet and moon holds 120 frames a second, the most its screen can show, and the Sun about 90 from the usual distance. Low over the Sun it was 43, so its shader was made cheaper again: simpler noise bends the pattern, layers stop at the detail that shows, and flames are worked out only where they stand. Its spots moved, but the look is the same.
 - **Edges are smoothed once a frame instead of twice, and the check for a hidden Sun runs once a frame instead of in every pixel.** Planets look exactly the same.
+
+## Title sequence: words and music
+
+- **The title is set in Marcellus**, whose letters follow Roman ones cut in stone. It keeps its shape over bright dust where thinner faces broke up. The words sit above the middle so the ship keeps the center to itself.
+- **Light reaches the middle of the title first and spreads to both ends**, and leaves the same way in reverse.
+- **A soft pool of shade fades in with the title**, so it reads over any background without a visible box.
+- **A click anywhere begins**, not only on the word Begin. Only the sound button is left out. The words, Begin included, follow the timeline.
+- **On the title screen, sound starts only when asked for:** the sound button, M or Begin. Elsewhere any key or click still starts it. Turning sound off there is the same setting as Mute, so it stays off in the game.
+- **The title music is never scheduled ahead.** Each frame it asks which chord and loudness belong to that moment of the picture. It can start halfway, wait while a scene holds, and loop with no seam.
+- **It is in D major, the key of Earth's flight music.** The dive gathers on an unresolved chord and opens into D as the ship appears, and the flight music comes in underneath on the same chord.
+- **The echo takes about ten seconds to fade.** It is eight delays that feed one another, which starts instantly and needs far less memory than a recorded echo that long.
+- **The choir has no words and no samples.** Three slightly different voices per note pass through the resonances of a throat, opening from "oo" to "ah" as the cathedral rises.
+- **With reduced motion, the cathedral's four chords turn slowly for as long as you stay**, and Begin is a gentler swell.
+- **Replay intro always plays from black**, also for people who have seen it, unless reduced motion is on.

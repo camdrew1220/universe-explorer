@@ -1,0 +1,115 @@
+// Real browser check of the words, Begin, sound and settings of the title sequence.
+// Usage: node tools/title-text.mjs
+import assert from 'node:assert/strict';
+import { openApp } from './browser.mjs';
+
+const { page, problems, close } = await openApp('title&paused');
+const state = () => page.evaluate(() => {
+  const { title, audio, input, settings } = explorer;
+  return { phase: title.phase, mode: title.mode, begun: title.begun, sound: audio.running, blocked: input.blocked, muted: settings.get('muted') };
+});
+const step = (seconds) => page.evaluate((count) => { for (let i = 0; i < count; i++) explorer.loop.step(0.1); }, Math.round(seconds * 10));
+const open = async (query) => {
+  await page.goto(`${page.url().split('?')[0]}?${query}`);
+  await page.waitForFunction(() => globalThis.explorer);
+  await step(2);
+};
+const soundRuns = (on) => page.waitForFunction((want) => { explorer.loop.step(0.01); return explorer.audio.running === want; }, on);
+const see = (selector) => page.locator(`#title ${selector}`);
+const opacity = (selector) => see(selector).evaluate((node) => (node.style.visibility === 'hidden' ? 0 : Number(getComputedStyle(node).opacity)));
+
+try {
+  // First visit: from black, with the display hidden and only the sound button offered.
+  await step(0.5);
+  assert.deepEqual(await state(), { phase: 'playing', mode: 'intro', begun: false, sound: false, blocked: true, muted: false });
+  assert.equal(await see('.begin').isVisible(), false);
+  assert.equal(await see('h1').isVisible(), false);
+  assert.equal(await page.locator('#ui .top').isVisible(), false);
+
+  // The sound button starts music and not the game, by mouse and by keyboard.
+  await page.getByRole('button', { name: 'Sound on' }).click();
+  await soundRuns(true);
+  await page.getByRole('button', { name: 'Sound off' }).press('Enter');
+  await step(0.1);
+  assert.deepEqual([(await state()).muted, (await state()).phase, (await state()).begun], [true, 'playing', false]);
+  await page.keyboard.press('m');
+  assert.equal((await state()).muted, false);
+  await page.keyboard.press('o'); // the display's own keys rest
+  assert.equal(await page.locator('#ui .destinations').isVisible(), false);
+
+  // The words follow the timeline.
+  await step(23.4);
+  await page.getByRole('heading', { name: 'Explore Our Universe' }).waitFor();
+  await page.getByText('All this light, and most of it still unseen.').waitFor();
+  assert.deepEqual([await opacity('.words p'), await opacity('.begin'), await opacity('.truth')], [1, 1, 1]);
+  await step(8); // the galaxy
+  assert.deepEqual([await see('.words p').isVisible(), await opacity('.begin'), await see('.truth').isVisible()], [false, 1, false]);
+
+  // Begin works before the prompt is even visible, by Enter, Space, the button or a click anywhere.
+  const presses = {
+    'intro&t=0': () => page.keyboard.press('Enter'),
+    'intro&t=9': () => page.keyboard.press('Space'),
+    'cathedral&t=24': () => see('.begin').click(),
+    'intro&t=37': () => page.mouse.click(300, 200),
+  };
+  for (const [query, press] of Object.entries(presses)) {
+    await open(`paused&title=${query}`);
+    assert.equal((await state()).sound, false);
+    await press();
+    await soundRuns(true);
+    assert.equal((await state()).begun, true, query);
+    await step(1);
+    assert.equal(await see('.begin').isVisible(), false, 'the words are gone');
+    await step(5);
+    assert.deepEqual(await state(), { phase: 'off', mode: null, begun: false, sound: true, blocked: false, muted: false });
+    assert.equal(await page.evaluate(() => explorer.flight.state.speedKmS), 0, 'the key that begins does not fly the ship');
+    assert.equal(await page.locator('#ui .top').isVisible(), true);
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'view');
+  }
+
+  // Return visits open in the cathedral with the words up; Settings can replay the start.
+  await open('title&paused');
+  assert.equal((await state()).mode, 'cathedral');
+  assert.equal(await opacity('.words p'), 1);
+  await see('.begin').click();
+  await step(6);
+  await page.keyboard.press('h');
+  await page.getByRole('button', { name: 'Settings' }).last().click();
+  await page.getByRole('button', { name: 'Replay intro' }).click();
+  await page.waitForTimeout(100);
+  await step(0.5);
+  assert.deepEqual([(await state()).mode, (await state()).phase, (await state()).blocked], ['intro', 'playing', true]);
+
+  // Reduced motion opens in the calm scene.
+  await page.evaluate(() => explorer.settings.set('reducedMotion', true));
+  await open('title&paused');
+  assert.equal((await state()).mode, 'calm');
+  await step(60);
+  assert.equal(await opacity('.words p'), 1);
+
+  await page.keyboard.press('m');
+  await soundRuns(true);
+  await step(2);
+  assert.equal((await state()).phase, 'playing', 'music plays and the scene stays');
+
+  // Everything fits, from a phone to a large screen.
+  for (const [width, height] of [[390, 844], [844, 390], [1280, 720], [1728, 1000], [2560, 1300]]) {
+    await page.setViewportSize({ width, height });
+    await step(0.1);
+    const boxes = await page.evaluate(() => ['.words', '.begin', '.truth', '.sound'].map((selector) => {
+      const parts = selector === '.words' ? document.querySelectorAll('#title .word, #title .words p') : document.querySelectorAll(`#title ${selector}`);
+      const all = [...parts].map((node) => node.getBoundingClientRect());
+      return { left: Math.min(...all.map((b) => b.left)), right: Math.max(...all.map((b) => b.right)), top: Math.min(...all.map((b) => b.top)), bottom: Math.max(...all.map((b) => b.bottom)) };
+    }));
+    for (const box of boxes) assert.ok(box.left >= 0 && box.right <= width && box.top >= 0 && box.bottom <= height, `fits at ${width}x${height}`);
+    const overlap = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => assert.ok(!overlap(a, b), `nothing overlaps at ${width}x${height}`)));
+  }
+  await page.keyboard.press('Space');
+  await step(4);
+  assert.equal((await state()).phase, 'off');
+  assert.deepEqual(problems, []);
+  console.log('PASS title text');
+} finally {
+  await close();
+}

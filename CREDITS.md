@@ -56,6 +56,7 @@ NASA, ESA and USGS do not endorse this app. Maps were resized, and most had thei
 
 - **B612 typeface**, by the B612 Project Authors. SIL Open Font License 1.1. https://github.com/polarsys/b612
 - **Jost typeface**, by the Jost Project Authors. SIL Open Font License 1.1. https://github.com/indestructible-type/Jost
+- **Marcellus typeface** (title screen), by Brian J. Bonislawsky, Astigmatic. SIL Open Font License 1.1. https://fonts.google.com/specimen/Marcellus
 - **Planet and dwarf planet gravity:** NASA/JPL Planetary Physical Parameters. https://ssd.jpl.nasa.gov/planets/phys_par.html
 - **Moon gravity:** calculated from NASA/JPL Planetary Satellite Physical Parameters. https://ssd.jpl.nasa.gov/sats/phys_par/
 - **Moon counts:** NASA/JPL list of planetary satellites, December 2026. https://ssd.jpl.nasa.gov/sats/discovery.html
@@ -69,7 +70,7 @@ NASA, ESA and USGS do not endorse this app. Maps were resized, and most had thei
 - **Stars:** XHIP, an Extended Hipparcos Compilation (Anderson and Francis, 2012, VizieR V/137D), from ESA's Hipparcos mission. Read from d3-celestial 0.7.35, copyright 2015 Olaf Frohn, BSD 3-Clause License (full text in `assets/sky/LICENSE-d3-celestial.txt`). https://github.com/ofrohn/d3-celestial
 - **Star colors:** temperature formula by F. J. Ballesteros (2012); blackbody colors by Kim and others (2002).
 - **Bloom:** sampling pattern by Jorge Jimenez, "Next Generation Post Processing in Call of Duty: Advanced Warfare" (2014).
-- **Music and ship sounds:** original, generated in the browser with Web Audio.
+- **Title music, flight music and ship sounds:** original, generated in the browser with Web Audio.
 
 ## Stand-ins
 
