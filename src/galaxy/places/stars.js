@@ -10,7 +10,8 @@ const star = (id, name, at, solarRadii, shines, extra = {}) => ({
   label: 'modeled', note: 'Its place, size, color and brightness are measured. Its surface is filled in.', drawn: true, ...extra,
 });
 const planet = (id, name, near, earthRadii, orbit, note, extra = {}) => ({
-  id, name, kind: 'planet', group: 'planets', at: { near, offsetKm: orbit }, radiusKm: earthRadii * EARTH_KM, label: 'imagined', note, ...extra,
+  id, name, kind: 'planet', group: 'planets', at: { near, offsetKm: orbit }, radiusKm: earthRadii * EARTH_KM, label: 'imagined', note, drawn: true,
+  scene: () => import('../stars/planet.js'), loadLy: 0.02, ...extra, // so its neighbors show in its sky
 });
 
 const ALPHA = { ra: 219.90206, dec: -60.83399, ly: 4.344 };
@@ -21,12 +22,13 @@ const TRAPPIST = { ra: 346.62201, dec: -5.04146, ly: 40.66 };
 const TRAPPIST_NOTE = 'Its orbit and size are measured. Nobody has seen its surface, so how it looks is Imagined.';
 const trappist = (letter, au, days, front, i, size) => planet(`trappist-1${letter}`, `TRAPPIST-1 ${letter}`, 'trappist-1', size,
   planetOrbit({ ...TRAPPIST, au, days, front: 2450000 + front, i }), TRAPPIST_NOTE);
-const PROXIMA_NOTE = 'Its orbit is measured, but its size is an estimate and nobody has seen its surface, so how it looks is Imagined.';
+// The time it takes and its distance are measured well, but not where along its orbit it is today.
+const PROXIMA_NOTE = 'The size of its orbit is measured. Its own size, and where it is along that orbit today, are estimates. Nobody has seen its surface, so how it looks is Imagined.';
 
 export const STARS = [
   star('proxima', 'Proxima Centauri', PROXIMA, 0.1542, { magnitude: 11.13, colorIndex: 1.82, kelvin: 2900, luminosity: 0.00151 }),
-  planet('proxima-d', 'Proxima d', 'proxima', 0.7, planetOrbit({ ...PROXIMA, au: 0.0288, days: 5.123, front: 2459410, i: 47 }), PROXIMA_NOTE),
-  planet('proxima-b', 'Proxima b', 'proxima', 1.03, planetOrbit({ ...PROXIMA, au: 0.0485, days: 11.1868, front: 2459416, i: 47 }), PROXIMA_NOTE),
+  planet('proxima-d', 'Proxima d', 'proxima', 0.7, planetOrbit({ ...PROXIMA, au: 0.02885, days: 5.12338, front: 2459410, i: 47 }), PROXIMA_NOTE),
+  planet('proxima-b', 'Proxima b', 'proxima', 1.03, planetOrbit({ ...PROXIMA, au: 0.04856, days: 11.18465, front: 2459416, i: 47 }), PROXIMA_NOTE),
   star('alpha-centauri-a', 'Alpha Centauri A', ALPHA, 1.2175, { magnitude: 0.01, colorIndex: 0.71, kelvin: 5790, luminosity: 1.5059 }),
   star('alpha-centauri-b', 'Alpha Centauri B', {
     near: 'alpha-centauri-a',
