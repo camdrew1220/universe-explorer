@@ -73,7 +73,7 @@ export function galaxyAt(time) {
 export function webAt(time) {
   return {
     megaLightYears: lightYearsAt(time) / 1e6,
-    shown: smooth(13.0, 15.5, pullBack(time)) * (1 - smooth(25.4, 27.4, time)),
+    shown: smooth(13.0, 15.5, pullBack(time)) * (1 - smooth(24.8, 27.0, time)),
     /** Strands of galaxies drawing together into pillars. */
     gathered: clamp01((time - 21.4) / 3.4),
     /** The speck in the middle: our galaxy, which becomes the ship's light. */
