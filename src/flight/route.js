@@ -7,7 +7,7 @@
 
 import { clearanceRadiusKm, distanceToSphere } from '../core/collision.js';
 import { directionTo } from '../core/atlas.js';
-import { displacementKm, distanceKm, moveKm } from '../core/frames.js';
+import { displacementKm, distanceKm, moveKm, toFrame } from '../core/frames.js';
 import { viewingDistanceKm } from '../core/navigation.js';
 import {
   add, addScaled, cross, distance, dot, length, normalize, scale, sub, vec,
@@ -16,6 +16,8 @@ import {
 const MAX_DETOURS = 6;
 const MAX_PHASE = (65 * Math.PI) / 180; // arrive with at least this good a view of the day side
 const WIDENINGS = [1, 1.5, 2.2, 3.5]; // tried in turn when a tight pass is blocked by something else
+const SWINGS = [1.1, 0.7, 1.8, 0.4]; // sizes of the last curve, in viewing distances, tried in turn
+const STRAIGHT = 0.02; // radians: a curve smaller than this is not worth flying
 
 /** How close a route may pass: 15% of the radius up, or less if the trip starts or ends lower. */
 function passingRadiusKm(body, start, end, widen) {
@@ -111,6 +113,39 @@ function planPath(start, end, bodies) {
   return { segments: [lineSegment(start, end)], clear: false };
 }
 
+/**
+ * The last curve of a long trip: part of a circle that ends at `end` facing `center`, so the
+ * ship swings around a place and comes to rest looking at it, from any side.
+ * @returns {{gate, arc}} where the straight way ends, and the curve, or null if there is no need or no room
+ */
+function swingIn(start, end, center, bodies) {
+  const out = sub(end, center);
+  const viewing = length(out);
+  const o = scale(out, 1 / viewing);
+  const away = sub(start, end);
+  let n = addScaled(away, o, -dot(away, o));
+  if (length(n) < length(away) * 1e-6) n = cross(o, Math.abs(o.z) < 0.9 ? vec(0, 0, 1) : vec(1, 0, 0));
+  n = normalize(n);
+  const spheres = bodies.map((body) => ({ id: body.id, center: body.position, radius: clearanceRadiusKm(body) * 1.05 }));
+  for (const size of SWINGS) {
+    const radius = viewing * size;
+    const middle = addScaled(end, n, radius);
+    const from = sub(start, middle);
+    const across = dot(from, n);
+    const along = dot(from, o);
+    const tangent = Math.sqrt(Math.max(0, across * across + along * along - radius * radius));
+    // The line from the start touches the circle this far around, counted back from the end.
+    const angle = Math.atan2(across, along) + Math.atan2(radius, tangent);
+    if (!(tangent > radius)) continue;
+    if (!(angle > STRAIGHT)) return null;
+    const u = add(scale(n, -Math.cos(angle)), scale(o, Math.sin(angle)));
+    const w = add(scale(n, -Math.sin(angle)), scale(o, -Math.cos(angle)));
+    const arc = arcSegment(middle, radius, u, w, angle);
+    if (!arc.firstHit(spheres)) return { gate: { ...arc.pointAt(0), frame: end.frame }, arc: { ...arc, isSwing: true } };
+  }
+  return null;
+}
+
 const frameOfPosition = ({ frame }) => frame ?? 'solar';
 
 /**
@@ -118,22 +153,28 @@ const frameOfPosition = ({ frame }) => frame ?? 'solar';
  * @returns {{distanceKm, aroundIds: string[], clear: boolean, at(km, leftKm): {position, direction}}}
  *   `clear` is false only if no way around was found; the path is then a straight line.
  *   Give `leftKm` to `at` when it is known exactly, because far from the start it is the finer number.
+ * @param facing center of the place ahead: between stars, the path then curves in to end facing it
  */
-export function planRoute(start, end, bodies) {
+export function planRoute(start, end, bodies, facing = null) {
   const [near, far] = [start, end].map(frameOfPosition);
   const inFrame = (frame) => bodies.filter((body) => frameOfPosition(body.position) === frame);
   const parts = [];
   if (near === far) parts.push({ frame: near, ...planPath(start, end, inFrame(near)) });
   else {
-    const across = displacementKm(start, end);
+    const swing = facing && swingIn(toFrame(start, far), end, toFrame(facing, far), inFrame(far));
+    const gate = swing?.gate ?? end;
+    const across = displacementKm(start, gate);
     parts.push({ frame: near, ...planPath(start, moveKm(start, across, 0.5), inFrame(near)) });
-    parts.push({ frame: far, ...planPath(moveKm(end, across, -0.5), end, inFrame(far)) });
+    const last = planPath(moveKm(gate, across, -0.5), gate, inFrame(far));
+    parts.push({ frame: far, ...last, segments: swing ? [...last.segments, swing.arc] : last.segments });
   }
   const segments = parts.flatMap(({ frame, segments: list }) => list.map((segment) => ({ ...segment, frame })));
   const totalKm = segments.reduce((sum, segment) => sum + segment.km, 0);
+  const swing = segments.at(-1)?.isSwing ? segments.at(-1).km : 0;
 
   return Object.freeze({
     distanceKm: totalKm,
+    swingKm: swing, // length of the last curve, or 0
     clear: parts.every((part) => part.clear),
     aroundIds: [...new Set(segments.map((segment) => segment.around).filter(Boolean))],
     at(traveledKm, leftKm = totalKm - traveledKm) {
@@ -153,7 +194,7 @@ export function planRoute(start, end, bodies) {
 }
 
 /** True if nothing solid sits at `point` or between it and the body it looks at. */
-function hasClearView(point, target, bodies) {
+export function hasClearView(point, target, bodies) {
   const toTarget = directionTo(point, target.position);
   const range = distanceKm(point, target.position);
   return bodies.every((body) => body === target || (

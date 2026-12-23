@@ -2,8 +2,11 @@
 
 import { FINE_SPEEDS, FTL_WARNING, SPEEDS, getSpeed } from '../core/speeds.js';
 import { LIGHT_SPEED_KM_S, formatDistance, formatDuration } from '../core/units.js';
+import { KM_PER_LIGHT_YEAR } from '../core/frames.js';
+import { galacticPlace } from '../core/navigation.js';
 import { h, key, setHidden, setText, setTruth, truthMark } from './dom.js';
 import { formatShipSpeed, formatTripTime, formatTrueSpeed, splitUnit } from './format.js';
+import { lightFromHome } from './history.js';
 import { currentPlace, edgeName } from './place.js';
 import { isMovingAway, tripReadout } from './trip-readout.js';
 import { createTripStyle } from './trip-style.js';
@@ -14,7 +17,9 @@ const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='];
 /** Names a speed without its "Fine:" prefix, which is always metric. */
 export const speedName = (speed) => speed.label.replace(/^Fine: .*/, 'Fine control').replace(/(\d| )x /, '$1× ').replace(' ×', '×');
 
-export function createHud({ flight, atlas, settings, accuracyOf }, actions) {
+const LIGHT_FROM_LY = 0.2; // nearer home than this, the light is only days old
+
+export function createHud({ flight, system, atlas, settings, accuracyOf }, actions) {
   const { state } = flight;
 
   // Where you are, top left
@@ -27,7 +32,10 @@ export function createHud({ flight, atlas, settings, accuracyOf }, actions) {
   const beltNote = h('p.belt-note', { hidden: true }, 'Belt guide on. Real belts look empty.');
   const keptText = h('span', {});
   const keptNote = h('button.kept', { hidden: true, title: 'Let go and look ahead again', onclick: () => flight.keepInView(null) }, keptText, key('V'));
-  const place = h('section.place', { 'aria-label': 'Where you are' }, placeName, placeUp, truthButton, beltNote, keptNote);
+  const lightWhen = h('p', {});
+  const lightEvent = h('p.dim', {});
+  const homeLight = h('div.home-light', { hidden: true, title: 'Sunlight that bounced off Earth, on its way here since then' }, lightWhen, lightEvent);
+  const place = h('section.place', { 'aria-label': 'Where you are' }, placeName, placeUp, truthButton, beltNote, keptNote, homeLight);
 
   // Speed, bottom left
   const speedNumber = h('span.number', {});
@@ -106,10 +114,18 @@ export function createHud({ flight, atlas, settings, accuracyOf }, actions) {
     const { body, altitudeKm, near, away } = currentPlace(state, atlas);
     const far = formatDistance(altitudeKm, units);
     setText(placeName, near ? body.name : 'Open space');
-    setText(placeUp, near ? (altitudeKm > 0 ? `${far} from the ${edgeName(body)}` : 'You are inside it') : `${body.name} is nearest, ${far} away`);
+    if (body.kind === 'galaxy') setText(placeUp, `${formatDistance(Math.round(Math.abs(galacticPlace(state.position).aboveLy) / 100) * 100 * KM_PER_LIGHT_YEAR, units)} from the disk`);
+    else setText(placeUp, near ? (altitudeKm > 0 ? `${far} from the ${edgeName(body)}` : 'You are inside it') : `${body.name} is nearest, ${far} away`);
     setTruth(placeTruth, accuracyOf(near || !away ? body : null).label);
     setHidden(beltNote, !settings.get('beltOverlay'));
     setHidden(keptNote, !state.keepInViewId);
+    const lightYears = atlas.lyFromHome(state.position);
+    setHidden(homeLight, lightYears < LIGHT_FROM_LY || !settings.get('lightFromHome'));
+    if (!homeLight.hidden) {
+      const { ago, when, event } = lightFromHome(lightYears, system.date);
+      setText(lightWhen, `Light from home left Earth ${ago}, ${when}.`);
+      setText(lightEvent, event);
+    }
     if (state.keepInViewId) setText(keptText, `Keeping ${atlas.get(state.keepInViewId).name} in view`);
   }
 

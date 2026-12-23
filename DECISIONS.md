@@ -219,3 +219,18 @@ Choices made along the way, and why. Each area writes under its own heading.
 - **Pictures for a place load only when the ship comes near or heads there**, and are let go when it leaves. The galaxy model is prepared in small steps a few seconds after the page opens, so the first view is not slower.
 - **Replay intro brings the ship home first.** The film starts and ends beside Earth.
 - **The far side of the galaxy is where Imagined regions go**, because dust and distance hide the most from us there.
+
+## Galaxy: flight, interface and sound
+
+- **A long Cruise spends its time where there is something to see.** A trip to another star is nearly all empty, so with one even rule the first planet and the last star flashed past in a second. Now the way out, the first stars moving, and the arrival each get a fair share, and the empty middle is hurried. The solar system is crossed more slowly than open space, all the way out to about Neptune. Trips inside the solar system fly exactly as before.
+- **Autopilot chooses where to stop.** Planets are seen from their day side, stars with their companions and the Milky Way behind them, and nebulae from Earth's side, because that is the side we know. A place can name its own best spot. The ship curves in over the last stretch, looking at the place, and only if that way is clear.
+- **The Milky Way itself is a destination**, from above, at an angle that shows the bar and arms. Far above the disk, a trip that leaves the galaxy looks back at it, or there would be nothing on screen but black.
+- **Go home is always a Cruise**, with your own length or 30 seconds. At light speed it could take thousands of years, which is not what the words promise.
+- **For a very long trip the destination list offers a 30-second Cruise**, for that trip only. It does not change your trip style, so exact speed stays exact.
+- **Search looks through both tabs**, whichever is open.
+- **Names of far places give way to each other.** From outside, every star near home falls on one spot, so only the nearest or the target keeps its name.
+- **Light from home** appears past a fifth of a light-year. The year is no more exact than the distance deserves: past 100 light-years it says "about", and it is rounded more the farther you go. Events are only ones that historians and archaeologists agree on, each worded to be true for its whole span. It can be turned off.
+- **The map is off until asked for** (`K`). It draws the same model the ship flies through, seen from the north, with four sizes from the whole galaxy to the nearest stars. Clicking a name sets it as the target, and nothing moves until you choose to go.
+- **Entering an Imagined region says so in the middle of the screen** for a few seconds, and the label stays on screen for as long as you are there. It says it again on every visit.
+- **Music has a mood for each kind of place, not one for each place:** open space, blue, sunlike and red stars, clusters, nebulae, dead stars, the galactic center, outside the galaxy, and Imagined regions. A new mood waits 2.5 seconds, so flying past something does not change the music, and then blends in.
+- **The Cathedral plays the title's own four chords** on the same organ and choir, slower and quieter.

@@ -6,13 +6,18 @@
 import { FINE_SPEEDS, SPEEDS } from '../core/speeds.js';
 import { LIGHT_SPEED_KM_S } from '../core/units.js';
 import { createMixer } from './mixer.js';
+import { distanceKm } from '../core/frames.js';
+import { currentPlace, galacticPlace } from '../core/navigation.js';
 import { createMusic } from './music.js';
-import { moodFor } from './score.js';
+import { createCathedralMusic, depthInto } from './region.js';
+import { MOODS, moodAmongStars, moodFor } from './score.js';
 import { createShipSound } from './ship.js';
 import { createTitleConductor } from './title.js';
 
 const CUES = ['target', 'departed', 'arrived', 'canceled', 'blocked', 'jumped', 'camera'];
 const VOLUME_KEYS = ['masterVolume', 'musicVolume', 'effectsVolume', 'muted'];
+const LOOK_AGAIN_SECONDS = 0.5; // how often to ask what is nearby
+const SETTLE_SECONDS = 2.5; // a place flown past in less than this does not change the music
 const SPEED_ORDER = [...FINE_SPEEDS, ...SPEEDS].map((speed) => speed.id);
 
 export function createAudio(ctx) {
@@ -70,11 +75,49 @@ export function createAudio(ctx) {
     return body.kind === 'moon' ? ctx.atlas.get(body.parent) : body;
   };
 
+  // What to play here. A new answer has to last a moment before the music follows it.
+  let mood = null;
+  let next = { mood: null, since: 0 };
+  let lookedAt = -Infinity;
+  let cathedral = null; // the title's instruments, while in that region
+
+  function moodHere() {
+    const { state } = ctx.flight;
+    const here = currentPlace(state, ctx.atlas);
+    if (here.away) return moodAmongStars(here, galacticPlace(state.position).centerLy);
+    const planet = planetOf(state.nearestId);
+    const known = moodFor(planet.id, state.altitudeKm, planet.radiusKm);
+    return Object.keys(MOODS).find((name) => MOODS[name] === known);
+  }
+  function chooseMood() {
+    const now = sound.context.currentTime;
+    if (mood && now - lookedAt < LOOK_AGAIN_SECONDS) return;
+    lookedAt = now;
+    const wanted = moodHere();
+    if (wanted !== next.mood) next = { mood: wanted, since: now };
+    if (!mood || now - next.since >= SETTLE_SECONDS) mood = next.mood;
+  }
+
   function playFlightMusic(firstMove = null) {
+    chooseMood();
+    if (mood === 'cathedral') {
+      music?.stop(6);
+      music = null;
+      cathedral ??= createCathedralMusic(sound.context, sound.mixer.music);
+      const place = ctx.atlas.get('cathedral');
+      cathedral.follow(depthInto(distanceKm(ctx.flight.state.position, place.position), place.radiusKm));
+      return;
+    }
+    cathedral?.finish();
+    cathedral = null;
     music ??= createMusic(sound.context, sound.mixer.music, { firstMove });
-    const { nearestId, altitudeKm } = ctx.flight.state;
-    const planet = planetOf(nearestId);
-    music.update(moodFor(planet.id, altitudeKm, planet.radiusKm));
+    music.update(MOODS[mood]);
+  }
+  function stopFlightMusic() {
+    music?.stop();
+    cathedral?.finish();
+    music = cathedral = mood = null;
+    next = { mood: null, since: 0 };
   }
 
   const conductor = createTitleConductor(ctx);
@@ -84,13 +127,15 @@ export function createAudio(ctx) {
     start,
     /** True once the browser has let sound start. */
     get running() { return sound?.context.state === 'running'; },
+    /** The name of the music playing now, or null. */
+    get mood() { return mood; },
     update() {
       const settling = conductor.update(sound?.context.state === 'running' ? sound : null);
       if (sound?.context.state !== 'running') return;
       if (titleOn()) {
         // Near the end of the dive the flight music begins under the last chord.
         if (settling && ctx.flight) playFlightMusic(0);
-        else if (!settling && music) { music.stop(); music = null; }
+        else if (!settling && (music || cathedral)) stopFlightMusic();
         if (ship) { ship.stop(); ship = null; }
         return;
       }

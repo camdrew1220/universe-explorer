@@ -2,7 +2,7 @@
 
 import { createCruise } from '../core/cruise.js';
 import { travelTimeSeconds, lightTimeSeconds } from '../core/travel.js';
-import { nearestBody, viewingDistanceKm } from '../core/navigation.js';
+import { cruiseEnds, wayTo } from '../core/navigation.js';
 import { displacementKm, distanceKm as distanceBetween } from '../core/frames.js';
 import { dot, rotate, vec } from '../core/vec3.js';
 
@@ -25,7 +25,7 @@ export function tripReadout(state, target, selectedKmS, cruiseSeconds = 0) {
       here: false,
     };
   }
-  const remainingKm = Math.max(0, distanceKm - viewingDistanceKm(target));
+  const { remainingKm, here } = wayTo(state.position, target);
   // Coasting by hand uses the real speed; standing still previews the selected one.
   const speedKmS = state.speedKmS > 0 ? state.speedKmS : selectedKmS;
   return {
@@ -35,18 +35,15 @@ export function tripReadout(state, target, selectedKmS, cruiseSeconds = 0) {
     lightSeconds: lightTimeSeconds(remainingKm),
     speedKmS,
     progress: null,
-    here: remainingKm <= distanceKm * 0.002,
+    here,
   };
 }
 
 /** The fastest a Cruise from here would go, before any bends around other worlds. */
-export function cruiseTopSpeed(state, target, bodies, seconds) {
-  const distanceKm = distanceBetween(state.position, target.position) - viewingDistanceKm(target);
+export function cruiseTopSpeed(state, target, places, seconds) {
+  const { remainingKm: distanceKm } = wayTo(state.position, target);
   if (distanceKm <= 0) return 0;
-  const { body } = nearestBody(state.position, bodies);
-  return createCruise({
-    distanceKm, seconds, startScaleKm: distanceBetween(state.position, body.position), endScaleKm: viewingDistanceKm(target),
-  }).topSpeedKmS;
+  return createCruise({ distanceKm, seconds, ...cruiseEnds(state.position, target, places) }).topSpeedKmS;
 }
 
 /** Is the ship, flown by hand, getting farther from the target? */

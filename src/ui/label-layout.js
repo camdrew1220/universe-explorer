@@ -51,8 +51,9 @@ const touches = (covers, left, top, { width, height }) => [0, 0.5, 1].some((acro
 /**
  * Places labels in order of importance and drops any that would overlap one
  * already placed.
- * @param items [{ x, y, radiusPx, width, height, priority, slot?, frame?, rings? }], x and y
+ * @param items [{ x, y, radiusPx, width, height, priority, slot?, frame?, rings?, crowd? }], x and y
  *   at the body's center, `rings` from ringCover. `slot` is the place used last time, tried first so names stay put.
+ *   `crowd` drops a name whose place is within that many pixels of one already named.
  * @param disks worlds big enough to see as disks; names keep off them where they can
  * @returns the kept items, each with left, top and slot added
  */
@@ -60,6 +61,7 @@ export function placeLabels(items, size, blocked = [], disks = []) {
   const boxes = [...blocked];
   const kept = [];
   for (const item of [...items].sort((a, b) => b.priority - a.priority)) {
+    if (item.crowd && kept.some((other) => Math.hypot(other.x - item.x, other.y - item.y) < item.crowd)) continue;
     const spots = labelSpots(item);
     // A name on another world's face would read as that world's name.
     const isOnDisk = spots.map(([left, top]) => (item.rings && touches(item.rings, left, top, item)) || disks.some((disk) => !(disk.x === item.x && disk.y === item.y)

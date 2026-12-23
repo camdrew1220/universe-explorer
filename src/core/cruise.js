@@ -7,6 +7,10 @@
 // where s is the distance covered, D the whole path, and a and b are the
 // distances to the worlds at each end. p is eased from start to finish, and s is
 // solved from it, so position depends only on the clock and arrival is exact.
+//
+// Between stars that would spend most of the trip on nothing: from a planet to a tenth of
+// a light-year out, the view hardly changes. So there each stretch of the way is weighed by
+// how much there is to see, and the two ends get a fair share of the clock (see `scenery`).
 
 /** Trip lengths on offer, in seconds. */
 export const CRUISE_SECONDS = Object.freeze([10, 20, 30, 60]);
@@ -16,32 +20,140 @@ const ease = (u, slope) => u ** 3 * (10 - 15 * u + 6 * u * u) + slope * (u - 6 *
 const easeRate = (u, slope) => (1 - u) ** 2 * (30 * u * u + slope * (1 + 2 * u - 15 * u * u));
 const CLOSEST = 1e-13; // of the whole path: near a planet of a star across the galaxy
 const MAX_SLOPE = 2; // any more would overshoot and come back
+const SAMPLES = 400; // to find the top speed
+
+/** Trips longer than this, a tenth of a light-year, are paced by what there is to see. */
+export const BETWEEN_STARS_KM = 1e12;
+const STARS_MOVE_KM = 2e12; // from here on, the nearest stars start to drift past
+const EMPTY_WEIGHT = 0.28; // of the empty stretch, compared with watching a world
+const BLEND = 0.8; // e-folds over which one stretch gives way to the next
+const HOME_KM = 4e9; // about as far out as Neptune: the solar system is worth watching all the way
+const SOLID_REACH = 200; // times the viewing distance: a world has shrunk to a point
+const CLOUD_REACH = 10; // the same for a nebula, which is large to begin with
+const LEAVING_SHARE = 0.2; // least share of the trip spent beside the place being left
+const ARRIVING_SHARE = 0.36; // and beside the one ahead
+
+const softplus = (v) => (v > 30 ? v : Math.log1p(Math.exp(v)));
+const sigmoid = (v) => 1 / (1 + Math.exp(-v));
+
+/**
+ * How much there is to see, against the logarithm of the distance from one end.
+ * `sum` is the integral of `weight`, in closed form, so the pace is exact and smooth.
+ */
+function scenery(scaleKm, reachKm, quietKm) {
+  const near = Math.log(reachKm);
+  const quiet = Math.log(Math.max(reachKm, quietKm));
+  const far = Math.max(quiet, Math.log(STARS_MOVE_KM));
+  const dip = 1 - EMPTY_WEIGHT;
+  const start = Math.log(scaleKm);
+  let extra = 0; // added weight beside the place itself
+  const beside = (at) => at - BLEND * softplus((at - near) / BLEND);
+  return {
+    start,
+    beside: (end) => beside(end) - beside(start),
+    boost(value) { extra = value; },
+    weight: (at) => 1 - dip * (sigmoid((at - quiet) / BLEND) - sigmoid((at - far) / BLEND)) + extra * sigmoid((near - at) / BLEND),
+    sum: (at) => at - dip * BLEND * (softplus((at - quiet) / BLEND) - softplus((at - far) / BLEND)) + extra * beside(at),
+  };
+}
+
+/** The path between stars: progress to distance, and how fast progress runs at any point. */
+function starPath(distanceKm, a, b, clouds, home) {
+  const reach = (scaleKm, cloud) => Math.min(distanceKm / 4 + scaleKm, scaleKm * (cloud ? CLOUD_REACH : SOLID_REACH));
+  const leaving = scenery(a, reach(a, clouds.start), home.start ? HOME_KM : 0);
+  const arriving = scenery(b, reach(b, clouds.end), home.end ? HOME_KM : 0);
+  const whole = Math.log(distanceKm + a);
+  const wholeBack = Math.log(distanceKm + b);
+  const progress = (logGone, logLeft) => leaving.sum(logGone) - arriving.sum(logLeft);
+
+  // Give each end its least share of the trip. Raising one shrinks the other, so go around a few times.
+  const ends = [[leaving, whole, LEAVING_SHARE, 0], [arriving, wholeBack, ARRIVING_SHARE, 0]];
+  for (let round = 0; round < 12; round++) {
+    for (const end of ends) {
+      const [side, edge, share, extra] = end;
+      const total = progress(whole, arriving.start) - progress(leaving.start, wholeBack);
+      const plain = side.beside(edge);
+      const others = total - plain * (1 + extra);
+      end[3] = Math.min(6, Math.max(0, (others * share) / (1 - share) / plain - 1));
+      side.boost(end[3]);
+    }
+  }
+
+  const from = progress(leaving.start, wholeBack);
+  const span = progress(whole, arriving.start) - from;
+  const middle = progress(Math.log(distanceKm / 2 + a), Math.log(distanceKm / 2 + b));
+  /** Solves for the logarithm of the distance from the nearer end, so neither end loses precision. */
+  function solve(wanted, own, other, ownScale, otherScale, sign) {
+    let low = own.start;
+    let high = Math.log(distanceKm / 2 + ownScale);
+    let at = (low + high) / 2;
+    for (let i = 0; i < 60 && high - low > 1e-15 * high; i++) {
+      const here = Math.exp(at);
+      const across = distanceKm + ownScale + otherScale - here;
+      const miss = sign * (sign > 0 ? progress(at, Math.log(across)) : progress(Math.log(across), at)) - sign * wanted;
+      if (miss > 0) high = at; else low = at;
+      const step = miss / (own.weight(at) + (other.weight(Math.log(across)) * here) / across);
+      if (Math.abs(step) < 1e-15 * Math.abs(at)) break;
+      at -= step;
+      if (!(at > low && at < high)) at = (low + high) / 2;
+    }
+    return ownScale * Math.expm1(at - own.start);
+  }
+  return {
+    span,
+    rateAt: (gone, left) => 1 / (leaving.weight(Math.log(gone + a)) / (gone + a) + arriving.weight(Math.log(left + b)) / (left + b)),
+    at(share) {
+      const wanted = from + span * share;
+      if (wanted < middle) {
+        const traveledKm = Math.max(0, solve(wanted, leaving, arriving, a, b, 1));
+        return { traveledKm, remainingKm: distanceKm - traveledKm };
+      }
+      const remainingKm = Math.max(0, solve(wanted, arriving, leaving, b, a, -1));
+      return { traveledKm: distanceKm - remainingKm, remainingKm };
+    },
+  };
+}
+
+/** The path between worlds of one star, where every stretch counts the same. */
+function worldPath(distanceKm, a, b) {
+  const total = distanceKm + a + b;
+  const from = Math.log(a / (distanceKm + b));
+  const span = Math.log((distanceKm + a) / b) - from;
+  return {
+    span,
+    rateAt: (gone, left) => ((gone + a) * (left + b)) / total,
+    at(share) {
+      const ratio = Math.exp(from + span * share);
+      // Each end is worked out from its own side, so neither loses precision.
+      return {
+        remainingKm: Math.min(distanceKm, Math.max(0, total / (1 + ratio) - b)),
+        traveledKm: Math.min(distanceKm, Math.max(0, total / (1 + 1 / ratio) - a)),
+      };
+    },
+  };
+}
 
 /**
  * @param startScaleKm distance to the world being left, @param endScaleKm to the one ahead on arrival
  * @param startKmS speed at the start, for changing plans on the way
+ * @param clouds which ends are nebulae, clusters or regions, not solid worlds
+ * @param home which ends are in the solar system, where the Sun and planets pass by
  */
-export function createCruise({ distanceKm, seconds, startScaleKm, endScaleKm, startKmS = 0 }) {
+export function createCruise({ distanceKm, seconds, startScaleKm, endScaleKm, startKmS = 0, clouds = {}, home = {} }) {
   const a = Math.max(startScaleKm, distanceKm * CLOSEST, 1e-6);
   const b = Math.max(endScaleKm, distanceKm * CLOSEST, 1e-6);
-  const total = distanceKm + a + b;
-  const from = Math.log(a / (distanceKm + b));
-  const span = Math.log((distanceKm + a) / b) - from;
-  const rateAt = (gone, left) => ((gone + a) * (left + b)) / total;
-  const slope = Math.min(MAX_SLOPE, (startKmS * seconds) / (rateAt(0, distanceKm) * span) || 0);
+  const path = distanceKm > BETWEEN_STARS_KM ? starPath(distanceKm, a, b, clouds, home) : worldPath(distanceKm, a, b);
+  const slope = Math.min(MAX_SLOPE, (startKmS * seconds) / (path.rateAt(0, distanceKm) * path.span) || 0);
 
   function at(elapsedSeconds) {
     const u = Math.min(1, Math.max(0, elapsedSeconds / seconds));
     if (u === 1) return { traveledKm: distanceKm, remainingKm: 0, speedKmS: 0 };
-    const ratio = Math.exp(from + span * ease(u, slope));
-    // Each end is worked out from its own side, so neither loses precision.
-    const remainingKm = Math.min(distanceKm, Math.max(0, total / (1 + ratio) - b));
-    const traveledKm = Math.min(distanceKm, Math.max(0, total / (1 + 1 / ratio) - a));
-    const speedKmS = (rateAt(traveledKm, remainingKm) * span * easeRate(u, slope)) / seconds;
+    const { traveledKm, remainingKm } = path.at(ease(u, slope));
+    const speedKmS = (path.rateAt(traveledKm, remainingKm) * path.span * easeRate(u, slope)) / seconds;
     return { traveledKm, remainingKm, speedKmS };
   }
 
   let topSpeedKmS = 0;
-  for (let i = 0; i <= 1000; i++) topSpeedKmS = Math.max(topSpeedKmS, at((seconds * i) / 1000).speedKmS);
+  for (let i = 0; i <= SAMPLES; i++) topSpeedKmS = Math.max(topSpeedKmS, at((seconds * i) / SAMPLES).speedKmS);
   return Object.freeze({ distanceKm, seconds, topSpeedKmS, at });
 }

@@ -40,6 +40,7 @@ You can visit the Sun, all eight planets, Pluto, Ceres, our Moon and 21 other mo
 | `G` | Autopilot on or off |
 | `N` | Trip style: exact speed, or a Cruise of 10, 20, 30 or 60 seconds |
 | `J` | Jump there instantly |
+| `Home` | Fly home to Earth, from anywhere |
 
 | Look | |
 | --- | --- |
@@ -49,6 +50,7 @@ You can visit the Sun, all eight planets, Pluto, Ceres, our Moon and 21 other mo
 | Wheel | Zoom the chase view |
 | `P` | Photo mode |
 | `I` | About this place |
+| `K` | Map of the galaxy, with a "You are here" marker |
 | `L` | Names on or off |
 | `M` | Sound on or off |
 | `H` | Help |

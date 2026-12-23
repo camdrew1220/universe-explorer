@@ -74,7 +74,7 @@ test('a Cruise shows its chosen length, and a true top speed', () => {
   const saturn = system.get('saturn');
   const readout = tripReadout(state, saturn, 8, 20);
   assert.equal(readout.arriveSeconds, 20);
-  assert.ok(cruiseTopSpeed(state, saturn, system.bodies, 20) > readout.remainingKm / 20, 'faster than the average');
+  assert.ok(cruiseTopSpeed(state, saturn, system, 20) > readout.remainingKm / 20, 'faster than the average');
   assert.equal(tripReadout({ ...state, speedKmS: 8 }, saturn, 8, 20).arriveSeconds, readout.remainingKm / 8, 'by hand, the real speed');
 });
 

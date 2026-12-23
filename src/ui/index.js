@@ -4,9 +4,12 @@
 import { getSpeed } from '../core/speeds.js';
 import { formatDistance, formatDuration } from '../core/units.js';
 import { distanceKm } from '../core/frames.js';
+import { LEFT_HOME_KM } from '../core/atlas.js';
+import { createCrossing } from './crossing.js';
 import { createDestinations } from './destinations.js';
-import { h, key, setText } from './dom.js';
+import { h, key, setHidden, setText } from './dom.js';
 import { createFrameRate } from './frame-rate.js';
+import { createGalaxyMap } from './galaxy-map.js';
 import { createGuide } from './guide.js';
 import { createHud, speedName } from './hud.js';
 import { createInfo } from './info.js';
@@ -35,22 +38,27 @@ export function createUI(ctx, root) {
   });
   const labels = createLabels(ctx);
   const info = createInfo(ctx, { close: () => toggleInfo() });
-  const destinations = createDestinations(ctx, { close: () => toggleDestinations() });
+  const destinations = createDestinations(ctx, { close: () => toggleDestinations(), goHome });
+  const map = createGalaxyMap(ctx, { close: () => settings.set('galaxyMap', false) });
+  const crossing = createCrossing(ctx, { say });
   const guide = createGuide(ctx);
   const menu = createMenu(ctx, { changed: panelsChanged, replayGuide: () => guide.start(), replayIntro: () => events.emit('title:replay') });
   const frameRate = createFrameRate(ctx);
   const photo = createPhoto(ctx, root, { close: () => togglePhoto(), say });
 
   const soundText = h('span', {});
+  const homeButton = h('button.home', { hidden: true, title: 'Fly back to Earth in one Cruise', onclick: () => goHome() }, 'Go home');
   const top = h('nav.top', { 'aria-label': 'Menus' },
+    homeButton,
     h('button', { onclick: () => toggleDestinations() }, 'Destinations', key('O')),
+    h('button', { onclick: () => toggleMap() }, 'Map', key('K')),
     h('button', { onclick: () => togglePhoto() }, 'Photo', key('P')),
     h('button', { onclick: () => toggleMute() }, soundText, key('M')),
     h('button', { onclick: () => menu.open('settings') }, 'Settings'),
     h('button', { onclick: () => menu.open('controls') }, 'Help', key('H')),
     frameRate.element);
 
-  root.append(labels.layer, ...hud.elements, top, info.panel, destinations.panel, h('div.notices', {}, guide.card, message), photo.bar, menu.dialog);
+  root.append(labels.layer, ...hud.elements, top, info.panel, map.panel, destinations.panel, h('div.notices', {}, guide.card, crossing.card, message), photo.bar, menu.dialog);
 
   // Panels ---------------------------------------------------------------
   let boxesAge = Infinity;
@@ -60,6 +68,8 @@ export function createUI(ctx, root) {
   const titleOn = () => Boolean(ctx.title) && ctx.title.phase !== 'off';
 
   function panelsChanged() {
+    showMap();
+    root.classList.toggle('has-info', info.isOpen);
     input.blocked = titleOn() || menu.isOpen || destinations.isOpen;
     boxesAge = Infinity;
     redrawAt = 0;
@@ -84,6 +94,18 @@ export function createUI(ctx, root) {
     }
     panelsChanged();
   }
+  /** The map keeps its setting, and steps aside while the destinations are open. */
+  function showMap() {
+    const wanted = settings.get('galaxyMap') && !destinations.isOpen;
+    if (wanted !== map.isOpen) wanted ? map.open() : map.close();
+  }
+  function toggleMap() {
+    if (destinations.isOpen) toggleDestinations();
+    settings.set('galaxyMap', !settings.get('galaxyMap'));
+  }
+  function goHome() {
+    if (!flight.goHome()) say(flight.state.trip?.targetId === 'earth' ? 'Already on the way home.' : 'You are home.');
+  }
   function toggleMute() {
     settings.set('muted', !settings.get('muted'));
     say(settings.get('muted') ? 'Sound off.' : 'Sound on.');
@@ -93,11 +115,11 @@ export function createUI(ctx, root) {
   function measure() {
     const { width, height } = view.size;
     const box = (node) => node.getBoundingClientRect();
-    const solid = [hud.place, top, frameRate.element, hud.bottom, info.panel, destinations.panel, guide.card].filter((node) => !node.hidden);
+    const solid = [hud.place, top, frameRate.element, hud.bottom, info.panel, map.panel, destinations.panel, guide.card].filter((node) => !node.hidden);
     taken = solid.map(box);
     clearArea = {
       left: info.isOpen ? box(info.panel).right + 24 : 32,
-      right: destinations.isOpen ? box(destinations.panel).left - 24 : width - 32,
+      right: destinations.isOpen ? box(destinations.panel).left - 24 : map.isOpen ? box(map.panel).left - 24 : width - 32,
       top: Math.max(box(hud.place).bottom, box(top).bottom) + 24,
       bottom: Math.min(height, box(hud.bottom).top) - 24,
     };
@@ -112,6 +134,7 @@ export function createUI(ctx, root) {
     KeyI: () => toggleInfo(),
     KeyP: togglePhoto,
     KeyM: toggleMute,
+    KeyK: toggleMap,
     KeyL() {
       settings.set('labels', !settings.get('labels'));
       say(settings.get('labels') ? 'Names on.' : 'Names off.');
@@ -171,6 +194,7 @@ export function createUI(ctx, root) {
   events.on('settings:changed', ({ key: name, value }) => {
     redrawAt = 0;
     if (name === 'reducedMotion') calm();
+    if (name === 'galaxyMap') panelsChanged();
     if (name === 'cruiseSeconds') say(value ? `Cruise: autopilot trips take ${value} seconds.` : 'Exact speed: autopilot holds the speed you pick.');
   });
   events.on('view:resized', () => { boxesAge = Infinity; });
@@ -186,6 +210,7 @@ export function createUI(ctx, root) {
   if (titleOn()) showTitle(true);
 
   let redrawAt = 0;
+  panelsChanged(); // the map may be on from last time
   guide.startIfNew();
 
   return {
@@ -198,6 +223,8 @@ export function createUI(ctx, root) {
         else {
           hud.draw();
           guide.draw();
+          crossing.draw();
+          setHidden(homeButton, distanceKm(flight.state.position, atlas.get('sun').position) < LEFT_HOME_KM || flight.state.trip?.targetId === 'earth');
           setText(soundText, settings.get('muted') ? 'Sound off' : 'Sound on');
           if (info.isOpen) info.draw();
           if (destinations.isOpen) destinations.draw();
@@ -208,7 +235,9 @@ export function createUI(ctx, root) {
           }
         }
       }
-      if (!photo.isOpen) labels.draw(clearArea, taken);
+      if (photo.isOpen) return;
+      labels.draw(clearArea, taken);
+      if (map.isOpen) map.draw(frame.dt);
     },
   };
 }

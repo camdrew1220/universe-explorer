@@ -3,6 +3,7 @@
 import { AU_KM, LIGHT_SPEED_KM_S, formatDistance, formatDuration } from '../core/units.js';
 import { distanceKm } from '../core/frames.js';
 import { FACTS } from './facts.js';
+import { PLACE_FACTS } from './place-facts.js';
 import { formatGravity, formatPeriod, formatTemperature } from './format.js';
 
 /** One trip around the Sun or planet, in days. Null for the Sun. */
@@ -35,21 +36,41 @@ export function kindOf(body, system) {
 
 const PLACE_KIND = {
   star: 'Star', planet: 'Planet of another star', 'neutron-star': 'Neutron star', 'black-hole': 'Black hole',
-  cluster: 'Star cluster', nebula: 'Nebula', region: 'Imagined place',
+  cluster: 'Star cluster', nebula: 'Nebula', region: 'Imagined place', galaxy: 'Our galaxy, from outside',
 };
+
+const SUN_RADIUS_KM = 695700;
+const roundTo = (value, step) => Math.round(value / step) * step;
+const trimmed = (value) => Number(value.toPrecision(value < 100 ? 2 : 3)).toLocaleString('en-US');
+
+/** A star's power next to the Sun's: "25 times the Sun", "1/660 of the Sun". */
+export const compared = (luminosity) => (luminosity >= 1 ? `${trimmed(luminosity)} times the Sun`
+  : luminosity >= 0.1 ? `${Math.round(luminosity * 100)}% of the Sun` : `1/${Number((1 / luminosity).toPrecision(2)).toLocaleString('en-US')} of the Sun`);
 
 /** The card for a place beyond the solar system. @param place from the atlas */
 export function buildPlaceCard(place, atlas, units, look) {
-  const km = distanceKm(place.position, atlas.get('sun').position);
+  const facts = PLACE_FACTS[place.id] ?? {};
+  const imagined = place.group === 'imagined';
+  const rows = [];
+  const sunWidths = place.radiusKm / SUN_RADIUS_KM;
+  const wide = formatDistance(place.radiusKm * 2, units);
+  rows.push(['Width', place.kind === 'star' && sunWidths > 0.05 ? `${wide} (${trimmed(sunWidths)} Suns)` : wide]);
+  if (place.star) {
+    rows.push(['Brightness', compared(place.star.luminosity)]);
+    rows.push(['Surface temperature', formatTemperature([roundTo(place.star.kelvin - 273, 100)], units)]);
+  }
+  if (facts.days) rows.push(['Orbits its star in', formatPeriod(facts.days)]);
+  rows.push(...facts.rows ?? place.rows ?? []);
+  if (place.kind !== 'galaxy') {
+    const km = distanceKm(place.position, atlas.get('sun').position);
+    rows.push(['From the Sun', formatDistance(km, units)]);
+    rows.push(['Its light reaches us in', formatDuration(km / LIGHT_SPEED_KM_S)]);
+  }
+  const truth = (facts.truth ?? []).map(([label, text]) => ({ label, text }));
+  truth.push({ label: look.label, text: look.note, isLook: truth.length > 0 });
   return {
-    summary: place.summary ?? '',
-    rows: [
-      ['Width', formatDistance(place.radiusKm * 2, units)],
-      ['From the Sun', formatDistance(km, units)],
-      ['Its light reaches us in', formatDuration(km / LIGHT_SPEED_KM_S)],
-    ],
-    truth: [{ label: look.label, text: look.note }],
-    seen: '',
+    summary: (units === 'km' && facts.metricSummary) || facts.summary || (place.summary ?? ''), rows, truth,
+    seen: facts.seen ?? place.seen ?? '', seenTitle: imagined ? 'What inspired it' : 'What we have seen',
   };
 }
 
