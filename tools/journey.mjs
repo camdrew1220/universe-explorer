@@ -1,6 +1,7 @@
 // Flies between the solar system and the galaxy, out and back, and looks for a cut: a frame
 // that differs from the last one much more than the frames around it do.
-// Usage: node tools/journey.mjs [quality=low] [place ...]   writes screenshots/journey-<place>.png, a strip of the way
+// Usage: node tools/journey.mjs [quality=low] [place ...]   writes screenshots/journey-<place>.jpg, a strip of the way
+// A place is flown to from Earth and back. A tour names every stop: earth/proxima/orion-nebula/earth
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { openApp } from './browser.mjs';
 
@@ -12,8 +13,10 @@ const places = words.filter((word) => !word.includes('='));
 mkdirSync('screenshots', { recursive: true });
 
 async function fly(place) {
+  const stops = place.includes('/') ? place.split('/') : ['earth', place, 'earth'];
+  const legs = stops.slice(1).map((to, i) => [stops[i], to]);
   const { page, problems, close } = await openApp('paused&date=2026-12-23T19:00:00Z', { width: 480, height: 270 });
-  const result = await page.evaluate(async ({ place, quality, SECONDS, FRAMES }) => {
+  const result = await page.evaluate(async ({ legs, quality, SECONDS, FRAMES }) => {
     const { flight, loop, settings, sky, galaxy, worlds, view, events } = explorer;
     const { state } = flight;
     settings.set('quality', quality);
@@ -25,13 +28,14 @@ async function fly(place) {
     flight.ship.root.traverse((part) => part.layers.disableAll()); // the ship is not scenery
     const small = Object.assign(document.createElement('canvas'), { width: 96, height: 54 });
     const pen = small.getContext('2d', { willReadFrequently: true });
-    const strip = Object.assign(document.createElement('canvas'), { width: 480 * 4, height: 270 * 6 });
+    const strip = Object.assign(document.createElement('canvas'), { width: 480 * 4, height: 270 * 3 * legs.length });
     const stripPen = strip.getContext('2d');
     let shots = 0;
     let arrived = null;
+    let row = 0;
     events.on('flight:arrived', ({ targetId }) => { arrived = targetId; });
     const report = [];
-    for (const [from, to] of [['earth', place], [place, 'earth']]) {
+    for (const [from, to] of legs) {
       flight.jumpTo(from);
       flight.setTarget(to);
       flight.engageAutopilot();
@@ -39,12 +43,13 @@ async function fly(place) {
       for (let i = 0; i < 40; i++) loop.step(0.02);
       await Promise.all([galaxy.whenReady(), worlds.whenReady()]);
       const changes = [];
+      shots = row++ * 12; // three rows for each leg
       const frames = new Set();
       let before = null;
       for (let i = 0; i < FRAMES + 30 && arrived !== to; i++) {
         loop.step(SECONDS / FRAMES);
         pen.drawImage(view.canvas, 0, 0, 96, 54);
-        if (i % 50 === 25 && shots < 24) stripPen.drawImage(view.canvas, (shots % 4) * 480, Math.floor(shots++ / 4) * 270, 480, 270);
+        if (i % 50 === 25 && shots < 12 * legs.length) stripPen.drawImage(view.canvas, (shots % 4) * 480, Math.floor(shots++ / 4) * 270, 480, 270);
         const { data } = pen.getImageData(0, 0, 96, 54);
         if (before) {
           let sum = 0;
@@ -63,10 +68,10 @@ async function fly(place) {
       });
       report.push({ from, to, arrived: arrived === to, frames: [...frames], worst, count: changes.length });
     }
-    return { report, strip: strip.toDataURL('image/png') };
-  }, { place, quality, SECONDS, FRAMES });
+    return { report, strip: strip.toDataURL('image/jpeg', 0.88) };
+  }, { legs, quality, SECONDS, FRAMES });
   await close();
-  writeFileSync(`screenshots/journey-${place}.png`, Buffer.from(result.strip.split(',')[1], 'base64'));
+  writeFileSync(`screenshots/journey-${place.replaceAll('/', '-')}.jpg`, Buffer.from(result.strip.split(',')[1], 'base64'));
   return { ...result, problems };
 }
 

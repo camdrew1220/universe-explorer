@@ -56,13 +56,13 @@ const march = (steps) => `${HEADER}
   // Clouds a few hundred light-years across, with finer ones inside. "blur" is the size, in
   // thousands of light-years, below which detail would only flicker.
   vec4 clouds(vec3 p, float t, float stride) {
-    float blur = max(stride * 0.06, t * 0.0012);
+    float blur = max(stride * 0.17, t * 0.0012); // or the steps would show as a weave
     const mat3 LEAN = mat3(0.36, 0.48, -0.80, -0.80, 0.60, 0.0, 0.48, 0.64, 0.60);
     vec4 wide = textureLod(uNoise, p * 0.36, max(log2(blur * 23.0), 0.0));
     vec4 fine = textureLod(uNoise, LEAN * p * 1.37 + wide.rgb * 0.12, max(log2(blur * 88.0), 0.0));
     float n = wide.b * 0.58 + fine.b * 0.42;
     if (t < 7.0) { // wisps in the nearest clouds
-      vec4 wisp = textureLod(uNoise, p * LEAN * 5.3 + fine.rgb * 0.22, max(log2(max(stride * 0.035, t * 0.0010) * 340.0), 0.0));
+      vec4 wisp = textureLod(uNoise, p * LEAN * 5.3 + fine.rgb * 0.22, max(log2(max(stride * 0.08, t * 0.0010) * 340.0), 0.0));
       n += ((wisp.b - 0.5) * 0.30 + (wisp.a - 0.76) * 0.16) * smoothstep(7.0, 2.5, t);
     }
     return vec4(n, wide.r, fine.a, fine.r);
@@ -109,7 +109,7 @@ const march = (steps) => `${HEADER}
         float next = mix((exp(grow * x) - 1.0) / whole, crowd, steep);
         float t = start + span * mix(before, next, 0.5);
         // A little scatter hides the steps, but up close it would only add grain.
-        t += (shake - 0.5) * span * (next - before) * mix(0.35, 1.0, smoothstep(2.0, 20.0, t));
+        t += (shake - 0.5) * span * (next - before) * mix(0.6, 1.0, smoothstep(2.0, 20.0, t));
         float stride = span * (next - before);
         float after = start + span * next;
         before = next;
