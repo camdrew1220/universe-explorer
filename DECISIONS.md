@@ -219,3 +219,19 @@ Choices made along the way, and why. Each area writes under its own heading.
 - **Pictures for a place load only when the ship comes near or heads there**, and are let go when it leaves. The galaxy model is prepared in small steps a few seconds after the page opens, so the first view is not slower.
 - **Replay intro brings the ship home first.** The film starts and ends beside Earth.
 - **The far side of the galaxy is where Imagined regions go**, because dust and distance hide the most from us there.
+
+## Galaxy: stars and the Milky Way
+
+- **The disk of the Milky Way is painted once as a map from above**, with old stars, young stars, glowing gas and dust kept apart. Each frame then looks through a thin cloud built from that map. This is what lets one model work from above, from the edge and from inside. The bar, arms, ring and dust lanes follow measurements. Where each cloud lies is made up, and the note says nobody has seen the galaxy from outside.
+- **Bright single things are drawn as points on top:** young clusters, pink star-forming gas and red giants around the center. They keep the picture crisp where the cloud is soft. The map decides where they may show. Very near ones fade out, because a soft ball up close looks like a mistake.
+- **The 160 globular clusters around it are real**, each at its measured place. Fewer are known on the far side, because dust hides them.
+- **Inside the galaxy, dust reddens light less than it really does.** The true amount made the whole sky orange.
+- **Other stars look the way telescopes would show them, not as the eye would.** All would look white. Color comes from the measured temperature and is made deeper, as with the Sun. How bright one star's face looks beside another keeps its order, not its ratio.
+- **Each star behaves like its kind.** Red dwarfs have spots and flares. Betelgeuse has a few giant cells and an uneven outline. Vega is flat, with hotter poles, and points one of them at Earth. Hot stars are smooth, with no spots.
+- **Sirius B and Proxima are tiny, and stay so.** Nothing is enlarged.
+- **Planets of other stars always keep one face to their star**, as expected so close in. So each has a permanent day, night and ring of sunset. The rest is Imagined, but respects how much light each one gets: lava on TRAPPIST-1 b, seas on e, ice on h.
+- **Proxima's planets may be on the wrong side of their orbits.** We found no published dates that fix where they are today, so the note says it is an estimate. Barnard's Star has planets too, which are not included yet.
+- **The Pleiades are 1,131 real stars.** Even Gaia's distances are off by several light-years for the faint ones, which would stretch the cluster into a cigar pointing at Earth. So each star is put at its most likely distance, given Gaia's figure and the size of the cluster. The blue dust is real, but its depth is filled in.
+- **Omega Centauri shows 17,557 real stars and up to 220,000 filled in**, out of about ten million. The rest are a glow that is added up exactly.
+- **Autopilot arrives at Omega Centauri from outside the galaxy**, so the whole Milky Way stands behind it, and at the Pleiades with the bright side of the Milky Way behind them.
+- **Low, Medium and High change** the sharpness and steps of the galaxy's clouds, the number of single points, and the number of filled-in stars.

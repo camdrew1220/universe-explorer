@@ -59,7 +59,7 @@ export const STARS = [
     id: 'pleiades', name: 'The Pleiades', kind: 'cluster', group: 'clusters', at: { ra: 56.601, dec: 24.114, ly: 444 }, radiusLy: 13,
     label: 'real', drawn: true, scene: () => import('../stars/pleiades.js'), loadLy: 260,
     arriveFrom: directionFromGalactic(192, -20), arriveUp: NORTH, // the bright side of the Milky Way behind it
-    note: 'All 1,131 stars are in their measured places, with their measured colors. The blue dust between them is real, but its depth and strands are filled in.',
+    note: 'All 1,131 stars are real, with their measured places and colors. Each is at its most likely distance. The blue dust between them is real, but its depth and strands are filled in.',
   },
   {
     id: 'omega-centauri', name: 'Omega Centauri', kind: 'cluster', group: 'clusters', at: { ra: 201.697, dec: -47.4795, ly: 17700 }, radiusLy: 75,
