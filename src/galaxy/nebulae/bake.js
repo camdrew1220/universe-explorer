@@ -85,7 +85,7 @@ function lightShader(lights, steps) {
 export function createBake(ctx, recipe, block, uniforms) {
   const { renderer } = ctx.view;
   const quality = ctx.settings.get('quality');
-  const longest = LONGEST[quality] ?? LONGEST.medium;
+  const longest = Math.round((LONGEST[quality] ?? LONGEST.medium) * (recipe.detail ?? 1));
   const largest = Math.max(...block.size);
   const size = block.size.map((side) => Math.max(16, Math.round((side / largest) * longest / 4) * 4));
   const make = ([x, y, z], type) => {

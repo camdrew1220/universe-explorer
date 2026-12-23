@@ -48,7 +48,9 @@ for (const spec of views.length ? views : ['0,0,2']) {
     const [where, fov = 50] = spec.split('@');
     const [from, to] = where.split('>').map((part) => part.split(',').map(Number));
     const { axes, unitLy } = scene?.recipe ?? { axes: null, unitLy: place.radiusKm / F.KM_PER_LIGHT_YEAR };
-    const [X, Y, Z] = axes ?? [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }];
+    // Without axes of its own: up is the way the ship arrives, and the view starts from there.
+    const Yp = place.arriveUp && v.normalize(place.arriveUp), Zp = place.arriveFrom && v.normalize(place.arriveFrom);
+    const [X, Y, Z] = axes ?? (Yp && Zp && [v.normalize(v.cross(Yp, Zp)), v.cross(Zp, v.normalize(v.cross(Yp, Zp))), Zp]) ?? [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }];
     const local = ([x, y, z]) => v.scale(v.add(v.add(v.scale(X, x), v.scale(Y, y)), v.scale(Z, z)), unitLy * F.KM_PER_LIGHT_YEAR);
     let start = from;
     if (!to) {

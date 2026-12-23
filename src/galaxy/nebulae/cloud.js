@@ -11,7 +11,9 @@
 //   maps      { name: url } pictures the GLSL can read as sampler2D
 //   dust      how much full dust hides: 1 unit of it dims light by e to this power
 //   lights    [{ at, color, power, soft, reach, ionizing, share, within }]; the first also shapes the relief
-//   glow      GLSL for `vec3 glow(vec3 p, vec3 gas, vec4 n, float t)`: light from the gas
+//   detail    more or fewer voxels than usual (1)
+//   glow      GLSL for `vec3 glow(vec3 p, vec3 gas, vec4 n, float t)`: light from the gas, `t` units away.
+//             `lightHere` is the starlight at p, so gas can also show shafts of light
 //   dye       optional GLSL for `vec3 dye(vec3 p, vec4 n, float t)`: colors the light from the dust
 //   look      GLSL constants, all optional; the defaults are in LOOK below
 //   stars     [{ at, color, light, size, spikes }]
@@ -57,6 +59,13 @@ export function skyAxes(place, turnDegrees = 0) {
   return [cross(up, toEarth), up, toEarth];
 }
 
+/** Axes that stand upright for a level ship: y is ecliptic north, and z points `degrees` around from the March equinox. */
+export function levelAxes(degrees) {
+  const a = degrees * Math.PI / 180;
+  const z = { x: Math.cos(a), y: Math.sin(a), z: 0 };
+  return [cross({ x: 0, y: 0, z: 1 }, z), { x: 0, y: 0, z: 1 }, z];
+}
+
 /** A place in a photograph as [x, y] in units: offsets in right ascension and declination, in degrees. */
 export function onSky(place, unitLy, ra, dec) {
   const { ra: ra0, dec: dec0, ly } = place.at;
@@ -83,6 +92,7 @@ const fragment = (recipe, { steps, fine }, voxels) => `
   ${HELPERS}
   ${recipe.look ?? LOOK}
   ${recipe.glsl ?? ''}
+  vec4 lightHere; // starlight at the point being drawn, for 'glow'
   ${recipe.glow}
   ${recipe.dye ?? 'vec3 dye(vec3 p, vec4 n, float t) { return vec3(1.0); }'}
   const float STEPS = ${steps}.0;
@@ -159,6 +169,7 @@ const fragment = (recipe, { steps, fine }, voxels) => `
         vec3 gas = baked.gba * max(vec3(0.0), 1.0 + GRAIN * vec3(3.2 * (n.b - 0.5) + 0.9 * (n.a - 0.62)));
         vec3 thick = dust * DUST * stride * vec3(0.80, 1.0, 1.26);
         vec3 left = exp(-thick);
+        lightHere = light;
         vec3 lit = glow(p, gas, n, here);
         float toward = dot(ray, normalize(KEY - uEye));
         vec3 pale = mix(DUST_DARK, DUST_PALE, smoothstep(0.30, 0.68, n.b));

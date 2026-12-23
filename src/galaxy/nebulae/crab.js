@@ -93,6 +93,6 @@ export async function create(ctx, place) {
       { at: [0, 0, 0], color: [0.74, 0.86, 1], light: 3.4, size: 1.6, spikes: 0.5 }, // the pulsar
       ...scatterStars(random, 40, { at: [0, 0, 0], spread: 7, brightest: 0.8, heat: [0.1, 0.7] }),
     ],
-    brighten: 1, inside: 0.75,
+    brighten: 1, inside: 0.42,
   });
 }
