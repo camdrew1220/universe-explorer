@@ -34,8 +34,8 @@ function start() {
   ctx.flight = createFlight(ctx);
   ctx.worlds = createWorlds(ctx);
   ctx.sky = createSky(ctx);
-  ctx.title = createTitle(ctx);
   ctx.audio = createAudio(ctx);
+  ctx.title = createTitle(ctx);
   ctx.ui = createUI(ctx, document.getElementById('ui'));
 
   ctx.loop = createLoop((frame) => {

@@ -1,5 +1,5 @@
 // Renders the music and ship sounds faster than real time and checks loudness.
-// Usage: node tools/sound.mjs [file.wav]
+// Usage: node tools/sound.mjs [file.wav]   (the file holds the title, the flight music and the cues)
 import { writeFileSync } from 'node:fs';
 import { openApp } from './browser.mjs';
 
@@ -9,6 +9,8 @@ const rendered = await page.evaluate(async ({ rate, wantWav }) => {
   const { createMixer } = await import('./src/audio/mixer.js');
   const { createMusic } = await import('./src/audio/music.js');
   const { createShipSound } = await import('./src/audio/ship.js');
+  const { createTitleConductor } = await import('./src/audio/title.js');
+  const { createTitleClock } = await import('./src/title/timeline.js');
   const { MOODS } = await import('./src/audio/score.js');
   const volumes = explorer.settings.all();
 
@@ -26,6 +28,29 @@ const rendered = await page.evaluate(async ({ rate, wantWav }) => {
     const buffer = await context.startRendering();
     return [buffer.getChannelData(0), buffer.getChannelData(1)];
   }
+  /** The title from black, Begin at 32 seconds, and the flight music it settles into. */
+  async function renderTitle(volumesUsed) {
+    const seconds = 46;
+    const context = new OfflineAudioContext(2, rate * seconds, rate);
+    const mixer = createMixer(context);
+    mixer.setVolumes(volumesUsed);
+    const clock = createTitleClock('intro');
+    const conductor = createTitleConductor({ title: clock.state });
+    let music = null;
+    const step = (time) => {
+      if (time >= 32) clock.begin();
+      if (time > 0) clock.update(0.1, () => true, true);
+      const settling = conductor.update({ context, mixer });
+      if (!settling && clock.state.phase !== 'off') return;
+      music ??= createMusic(context, mixer.music, { firstMove: 0 });
+      music.update(MOODS.earth);
+    };
+    step(0);
+    for (let i = 1; i < seconds * 10; i++) context.suspend(i / 10).then(() => { step(i / 10); context.resume(); });
+    const buffer = await context.startRendering();
+    return [buffer.getChannelData(0), buffer.getChannelData(1)];
+  }
+  const cut = (channels, from, to) => channels.map((channel) => channel.subarray(from * rate, to * rate));
   const measure = ([left, right], from = 0) => {
     let peak = 0;
     let sum = 0;
@@ -40,6 +65,7 @@ const rendered = await page.evaluate(async ({ rate, wantWav }) => {
 
   const cues = ['speed', 'target', 'departed', 'camera', 'arrived', 'canceled', 'blocked', 'jumped'];
   const report = {};
+  const titles = [renderTitle(volumes), renderTitle({ masterVolume: 1, musicVolume: 1, effectsVolume: 1, muted: false })]; // these run beside the rest
   const music = await render(60, volumes, (s) => s.music.update(MOODS.earth));
   report.music = measure(music, 10);
   report.deep = measure(await render(40, volumes, (s) => s.music.update(MOODS.deep)), 10);
@@ -52,10 +78,18 @@ const rendered = await page.evaluate(async ({ rate, wantWav }) => {
   report.loudest = measure(await render(26, { masterVolume: 1, musicVolume: 1, effectsVolume: 1, muted: false },
     (s) => { s.music.update(MOODS.sun); s.ship.setEngine(3e8, true); play(s); }));
 
+  const [title, loudTitle] = await Promise.all(titles);
+  report.blossom = measure(cut(title, 1, 5));
+  report.cathedral = measure(cut(title, 20, 29));
+  report.galaxy = measure(cut(title, 31, 32));
+  report.begin = measure(cut(title, 34, 37));
+  report.settled = measure(cut(title, 41, 46));
+  report.loudTitle = measure(loudTitle);
+
   let wav = '';
   if (wantWav) {
-    const samples = new Int16Array((music[0].length + effects[0].length) * 2);
-    [music, effects].reduce((at, [left, right]) => {
+    const samples = new Int16Array((title[0].length + music[0].length + effects[0].length) * 2);
+    [title, music, effects].reduce((at, [left, right]) => {
       for (let i = 0; i < left.length; i++) { samples[at++] = left[i] * 32767; samples[at++] = right[i] * 32767; }
       return at;
     }, 0);
@@ -81,12 +115,14 @@ if (process.argv[2]) {
 const limits = {
   music: { average: [-40, -22] }, deep: { average: [-42, -22] }, idle: { average: [-60, -30] },
   engine: { average: [-46, -24] }, cues: { peak: [-30, -6] }, muted: { peak: [-200, -80] }, loudest: { peak: [-20, -0.1] },
+  blossom: { average: [-56, -38] }, cathedral: { average: [-28, -18] }, galaxy: { average: [-40, -22] }, begin: { average: [-26, -14] },
+  settled: { average: [-40, -26] }, loudTitle: { peak: [-20, -0.1] },
 };
 let failed = problems.length > 0;
 if (failed) console.error(problems.join('\n'));
 for (const [name, values] of Object.entries(rendered.report)) {
   const ok = Object.entries(limits[name]).every(([key, [low, high]]) => values[key] >= low && values[key] <= high);
   failed ||= !ok;
-  console.log(`${ok ? 'PASS' : 'FAIL'} ${name.padEnd(8)} average ${values.average.toFixed(1)} dB, peak ${values.peak.toFixed(1)} dB`);
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${name.padEnd(9)} average ${values.average.toFixed(1)} dB, peak ${values.peak.toFixed(1)} dB`);
 }
 process.exitCode = failed ? 1 : 0;
