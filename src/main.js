@@ -10,6 +10,7 @@ import { createLoop } from './engine/loop.js';
 import { createWorlds } from './worlds/index.js';
 import { createFlight } from './flight/index.js';
 import { createSky } from './sky/index.js';
+import { createTitle, titleRequest } from './title/index.js';
 import { createUI } from './ui/index.js';
 import { createAudio } from './audio/index.js';
 
@@ -33,10 +34,16 @@ function start() {
   ctx.flight = createFlight(ctx);
   ctx.worlds = createWorlds(ctx);
   ctx.sky = createSky(ctx);
+  ctx.title = createTitle(ctx);
   ctx.audio = createAudio(ctx);
   ctx.ui = createUI(ctx, document.getElementById('ui'));
 
   ctx.loop = createLoop((frame) => {
+    if (ctx.title.phase !== 'off') {
+      ctx.title.update(frame); // the title sequence runs in place of the game
+      ctx.audio.update(frame);
+      return;
+    }
     ctx.flight.update(frame); // moves the ship, then calls view.setCamera
     sunlight.update();
     ctx.worlds.update(frame);
@@ -48,6 +55,8 @@ function start() {
 
   globalThis.explorer = ctx; // for tools/ and the browser console
   boot.textContent = '';
+  const opening = titleRequest(params, settings);
+  if (opening) ctx.title.start(opening.mode, opening.time);
   if (!params.has('paused')) ctx.loop.start();
 }
 

@@ -19,7 +19,7 @@ A true-to-scale 3D space explorer. Plain HTML, CSS, JavaScript modules and a bun
 - `node tools/shots.mjs [body ...]` — screenshots into `screenshots/` (not committed)
 
 The browser tools need Playwright: if it is installed globally, `export NODE_PATH=$(npm root -g)`.
-URL options: `?date=2030-01-01T00:00:00Z`, `?at=saturn`, `?fps` (shows the frame rate), `?paused` (then call `explorer.loop.step(dt)`). `explorer` in the console is `ctx`.
+URL options: `?title=intro|cathedral|calm|off`, `?t=21` (start the title at this second), `?date=2030-01-01T00:00:00Z`, `?at=saturn`, `?fps` (shows the frame rate), `?paused` (then call `explorer.loop.step(dt)`). `explorer` in the console is `ctx`.
 
 ## Who owns what
 
@@ -31,6 +31,7 @@ Each area is worked on separately. Edit only your own files. If you need a chang
 | Worlds | `src/worlds/`, `assets/worlds/`, `tests/worlds/` |
 | Flight | `src/flight/`, `assets/flight/`, `tests/flight/` |
 | Ship | `src/ship/`, `tests/ship/` |
+| Title sequence | `src/title/`, `tests/title/` |
 | Interface | `src/ui/`, `css/ui.css`, `assets/ui/`, `tests/ui/` |
 | Sky and sound | `src/sky/`, `src/audio/`, `assets/sky/`, `assets/audio/`, `tests/sky/`, `tests/audio/` |
 
@@ -56,7 +57,9 @@ Each area exports one `create…(ctx)` from its `index.js` and returns an object
 
 **audio** — `running`. Follows `flight` state, the `flight:*` events and the volume settings, so other areas have nothing to call. Starts at the first click or key press.
 
-**events** — `settings:changed {key, value}`, `view:resized`, `flight:speed`, `flight:target`, `flight:departed`, `flight:arrived`, `flight:canceled`, `flight:blocked {bodyId, backward}`, `flight:jumped`, `flight:view {bodyId|null}`, `flight:camera {cameraMode, keepingId}`.
+**title** — the opening film. `src/title/timeline.js` holds every time (scenes, text, dive) and is the only place to change one. `ctx.title` has `phase ('off'|'playing'|'diving'), mode ('intro'|'cathedral'|'calm'), time, loops, scene, ambient, holding, begun, dive (0 to 1), diveSeconds, text {title, line, prompt, imagined}`, `start(mode, time)` and `begin()`. While `phase` is not 'off' it replaces the game's updates and `ctx.input.blocked` is true. The words are in `src/ui/title/`, drawn into `#title`.
+
+**events** — `title:started {mode}`, `title:scene {scene, loops}`, `title:waiting`, `title:begin {mode, scene, time, seconds}` (the dive starts now), `title:done`, `title:replay` (send this to play it again), `settings:changed {key, value}`, `view:resized`, `flight:speed`, `flight:target`, `flight:departed`, `flight:arrived`, `flight:canceled`, `flight:blocked {bodyId, backward}`, `flight:jumped`, `flight:view {bodyId|null}`, `flight:camera {cameraMode, keepingId}`.
 
 **settings** — names and defaults are in `src/engine/settings.js`; what each quality level allows is in `src/engine/quality.js`. `src/engine/pace.js` lowers the resolution when frames come slowly, so read `view.size.pixelRatio` each frame instead of keeping it.
 
