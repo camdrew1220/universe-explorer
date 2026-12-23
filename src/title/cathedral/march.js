@@ -81,12 +81,12 @@ const FRAGMENT = `
         vec3 u = (p - BOX_MIN) / BOX_SIZE;
         vec4 baked = textureLod(uDust, u, 0.0);
         float dust = baked.r * baked.r;
-        room = baked.b * 6.0 - stride * 0.5;
+        room = dust < 0.004 ? max(baked.b * 6.0 - stride * 0.5, (0.09 + t * 0.017) * uStride) : 0.0;
         vec4 light = textureLod(uLight, u, 0.0);
 
         // The pillars grow out of the dark from the ground up.
         float grown = smoothstep(uRise + 4.0, uRise - 4.0, p.y + 0.14 * (p.z + 20.0) + 9.0 * (baked.g - 0.5));
-        float fineness = smoothstep(50.0, 12.0, here);
+        float fineness = smoothstep(32.0, 10.0, here);
         vec3 drift = vec3(0.0, -uTime * 0.006, uTime * 0.004);
         if (dust > 0.004 && dust < 0.995) {
           vec4 rough = textureLod(uDetail, p * vec3(0.55, 0.40, 0.55) + drift, 0.0);
