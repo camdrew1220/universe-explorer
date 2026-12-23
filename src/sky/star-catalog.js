@@ -83,9 +83,11 @@ export function starTemperature(colorIndex) {
 }
 
 /** Linear sRGB of a blackbody with the star's temperature, brightest channel 1. */
-export function starColor(colorIndex) {
+export const starColor = (colorIndex) => blackbodyColor(starTemperature(colorIndex));
+
+export function blackbodyColor(kelvin) {
   // Planckian locus in CIE xy (Kim and others 2002), valid from 1,667 to 25,000 K.
-  const t = Math.min(25000, Math.max(1667, starTemperature(colorIndex)));
+  const t = Math.min(25000, Math.max(1667, kelvin));
   const x = t < 4000
     ? -0.2661239e9 / t ** 3 - 0.2343589e6 / t ** 2 + 0.8776956e3 / t + 0.17991
     : -3.0258469e9 / t ** 3 + 2.1070379e6 / t ** 2 + 0.2226347e3 / t + 0.24039;

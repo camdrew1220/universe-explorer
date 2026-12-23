@@ -24,7 +24,8 @@ await page.evaluate(async (quality) => {
   await explorer.sky.allReady;
   await explorer.galaxy.whenReady();
 }, options.quality);
-mkdirSync('screenshots', { recursive: true });
+const folder = process.env.OUT ?? 'screenshots';
+mkdirSync(folder, { recursive: true });
 
 for (const [n, spec] of views.entries()) {
   await page.evaluate(async (spec) => {
@@ -64,8 +65,8 @@ for (const [n, spec] of views.entries()) {
     if (spec.startsWith('model:')) galaxy.milkyWay.compare();
     view.render(frame);
   }, spec);
-  await page.screenshot({ path: `screenshots/galaxy-${n + 1}.png` });
-  console.log(`screenshots/galaxy-${n + 1}.png  ${spec}`);
+  await page.screenshot({ path: `${folder}/galaxy-${n + 1}.png` });
+  console.log(`${folder}/galaxy-${n + 1}.png  ${spec}`);
 }
 await close();
 if (problems.length) {
