@@ -296,6 +296,7 @@ export function createMarch(renderer, bake, quality) {
         rays.setSize(Math.ceil(w / 2), Math.ceil(h / 2));
       }
       const u = march.uniforms;
+      if (settle.uniforms.uLastEye.value.distanceTo(eye) > 4) fresh = true; // too far from the last picture to reuse it
       u.uEye.value.copy(eye);
       u.uTurn.value.copy(turn);
       u.uSpread.value.copy(spread);
