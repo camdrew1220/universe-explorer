@@ -80,6 +80,7 @@ const FRAGMENT = `
         stride = t - base;
         float here = base + stride * shake;
         vec3 p = uEye + ray * here;
+        if (p.y + 0.14 * (p.z + 20.0) - 4.5 > uRise + 4.0) { room = 1.5; continue; } // the pillars are not this tall yet
         vec3 u = (p - BOX_MIN) / BOX_SIZE;
         vec4 baked = textureLod(uDust, u, 0.0);
         float dust = baked.r * baked.r;

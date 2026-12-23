@@ -122,7 +122,8 @@ const STRAND_VERTEX = `
     vec3 run = normalize(mix(normalize(way), uTurn * goalWay, m) + 1e-4);
     vec3 side = normalize(cross(run, p) + 1e-5);
     float bow = sqrt(max(sin(3.1416 * kind.x), 0.0)); // narrow where strands meet
-    p += side * kind.y * mix(min(wide.x / uFar, 0.03) * (0.4 + 0.6 * bow) * 2.2, wide.y, m);
+    // On the pillars, no strand is allowed to fill the picture as it passes the camera.
+    p += side * kind.y * mix(min(wide.x / uFar, 0.03) * (0.4 + 0.6 * bow) * 2.2, min(wide.y, 0.022 * length(p)), m);
     float across = length(cross(run, normalize(p))); // 0 when seen from its end
     gl_Position = projectionMatrix * vec4(p, 1.0);
     // Gold where strands meet, violet along them, blue where they are thin.
@@ -132,7 +133,14 @@ const STRAND_VERTEX = `
     tint = mix(tint, vec3(1.0, 0.60, 0.38), ends * rich * 0.9);
     tint = mix(tint, vec3(0.95, 0.50, 0.32), m);
     float depth = smoothstep(0.25, 0.70, d) * exp(-max(d - 0.6, 0.0) * 1.15);
-    vColor = tint * uShown * mix((0.035 + 0.085 * kind.z * kind.z) * (0.6 + 1.3 * ends) * depth * smoothstep(0.1, 0.6, across) * smoothstep(10.0, 60.0, uFar), 0.024, m);
+    vColor = tint * mix((0.035 + 0.085 * kind.z * kind.z) * (0.6 + 1.3 * ends) * depth * smoothstep(0.1, 0.6, across) * smoothstep(10.0, 60.0, uFar), 0.024, m);
+    // As the web comes and goes, its strands do so one by one. Those that are gone cost nothing.
+    float here = smoothstep(kind.w * 0.6, kind.w * 0.6 + 0.4, uShown);
+    // Half are enough to draw the pillars; the rest go out as they arrive.
+    float thin = smoothstep(0.68, 0.86, uGathered);
+    here *= kind.w > 0.5 ? 1.0 - thin : 1.0 + 0.7 * thin;
+    vColor *= here;
+    if (here <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     vAt = kind;
     vSettled = m;
   }`;
@@ -145,7 +153,9 @@ const STRAND_FRAGMENT = `
     float u = vAt.x, s = vAt.y, seed = vAt.w * 40.0;
     // A soft glow around a few finer threads that wind past each other.
     float light = mix(0.16, 0.05, vSettled) * exp(-s * s * 5.0);
-    for (int i = 0; i < 3; i++) {
+    int threads = vSettled > 0.98 ? 1 : 3; // on a pillar so many overlap that one thread each is enough
+    if (threads == 1) light *= 1.9;
+    for (int i = 0; i < threads; i++) {
       float k = float(i);
       float bow = sin(3.1416 * u);
       float at = bow * (0.26 * sin(u * (2.3 + 1.9 * k) + seed + k * 2.1) + 0.12 * sin(u * (7.0 + 3.0 * k) + seed * 1.7) + 0.05 * sin(u * (19.0 + 7.0 * k) + seed * 2.9));
@@ -304,7 +314,7 @@ export function* createWeb(quality) {
         lines.goal.push(...rest[i]);
         lines.goalWay.push(...run);
         lines.kind.push(i / STEPS, side, strand.weight, seed);
-        lines.wide.push(width, 0.03);
+        lines.wide.push(width, 0.022);
       }
       if (i) {
         const a = first + (i - 1) * 2;
