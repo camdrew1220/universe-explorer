@@ -1,0 +1,98 @@
+// The Crab Nebula: the wreck of a star seen to explode in the year 1054, still racing
+// outward. A cage of glowing filaments holds a blue-white fog of electrons blown out by the
+// pulsar at its heart. Filaments and fog follow what Webb and Hubble see; depth is Modeled.
+
+import { createCloud, skyAxes } from './cloud.js';
+import { createRandom, scatterStars } from './cloud-stars.js';
+
+// 1 unit is a light-year. The cage is about 11 by 7.5 light-years, longer from northwest to southeast.
+const GLSL = `
+  uniform sampler2D uMap; // Webb: filaments at 18 microns, and the fog at 4.8; 7.2 arcminutes across
+  // Lines of sight meet where the ship arrives, 12 light-years away on Earth's side.
+  vec2 pictured(vec3 p, float lod) { return textureLod(uMap, p.xy / (1.0 - p.z / 12.0) / 13.61 + 0.5, lod).rg; }
+  // Along the long axis (x), and the axis of the pulsar's spin
+  vec3 lying(vec3 p) { const float A = 0.78; p.xy = mat2(cos(A), sin(A), -sin(A), cos(A)) * p.xy; return p; }
+  const vec3 SPIN = vec3(-0.52, -0.68, 0.51);
+  vec4 cells(vec3 p, float seed) {
+    // Distance to the walls and to the seams between cells, for a net of filaments
+    vec3 i = floor(p), f = fract(p);
+    float a = 9.0, b = 9.0, c = 9.0;
+    for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
+      vec3 o = vec3(x, y, z);
+      vec3 h = fract(sin(vec3(dot(i + o, vec3(127.1, 311.7, 74.7)), dot(i + o, vec3(269.5, 183.3, 246.1)), dot(i + o, vec3(113.5, 271.9, 124.6))) + seed) * 437.585);
+      float d = length(o + h * 0.92 - f);
+      if (d < a) { c = b; b = a; a = d; } else if (d < b) { c = b; b = d; } else if (d < c) c = d;
+    }
+    return vec4(a, b - a, c - a, 0.0);
+  }`;
+const FIELD = `
+  vec4 field(vec3 p) {
+    vec3 q = lying(p);
+    vec4 big = noise(p * 0.12 + 0.2), mid = noise(p * 0.38 + 0.5), fine = noise(p * 1.1 + 0.1);
+    vec3 bent = p + stir(p * 0.13 + 0.2) * 1.8 + stir(p * 0.42 + 0.6) * 0.65;
+    vec3 e = q / vec3(5.1, 3.55, 3.7);
+    float r = length(e) + 0.34 * (big.b - 0.5) + 0.12 * (mid.b - 0.5);
+    // Filaments run along the seams of a foam of bubbles, in a thick shell
+    vec4 net = cells(bent * 0.56 + 3.0, 1.0), small = cells(bent * 1.25 + 8.0, 2.0);
+    float shell = smoothstep(0.40, 0.70, r) * smoothstep(1.10, 0.86, r);
+    float seams = bump(net.z, 0.085) + 0.6 * bump(small.z, 0.11) * smoothstep(0.30, 0.0, net.y);
+    float sheets = 0.05 * bump(net.y, 0.05) * smoothstep(0.35, 0.65, fine.a);
+    // Fingers that point back toward the middle, where light gas pushes on heavy
+    vec3 ray = normalize(p) * 2.6;
+    float fingers = smoothstep(0.66, 0.84, noise(ray).g * 0.6 + noise(ray * 1.9 + 0.3).g * 0.5) * bump(r - 0.72, 0.17);
+    float threads = clamp((seams + sheets + 0.5 * fingers) * shell * (0.15 + 1.3 * fine.a * fine.a), 0.0, 1.0);
+    // The filaments Webb sees lie on the near or the far side of the shell; which one is Modeled.
+    float e2 = dot(q.xy / vec2(5.4, 4.2), q.xy / vec2(5.4, 4.2));
+    float deep = 3.3 * sqrt(max(1.0 - e2, 0.0)) * (0.62 + 0.5 * noise(vec3(p.xy * 0.16, 0.4)).b);
+    float side = smoothstep(0.44, 0.56, noise(vec3(p.xy * 0.11, 0.8)).b);
+    float lid = max(bump(p.z - deep, 0.15) * side, bump(p.z + deep, 0.15) * (1.0 - side)) * smoothstep(1.15, 0.9, e2);
+    threads *= 0.42;
+    float warm = smoothstep(0.40, 0.62, mid.b * 0.5 + big.r * 0.5);
+    // The fog: thickest around the pulsar
+    float fog = bump(p.z + 1.2 * (big.b - 0.5), 1.1 + 1.3 * smoothstep(1.3, 0.0, length(q.xy / vec2(4.8, 3.2)))) * (0.6 + 0.8 * mid.b);
+    float dust = threads * smoothstep(0.55, 0.8, mid.r + 0.3 * fine.r) * 0.5;
+    return vec4(dust, threads * mix(0.4, 1.0, warm), lid, clamp(fog, 0.0, 1.0));
+  }`;
+// Close to the pulsar: a bright ring where its wind slows down, ripples outside it, and two jets.
+const GLOW = `
+  vec3 glow(vec3 p, vec3 gas, vec4 n, float t) {
+    float lod = log2(max(t * uPixel * 960.0 / 13.61, 1.0));
+    vec3 tone = mix(vec3(1.0, 0.24, 0.07), mix(vec3(1.0, 0.66, 0.26), vec3(0.40, 0.80, 0.55), smoothstep(0.52, 0.66, n.b)), smoothstep(0.42, 0.56, n.b));
+    vec3 c = gas.r * tone * 0.6;
+    float thread = gas.g > 0.003 ? pictured(p, lod).r : 0.0;
+    c += gas.g * pow(thread, 1.25) * mix(vec3(1.0, 0.30, 0.10), vec3(1.0, 0.78, 0.46), smoothstep(0.2, 0.8, thread)) * 4.0 * (0.4 + 0.9 * n.a);
+    // Fibers are combed by magnetism and lie at many depths, so nudge the picture along the way.
+    float fog = pictured(p + stir(p * 0.3) * 0.22 * min(abs(p.z), 1.5), lod).g;
+    c += gas.b * pow(fog, 2.5) * mix(vec3(0.55, 0.78, 1.0), vec3(0.06, 0.24, 0.90), smoothstep(0.85, 0.2, fog)) * 0.125;
+    float r = length(p);
+    if (r < 1.6) {
+      float along = dot(p, SPIN), across = length(p - SPIN * along);
+      float flat_ = exp(-along * along / (0.0016 + 0.012 * across * across));
+      float ring = bump(across - 0.36, 0.045) * 1.5 + 0.55 * bump(across - 0.62 - 0.02 * sin(uTime * 0.05), 0.05) + 0.30 * bump(across - 0.88, 0.06) + 0.35 * smoothstep(1.2, 0.2, across);
+      float jet = exp(-across * across / (0.0012 + 0.006 * abs(along))) * smoothstep(1.35, 0.2, abs(along)) * (along > 0.0 ? 1.0 : 0.6);
+      c += vec3(0.62, 0.80, 1.0) * (ring * flat_ * 1.1 + jet * 0.6) * smoothstep(1.6, 1.1, r) * (0.5 + n.a * 0.7);
+    }
+    return c;
+  }`;
+const LOOK = `
+  const float WEAR = 0.3, GRAIN = 1.4;
+  const vec3 DUST_DARK = vec3(0.4, 0.2, 0.14), DUST_PALE = vec3(0.9, 0.6, 0.4);
+  const float SCATTER = 0.14, FORWARD = 0.35, RELIEF = 2.0;
+  const vec3 SKIN = vec3(1.0, 0.55, 0.30);
+  const vec3 AMBIENT = vec3(0.003);`;
+
+export async function create(ctx, place) {
+  const random = createRandom(1054);
+  return createCloud(ctx, place, {
+    unitLy: 1, axes: skyAxes(place),
+    block: { min: [-5.6, -5.6, -4.6], size: [11.2, 11.2, 9.2], field: FIELD, rim: 0.04 },
+    maps: { uMap: new URL('../../../assets/nebulae/crab.webp', import.meta.url) },
+    glsl: GLSL, glow: GLOW, look: LOOK, dust: 2.2,
+    lights: [{ at: [0, 0, 0], color: [0.7, 0.85, 1], power: 2, soft: 0.8, ionizing: 0.1 }],
+    stars: [
+      { at: [0, 0, 0], color: [0.74, 0.86, 1], light: 3.4, size: 1.6, spikes: 0.5 }, // the pulsar
+      ...scatterStars(random, 40, { at: [0, 0, 0], spread: 7, brightest: 0.8, heat: [0.1, 0.7] }),
+    ],
+    brighten: 1, inside: 0.75,
+  });
+}

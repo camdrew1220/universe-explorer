@@ -51,6 +51,8 @@ export function createScenes(ctx) {
   return {
     /** What a scene says about itself right now, or null. */
     accuracyOf: (place) => live.get(place.id)?.scene?.accuracy ?? null,
+    /** The live scene of a place, for tools, or null. */
+    sceneOf: (id) => live.get(id)?.scene ?? null,
     async whenReady() {
       while ([...live.values()].some(({ loading }) => loading)) await Promise.all([...live.values()].map(({ loading }) => loading));
     },

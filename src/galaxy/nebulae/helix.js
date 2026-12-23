@@ -1,0 +1,74 @@
+// The Helix Nebula, the nearest large one of its kind: two tilted rings of gas around a dying
+// star, with some 40,000 comet-shaped knots whose tails all point away from it. Colors
+// follow Hubble's measurements; the depth is Modeled (O'Dell and others, 2004).
+
+import { createCloud, skyAxes } from './cloud.js';
+import { createRandom, scatterStars } from './cloud-stars.js';
+
+// 1 unit is a light-year. The inner disk is about 1.1 light-years in radius with its rings.
+const GLSL = `
+  vec3 leaning(vec3 p, float lean, float way) {
+    p.xy = mat2(cos(way), -sin(way), sin(way), cos(way)) * p.xy;
+    p.yz = mat2(cos(lean), -sin(lean), sin(lean), cos(lean)) * p.yz;
+    return p;
+  }`;
+const FIELD = `
+  vec4 field(vec3 p) {
+    vec4 big = noise(p * 0.55 + 0.2), mid = noise(p * 1.7 + 0.5), fine = noise(p * 5.3 + 0.1);
+    vec3 way = normalize(p + 1e-5);
+    float far = length(p);
+    // Streaks along each line from the star: the same all the way out, drifting slowly.
+    vec3 ray = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6) * way * 2.3 + far * 0.10;
+    vec4 thin = noise(ray), thinner = noise(ray * 3.1 + 0.3);
+    float streak = smoothstep(0.36, 0.74, thin.b * 0.5 + thinner.a * 0.32 + thinner.b * 0.25);
+    vec3 a = leaning(p, 0.42, 0.5), b = leaning(p, 0.95, 2.3);
+    float ra = length(a.xy * vec2(1.0, 0.93)), rb = length(b.xy * vec2(1.0, 0.95));
+    float sway = 0.12 * (big.b - 0.5) + 0.05 * (mid.b - 0.5);
+    // An inner disk with a thick rim, and an outer ring at an angle to it
+    float inner = bump(ra - 0.66 - sway, 0.13) * bump(a.z - sway, 0.20);
+    float body = smoothstep(0.50, 0.78, ra + sway) * exp(-max(ra - 0.78, 0.0) * 3.4) * bump(a.z, 0.08 + 0.17 * ra);
+    float outer = bump(rb - 1.06 - sway * 1.5, 0.15) * bump(b.z + sway, 0.15);
+    float veil = bump(far - 1.28 - 0.3 * (big.r - 0.45), 0.16) * smoothstep(0.42, 0.75, streak * 0.4 + mid.a * 0.6) * smoothstep(0.0, 0.5, dot(way, normalize(vec3(-0.6, 0.7, 0.2))));
+    float red = (inner * 0.8 + body * 0.45 + outer) * (0.25 + 1.0 * streak * streak) + 0.25 * veil;
+    // Comet knots: heads facing the star, where the disk begins
+    float start = 0.50 + 0.22 * noise(way * 3.1 + 0.7).b;
+    float comet = smoothstep(start - 0.05, start + 0.06, far) * exp(-max(far - start, 0.0) * 5.5) * bump(a.z, 0.30);
+    float heart = smoothstep(0.92, 0.25, length(p * vec3(1.0, 1.0, 0.75)) + sway) * (0.55 + 0.8 * (mid.b - 0.3));
+    return vec4(0.0, clamp(red, 0.0, 1.0), clamp(comet, 0.0, 1.0), heart);
+  }`;
+const GLOW = `
+  vec3 glow(vec3 p, vec3 gas, vec4 n, float t) {
+    float far = length(p);
+    // Comet knots and streaks: fine, and the same all along each line from the star
+    vec3 ray = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6) * p / far;
+    float sharp = log2(max(t * uPixel * 64.0 * 9.0 / far, 1.0)); // which copy of the noise suits this distance
+    vec4 thin = textureLod(uNoise, ray * 3.0 + far * 0.10, sharp - 1.5), knot = textureLod(uNoise, ray * 1.9 + far * 0.16, sharp - 2.0);
+    float comb = smoothstep(0.42, 0.80, thin.a * 0.55 + thin.b * 0.55);
+    gas.r *= 0.35 + 1.5 * comb * comb;
+    gas.g *= 2.6 * smoothstep(0.50, 0.72, knot.g) + 0.15 * comb;
+    vec3 red = mix(vec3(1.0, 0.44, 0.16), vec3(0.90, 0.10, 0.10), smoothstep(0.55, 1.15, far));
+    vec3 c = gas.r * red * 0.34 + gas.g * vec3(1.0, 0.58, 0.32) * 0.9;
+    vec3 heart = mix(vec3(0.05, 0.22, 0.75), vec3(0.10, 0.72, 0.80), smoothstep(0.15, 0.6, far));
+    return c + gas.b * heart * 0.20;
+  }`;
+const LOOK = `
+  const float WEAR = 0.3, GRAIN = 1.3;
+  const vec3 DUST_DARK = vec3(0.4, 0.2, 0.14), DUST_PALE = vec3(0.95, 0.65, 0.45);
+  const float SCATTER = 0.2, FORWARD = 0.35, RELIEF = 2.0;
+  const vec3 SKIN = vec3(1.0, 0.6, 0.36);
+  const vec3 AMBIENT = vec3(0.004);`;
+
+export async function create(ctx, place) {
+  const random = createRandom(7293);
+  return createCloud(ctx, place, {
+    unitLy: 1, axes: skyAxes(place),
+    block: { min: [-1.7, -1.7, -1.3], size: [3.4, 3.4, 2.6], field: FIELD, rim: 0.06 },
+    glsl: GLSL, glow: GLOW, look: LOOK, dust: 6,
+    lights: [{ at: [0, 0, 0], color: [0.8, 0.9, 1], power: 0.22, soft: 0.2, ionizing: 0.05 }],
+    stars: [
+      { at: [0, 0, 0], color: [0.70, 0.83, 1], light: 3, size: 1.8, spikes: 0.5 },
+      ...scatterStars(random, 24, { at: [0, 0, 0], spread: 2.2, brightest: 0.6, heat: [0.1, 0.6] }),
+    ],
+    brighten: 1, inside: 0.7,
+  });
+}

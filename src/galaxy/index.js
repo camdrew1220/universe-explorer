@@ -43,6 +43,7 @@ export function createGalaxy(ctx) {
     milkyWay,
     /** How true a place looks right now. @returns {{label: string, note: string}} */
     accuracyOf: (place) => scenes.accuracyOf(place) ?? { label: place.label, note: place.note },
+    sceneOf: (id) => scenes.sceneOf(id),
     /** Settles when the galaxy and every scene now wanted can be drawn. For pictures and checks. */
     async whenReady() {
       while (!milkyWay.ready) {

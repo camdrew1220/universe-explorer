@@ -7,12 +7,12 @@ const nebula = (id, name, ra, dec, ly, radiusLy, extra = {}) => ({
 });
 
 export const NEBULAE = [
-  nebula('orion-nebula', 'Orion Nebula', 83.8221, -5.3911, 1344, 12),
-  nebula('eagle-nebula', 'Eagle Nebula', 274.7, -13.807, 5700, 35),
+  nebula('orion-nebula', 'Orion Nebula', 83.8221, -5.3911, 1344, 11, { drawn: true, scene: () => import('../nebulae/orion.js') }),
+  nebula('eagle-nebula', 'Eagle Nebula', 274.7, -13.807, 5700, 30, { drawn: true, scene: () => import('../nebulae/eagle.js') }),
   nebula('carina-nebula', 'Carina Nebula', 161.265, -59.684, 7500, 150),
-  nebula('ring-nebula', 'Ring Nebula', 283.3962, 33.0292, 2570, 1.3),
-  nebula('helix-nebula', 'Helix Nebula', 337.4107, -20.8372, 650, 1.45),
-  nebula('crab-nebula', 'Crab Nebula', 83.6332, 22.0145, 6500, 5.5),
+  nebula('ring-nebula', 'Ring Nebula', 283.3962, 33.0292, 2570, 1.3, { drawn: true, scene: () => import('../nebulae/ring.js') }),
+  nebula('helix-nebula', 'Helix Nebula', 337.4107, -20.8372, 650, 1.45, { drawn: true, scene: () => import('../nebulae/helix.js') }),
+  nebula('crab-nebula', 'Crab Nebula', 83.6332, 22.0145, 6500, 5.5, { drawn: true, scene: () => import('../nebulae/crab.js') }),
   {
     id: 'crab-pulsar', name: 'Crab Pulsar', kind: 'neutron-star', group: 'nebulae', at: { near: 'crab-nebula', offsetKm: () => ({ x: 0, y: 0, z: 0 }) },
     radiusKm: 12, label: 'modeled', note: 'Its spin is measured. Its size comes from theory, and its look is filled in.',
