@@ -3,7 +3,7 @@
 
 import { getSpeed } from '../core/speeds.js';
 import { formatDistance, formatDuration } from '../core/units.js';
-import { distance } from '../core/vec3.js';
+import { distanceKm } from '../core/frames.js';
 import { createDestinations } from './destinations.js';
 import { h, key, setText } from './dom.js';
 import { createFrameRate } from './frame-rate.js';
@@ -18,7 +18,7 @@ const REFRESH_MS = 100;
 const MESSAGE_MS = 6000;
 
 export function createUI(ctx, root) {
-  const { view, system, settings, events, input, flight } = ctx;
+  const { view, atlas, settings, events, input, flight } = ctx;
 
   const message = h('p.message', { role: 'status' });
   let messageTimer = 0;
@@ -147,14 +147,14 @@ export function createUI(ctx, root) {
   });
 
   // Messages -------------------------------------------------------------
-  const nameOf = (id) => system.get(id).name;
+  const nameOf = (id) => atlas.get(id).name;
   events.on('flight:arrived', ({ targetId, totalSeconds }) => {
     say(`You have arrived at ${nameOf(targetId)}. The trip took ${totalSeconds < 1 ? 'less than a second' : formatDuration(totalSeconds)}.`);
   });
   events.on('flight:blocked', ({ bodyId, backward }) => {
     // state.altitudeKm is still last frame's here, which is far off at high speed.
-    const { position, radiusKm, name } = system.get(bodyId);
-    const km = distance(flight.state.position, position) - radiusKm;
+    const { position, radiusKm, name } = atlas.get(bodyId);
+    const km = distanceKm(flight.state.position, position) - radiusKm;
     say(`Safety stop ${formatDistance(km, settings.get('units'))} from ${name}. ${backward ? 'Fly forward' : 'Turn away or back up'}.`);
   });
   events.on('flight:canceled', () => say('Autopilot off. You have the controls.'));

@@ -6,9 +6,11 @@
 
 import * as THREE from 'three';
 import { getQuality } from '../engine/quality.js';
+import { SUN_BECOMES_STAR_AU } from '../sky/handover.js';
+import { AU_KM } from '../core/units.js';
 import { distance, dot, length, normalize, rotate, scale, sub } from '../core/vec3.js';
 import { BELT_NOTE, CLOSE_NOTE, LOOKS, SUN_NOTE, isMagnified, wantedWidth } from './looks.js';
-import { apparentMagnitude, matteSpherePhase, pointBrightness, sunMagnitude } from './brightness.js';
+import { apparentMagnitude, matteSpherePhase, pointBrightness, sunBrightness, sunMagnitude } from './brightness.js';
 import { createAtmosphere } from './atmosphere.js';
 import { createBelts } from './belts.js';
 import { createLumpyGeometry, createSpheres } from './shape.js';
@@ -20,6 +22,7 @@ import { createSun } from './sun.js';
 import { BLANK, createSurfaceMaterial } from './surface.js';
 import { isDeepEclipse, shadowCasters } from './eclipses.js';
 
+const GONE_AU = 650; // farther than this every world is too faint to draw
 const DISK_PX = 0.6; // radius in pixels where a disk takes over from a point
 
 export function createWorlds(ctx) {
@@ -181,7 +184,9 @@ export function createWorlds(ctx) {
     if (!point.visible) return;
     let brightness;
     if (body.id === 'sun') {
-      brightness = 60 * 10 ** (-0.02 * (sunMagnitude(distanceKm) + 26.74));
+      // On its way out, the Sun becomes one more star in the star field (src/sky/stars.js).
+      const { start, end } = SUN_BECOMES_STAR_AU;
+      brightness = sunBrightness(sunMagnitude(distanceKm)) * (1 - THREE.MathUtils.smoothstep(distanceKm / AU_KM, start, end));
     } else {
       const toSun = sub(sun.position, body.position);
       const sunKm = length(toSun);
@@ -199,6 +204,7 @@ export function createWorlds(ctx) {
 
   function updateWorld(world, frame, keepMaps) {
     const { body, group } = world;
+    group.visible = true;
     view.place(group, body.position);
     const orientation = system.orientationAt(body, frame.time);
     group.quaternion.copy(orientation);
@@ -293,8 +299,14 @@ export function createWorlds(ctx) {
   return {
     /** The title sequence sets `keepMaps`, so Earth still has its maps when it dives back. */
     update(frame, { keepMaps = false } = {}) {
-      for (const world of worlds.values()) updateWorld(world, frame, keepMaps);
-      if (belts) {
+      // From between the stars there is nothing here to see.
+      const isHome = length(view.relativeKm(sun.position)) < GONE_AU * AU_KM;
+      for (const world of worlds.values()) {
+        if (isHome) updateWorld(world, frame, keepMaps);
+        else world.group.visible = false;
+      }
+      if (belts) belts.group.visible = isHome;
+      if (belts && isHome) {
         view.place(belts.group, sun.position);
         belts.setPixelRatio(view.size.pixelRatio);
       }

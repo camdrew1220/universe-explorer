@@ -92,7 +92,7 @@ test('an open path is one straight line, so its time is distance over speed', ()
   assert.equal(route.distanceKm, distance(start, end));
   const second = distance(route.at(100 * C).position, route.at(101 * C).position);
   assert.ok(Math.abs(second - C) < 1e-3, 'covers 299,792.458 km each second');
-  assert.deepEqual(route.at(1e12).position, { x: end.x, y: end.y, z: end.z });
+  assert.deepEqual(route.at(1e12).position, { x: end.x, y: end.y, z: end.z, frame: 'solar' });
 });
 
 test('arrival is at viewing distance and shows the day side', () => {

@@ -1,5 +1,5 @@
-// Measures jitter in the real rendered picture at Mercury, Earth, Saturn and Pluto.
-// Usage: node tools/jitter.mjs
+// Measures jitter in the real rendered picture at four planets and beside far stars.
+// Usage: node tools/jitter.mjs [body ...]
 //
 // 1. Still: with the ship parked, every frame must be pixel-for-pixel identical.
 // 2. Drift: the ship slides sideways by 0.05 pixels a frame. The drawn planet's
@@ -11,8 +11,10 @@ import { openApp } from './browser.mjs';
 const LIMIT_PX = 0.005;
 const { page, problems, close } = await openApp('paused&date=2026-12-22T19:00:00Z', { width: 960, height: 540 });
 
-const results = await page.evaluate(async () => {
-  const { view, flight, system, loop } = explorer;
+const wanted = process.argv.slice(2);
+const ids = wanted.length ? wanted : ['mercury', 'earth', 'saturn', 'pluto', 'trappist-1', 'vega'];
+const results = await page.evaluate(async (ids) => {
+  const { view, flight, atlas, loop } = explorer;
   const { state } = flight;
   const { createBasicPost } = await import('./src/engine/post.js');
   const { createSkyPost } = await import('./src/sky/post.js');
@@ -49,8 +51,8 @@ const results = await page.evaluate(async () => {
   };
 
   const report = [];
-  for (const id of ['mercury', 'earth', 'saturn', 'pluto']) {
-    const body = system.get(id);
+  for (const id of ids) {
+    const body = atlas.get(id);
     flight.jumpTo(id);
     flight.setCameraMode('chase');
     view.getLayer('sky').scene.visible = true;
@@ -67,7 +69,7 @@ const results = await page.evaluate(async () => {
     const home = { ...state.position };
     const right = (await import('./src/core/vec3.js')).rotate(state.orientation, { x: 1, y: 0, z: 0 });
     const slide = (km) => {
-      state.position = { frame: 'solar', x: home.x + right.x * km, y: home.y + right.y * km, z: home.z + right.z * km };
+      state.position = { frame: home.frame, x: home.x + right.x * km, y: home.y + right.y * km, z: home.z + right.z * km };
     };
     const drift = (stepKm, onSlide = () => {}) => {
       const measured = [];
@@ -97,38 +99,41 @@ const results = await page.evaluate(async () => {
     const drawn = drift(stepKm);
     view.place = ideal;
     const perfect = drift(stepKm, (km) => { slidKm = km; });
-    view.place = naive;
+    // Near a star the numbers are measured from that star, so there is no large number to round.
+    view.place = body.galactic ? ideal : naive;
     const plain = drift(stepKm);
     view.place = place;
     const moved = perfect[0] - perfect.at(-1);
     const error = largestGap(drawn, perfect);
     const plainError = largestGap(plain, perfect);
 
-    // Only the ship, while it travels 400 km in uneven steps.
-    showOnly((object) => !system.bodies.some((entry) => entry.id === object.name));
+    // Only the ship, while it travels up to 400 km in uneven steps.
+    showOnly((object) => !atlas.bodies.some((entry) => entry.id === object.name));
     slide(0);
     const parked = grab();
     centerX(parked); // throws if the ship is not in the picture
     let ship = 0;
+    // Beside a small star 400 km would turn the light on the ship, so go less far there.
+    const stride = body.galactic ? spot.distanceKm * 1e-6 : 20.137;
     for (let i = 1; i <= 20; i++) {
-      slide(i * 20.137);
+      slide(i * stride);
       ship = Math.max(ship, largestDifference(parked, grab()));
     }
     showOnly(() => true);
     slide(0);
-    report.push({ id, still, moved, error, plainError, ship });
+    report.push({ id, far: Boolean(body.galactic), still, moved, error, plainError, ship });
   }
   return report;
-});
+}, ids);
 await close();
 
 let failed = problems.length > 0;
 if (failed) console.error(problems.join('\n'));
-for (const { id, still, moved, error, plainError, ship } of results) {
-  const ok = still === 0 && moved > 1.5 && error < LIMIT_PX && plainError > LIMIT_PX * 5 && ship <= 1;
+for (const { id, far, still, moved, error, plainError, ship } of results) {
+  const ok = still === 0 && moved > 1.5 && error < LIMIT_PX && (far || plainError > LIMIT_PX * 5) && ship <= 1;
   failed ||= !ok;
   console.log(`${ok ? 'PASS' : 'FAIL'} ${id.padEnd(7)} still frames differ by ${still}/255; `
     + `over a ${moved.toFixed(2)} px drift the error is ${error.toFixed(5)} px `
-    + `(plain 32-bit: ${plainError.toFixed(2)} px); ship changes by ${ship}/255`);
+    + `${far ? '' : `(plain 32-bit: ${plainError.toFixed(2)} px)`}; ship changes by ${ship}/255`);
 }
 process.exitCode = failed ? 1 : 0;

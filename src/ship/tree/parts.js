@@ -229,7 +229,7 @@ export function createLeaves(shared, leaves) {
         vec3 c = light(albedo, n, v, vP, sun, ao, 0.35);
         // Sunlight shining through from behind.
         float through = max(-dot(leaf, uSun), 0.0) * 0.75 + 0.25 * pow(max(dot(-v, uSun), 0.0), 4.0);
-        c += albedo * vec3(1.25, 1.35, 0.5) * through * sun * 0.95;
+        c += albedo * vec3(1.25, 1.35, 0.5) * through * sun * uSunColor * 0.95;
         c += uSap * vein * (0.015 + 0.05 * uPower) * ao;
         gl_FragColor = vec4(c, 1.0);
       }`,
@@ -329,7 +329,7 @@ export function createBlossoms(shared, blossoms) {
           vec3 albedo = mix(uBloom * 0.4, vec3(0.50, 0.27, 0.42), smoothstep(0.25, 1.0, t));
           float line = 0.5 + 0.5 * cos(vPetal.x * 48.0);
           float sun = sunAt(vP);
-          c = light(albedo * 0.8, n, v, vP, sun, 0.8, 0.1) + albedo * max(-dot(n, uSun), 0.0) * sun * 0.6;
+          c = light(albedo * 0.8, n, v, vP, sun, 0.8, 0.1) + albedo * max(-dot(n, uSun), 0.0) * sun * uSunColor * 0.6;
           float hollow = 0.35 + 0.65 * smoothstep(0.0, 0.3, abs(vPetal.x)); // a crease down the middle
           c *= hollow;
           c += vWake * uBloom * vec3(0.9, 0.55, 1.0) * (0.12 + 0.75 * pulse) * (exp(-t * 3.4) * 1.5 + (0.03 + 0.22 * line * line) * (1.0 - 0.8 * t) + 0.12 * smoothstep(0.8, 1.0, t));

@@ -73,6 +73,24 @@ NASA, ESA and USGS do not endorse this app. Maps were resized, and most had thei
 - **Title pictures** (dust pillars, galaxy and cosmic web): original, generated in the browser. Inspired by features seen by the Webb and Hubble telescopes; no image was copied or used.
 - **Title music, flight music and ship sounds:** original, generated in the browser with Web Audio.
 
+## Galaxy: foundation
+
+- **Star distances:** Gaia Data Release 3 (ESA/Gaia/DPAC, as credited under Sky and sound), and the new reduction of the Hipparcos data (F. van Leeuwen, 2007), from ESA's Hipparcos mission. Hipparcos was read from the Python package hipparcos-catalog 0.1.0 (MIT License). `tools/stars/` has the steps.
+- **Methods for distances:** C. A. L. Bailer-Jones (2015) for uncertain ones; L. Lindegren and others (2021) for Gaia's parallax offset.
+- **Shape of the Milky Way:** published measurements of its bar, arms, thickness and dust, simplified. The picture is generated.
+- **Numbers of stars of each brightness:** published counts of stars near the Sun, simplified.
+
+## Galaxy: stars
+
+- **Alpha Centauri A and B, orbit and sizes:** R. Akeson and others (2021), read through Wikipedia (CC BY-SA 4.0). https://en.wikipedia.org/wiki/Alpha_Centauri
+- **Proxima Centauri and its planets:** A. Suárez Mascareño and others (2025).
+- **TRAPPIST-1 and its planets:** E. Agol and others (2021).
+- **Sizes, temperatures and colors of the other named stars:** published values, from general reference knowledge.
+
+## Galaxy: nebulae
+
+- **Places, distances and sizes:** published values, from general reference knowledge.
+
 ## Stand-ins
 
 Simple versions used until something better is available.
@@ -81,4 +99,6 @@ Simple versions used until something better is available.
 - **Cloud patterns on Venus, Titan, Uranus and Neptune** are generated. Colors follow measurements, except that Venus is shown the way ultraviolet cameras see it.
 - **Parts of Pluto, Charon and Triton that no spacecraft has seen** are filled in, and so is fine detail where the photos are blurry, including a few places on Mimas.
 - **Relief on worlds without height maps** is estimated from the photos. Only Mercury, the Moon, Mars, Ceres, Pluto and Earth use measured heights.
+- **The Milky Way seen from outside, and every star no catalog lists,** are generated from what is known of the galaxy.
+- **The faces of other stars** are plain disks with the right size and color.
 - **The Sun's surface, corona and loops, and the jets of Enceladus,** are generated.

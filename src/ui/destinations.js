@@ -2,7 +2,7 @@
 
 import { FTL_WARNING, getSpeed } from '../core/speeds.js';
 import { LIGHT_SPEED_KM_S, formatDistance } from '../core/units.js';
-import { distance } from '../core/vec3.js';
+import { distanceKm } from '../core/frames.js';
 import { h, key, setHidden, setText } from './dom.js';
 import { formatShipSpeed, formatTripTime, formatTrueSpeed } from './format.js';
 import { speedName } from './hud.js';
@@ -14,22 +14,19 @@ const LONG_WAIT_S = 1800;
 
 const orbitSize = ({ orbit }) => (orbit ? orbit.a ?? orbit.values[0] : 0);
 
-export function createDestinations({ flight, system, settings }, { close }) {
+export function createDestinations({ flight, system, atlas, settings }, { close }) {
   const { state } = flight;
   let picked = null;
 
   const search = h('input', { type: 'search', placeholder: 'Find a world', autocomplete: 'off', spellcheck: false, 'aria-label': 'Find a world' });
   const list = h('div.worlds', {});
   const entries = []; // in the order shown
-  const groups = system.bodies
-    .filter((body) => body.kind !== 'moon')
-    .sort((a, b) => orbitSize(a) - orbitSize(b))
-    .map((body) => {
+  const addGroup = (moonsOf) => (body) => {
       const far = h('span.far', {});
       const main = h('button.world', { onclick: () => pick(body.id), ondblclick: () => go() },
         h('span', {}, body.name), far);
       entries.push({ body, node: main });
-      const moons = system.moonsOf(body.id).map((moon) => {
+      const moons = moonsOf(body.id).map((moon) => {
         const node = h('button.moon', { onclick: () => pick(moon.id), ondblclick: () => go() }, moon.name);
         const entry = { body: moon, node };
         entries.push(entry);
@@ -39,8 +36,16 @@ export function createDestinations({ flight, system, settings }, { close }) {
         moons.length > 0 && h('div.moons', {}, ...moons.map((moon) => moon.node)));
       list.append(node);
       return { body, far, node, moons, main };
-    });
-  const nothing = h('p.dim', { hidden: true }, 'No world by that name here. Try “Titan” or “Mars”.');
+    };
+  const home = system.bodies.filter((body) => body.kind !== 'moon').sort((a, b) => orbitSize(a) - orbitSize(b)).map(addGroup(system.moonsOf));
+  const beyondLine = h('h3.beyond', {}, 'Beyond the solar system');
+  list.append(beyondLine);
+  const sun = system.get('sun').position;
+  const beyond = atlas.places.filter(({ drawn, parent }) => drawn && !parent)
+    .sort((a, b) => distanceKm(a.position, sun) - distanceKm(b.position, sun))
+    .map(addGroup((id) => atlas.around(id).filter(({ drawn }) => drawn)));
+  const groups = [...home, ...beyond];
+  const nothing = h('p.dim', { hidden: true }, 'No world by that name here. Try “Titan” or “Vega”.');
   list.append(nothing);
 
   const pickedName = h('h3', {});
@@ -49,7 +54,7 @@ export function createDestinations({ flight, system, settings }, { close }) {
   let cruiseSeconds = 0;
   const tripStyle = createTripStyle(() => cruiseSeconds, (seconds) => { cruiseSeconds = seconds; draw(); });
   // Previews ignore a trip in progress: a new trip would start from here.
-  const preview = (kmPerSecond) => tripReadout({ ...state, trip: null, speedKmS: 0 }, system.get(picked), kmPerSecond);
+  const preview = (kmPerSecond) => tripReadout({ ...state, trip: null, speedKmS: 0 }, atlas.get(picked), kmPerSecond);
   const speeds = createSpeedPicker((speed) => {
     const { arriveSeconds, here } = preview(speed.kmPerSecond);
     const name = speedName(speed);
@@ -104,6 +109,7 @@ export function createDestinations({ flight, system, settings }, { close }) {
       }
       setHidden(group.node, !any);
     }
+    setHidden(beyondLine, beyond.every(({ node }) => node.hidden));
     const shown = visible();
     setHidden(nothing, shown.length > 0);
     if (text) {
@@ -129,9 +135,9 @@ export function createDestinations({ flight, system, settings }, { close }) {
 
   function draw() {
     const units = settings.get('units');
-    const from = (body) => formatDistance(distance(state.position, body.position), units);
+    const from = (body) => formatDistance(distanceKm(state.position, body.position), units);
     for (const { body, far } of groups) setText(far, from(body));
-    const body = system.get(picked);
+    const body = atlas.get(picked);
     setText(pickedName, body.name);
     setText(pickedFar, `${from(body)} away`);
     tripStyle.draw();
@@ -141,7 +147,7 @@ export function createDestinations({ flight, system, settings }, { close }) {
     setHidden(speeds.root, !exact);
     setHidden(topSpeed, exact || plan.here);
     if (!exact && !plan.here) {
-      const top = cruiseTopSpeed(state, body, system.bodies, cruiseSeconds);
+      const top = cruiseTopSpeed(state, body, atlas.bodies, cruiseSeconds);
       const isFtl = top > LIGHT_SPEED_KM_S;
       setText(topSpeed, `Top speed about ${formatTrueSpeed(top, units).join(' ')}.${isFtl ? ` ${FTL_WARNING}` : ''}`);
       topSpeed.classList.toggle('is-hot', isFtl);

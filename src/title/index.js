@@ -1,6 +1,8 @@
 // The title sequence: runs the shared clock, draws the film, and hands over to
 // the game. The words over it are in src/ui/title/ and its music is in src/audio/.
 
+import { LEFT_HOME_KM } from '../core/atlas.js';
+import { KM_PER_LIGHT_YEAR } from '../core/frames.js';
 import { createFilm } from './film.js';
 import { createTitleScreen } from '../ui/title/index.js';
 import { startMode } from '../ui/title/mode.js';
@@ -39,6 +41,8 @@ export function createTitle(ctx) {
   const title = {
     /** Starts from `mode`: 'intro' | 'cathedral' | 'calm'. */
     start(mode, time) {
+      // The film begins and ends beside Earth, so playing it again from far away brings the ship home.
+      if (ctx.atlas.lyFromHome(ctx.flight.state.position) * KM_PER_LIGHT_YEAR > LEFT_HOME_KM) ctx.flight.jumpTo('earth');
       clock = createTitleClock(mode, time);
       lastScene = null;
       waited = false;

@@ -1,34 +1,44 @@
-// Sunlight with a real inverse-square falloff.
+// Starlight with a real inverse-square falloff: the Sun's, or another star's near that star.
 //
 // Exposure follows the camera like an eye adapting: a white surface at the
-// camera's distance from the Sun always has radiance SUNLIT_WHITE. Things
-// nearer the Sun are brighter than that and things farther out are dimmer, in
+// camera's distance from the star always has radiance SUNLIT_WHITE. Things
+// nearer the star are brighter than that and things farther out are dimmer, in
 // the true ratio. Exposure is applied to the light itself, so the HDR image
 // stays in half-float range everywhere from Mercury to Pluto.
+//
+// There is one light, and it belongs to the star that shines brightest here. It changes
+// hands between the stars, where nothing but the ship is near enough to be lit, and the
+// ship lights itself (flight/index.js).
 
 import * as THREE from 'three';
-import { distance, length } from '../core/vec3.js';
+import { distanceKm } from '../core/frames.js';
+import { starlightAt } from '../core/starlight.js';
+import { length } from '../core/vec3.js';
 
 export const SUNLIT_WHITE = 1.6;
 
-export function createSunlight(view, system) {
-  const sun = system.get('sun');
+export function createSunlight(view, atlas) {
   const light = new THREE.PointLight(0xffffff, 1, 0, 2);
   view.getLayer('space').scene.add(light);
-  let cameraDistanceKm = 1;
+  let source = starlightAt(view.cameraPosition(), atlas.stars);
+  let cameraKm = 1;
 
   return {
     light,
+    /** The star that lights the camera's surroundings: `{ star, direction, km, light, strength }`. */
+    get source() { return source; },
     /** Call after view.setCamera and before anything reads irradiance. */
     update() {
-      view.place(light, sun.position);
-      cameraDistanceKm = Math.max(sun.radiusKm, length(view.relativeKm(sun.position)));
-      light.intensity = Math.PI * SUNLIT_WHITE * cameraDistanceKm ** 2;
+      source = starlightAt(view.cameraPosition(), atlas.stars);
+      const { star } = source;
+      view.place(light, star.position);
+      cameraKm = Math.max(star.radiusKm, length(view.relativeKm(star.position)));
+      light.intensity = Math.PI * SUNLIT_WHITE * cameraKm ** 2;
     },
-    /** Exposed irradiance at a position, for custom shaders. Multiply by albedo / PI. */
+    /** Exposed irradiance at a position near the same star, for custom shaders. Multiply by albedo / PI. */
     irradianceAt(position) {
-      const d = Math.max(sun.radiusKm, distance(position, sun.position));
-      return Math.PI * SUNLIT_WHITE * (cameraDistanceKm / d) ** 2;
+      const d = Math.max(source.star.radiusKm, distanceKm(position, source.star.position));
+      return Math.PI * SUNLIT_WHITE * (cameraKm / d) ** 2;
     },
   };
 }

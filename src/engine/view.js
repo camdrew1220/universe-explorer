@@ -12,9 +12,9 @@
 // unit, so later stages can add light-year or megaparsec layers behind 'space'.
 
 import * as THREE from 'three';
-import { FRAMES } from '../core/frames.js';
+import { KM_PER_LIGHT_YEAR, moveKm } from '../core/frames.js';
 import { relativeToCamera } from '../core/floating-origin.js';
-import { addScaled, vec, quatIdentity } from '../core/vec3.js';
+import { vec, quatIdentity } from '../core/vec3.js';
 import { compile } from './compile.js';
 import { createPace } from './pace.js';
 import { createBasicPost } from './post.js';
@@ -51,8 +51,11 @@ export function createView(canvas, settings, events) {
     return layer;
   }
 
-  // Directions only, for things too far away to shift: stars and the Milky Way.
-  addLayer({ name: 'sky', order: 0, near: 0.1, far: 100 });
+  // One unit is one light-year in the first two. 'sky' holds the stars and the Milky Way,
+  // which are drawn without depth. 'galaxy' holds places with depth of their own: nebulae,
+  // the black hole and Imagined regions.
+  addLayer({ name: 'sky', order: 0, near: 0.1, far: 100, kmPerUnit: KM_PER_LIGHT_YEAR });
+  addLayer({ name: 'galaxy', order: 5, near: 1e-9, far: 1e6, kmPerUnit: KM_PER_LIGHT_YEAR });
   // One unit is one kilometer.
   addLayer({ name: 'space', order: 10, near: 1e-4, far: 1e11 });
 
@@ -93,7 +96,7 @@ export function createView(canvas, settings, events) {
     resize(sharp);
     renderer.info.reset();
     stage?.prepare(target.width, target.height);
-    const drawn = stage ? stage.layers(layers) : layers;
+    const drawn = (stage ? stage.layers(layers) : layers).filter(({ scene }) => scene.children.length > 0);
     renderer.setRenderTarget(target);
     renderer.setClearColor(0x000000, 1);
     renderer.clear(true, true, false);
@@ -142,10 +145,11 @@ export function createView(canvas, settings, events) {
       camera.fov = fov;
     },
     cameraPosition() {
-      const { frame } = camera.anchor;
-      return { ...addScaled(camera.anchor, camera.offset, 1 / FRAMES[frame].kmPerUnit), frame };
+      return moveKm(camera.anchor, camera.offset);
     },
     relativeKm,
+    /** Drawn pixels per radian in the middle of the picture. */
+    focalPx: () => (size.height * size.pixelRatio) / 2 / Math.tan((camera.fov * Math.PI) / 360),
 
     /** Place an Object3D at a position. Call every frame, after setCamera. */
     place(object, position, layerName = 'space') {

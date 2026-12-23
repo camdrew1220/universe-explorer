@@ -15,7 +15,7 @@ export const VOLUME = `
   const vec3 KEY = ${vec3(KEY_LIGHT)};
   const vec3 HIGH = ${vec3(HIGH_LIGHT)};`;
 
-const NOISE = `
+export const NOISE = `
   uint mixBits(uvec3 v) {
     v = v * 1664525u + 1013904223u;
     v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
@@ -53,7 +53,7 @@ const NOISE = `
     return 1.0 - min(1.0, sqrt(nearest));
   }`;
 
-const DETAIL = `
+export const DETAIL = `
   void main() {
     vec3 p = vec3(vUv, uLayer);
     float cloud = value(p * 6.0, 6) * 0.5 + value(p * 12.0 + 3.1, 12) * 0.3 + value(p * 24.0 + 7.7, 24) * 0.2;

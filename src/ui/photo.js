@@ -7,8 +7,8 @@ import { currentPlace } from './place.js';
 const REST_MS = 2500; // the bar fades when the mouse is still
 
 export function createPhoto(ctx, root, { close, say }) {
-  const { flight, system, view, worlds } = ctx;
-  const here = () => currentPlace(flight.state, system).body;
+  const { flight, atlas, view } = ctx;
+  const here = () => currentPlace(flight.state, atlas);
   const place = h('span', {});
   const truth = truthMark('modeled');
   const save = h('button.primary', { onclick: () => take() }, 'Save photo', key('Enter'));
@@ -30,7 +30,7 @@ export function createPhoto(ctx, root, { close, say }) {
     save.disabled = true;
     try {
       const blob = await view.capture(ctx.loop.frame);
-      const link = h('a', { href: URL.createObjectURL(blob), download: photoName(here().name, new Date()) });
+      const link = h('a', { href: URL.createObjectURL(blob), download: photoName(here().body.name, new Date()) });
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 60000);
       say('Photo saved to your downloads.');
@@ -48,9 +48,9 @@ export function createPhoto(ctx, root, { close, say }) {
     open() { isOpen = true; root.classList.add('is-photo'); wake(); },
     close() { isOpen = false; root.classList.remove('is-photo'); clearTimeout(resting); },
     draw() {
-      const nearest = here();
-      setText(place, nearest.name);
-      setTruth(truth, worlds.accuracyOf(nearest).label);
+      const { body, near, away } = here();
+      setText(place, near || !away ? body.name : 'Open space');
+      setTruth(truth, ctx.accuracyOf(near || !away ? body : null).label);
     },
     get isOpen() { return isOpen; },
   };

@@ -6,11 +6,16 @@
 //   galaxy    light-years origin: galactic center double step at the Sun: 34 km
 //   universe  megaparsecs origin: the Milky Way
 //
+// Galaxy steps are too coarse to fly in, so every place far from home gets a frame of
+// its own, in km. `defineFrame` makes one around a star or nebula, named after it. In
+// open space, frames called `deep:x,y,z` are centered on whole light-years. In all of
+// them a step is a meter or less. The ship always uses the frame it is in (core/atlas.js).
+//
 // All frames share the J2000 ecliptic axes: +X to the March equinox, +Z to the
 // north ecliptic pole. Sharing axes means changing frames never needs a rotation.
 
 import { DEG } from './units.js';
-import { add, scale, sub, normalize } from './vec3.js';
+import { add, addScaled, length, scale, sub, normalize } from './vec3.js';
 
 export const KM_PER_LIGHT_YEAR = 9460730472580.8; // exact, Julian year
 export const KM_PER_MPC = 3.0856775814913673e19;
@@ -75,20 +80,42 @@ export const FRAMES = {
   },
 };
 
+const localFrames = new Map();
+const deepFrames = new Map();
+
+/** Give a place its own frame, in km, around a point given in galaxy light-years. */
+export function defineFrame(name, origin) {
+  if (FRAMES[name]) throw new Error(`The frame ${name} already exists`);
+  localFrames.set(name, { parent: 'galaxy', kmPerUnit: 1, origin: { x: origin.x, y: origin.y, z: origin.z } });
+}
+
+/** The name of the open-space frame for a point given in galaxy light-years. */
+export const deepFrameName = ({ x, y, z }) => `deep:${Math.round(x)},${Math.round(y)},${Math.round(z)}`;
+
+export function frameOf(name) {
+  const known = FRAMES[name] ?? localFrames.get(name) ?? deepFrames.get(name);
+  if (known) return known;
+  if (!name.startsWith('deep:')) throw new Error(`Unknown frame: ${name}`);
+  const [x, y, z] = name.slice(5).split(',').map(Number);
+  if (deepFrames.size > 200) deepFrames.clear(); // they are quick to make again
+  deepFrames.set(name, { parent: 'galaxy', kmPerUnit: 1, origin: { x, y, z } });
+  return deepFrames.get(name);
+}
+
 function pathToRoot(name) {
   const path = [];
-  for (let id = name; id; id = FRAMES[id].parent) path.push(id);
+  for (let id = name; id; id = frameOf(id).parent) path.push(id);
   return path;
 }
 
 function toParent(position, name) {
-  const frame = FRAMES[name];
+  const frame = frameOf(name);
   const ratio = frame.kmPerUnit / FRAMES[frame.parent].kmPerUnit;
   return add(scale(position, ratio), frame.origin);
 }
 
 function fromParent(position, name) {
-  const frame = FRAMES[name];
+  const frame = frameOf(name);
   const ratio = FRAMES[frame.parent].kmPerUnit / frame.kmPerUnit;
   return scale(sub(position, frame.origin), ratio);
 }
@@ -97,24 +124,46 @@ function fromParent(position, name) {
 export function toFrame(position, target) {
   const source = position.frame ?? 'solar';
   if (source === target) return { ...position, frame: target };
+  if (frameOf(target).parent === 'galaxy' && source !== 'universe') {
+    return { ...displacementKm({ x: 0, y: 0, z: 0, frame: target }, position), frame: target };
+  }
   const down = pathToRoot(target);
   let current = position;
   let name = source;
   while (!down.includes(name)) {
     current = toParent(current, name);
-    name = FRAMES[name].parent;
+    name = frameOf(name).parent;
   }
   for (let i = down.indexOf(name) - 1; i >= 0; i--) current = fromParent(current, down[i]);
   return { ...current, frame: target };
 }
 
+const ZERO = Object.freeze({ x: 0, y: 0, z: 0 });
+
 /**
  * Vector from `from` to `to` in km. Positions in the same frame are subtracted
  * there, before any rounding from a unit change, which is what stops jitter.
+ * Between frames, the gap between their origins is added to that.
  */
 export function displacementKm(from, to) {
-  const frame = to.frame ?? 'solar';
-  const start = (from.frame ?? 'solar') === frame ? from : toFrame(from, frame);
-  const delta = sub(to, start);
-  return frame === 'solar' ? delta : scale(delta, FRAMES[frame].kmPerUnit);
+  const a = from.frame ?? 'solar';
+  const b = to.frame ?? 'solar';
+  if (a === b) {
+    const delta = sub(to, from);
+    const { kmPerUnit } = frameOf(a);
+    return kmPerUnit === 1 ? delta : scale(delta, kmPerUnit);
+  }
+  if (a === 'universe' || b === 'universe') return scale(sub(toFrame(to, 'universe'), toFrame(from, 'universe')), KM_PER_MPC);
+  const [startLy, startKm] = a === 'galaxy' ? [from, ZERO] : [frameOf(a).origin, from];
+  const [endLy, endKm] = b === 'galaxy' ? [to, ZERO] : [frameOf(b).origin, to];
+  return add(scale(sub(endLy, startLy), KM_PER_LIGHT_YEAR), sub(endKm, startKm));
+}
+
+/** Distance between two positions in km, in any frames. */
+export const distanceKm = (from, to) => length(displacementKm(from, to));
+
+/** `position` moved by a vector in km, in the same frame. */
+export function moveKm(position, direction, km = 1) {
+  const frame = position.frame ?? 'solar';
+  return { ...addScaled(position, direction, km / frameOf(frame).kmPerUnit), frame };
 }

@@ -4,7 +4,7 @@ Choices made along the way, and why. Each area writes under its own heading.
 
 ## Foundation
 
-- **Stage 1 frame is centered on the Sun, in kilometers.** Double precision gives steps of about 1 mm at Pluto. Galaxy (light-years) and universe (megaparsecs) frames are defined and tested, but nothing uses them yet.
+- **Stage 1 frame is centered on the Sun, in kilometers.** Double precision gives steps of about 1 mm at Pluto. Galaxy (light-years) and universe (megaparsecs) frames are defined and tested. The galaxy one is in use since Stage 2 (see Galaxy: foundation).
 - **All frames share J2000 ecliptic axes, with +Z north.** Planet orbits are flat in this view, and no rotation is needed between levels.
 - **The camera is an anchor plus a small offset.** The ship is the anchor. Anything attached to it has no rounding error at all, which matters most in the cockpit.
 - **Logarithmic depth instead of reversed depth.** Reversed depth needs a browser extension that we can't count on in Safari. Logarithmic depth works everywhere and covers 10 cm to 10^11 km in one pass.
@@ -201,3 +201,21 @@ Choices made along the way, and why. Each area writes under its own heading.
 - **The choir has no words and no samples.** Three slightly different voices per note pass through the resonances of a throat, opening from "oo" to "ah" as the cathedral rises.
 - **With reduced motion, the cathedral's four chords turn slowly for as long as you stay**, and Begin is a gentler swell.
 - **Replay intro always plays from black**, also for people who have seen it, unless reduced motion is on.
+
+## Galaxy: foundation
+
+- **Each star, nebula and region has its own frame in kilometers**, and open space uses frames centered on whole light-years. One frame for the whole galaxy would round positions to about 30 km near the center, which shakes when you stand beside a star. Now it is about a meter anywhere, and closer still beside a place. The ship changes frame by itself. The change moves nothing by more than about 35 km, where the nearest thing is light-years away, so it cannot be seen.
+- **A trip between two frames is worked out from both ends**, each half in the frame of its own end. So a Cruise to a star 26,000 light-years away still stops at the exact viewing distance, and exact speeds stay exact.
+- **There is no switch from a sky picture to 3D stars, because the stars are always 3D.** Each of the 118,216 stars sits at its measured distance and its brightness is worked out from there. From Earth that gives the same sky as before: compared picture by picture, the average difference is under 0.0004 of 255.
+- **Distances come from Gaia for 108,942 stars and Hipparcos for 9,066**, whichever is more precise, corrected for Gaia's known offset. Dividing one by a parallax goes badly wrong when the error is large. So where the error is over a fifth of the parallax, the app uses the most likely distance given how stars are spread through the galaxy (Bailer-Jones 2015), and never one that would make a star brighter than any known. Those 4,096 stars, about 3%, are marked as estimates in the file and the info panel says so.
+- **Gaia's map fades into a 3D model between 120 and 2,500 light-years from home.** The map is a picture that is right only from here. The model is set to about the same brightness from here, so neither end of the fade stands out.
+- **Stars that no catalog lists are filled in around the ship, but only ones too faint to see from Earth.** That way the sky from home is all real, and the space between known stars is not empty when you leave.
+- **The label in open space** is Real data near home and Modeled past 20 light-years, where filled-in stars begin to show.
+- **The Sun turns from a disk into a star** between 300 and 600 times the Earth's distance. Other stars turn from a point into a true-size disk as they reach about a pixel. Nothing is enlarged.
+- **The picture adapts to the brightest star nearby.** Beside a dim red dwarf the ship looks as well lit as it does near Earth. Between the stars the ship gets a faint glow from the direction of the galactic center, or it would be black.
+- **New speeds: 1 million, 100 million and 10 billion times light speed**, on keys 0, − and =. At 1 million, the nearest star takes 2 minutes 14 seconds. At 10 billion, crossing to the center of the galaxy takes 84 seconds. All are marked impossible.
+- **Engine glow, sound and dust give most of their range to speeds up to light speed**, then climb more gently to the top. With an even scale, everything we can really build would have looked almost still.
+- **Places can be listed before they can be seen.** A record without `drawn` is hidden from the destination list, names and collisions, so unfinished places never show on the live site.
+- **Pictures for a place load only when the ship comes near or heads there**, and are let go when it leaves. The galaxy model is prepared in small steps a few seconds after the page opens, so the first view is not slower.
+- **Replay intro brings the ship home first.** The film starts and ends beside Earth.
+- **The far side of the galaxy is where Imagined regions go**, because dust and distance hide the most from us there.

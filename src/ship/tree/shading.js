@@ -18,6 +18,7 @@ export function createSharedUniforms() {
     uEye: { value: new THREE.Vector3(0, 0, 40) },
     uSun: { value: new THREE.Vector3(0, 1, 0) },
     uSunlit: { value: 1 },
+    uSunColor: color(1, 1, 1), // white beside the Sun, tinted beside other stars
     uBounce: { value: new THREE.Vector3(0, -1, 0) },
     uBounceColor: color(0, 0, 0),
     uInside: { value: 0 }, // 1 in the cockpit view
@@ -45,6 +46,7 @@ export const COMMON = `
   uniform vec3 uEye;
   uniform vec3 uSun;
   uniform float uSunlit;
+  uniform vec3 uSunColor;
   uniform vec3 uBounce;
   uniform vec3 uBounceColor;
   uniform float uInside;
@@ -128,9 +130,9 @@ export const LIGHT = `
 
   vec3 light(vec3 albedo, vec3 n, vec3 v, vec3 p, float sun, float ao, float gloss) {
     float facing = max(dot(n, uSun), 0.0);
-    vec3 c = albedo * facing * sun * ${SUNLIT_WHITE.toFixed(2)};
+    vec3 c = albedo * uSunColor * facing * sun * ${SUNLIT_WHITE.toFixed(2)};
     vec3 h = normalize(uSun + v);
-    c += pow(max(dot(n, h), 0.0), mix(10.0, 70.0, gloss)) * gloss * 0.35 * facing * sun;
+    c += pow(max(dot(n, h), 0.0), mix(10.0, 70.0, gloss)) * gloss * 0.35 * facing * sun * uSunColor;
     float toWorld = dot(n, uBounce) * 0.5 + 0.5;
     float rim = pow(1.0 - max(dot(n, v), 0.0), 3.0);
     c += ao * (albedo * (uBounceColor * toWorld * toWorld + STARLIGHT * (1.6 + 0.8 * n.y)) + STARLIGHT * rim * (0.5 - 0.4 * uInside));

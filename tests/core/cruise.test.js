@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CRUISE_SECONDS, createCruise } from '../../src/core/cruise.js';
-import { speedEffort } from '../../src/core/speeds.js';
+import { SPEEDS, speedEffort } from '../../src/core/speeds.js';
 
 const trips = [
   ['Earth to the Moon', 350000, 28000, 7800],
@@ -67,6 +67,10 @@ test('a cruise can start already moving, without a jump in speed', () => {
 
 test('effort climbs evenly from rest to top speed', () => {
   assert.equal(speedEffort(0), 0);
-  assert.equal(speedEffort(299792458), 1);
-  assert.ok(speedEffort(8) < speedEffort(192) && speedEffort(192) < speedEffort(299792.458));
+  assert.equal(speedEffort(299792.458e10), 1);
+  assert.equal(speedEffort(1e30), 1);
+  const efforts = SPEEDS.map(({ kmPerSecond }) => speedEffort(kmPerSecond));
+  for (let i = 1; i < efforts.length; i++) assert.ok(efforts[i] > efforts[i - 1] + 0.02, SPEEDS[i].id); // each one can be felt
+  const light = 299792.458;
+  assert.ok(Math.abs(speedEffort(light * (1 + 1e-9)) - speedEffort(light)) < 1e-6, 'no step at light speed');
 });

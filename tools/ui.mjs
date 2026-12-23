@@ -73,7 +73,7 @@ try {
 
   // Everything above 1x is marked as impossible.
   assert.equal(await see('.ftl .caption').textContent(), 'Impossible: faster than light.');
-  assert.equal(await see('.ftl .stop').count(), 3);
+  assert.equal(await see('.ftl .stop').count(), 6);
 
   // The accuracy label is on screen in every state, photo mode included.
   await visible('.place .truth');
@@ -101,6 +101,21 @@ try {
   assert.match((await saving).suggestedFilename(), /^universe-explorer-.+\.png$/);
   await page.keyboard.press('Escape');
   await visible('.dash');
+
+  // Out among the stars: names, light-years, the label and the galaxy's fact card.
+  await page.keyboard.press('l');
+  await page.keyboard.press('0');
+  assert.equal(await see('.ftl .stop[aria-pressed="true"] .stop-label').textContent(), '1M×');
+  await page.evaluate(() => { explorer.flight.jumpTo('vega'); explorer.flight.setTarget('sun'); });
+  await page.waitForTimeout(400);
+  assert.equal(await see('.place h1').textContent(), 'Vega');
+  assert.match(await see('.target .numbers dd').first().textContent(), /^25\.\d+ light-years$/);
+  await page.locator('.info', { hasText: 'The sky around you' }).waitFor();
+  await page.keyboard.press('i');
+  await page.keyboard.press('o');
+  await page.keyboard.type('betel');
+  await page.locator('.picked h3', { hasText: 'Betelgeuse' }).waitFor();
+  await page.keyboard.press('Escape');
 
   await page.reload();
   await page.waitForFunction(() => globalThis.explorer);

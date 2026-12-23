@@ -57,6 +57,7 @@ export function createMilkyWay(renderer) {
   mesh.frustumCulled = false;
   mesh.renderOrder = 0;
   mesh.visible = false;
+  mesh.name = 'milky-way';
 
   const load = async (name, format, colorSpace) => {
     const response = await fetch(new URL(name, FOLDER));
@@ -95,6 +96,7 @@ export function createMilkyWay(renderer) {
     show,
     update(dimming) {
       material.uniforms.brightness.value = BRIGHTNESS * dimming;
+      mesh.visible = shown > 0 && dimming > 0;
     },
   };
 }

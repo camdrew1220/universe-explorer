@@ -104,6 +104,7 @@ const FINISH = `${HEADER}
   uniform float sunRadius; // as a share of the image height
   uniform float glare;
   uniform float aspect;
+  uniform vec3 sunTint;
 
   vec3 sunGlare() {
     vec2 p = (vUv - sun) * vec2(aspect, 1.0);
@@ -118,7 +119,7 @@ const FINISH = `${HEADER}
     c += vec3(0.80, 0.88, 1.0) * 0.030 * exp(-d / 0.38);
     // Up close, keep the glare off the disk so the Sun's surface shows.
     float onDisk = smoothstep(sunRadius, sunRadius * 0.92, length(p)) * smoothstep(0.02, 0.1, sunRadius);
-    return c * (1.0 - 0.85 * onDisk);
+    return c * sunTint * (1.0 - 0.85 * onDisk);
   }
 
   // Filmic curve (ACES fit by Narkowicz), the same as engine/post.js.
@@ -147,7 +148,7 @@ export function createSkyPost() {
   const finish = makeMaterial(FINISH, {
     bloom: { value: null }, bloomStrength: { value: 0 },
     sun: { value: new THREE.Vector2(-9, -9) }, sunRadius: { value: 0 },
-    glare: { value: 0 }, aspect: { value: 1 },
+    glare: { value: 0 }, aspect: { value: 1 }, sunTint: { value: new THREE.Vector3(1, 1, 1) },
   }, { vertexShader: FINISH_VERTEX });
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
@@ -189,8 +190,9 @@ export function createSkyPost() {
       bloomOn = on;
       rebuild();
     },
-    /** x and y run from 0 to 1, from the bottom left. `strength` 0 turns it off. */
-    setSun({ x, y, radius, strength }) {
+    /** x and y run from 0 to 1, from the bottom left. `strength` 0 turns it off. `tint` is white for our Sun. */
+    setSun({ x, y, radius, strength, tint = [1, 1, 1] }) {
+      finish.uniforms.sunTint.value.set(...tint);
       finish.uniforms.sun.value.set(x, y);
       finish.uniforms.sunRadius.value = radius;
       finish.uniforms.glare.value = strength;

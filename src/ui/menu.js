@@ -9,7 +9,7 @@ const CONTROLS = [
     [['Space'], 'Go or stop'],
     [['W', 'S'], 'Throttle up or down. Hold S past zero to back up'],
     [['B'], 'Flip between forward and reverse'],
-    [['1', '–', '9'], 'Pick a speed'],
+    [['1', '–', '9'], 'Pick a speed. 0, − and = are the three fastest'],
     [['[', ']'], 'Slower or faster, including fine speeds'],
     [['Shift'], 'Hold for fine control'],
     [['X'], 'Full stop'],
@@ -51,7 +51,7 @@ const SETTINGS = [
   ['Display', [
     { key: 'units', name: 'Units', choices: [['mi', 'Miles'], ['km', 'Kilometers']] },
     { key: 'quality', name: 'Quality', choices: [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], note: 'The picture softens a little by itself if frames come slowly. Choose Low if flying still feels choppy.' },
-    { key: 'labels', name: 'Names of worlds' },
+    { key: 'labels', name: 'Names of places' },
     { key: 'markers', name: 'Target and direction markers' },
     { key: 'beltOverlay', name: 'Show where the belts are', note: 'Outlines the asteroid and Kuiper belts. In reality they look empty.' },
   ]],

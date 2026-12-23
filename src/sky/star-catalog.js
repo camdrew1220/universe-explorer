@@ -1,6 +1,10 @@
 // The star file: 8 bytes a star, brightest first. Three 16-bit numbers for the
 // direction in ecliptic axes (within about 5 arcseconds), then one byte each
 // for magnitude and B-V color. Pure math, so Node can test it.
+//
+// Distances are in a second file in the same order, 2 bytes a star, so the sky can show
+// before they arrive: 15 bits on a logarithmic scale (steps of 0.035%) and a top bit that
+// is set where the distance is only an estimate.
 
 const BYTES = 8;
 const MAGNITUDE_STEP = 1 / 16;
@@ -38,6 +42,38 @@ export function decodeStars(buffer) {
     colors.set(palette[view.getUint8(at + 7)], i * 3);
   }
   return { count, directions, magnitudes, colors };
+}
+
+const NEAREST_LY = 1;
+const DISTANCE_RANGE = Math.log(1e5);
+const DISTANCE_STEPS = 32767;
+const ESTIMATED = 0x8000;
+
+/** Where a star is drawn until its distance has loaded: far enough to stand still from home. */
+export const UNKNOWN_LY = 1000;
+
+export function encodeDistances(stars) {
+  const view = new DataView(new ArrayBuffer(stars.length * 2));
+  stars.forEach(({ ly, estimated }, i) => {
+    const step = Math.round((Math.log(ly / NEAREST_LY) / DISTANCE_RANGE) * DISTANCE_STEPS);
+    view.setUint16(i * 2, Math.min(DISTANCE_STEPS, Math.max(0, step)) | (estimated ? ESTIMATED : 0), true);
+  });
+  return view.buffer;
+}
+
+/** @returns {{ly: Float64Array, estimated: Uint8Array, estimatedCount: number}} */
+export function decodeDistances(buffer) {
+  const view = new DataView(buffer);
+  const count = buffer.byteLength / 2;
+  const ly = new Float64Array(count);
+  const estimated = new Uint8Array(count);
+  let estimatedCount = 0;
+  for (let i = 0; i < count; i++) {
+    const code = view.getUint16(i * 2, true);
+    ly[i] = NEAREST_LY * Math.exp(((code & DISTANCE_STEPS) / DISTANCE_STEPS) * DISTANCE_RANGE);
+    if (code & ESTIMATED) { estimated[i] = 1; estimatedCount += 1; }
+  }
+  return { ly, estimated, estimatedCount };
 }
 
 /** Surface temperature in kelvin from B-V color (Ballesteros 2012). */
