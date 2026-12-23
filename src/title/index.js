@@ -7,7 +7,7 @@ import { startMode } from '../ui/title/mode.js';
 import { STARTS, createTitleClock, textAt } from './timeline.js';
 
 const OFF = Object.freeze({
-  phase: 'off', mode: null, time: 0, loops: 0, scene: null, ambient: 0, holding: false, begun: false,
+  phase: 'off', mode: null, time: 0, told: false, resting: 0, scene: null, ambient: 0, holding: false, begun: false,
   dive: 0, diveSeconds: 0, text: Object.freeze({ title: 0, line: 0, prompt: 0, imagined: 0 }),
 });
 
@@ -56,9 +56,9 @@ export function createTitle(ctx) {
       const { state } = clock;
       if (state.scene !== lastScene) {
         lastScene = state.scene;
-        events.emit('title:scene', { scene: state.scene, loops: state.loops });
+        events.emit('title:scene', { scene: state.scene, told: state.told });
       }
-      if (state.loops > 0) settings.set('introSeen', true);
+      if (state.mode === 'intro' && state.told) settings.set('introSeen', true);
       if (state.begun && state.phase === 'playing' && !waited) {
         waited = true;
         events.emit('title:waiting', {});
@@ -80,8 +80,8 @@ export function createTitle(ctx) {
     },
   };
   Object.assign(title, {
-    /** For tools/title.mjs: hold the film at one story time, or part way through a dive from there. */
-    show(time, dive = 0) { held = { time, dive, text: textAt(time, clock.state) }; },
+    /** For tools/title.mjs: hold the film at one story time, or part way through a dive from there. Null lets it run. */
+    show(time, dive = 0) { held = time === null ? null : { time, dive, text: textAt(time, clock.state) }; },
   });
   Object.defineProperty(title, 'film', { get: () => film });
   // ctx.title.phase, .time, .text and the rest are the clock's; see timeline.js.

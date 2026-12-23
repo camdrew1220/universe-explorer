@@ -1,5 +1,6 @@
 // Pictures of the title sequence at any moment.
 // Usage: node tools/title.mjs [second ...]   writes screenshots/title-<second>.png
+//   s50 is 50 seconds after the start, played as a visitor sees it (put these last)
 //   20+0.4 is the dive, 40% done, if Begin was pressed at 20 seconds.
 //   MODE=calm, QUALITY=high, W=1920 H=1080, TEXT=1 (keep the words), FRAMES=6 (settle longer)
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -21,10 +22,21 @@ await page.evaluate(async ({ MODE, QUALITY, TEXT }) => {
   while (!['leaving', 'cathedral', 'web'].every(title.film.sceneReady)) await new Promise((resolve) => setTimeout(resolve, 20));
 }, { MODE, QUALITY, TEXT });
 for (const name of wanted) {
-  const [time, dive = 0] = name.split('+').map(Number);
+  const live = name.startsWith('s');
+  const [time, dive = 0] = live ? [Number(name.slice(1))] : name.split('+').map(Number);
   const began = Date.now();
-  const image = await page.evaluate(async ({ time, dive, FRAMES, TEXT }) => {
+  const image = await page.evaluate(async ({ live, time, dive, FRAMES, TEXT }) => {
     const { title, view, loop } = explorer;
+    if (live) {
+      title.show(null);
+      const { render } = view;
+      while (title.ambient < time) {
+        view.render = title.ambient > time - (+FRAMES + 0.5) / 60 ? render : () => {};
+        loop.step(1 / 60);
+      }
+      view.render = render;
+      return TEXT ? null : view.canvas.toDataURL('image/jpeg', 0.92).slice(23);
+    }
     const steps = time > 12.4 && time < 31.5 ? +FRAMES : 2;
     // Arrive at the moment at the film's own pace, as a viewer would see it.
     for (let i = steps - 1; i >= 0; i--) {
@@ -32,7 +44,7 @@ for (const name of wanted) {
       loop.step(1 / 60);
     }
     return TEXT ? null : view.canvas.toDataURL('image/jpeg', 0.92).slice(23);
-  }, { time, dive, FRAMES, TEXT });
+  }, { live, time, dive, FRAMES, TEXT });
   const file = `screenshots/title-${name}.jpg`;
   if (image) writeFileSync(file, Buffer.from(image, 'base64'));
   else await page.screenshot({ path: file, type: 'jpeg', quality: 92 });

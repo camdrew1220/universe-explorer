@@ -164,6 +164,8 @@ Choices made along the way, and why. Each area writes under its own heading.
 - **The pillars are drawn at part of the screen's sharpness and blended with earlier frames.** Dust is soft, so little is lost. Low, Medium and High change the sharpness, the number of steps through the dust and the detail of the textures.
 - **Nearly matched, never mirrored.** Pillars stand in uneven pairs around one light at the far end. The symmetry carries the feeling, and nothing forms an arch or a window.
 - **The dust is lit by one source, plus newborn stars.** Warm where starlight strikes, blue-green in the far gas, near black in shadow.
+- **The story plays once, then rests on the title.** It used to repeat forever, which left no clear end and no clear moment to press Begin. Now, after the web returns to the first blossom, the same camera move runs once more in 18 seconds and stops in the cathedral, with nothing cut. The title, the line, Begin and the pillars stay for as long as the viewer does, and return visits open there.
+- **At rest the camera still drifts**, a little out and back every 64 seconds, so the pillars keep their depth.
 - **The title waits rather than skipping.** Shaders and textures are prepared behind the first scenes. If one is late, the picture holds where it is and small movements go on.
 - **It opens from black over about 1.4 seconds**, which also hides the first loading on return visits.
 - **With reduced motion the camera stands still in the cathedral**, only the light breathes, and Begin fades through black into the game.
@@ -185,11 +187,12 @@ Choices made along the way, and why. Each area writes under its own heading.
 ## Title sequence: words and music
 
 - **The title is set in Marcellus**, whose letters follow Roman ones cut in stone. It keeps its shape over bright dust where thinner faces broke up. The words sit above the middle so the ship keeps the center to itself.
+- **Begin is half bright during the story and fully bright only on the settled title.** Brightness says when to press it, and it still works at any moment before that.
 - **Light reaches the middle of the title first and spreads to both ends**, and leaves the same way in reverse.
 - **A soft pool of shade fades in with the title**, so it reads over any background without a visible box.
 - **A click anywhere begins**, not only on the word Begin. Only the sound button is left out. The words, Begin included, follow the timeline.
 - **On the title screen, sound starts only when asked for:** the sound button, M or Begin. Elsewhere any key or click still starts it. Turning sound off there is the same setting as Mute, so it stays off in the game.
-- **The title music is never scheduled ahead.** Each frame it asks which chord and loudness belong to that moment of the picture. It can start halfway, wait while a scene holds, and loop with no seam.
+- **The title music is never scheduled ahead.** Each frame it asks which chord and loudness belong to that moment of the picture. It can start halfway, wait while a scene holds, and pass from the end to the beginning with no seam. When the story is over, the cathedral swells once more and its four chords then turn slowly.
 - **It is in D major, the key of Earth's flight music.** The dive gathers on an unresolved chord and opens into D as the ship appears, and the flight music comes in underneath on the same chord.
 - **The echo takes about ten seconds to fade.** It is eight delays that feed one another, which starts instantly and needs far less memory than a recorded echo that long.
 - **The choir has no words and no samples.** Three slightly different voices per note pass through the resonances of a throat, opening from "oo" to "ah" as the cathedral rises.

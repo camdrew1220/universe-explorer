@@ -1,7 +1,7 @@
 // What the title music plays, with no Web Audio here so Node can test it.
 // Nothing is scheduled ahead: for any moment of the sequence this says which
 // chord is sounding and how loud each part is. So sound can be switched on
-// halfway, the picture can hold on a scene, and the loop has no seam.
+// halfway, the picture can hold on a scene, and the end meets the beginning.
 //
 // The key is D major, the same as Earth's flight music, so Begin can settle
 // straight into it.
@@ -72,6 +72,15 @@ export function calmMoment(seconds) {
       glass: 0.05, vowel: 0.3 + 0.3 * breath, open: 0.3 + 0.2 * breath,
     },
   };
+}
+
+/** After the story: the cathedral swells once more, then its chords turn slowly for as long as the viewer stays. */
+const EASE = Object.freeze([[10, 0], [22, 1]]); // seconds of rest over which the swell dies down
+export function restMoment(time, seconds) {
+  const { levels } = titleMoment(time);
+  const calm = calmMoment(seconds);
+  const eased = readTrack(EASE, seconds);
+  return { chord: calm.chord, levels: Object.fromEntries(Object.entries(levels).map(([part, level]) => [part, level + (calm.levels[part] - level) * eased])) };
 }
 
 /** How far through the dive the chord opens. */

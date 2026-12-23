@@ -53,9 +53,18 @@ try {
   await step(23.4);
   await page.getByRole('heading', { name: 'Explore Our Universe' }).waitFor();
   await page.getByText('All this light, and most of it still unseen.').waitFor();
-  assert.deepEqual([await opacity('.words p'), await opacity('.begin'), await opacity('.truth')], [1, 1, 1]);
+  assert.deepEqual([await opacity('.words p'), await opacity('.begin'), await opacity('.truth')], [1, 0.5, 1]);
   await step(8); // the galaxy
-  assert.deepEqual([await see('.words p').isVisible(), await opacity('.begin'), await see('.truth').isVisible()], [false, 1, false]);
+  assert.deepEqual([await see('.words p').isVisible(), await opacity('.begin'), await see('.truth').isVisible()], [false, 0.5, false]);
+
+  // The story plays once, then settles on the title with Begin fully up, and stays.
+  await step(8);
+  assert.equal(await page.evaluate(() => explorer.title.told), true);
+  for (const wait of [20, 90]) {
+    await step(wait);
+    assert.equal(await page.evaluate(() => explorer.title.scene), 'cathedral');
+    assert.deepEqual([await opacity('.words p'), await opacity('.begin'), await opacity('.truth')], [1, 1, 1]);
+  }
 
   // Begin works before the prompt is even visible, by Enter, Space, the button or a click anywhere.
   const presses = {
