@@ -13,6 +13,7 @@ export const HONEST_NOTES = Object.freeze([
   ['Space is silent.', 'What you hear is music and the sounds inside your ship.'],
   ['Faster than light is impossible.', 'Those speeds are here because space is too big to wait for. A Cruise picks whatever speed gets you there on time, and always shows it.'],
   ['The drifting dust is a visual effect.', 'Real space is so empty that nothing would stream past you, even at light speed. The specks, the camera’s sway and the wider view are here so speed can be felt. The dust gets livelier as you go faster, but it does not move at your true speed. Reduced motion in Settings turns it all off.'],
+  ['The title sequence is an artistic journey.', 'It is not to scale, and no ship could make that trip. The pillars of dust are Imagined, inspired by what the Webb and Hubble telescopes have seen, and so is the way one scene melts into the next. Everything after you press Begin is true to scale again.'],
 ]);
 
 export const TRUTH_MEANINGS = Object.freeze([

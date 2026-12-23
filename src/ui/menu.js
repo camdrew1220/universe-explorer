@@ -56,7 +56,7 @@ const SETTINGS = [
     { key: 'beltOverlay', name: 'Show where the belts are', note: 'Outlines the asteroid and Kuiper belts. In reality they look empty.' },
   ]],
   ['Motion', [
-    { key: 'reducedMotion', name: 'Reduced motion', note: 'Turns off drifting dust, camera sway and the wider view at speed.' },
+    { key: 'reducedMotion', name: 'Reduced motion', note: 'Turns off drifting dust, camera sway and the wider view at speed, and keeps the title scene still.' },
   ]],
   ['Sound', [
     { key: 'muted', name: 'Mute everything' },
@@ -79,7 +79,7 @@ function inline(parts) {
   });
 }
 
-export function createMenu({ settings, events }, { replayGuide, changed }) {
+export function createMenu({ settings, events }, { replayGuide, replayIntro, changed }) {
   const controls = h('div.columns', {}, ...CONTROLS.map(([title, rows]) =>
     h('section', {}, h('h3', {}, title), h('dl.keys', {}, ...rows.map(([keys, text]) =>
       h('div', {}, h('dt', {}, ...keys.map((name) => (name === '–' ? '–' : key(name)))), h('dd', {}, text)))))));
@@ -116,8 +116,10 @@ export function createMenu({ settings, events }, { replayGuide, changed }) {
     ...rows.map((row) => h('div.option', {},
       h(row.choices ? 'span' : 'label', row.choices ? {} : { htmlFor: `set-${row.key}` }, row.name, row.note && h('small', {}, row.note)),
       control(row))))),
-  h('section', {}, h('h3', {}, 'Guide'), h('div.option', {},
-    h('span', {}, 'First-flight guide'), h('button', { onclick: () => { dialog.close(); replayGuide(); } }, 'Show it again'))));
+  h('section', {}, h('h3', {}, 'Guide and intro'), h('div.option', {},
+    h('span', {}, 'First-flight guide'), h('button', { onclick: () => { dialog.close(); replayGuide(); } }, 'Show it again')),
+  h('div.option', {},
+    h('span', {}, 'Title sequence'), h('button', { onclick: () => { dialog.close(); replayIntro(); } }, 'Replay intro'))));
   const refreshAll = () => refresh.forEach((update) => update());
   events.on('settings:changed', refreshAll);
   refreshAll();

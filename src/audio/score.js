@@ -39,13 +39,15 @@ const VOICING = [0, 7, 11, 16, 20]; // root, octave, fifth, third, seventh
 const BELLS = [18, 21, 23, 25];
 const ROOT_MOVES = [0, 3, 5, 1, 4]; // steps of the scale that sit well after each other
 
-export function createScore(random = Math.random) {
+/** @param firstMove set to 0 to open on the home chord */
+export function createScore(random = Math.random, firstMove = null) {
   let last = -1;
   return {
     /** @returns {{seconds, notes: number[], bells: {after, note, strength}[]}} */
     next(mood) {
       let move;
-      do move = ROOT_MOVES[Math.floor(random() * ROOT_MOVES.length)]; while (move === last);
+      if (last < 0 && firstMove !== null) move = firstMove;
+      else do move = ROOT_MOVES[Math.floor(random() * ROOT_MOVES.length)]; while (move === last);
       last = move;
       const seconds = 16 + random() * 8;
       const notes = VOICING.map((step) => scaleNote(mood, move + step));

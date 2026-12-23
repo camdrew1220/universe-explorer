@@ -37,7 +37,7 @@ export function createUI(ctx, root) {
   const info = createInfo(ctx, { close: () => toggleInfo() });
   const destinations = createDestinations(ctx, { close: () => toggleDestinations() });
   const guide = createGuide(ctx);
-  const menu = createMenu(ctx, { changed: panelsChanged, replayGuide: () => guide.start() });
+  const menu = createMenu(ctx, { changed: panelsChanged, replayGuide: () => guide.start(), replayIntro: () => events.emit('title:replay') });
   const frameRate = createFrameRate(ctx);
   const photo = createPhoto(ctx, root, { close: () => togglePhoto(), say });
 
@@ -57,8 +57,10 @@ export function createUI(ctx, root) {
   let clearArea = null;
   let taken = [];
 
+  const titleOn = () => Boolean(ctx.title) && ctx.title.phase !== 'off';
+
   function panelsChanged() {
-    input.blocked = menu.isOpen || destinations.isOpen;
+    input.blocked = titleOn() || menu.isOpen || destinations.isOpen;
     boxesAge = Infinity;
     redrawAt = 0;
     if (!input.blocked && !root.contains(document.activeElement?.closest('.info'))) view.canvas.focus({ preventScroll: true });
@@ -117,6 +119,7 @@ export function createUI(ctx, root) {
     KeyH: () => (menu.isOpen ? menu.close() : menu.open('controls')),
   };
   addEventListener('keydown', (event) => {
+    if (titleOn()) return; // it has its own keys
     if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
     const { target, code } = event;
     if (code === 'Escape') {
@@ -171,6 +174,16 @@ export function createUI(ctx, root) {
     if (name === 'cruiseSeconds') say(value ? `Cruise: autopilot trips take ${value} seconds.` : 'Exact speed: autopilot holds the speed you pick.');
   });
   events.on('view:resized', () => { boxesAge = Infinity; });
+
+  // The title sequence covers everything, then the display eases in.
+  const showTitle = (on) => {
+    root.classList.toggle('is-title', on);
+    root.classList.toggle('is-arriving', !on);
+    if (!on) view.canvas.focus({ preventScroll: true });
+  };
+  events.on('title:started', () => showTitle(true));
+  events.on('title:done', () => showTitle(false));
+  if (titleOn()) showTitle(true);
 
   let redrawAt = 0;
   guide.startIfNew();
