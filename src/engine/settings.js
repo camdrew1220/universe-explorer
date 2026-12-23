@@ -19,6 +19,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   ship: 'tree', // 'tree' | 'wren'
   reducedMotion: false, // starts on if the computer asks for less motion
   guideSeen: false,
+  introSeen: false, // later visits open the title sequence in the cathedral
 });
 
 function browserStorage() {
