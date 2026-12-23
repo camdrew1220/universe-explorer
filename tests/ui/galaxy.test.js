@@ -72,7 +72,7 @@ test('the picker lists every place once, under the right tab', () => {
 test('search finds places by any name people use', () => {
   const best = (text) => pickerSections(atlas).flatMap(({ groups }) => groups.flatMap(({ body, moons }) => [body, ...moons]))
     .reduce((top, body) => (matches(body, plain(text)) > (top ? matches(top, plain(text)) : 0) ? body : top), null)?.id;
-  for (const [text, id] of [['titan', 'titan'], ['Barnard\'s', 'barnard'], ['pillars of', 'eagle-nebula'], ['north star', 'polaris'], ['black hole', 'sagittarius-a'],
+  for (const [text, id] of [['titan', 'titan'], ['Barnard\'s', 'barnard'], ['pillars of', 'pillars-of-creation'], ['north star', 'polaris'], ['black hole', 'sagittarius-a'],
     ['m42', 'orion-nebula'], ['seven sisters', 'pleiades'], ['milky', 'milky-way'], ['cathedral', 'cathedral'], ['earth', 'earth'], ['orion', 'orion-nebula']]) assert.equal(best(text), id, text);
   assert.equal(best('xyzzy'), undefined);
 });

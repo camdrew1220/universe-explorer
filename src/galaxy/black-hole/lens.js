@@ -46,10 +46,10 @@ export function sweep(r, angle) {
  */
 export function bendingTable(r, count, out = new Float32Array(count)) {
   const edge = shadowAngle(r);
-  for (let i = 0; i < count; i++) {
+  for (let i = count - 1; i >= 0; i--) {
     const angle = edge + (Math.PI - edge) * ((i + 0.02) / (count - 0.98)) ** 4;
     const turned = sweep(r, angle);
-    out[i] = Number.isFinite(turned) ? turned - (Math.PI - angle) : 12;
+    out[i] = Number.isFinite(turned) ? turned - (Math.PI - angle) : out[i + 1] + 3; // lost in the last hair's breadth
   }
   return out;
 }

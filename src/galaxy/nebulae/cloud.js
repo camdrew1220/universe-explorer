@@ -21,6 +21,7 @@
 //             (`atHeart` times that beside whatever is at the exact center, which is far brighter)
 
 import * as THREE from 'three';
+import { axesToward } from './sky-axes.js';
 import { KM_PER_LIGHT_YEAR, displacementKm } from '../../core/frames.js';
 import { add, cross, normalize, scale } from '../../core/vec3.js';
 import { compile } from '../../engine/compile.js';
@@ -49,15 +50,7 @@ const LOOK = `
 /** The axes of a photograph taken from Earth: x is west (right), y is north, z points at Earth.
  * `turnDegrees` is the position angle that is up instead of north. */
 export function skyAxes(place, turnDegrees = 0) {
-  const toEarth = normalize(displacementKm(place.position, { x: 0, y: 0, z: 0, frame: 'solar' }));
-  // The celestial north pole, in ecliptic axes.
-  const pole = { x: 0, y: 0.3977771559, z: 0.9174820621 };
-  const west = normalize(cross(pole, toEarth));
-  const north = cross(toEarth, west);
-  // Turned so that a position angle, counted from north through east, is up.
-  const [c, s] = [Math.cos(turnDegrees * Math.PI / 180), Math.sin(turnDegrees * Math.PI / 180)];
-  const up = add(scale(north, c), scale(west, -s));
-  return [cross(up, toEarth), up, toEarth];
+  return axesToward(normalize(displacementKm(place.position, { x: 0, y: 0, z: 0, frame: 'solar' })), turnDegrees);
 }
 
 /** Axes that stand upright for a level ship: y is ecliptic north, and z points `degrees` around from the March equinox. */

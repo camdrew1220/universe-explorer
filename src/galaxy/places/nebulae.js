@@ -2,7 +2,12 @@
 // CLAUDE.md. Sources are in CREDITS.md under "Galaxy: nebulae".
 
 import { PULSAR_AXIS, PULSAR_VIEW } from '../nebulae/pulsar-axis.js';
+import { EAGLE_UP, PILLARS_AT, along, axesAt } from '../nebulae/sky-axes.js';
 import { DISK_AXIS, DISK_VIEW } from '../black-hole/axis.js';
+import { KM_PER_LIGHT_YEAR } from '../../core/frames.js';
+import { scale } from '../../core/vec3.js';
+
+const EAGLE = axesAt(274.7, -13.807, EAGLE_UP);
 
 const DEPTH_NOTE = 'Its place, size and colors are measured. We only see it from one side, so its depth is Modeled.';
 const nebula = (id, name, ra, dec, ly, radiusLy, extra = {}) => ({
@@ -11,7 +16,14 @@ const nebula = (id, name, ra, dec, ly, radiusLy, extra = {}) => ({
 
 export const NEBULAE = [
   nebula('orion-nebula', 'Orion Nebula', 83.8221, -5.3911, 1344, 11, { drawn: true, scene: () => import('../nebulae/orion.js') }),
-  nebula('eagle-nebula', 'Eagle Nebula', 274.7, -13.807, 5700, 30, { drawn: true, scene: () => import('../nebulae/eagle.js') }),
+  nebula('eagle-nebula', 'Eagle Nebula', 274.7, -13.807, 5700, 30, { drawn: true, arriveUp: EAGLE[1], viewingLy: 50, scene: () => import('../nebulae/eagle.js') }),
+  {
+    // Part of the Eagle's own scene, with a view of its own.
+    id: 'pillars-of-creation', name: 'Pillars of Creation', kind: 'nebula', group: 'nebulae', radiusLy: 2.8, drawn: true,
+    at: { near: 'eagle-nebula', offsetKm: () => scale(along(EAGLE, PILLARS_AT), KM_PER_LIGHT_YEAR) },
+    arriveFrom: along(EAGLE, [0.12, -0.06, 1]), arriveUp: EAGLE[1], viewingLy: 8.5, label: 'modeled',
+    note: 'Their outline and the light on their near side come from Webb. How deep each one lies is Modeled.',
+  },
   nebula('carina-nebula', 'Carina Nebula', 161.265, -59.684, 7500, 85, { drawn: true, scene: () => import('../nebulae/carina.js') }),
   nebula('ring-nebula', 'Ring Nebula', 283.3962, 33.0292, 2570, 1.3, { drawn: true, scene: () => import('../nebulae/ring.js') }),
   nebula('helix-nebula', 'Helix Nebula', 337.4107, -20.8372, 650, 1.45, { drawn: true, scene: () => import('../nebulae/helix.js') }),

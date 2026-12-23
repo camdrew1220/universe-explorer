@@ -1,15 +1,11 @@
 // The Eagle Nebula, and inside it the Pillars of Creation. The pillars stand where Webb sees
 // them, with the light Webb measured on their near side. How deep each one lies is Modeled.
-//
-// Up is the way the pillars point, northwest: 30 degrees from north.
 
 import { createCloud, skyAxes } from './cloud.js';
 import { createRandom, scatterStars } from './cloud-stars.js';
 import { HOLLOW } from './hollow.js';
+import { EAGLE_UP, PILLARS_AT } from './sky-axes.js';
 
-export const EAGLE_UP = -30;
-/** Middle of the picture of the pillars, in light-years from the center of the nebula. */
-export const PILLARS_AT = [-0.53, -4.1, 0];
 const [PX, PY] = PILLARS_AT;
 const STAR = [3.7, 2.9, -1.5]; // W205, the hottest star of the cluster
 

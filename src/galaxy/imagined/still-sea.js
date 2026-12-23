@@ -15,9 +15,9 @@ const FIELD = `
     float bend = 13.0 * (noise(vec3(p * 0.0075, 0.2)).b - 0.5) + 4.0 * (noise(vec3(p * 0.028, 0.6)).b - 0.5);
     float z = p.y + bend + 0.10 * p.x;
     float set = 0.45 + 1.0 * smoothstep(0.30, 0.68, noise(vec3(p * vec2(0.008, 0.012), 0.8)).b); // calm stretches between high ones
-    float a = z * 0.52, b = z * 0.93 + 1.3 + 0.05 * p.x;
+    float a = z * 0.58, b = z * 1.04 + 1.3 + 0.05 * p.x;
     // Sharp crests and wide, smooth troughs
-    float crest = pow(0.5 + 0.5 * sin(a), 2.6), second = pow(0.5 + 0.5 * sin(b), 2.2);
+    float crest = pow(0.5 + 0.5 * sin(a), 4.0), second = pow(0.5 + 0.5 * sin(b), 2.2);
     return vec2((3.7 * crest + 0.9 * second) * set - 1.4, crest * set);
   }
   vec4 field(vec3 at) {
