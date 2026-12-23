@@ -27,6 +27,7 @@ export const BETWEEN_STARS_KM = 1e12;
 const STARS_MOVE_KM = 2e12; // from here on, the nearest stars start to drift past
 const EMPTY_WEIGHT = 0.28; // of the empty stretch, compared with watching a world
 const BLEND = 0.8; // e-folds over which one stretch gives way to the next
+const HOME_KM = 4e9; // about as far out as Neptune: the solar system is worth watching all the way
 const SOLID_REACH = 200; // times the viewing distance: a world has shrunk to a point
 const CLOUD_REACH = 10; // the same for a nebula, which is large to begin with
 const LEAVING_SHARE = 0.2; // least share of the trip spent beside the place being left
@@ -39,9 +40,10 @@ const sigmoid = (v) => 1 / (1 + Math.exp(-v));
  * How much there is to see, against the logarithm of the distance from one end.
  * `sum` is the integral of `weight`, in closed form, so the pace is exact and smooth.
  */
-function scenery(scaleKm, reachKm) {
+function scenery(scaleKm, reachKm, quietKm) {
   const near = Math.log(reachKm);
-  const far = Math.log(Math.max(reachKm, STARS_MOVE_KM));
+  const quiet = Math.log(Math.max(reachKm, quietKm));
+  const far = Math.max(quiet, Math.log(STARS_MOVE_KM));
   const dip = 1 - EMPTY_WEIGHT;
   const start = Math.log(scaleKm);
   let extra = 0; // added weight beside the place itself
@@ -50,16 +52,16 @@ function scenery(scaleKm, reachKm) {
     start,
     beside: (end) => beside(end) - beside(start),
     boost(value) { extra = value; },
-    weight: (at) => 1 - dip * (sigmoid((at - near) / BLEND) - sigmoid((at - far) / BLEND)) + extra * sigmoid((near - at) / BLEND),
-    sum: (at) => at - dip * BLEND * (softplus((at - near) / BLEND) - softplus((at - far) / BLEND)) + extra * beside(at),
+    weight: (at) => 1 - dip * (sigmoid((at - quiet) / BLEND) - sigmoid((at - far) / BLEND)) + extra * sigmoid((near - at) / BLEND),
+    sum: (at) => at - dip * BLEND * (softplus((at - quiet) / BLEND) - softplus((at - far) / BLEND)) + extra * beside(at),
   };
 }
 
 /** The path between stars: progress to distance, and how fast progress runs at any point. */
-function starPath(distanceKm, a, b, clouds) {
+function starPath(distanceKm, a, b, clouds, home) {
   const reach = (scaleKm, cloud) => Math.min(distanceKm / 4 + scaleKm, scaleKm * (cloud ? CLOUD_REACH : SOLID_REACH));
-  const leaving = scenery(a, reach(a, clouds.start));
-  const arriving = scenery(b, reach(b, clouds.end));
+  const leaving = scenery(a, reach(a, clouds.start), home.start ? HOME_KM : 0);
+  const arriving = scenery(b, reach(b, clouds.end), home.end ? HOME_KM : 0);
   const whole = Math.log(distanceKm + a);
   const wholeBack = Math.log(distanceKm + b);
   const progress = (logGone, logLeft) => leaving.sum(logGone) - arriving.sum(logLeft);
@@ -135,11 +137,12 @@ function worldPath(distanceKm, a, b) {
  * @param startScaleKm distance to the world being left, @param endScaleKm to the one ahead on arrival
  * @param startKmS speed at the start, for changing plans on the way
  * @param clouds which ends are nebulae, clusters or regions, not solid worlds
+ * @param home which ends are in the solar system, where the Sun and planets pass by
  */
-export function createCruise({ distanceKm, seconds, startScaleKm, endScaleKm, startKmS = 0, clouds = {} }) {
+export function createCruise({ distanceKm, seconds, startScaleKm, endScaleKm, startKmS = 0, clouds = {}, home = {} }) {
   const a = Math.max(startScaleKm, distanceKm * CLOSEST, 1e-6);
   const b = Math.max(endScaleKm, distanceKm * CLOSEST, 1e-6);
-  const path = distanceKm > BETWEEN_STARS_KM ? starPath(distanceKm, a, b, clouds) : worldPath(distanceKm, a, b);
+  const path = distanceKm > BETWEEN_STARS_KM ? starPath(distanceKm, a, b, clouds, home) : worldPath(distanceKm, a, b);
   const slope = Math.min(MAX_SLOPE, (startKmS * seconds) / (path.rateAt(0, distanceKm) * path.span) || 0);
 
   function at(elapsedSeconds) {

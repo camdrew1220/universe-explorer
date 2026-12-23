@@ -45,7 +45,7 @@ const trimmed = (value) => Number(value.toPrecision(value < 100 ? 2 : 3)).toLoca
 
 /** A star's power next to the Sun's: "25 times the Sun", "1/660 of the Sun". */
 export const compared = (luminosity) => (luminosity >= 1 ? `${trimmed(luminosity)} times the Sun`
-  : luminosity >= 0.1 ? `${Math.round(luminosity * 100)}% of the Sun` : `1/${trimmed(1 / luminosity)} of the Sun`);
+  : luminosity >= 0.1 ? `${Math.round(luminosity * 100)}% of the Sun` : `1/${Number((1 / luminosity).toPrecision(2)).toLocaleString('en-US')} of the Sun`);
 
 /** The card for a place beyond the solar system. @param place from the atlas */
 export function buildPlaceCard(place, atlas, units, look) {

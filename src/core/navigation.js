@@ -96,7 +96,10 @@ export function cruiseEnds(position, target, places) {
     const km = Math.max(distanceKm(position, cloud.position), cloud.radiusKm * 0.3);
     if (km < startScaleKm) { startScaleKm = km; fromCloud = true; }
   }
-  return { startScaleKm, endScaleKm: viewingDistanceKm(target), clouds: { start: fromCloud, end: target.solid === false } };
+  return {
+    startScaleKm, endScaleKm: viewingDistanceKm(target), clouds: { start: fromCloud, end: target.solid === false },
+    home: { start: distanceKm(position, HOME) < LEFT_HOME_KM, end: !target.galactic },
+  };
 }
 
 /**

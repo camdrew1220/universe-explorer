@@ -13,8 +13,7 @@ import { cruiseTopSpeed, tripReadout } from './trip-readout.js';
 import { createTripStyle } from './trip-style.js';
 
 const LONG_WAIT_S = 1800;
-const FAR_TRIP_S = 31557600; // a year
-const FAR_CRUISE_S = 30; // suggested where the chosen speed would take that long
+const FAR_CRUISE_S = 30; // suggested between the stars, where the chosen speed would take longer than that
 
 export function createDestinations({ flight, atlas, settings }, { close, goHome }) {
   const { state } = flight;
@@ -67,9 +66,10 @@ export function createDestinations({ flight, atlas, settings }, { close, goHome 
   /** Between the stars most speeds take ages, so a Cruise is suggested there. It changes no setting. */
   function suggestStyle() {
     cruiseSeconds = chosenSeconds ?? settings.get('cruiseSeconds');
-    if (chosenSeconds !== null || cruiseSeconds) return;
+    const isFar = distanceKm(state.position, atlas.get(picked).position) > LEFT_HOME_KM;
+    if (chosenSeconds !== null || cruiseSeconds || !isFar) return;
     const { arriveSeconds, here } = preview(getSpeed(speeds.value).kmPerSecond);
-    if (!here && arriveSeconds > FAR_TRIP_S) cruiseSeconds = FAR_CRUISE_S;
+    if (!here && arriveSeconds > LONG_WAIT_S) cruiseSeconds = FAR_CRUISE_S;
   }
   // Previews ignore a trip in progress: a new trip would start from here.
   const preview = (kmPerSecond) => tripReadout({ ...state, trip: null, speedKmS: 0 }, atlas.get(picked), kmPerSecond);
