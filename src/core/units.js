@@ -30,7 +30,7 @@ const LIGHT_YEARS_FROM = 0.1; // shorter distances stay in miles or kilometers
 /** Miles or kilometers, and light-years between the stars. @param {'mi'|'km'} units */
 export function formatDistance(km, units = 'mi') {
   const lightYears = km / KM_PER_LIGHT_YEAR;
-  if (lightYears >= LIGHT_YEARS_FROM) return `${formatQuantity(lightYears)} light-years`;
+  if (lightYears >= LIGHT_YEARS_FROM) return `${formatQuantity(lightYears >= 10000 ? Math.round(lightYears / 10) * 10 : lightYears)} light-years`;
   return `${formatQuantity(units === 'km' ? km : kmToMiles(km))} ${units === 'km' ? 'km' : 'mi'}`;
 }
 

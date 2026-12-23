@@ -12,15 +12,19 @@ const rendered = await page.evaluate(async ({ rate, wantWav }) => {
   const { createTitleConductor } = await import('./src/audio/title.js');
   const { createTitleClock } = await import('./src/title/timeline.js');
   const { MOODS } = await import('./src/audio/score.js');
+  const { cathedralMoment } = await import('./src/audio/region.js');
+  const { createTitleMusic } = await import('./src/audio/title-music.js');
   const volumes = explorer.settings.all();
 
-  async function render(seconds, volumesUsed, perStep) {
+  /** @param inside plays the Cathedral's music, flying from its edge to its middle */
+  async function render(seconds, volumesUsed, perStep, inside = false) {
     const context = new OfflineAudioContext(2, rate * seconds, rate);
     const mixer = createMixer(context);
     mixer.setVolumes(volumesUsed);
     const music = createMusic(context, mixer.music);
     const ship = createShipSound(context, mixer.effects);
-    const step = (time) => perStep({ time, music, ship });
+    const cathedral = inside && createTitleMusic(context, mixer.music);
+    const step = (time) => (inside ? cathedral.follow(cathedralMoment(time, time / seconds), 1.6) : perStep({ time, music, ship }));
     step(0);
     for (let time = 0.5; time < seconds; time += 0.5) {
       context.suspend(time).then(() => { step(time); context.resume(); });
@@ -78,6 +82,15 @@ const rendered = await page.evaluate(async ({ rate, wantWav }) => {
   report.loudest = measure(await render(26, { masterVolume: 1, musicVolume: 1, effectsVolume: 1, muted: false },
     (s) => { s.music.update(MOODS.sun); s.ship.setEngine(3e8, true); play(s); }));
 
+  // Among the stars: each mood by itself, a change halfway, and the Cathedral from arrival to its middle.
+  const among = ['between', 'nebula', 'center', 'imagined', 'galaxy', 'cluster', 'wreck'];
+  const moods = await Promise.all(among.map((name) => render(34, volumes, (s) => s.music.update(MOODS[name]))));
+  among.forEach((name, i) => { report[name] = measure(moods[i], 10); });
+  report.change = measure(cut(await render(24, volumes, (s) => s.music.update(s.time < 12 ? MOODS.between : MOODS.nebula)), 13, 24));
+  report.loudNebula = measure(await render(34, { masterVolume: 1, musicVolume: 1, effectsVolume: 1, muted: false }, (s) => s.music.update(MOODS.nebula)));
+  const region = await render(60, volumes, null, true);
+  report.inCathedral = measure(region, 25);
+
   const [title, loudTitle] = await Promise.all(titles);
   report.blossom = measure(cut(title, 1, 5));
   report.cathedral = measure(cut(title, 32, 40));
@@ -89,8 +102,8 @@ const rendered = await page.evaluate(async ({ rate, wantWav }) => {
 
   let wav = '';
   if (wantWav) {
-    const samples = new Int16Array((title[0].length + music[0].length + effects[0].length) * 2);
-    [title, music, effects].reduce((at, [left, right]) => {
+    const samples = new Int16Array([title, music, effects, ...moods, region].reduce((sum, [left]) => sum + left.length, 0) * 2);
+    [title, music, effects, ...moods, region].reduce((at, [left, right]) => {
       for (let i = 0; i < left.length; i++) { samples[at++] = left[i] * 32767; samples[at++] = right[i] * 32767; }
       return at;
     }, 0);
@@ -117,13 +130,15 @@ const limits = {
   music: { average: [-40, -22] }, deep: { average: [-42, -22] }, idle: { average: [-60, -30] },
   engine: { average: [-46, -24] }, cues: { peak: [-30, -6] }, muted: { peak: [-200, -80] }, loudest: { peak: [-20, -0.1] },
   blossom: { average: [-56, -38] }, cathedral: { average: [-28, -18] }, web: { average: [-46, -26] }, staying: { average: [-32, -19] }, begin: { average: [-26, -14] },
-  settled: { average: [-40, -26] }, loudTitle: { peak: [-20, -0.1] },
+  settled: { average: [-40, -26] }, between: { average: [-44, -24] }, nebula: { average: [-42, -22] }, center: { average: [-42, -22] },
+  imagined: { average: [-42, -22] }, galaxy: { average: [-42, -22] }, cluster: { average: [-42, -22] }, wreck: { average: [-42, -22] },
+  change: { average: [-46, -22] }, loudNebula: { peak: [-20, -0.1] }, inCathedral: { average: [-34, -21] }, loudTitle: { peak: [-20, -0.1] },
 };
 let failed = problems.length > 0;
 if (failed) console.error(problems.join('\n'));
 for (const [name, values] of Object.entries(rendered.report)) {
   const ok = Object.entries(limits[name]).every(([key, [low, high]]) => values[key] >= low && values[key] <= high);
   failed ||= !ok;
-  console.log(`${ok ? 'PASS' : 'FAIL'} ${name.padEnd(9)} average ${values.average.toFixed(1)} dB, peak ${values.peak.toFixed(1)} dB`);
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${name.padEnd(11)} average ${values.average.toFixed(1)} dB, peak ${values.peak.toFixed(1)} dB`);
 }
 process.exitCode = failed ? 1 : 0;

@@ -15,7 +15,7 @@ export const FRAME_REACH_KM = 0.5 * KM_PER_LIGHT_YEAR;
 /** Farther from the Sun than this (about 2,000 au), the planets are too faint and close together to matter. */
 export const LEFT_HOME_KM = 3e11;
 
-export const PLACE_KINDS = Object.freeze(['star', 'planet', 'neutron-star', 'black-hole', 'cluster', 'nebula', 'region']);
+export const PLACE_KINDS = Object.freeze(['star', 'planet', 'neutron-star', 'black-hole', 'cluster', 'nebula', 'region', 'galaxy']);
 export const TRUTH_LABELS = Object.freeze(['real', 'modeled', 'imagined']);
 
 /** A record's place in the galaxy, in light-years. */
@@ -43,7 +43,7 @@ function buildPlace(record, days, found) {
     drawn: false, parent: at.near ?? null,
     ...record,
     position: Object.freeze(position), radiusKm,
-    solid: record.solid ?? !['nebula', 'cluster', 'region'].includes(record.kind),
+    solid: record.solid ?? !['nebula', 'cluster', 'region', 'galaxy'].includes(record.kind),
     galactic: true, // not in the solar system
   });
 }

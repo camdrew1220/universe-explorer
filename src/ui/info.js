@@ -3,6 +3,8 @@
 import { buildCard, buildPlaceCard, kindOf } from './body-facts.js';
 import { MOON_COUNT_DATE } from './facts.js';
 import { h, key, setHidden, truthMark } from './dom.js';
+import { lightFromHome } from './history.js';
+import { KM_PER_LIGHT_YEAR, distanceKm } from '../core/frames.js';
 import { currentPlace } from './place.js';
 
 export const HONEST_NOTES = Object.freeze([
@@ -53,6 +55,8 @@ export function createInfo({ flight, system, atlas, settings, accuracyOf }, { cl
     const place = atlas.get(both && follow === 'target' ? targetId : nearestId);
     const look = accuracyOf(place);
     const units = settings.get('units');
+    const km = distanceKm(place.position, atlas.get('sun').position);
+    const past = place.galactic && place.kind !== 'galaxy' ? lightFromHome(km / KM_PER_LIGHT_YEAR, system.date) : null;
     const stamp = [place.id, both, nearestId, targetId, units, here.away, look.label, look.note].join('|');
     if (stamp === shown) return;
     const samePlace = shown.startsWith(`${place.id}|`);
@@ -74,7 +78,8 @@ export function createInfo({ flight, system, atlas, settings, accuracyOf }, { cl
       h('ul.truths', {}, ...card.truth.map(({ label, text, note, isLook, isSky }) =>
         h('li', {}, truthMark(label), h('p', {}, isSky ? `The sky around you: ${note}` : isLook ? `How it looks: ${text}` : text)))),
       h('dl.numbers', {}, ...card.rows.map(([name, value]) => h('div', {}, h('dt', {}, name), h('dd', {}, value)))),
-      ...(card.seen ? [h('h3', {}, 'What we have seen'), h('p', {}, card.seen)] : []),
+      ...(card.seen ? [h('h3', {}, card.seenTitle ?? 'What we have seen'), h('p', {}, card.seen)] : []),
+      ...(past ? [h('h3', {}, 'Light from home'), h('p', {}, `The light arriving there now left Earth ${past.ago}, ${past.when}. ${past.event}`)] : []),
       h('details', {}, h('summary', {}, 'About everything you see'), notesList()),
       h('p.dim.small', {}, card.rows.some(([name]) => name === 'Known moons') ? `Moon count from NASA’s JPL, ${MOON_COUNT_DATE}.` : ''),
     );

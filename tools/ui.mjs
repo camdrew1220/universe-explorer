@@ -115,7 +115,45 @@ try {
   await page.keyboard.press('o');
   await page.keyboard.type('betel');
   await page.locator('.picked h3', { hasText: 'Betelgeuse' }).waitFor();
+  // Two tabs, and a Cruise is suggested where an exact speed would take years.
+  await page.getByRole('button', { name: 'Solar system' }).click();
+  assert.equal(await page.getByRole('button', { name: 'Saturn' }).first().isVisible(), true);
+  assert.equal(await page.locator('.world', { hasText: 'Betelgeuse' }).isVisible(), false);
+  await see('.destinations .tabs').getByRole('button', { name: 'Galaxy' }).click();
+  await page.locator('.world', { hasText: 'Betelgeuse' }).click();
+  assert.equal(await see('.destinations .trip-style [aria-pressed="true"]').textContent(), '30s');
   await page.keyboard.press('Escape');
+
+  // Light from home, the galaxy map, and one click to go home.
+  assert.match(await see('.home-light p').first().textContent(), /^Light from home left Earth 25 years ago, in 200\d\.$/);
+  await page.keyboard.press('k');
+  await visible('.map');
+  await page.locator('.map-you', { hasText: 'You are here' }).waitFor();
+  await page.getByLabel('Close in').click();
+  await page.locator('.map-foot', { hasText: 'Our part of the galaxy' }).waitFor();
+  for (const [width, height] of [[1280, 720], [1000, 700], [900, 700]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(250);
+    const [map, dash, top] = await Promise.all(['.map', '.dash', '.top'].map((name) => see(name).boundingBox()));
+    assert.ok(map.x >= 0 && map.x + map.width <= width && map.y >= top.y + top.height && map.y + map.height <= dash.y + 26, `the map fits at ${width} pixels wide`);
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.keyboard.press('k');
+  await hidden('.map');
+  await see('.top .home').click();
+  assert.deepEqual([(await state()).mode, (await state()).targetId], ['autopilot', 'earth']);
+  assert.equal(await page.evaluate(() => explorer.flight.state.trip.cruise && explorer.settings.get('cruiseSeconds')), 0, 'going home changes no setting');
+  await hidden('.top .home');
+  await page.keyboard.press('x');
+
+  // An Imagined region says so on the way in.
+  const region = await page.evaluate(() => explorer.atlas.places.find(({ drawn, group }) => drawn && group === 'imagined')?.id);
+  if (region) {
+    await page.evaluate((id) => explorer.flight.jumpTo(id), region);
+    await visible('.crossing');
+    assert.equal(await see('.crossing .truth').textContent(), 'Imagined');
+    assert.equal(await see('.place .truth').textContent(), 'Imagined');
+  }
 
   await page.reload();
   await page.waitForFunction(() => globalThis.explorer);
