@@ -7,10 +7,11 @@ import { compile } from '../../engine/compile.js';
 import { VOLUME } from './bake.js';
 import { BOX, KEY_LIGHT } from './shape.js';
 
+/** `most` caps the pixels, so a big window does not cost more than the graphics card has time for. */
 const QUALITY = {
-  low: { scale: 0.36, steps: 80, stride: 2.1 },
-  medium: { scale: 0.52, steps: 130, stride: 1.35 },
-  high: { scale: 0.62, steps: 190, stride: 0.95 },
+  low: { scale: 0.36, most: 0.4e6, steps: 80, stride: 2.1 },
+  medium: { scale: 0.52, most: 0.62e6, steps: 125, stride: 1.45 },
+  high: { scale: 0.62, most: 1.3e6, steps: 190, stride: 0.95 },
 };
 
 const SHAFT_STRENGTH = 0.16;
@@ -46,7 +47,7 @@ const FRAGMENT = `
   uniform vec3 uEye;
   uniform mat3 uTurn;    // camera to cathedral
   uniform vec2 uSpread;  // tangent of half the field of view, across and up
-  uniform float uTime, uRise, uShown, uSwell, uFar, uJitter, uStride;
+  uniform float uTime, uRise, uShown, uSwell, uFar, uJitter, uStride, uPixel;
 
   const float STEPS = float(MARCH_STEPS);
 
@@ -64,9 +65,9 @@ const FRAGMENT = `
     vec3 c = vec3(0.0);
     vec3 clear = vec3(1.0);
     if (end > start) {
-      float shake = fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * uJitter, vec2(0.06711056, 0.00583715))));
+      float shake = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + 0.61803399 * uJitter);
       float glowAhead = 0.16 * phase(toward, 0.6) + 0.45;
-      float t = start;
+      float t = start + 0.35 * fract(shake * 13.7 + 0.7548777 * uJitter); // or the steps would show as contour lines
       float stride;
       float room = 0.0; // to the nearest dust, as last seen
       for (float i = 0.0; i < STEPS; i++) {
@@ -86,15 +87,16 @@ const FRAGMENT = `
 
         // The pillars grow out of the dark from the ground up.
         float grown = smoothstep(uRise + 4.0, uRise - 4.0, p.y + 0.14 * (p.z + 20.0) + 9.0 * (baked.g - 0.5));
+        float blur = log2(max(here * uPixel * 64.0, 1e-3)) - 0.3; // which copy of the detail suits this distance
         float fineness = smoothstep(46.0, 16.0, here);
         vec3 drift = vec3(0.0, -uTime * 0.006, uTime * 0.004);
         float relief = 0.0;
         if (dust > 0.004 && dust < 0.995) {
-          vec4 rough = textureLod(uDetail, p * vec3(0.55, 0.40, 0.55) + drift, 0.0);
+          vec4 rough = textureLod(uDetail, p * vec3(0.55, 0.40, 0.55) + drift, blur - 0.9);
           float wear = (1.0 - rough.r) * 0.55 + (1.0 - rough.g) * 0.25;
-          if (fineness > 0.0) wear += (0.45 - textureLod(uDetail, p * vec3(1.9, 1.3, 1.9) - drift, 0.0).r) * 1.0 * fineness;
+          if (fineness > 0.0) wear += (0.45 - textureLod(uDetail, p * vec3(1.9, 1.3, 1.9) - drift, blur + 0.9).r) * 1.0 * fineness;
           // Small folds catch the light on the side that faces it.
-          relief = rough.r - textureLod(uDetail, (p + normalize(KEY - p) * 0.22) * vec3(0.55, 0.40, 0.55) + drift, 0.0).r;
+          relief = rough.r - textureLod(uDetail, (p + normalize(KEY - p) * 0.22) * vec3(0.55, 0.40, 0.55) + drift, blur - 0.9).r;
           // Worn away most where it is thin, so edges fray into threads.
           dust = clamp((dust - wear * 0.62 * (1.0 - dust)) / (1.0 - 0.62 * wear * 0.6), 0.0, 1.0);
         }
@@ -170,7 +172,7 @@ const SETTLE = `
     float keep = uKeep * step(0.0, min(uv.x, uv.y)) * step(max(uv.x, uv.y), 1.0) * step(back.z, 0.0);
     vec4 room = (high - low) * 0.35;
     vec4 before = clamp(textureLod(history, uv, 0.0), low - room, high + room);
-    outColor = mix(mix(now, mean, keep > 0.0 ? 0.2 : 0.85), before, keep);
+    outColor = mix(mix(now, mean, keep > 0.0 ? 0.32 : 0.85), before, keep);
   }`;
 
 // Shafts: smears the open sky around the light outward from it, so every gap
@@ -183,7 +185,7 @@ const SHAFTS = `
   uniform vec2 uLight; // where the light is, 0 to 1 across the picture
   uniform float uAspect, uJitter;
   void main() {
-    float shake = fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * uJitter, vec2(0.06711056, 0.00583715))));
+    float shake = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + 0.61803399 * uJitter);
     vec2 step_ = (uLight - vUv) / 48.0;
     float sum = 0.0;
     for (float i = 0.0; i < 48.0; i++) {
@@ -217,7 +219,7 @@ const LAY_OVER = `
     // That curve is a little soft, so give some of the crispness back.
     vec2 px = 1.0 / size;
     vec4 around = 0.25 * (texture(image, vUv + vec2(px.x, 0.0) * 1.5) + texture(image, vUv - vec2(px.x, 0.0) * 1.5) + texture(image, vUv + vec2(0.0, px.y) * 1.5) + texture(image, vUv - vec2(0.0, px.y) * 1.5));
-    outColor = clamp(outColor + (outColor - around) * 0.9, min(outColor, around) * 0.7, max(outColor, around) * 1.35);
+    outColor = clamp(outColor + (outColor - around) * 0.75, min(outColor, around) * 0.7, max(outColor, around) * 1.35);
     float away = length((vUv - uLight) * vec2(uAspect, 1.0));
     float beam = texture(shafts, vUv).r;
     // Clumps close to the light split it into separate beams, which turn very slowly.
@@ -228,7 +230,7 @@ const LAY_OVER = `
   }`;
 
 export function createMarch(renderer, bake, quality) {
-  const { scale, steps, stride } = QUALITY[quality] ?? QUALITY.medium;
+  const { scale, most, steps, stride } = QUALITY[quality] ?? QUALITY.medium;
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
   const raw = { glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, vertexShader: VERTEX };
   const march = new THREE.RawShaderMaterial({
@@ -237,7 +239,7 @@ export function createMarch(renderer, bake, quality) {
     uniforms: {
       uDust: { value: bake.dust }, uLight: { value: bake.light }, uBeams: { value: bake.beams }, uDetail: { value: bake.detail },
       uEye: { value: new THREE.Vector3() }, uTurn: { value: new THREE.Matrix3() }, uSpread: { value: new THREE.Vector2() },
-      uTime: { value: 0 }, uRise: { value: 99 }, uShown: { value: 1 }, uSwell: { value: 1 }, uFar: { value: 1 }, uJitter: { value: 0 }, uStride: { value: stride },
+      uTime: { value: 0 }, uRise: { value: 99 }, uShown: { value: 1 }, uSwell: { value: 1 }, uFar: { value: 1 }, uJitter: { value: 0 }, uStride: { value: stride }, uPixel: { value: 0.001 },
     },
     fragmentShader: FRAGMENT,
   });
@@ -284,8 +286,9 @@ export function createMarch(renderer, bake, quality) {
     },
     /** @param place { eye, turn (Matrix3), spread, time, rise, shown, swell, far } */
     draw({ eye, turn, spread, time, rise = 99, shown = 1, swell = 1, far = 1, still = false }, width, height) {
-      const w = Math.max(1, Math.round(width * scale));
-      const h = Math.max(1, Math.round(height * scale));
+      const share = Math.min(scale, Math.sqrt(most / (width * height)));
+      const w = Math.max(1, Math.round(width * share));
+      const h = Math.max(1, Math.round(height * share));
       if (target.width !== w || target.height !== h) {
         target.setSize(w, h);
         for (const picture of pictures) picture.setSize(w, h);
@@ -293,9 +296,11 @@ export function createMarch(renderer, bake, quality) {
         rays.setSize(Math.ceil(w / 2), Math.ceil(h / 2));
       }
       const u = march.uniforms;
+      if (settle.uniforms.uLastEye.value.distanceTo(eye) > 4) fresh = true; // too far from the last picture to reuse it
       u.uEye.value.copy(eye);
       u.uTurn.value.copy(turn);
       u.uSpread.value.copy(spread);
+      u.uPixel.value = (2 * spread.y) / h;
       u.uTime.value = time;
       u.uRise.value = rise;
       u.uShown.value = shown;
