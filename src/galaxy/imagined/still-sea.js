@@ -18,7 +18,7 @@ const FIELD = `
     float a = z * 0.52, b = z * 0.93 + 1.3 + 0.05 * p.x;
     // Sharp crests and wide, smooth troughs
     float crest = pow(0.5 + 0.5 * sin(a), 2.6), second = pow(0.5 + 0.5 * sin(b), 2.2);
-    return vec2((2.5 * crest + 0.8 * second) * set - 1.0, crest * set);
+    return vec2((3.7 * crest + 0.9 * second) * set - 1.4, crest * set);
   }
   vec4 field(vec3 at) {
     vec3 p = at + stir(at * vec3(0.022, 0.05, 0.03)) * vec3(4.0, 1.2, 2.2);
@@ -42,7 +42,7 @@ const FIELD = `
     // Spray torn off the crests, and mist lying in the troughs
     float spray = s.y * smoothstep(3.6, 0.0, abs(d - 0.8)) * smoothstep(0.50, 0.85, fine.a * 0.7 + rough.a * 0.4);
     float mist = exp(-max(at.y + 0.5, 0.0) / 2.6) * smoothstep(-0.6, 1.0, d) * smoothstep(1.0, 0.55, far) * (0.35 + 1.2 * smoothstep(0.4, 0.7, noise(at * vec3(0.02, 0.07, 0.035)).b));
-    float air = exp(-max(at.y, 0.0) / 11.0) * smoothstep(0.95, 0.3, far);
+    float air = exp(-max(at.y, 0.0) / 8.0) * smoothstep(20.0, 10.0, at.y) * smoothstep(0.95, 0.3, far);
     return vec4(dust, spray, mist, air);
   }`;
 const GLOW = `
@@ -51,8 +51,8 @@ const GLOW = `
     vec3 light = lightHere.rgb;
     float toward = dot(normalize(p - uEye), normalize(vec3(${MOON.join(', ')}) - uEye));
     float halo = 0.25 + 1.5 * pow(max(toward, 0.0), 10.0) + 1.6 * pow(max(toward, 0.0), 90.0);
-    vec3 c = gas.r * (light * 0.075 * halo + vec3(0.02, 0.09, 0.13) * 0.10);
-    c += gas.g * (light * 0.036 * halo + vec3(0.010, 0.040, 0.085) * 0.10 + low * vec3(0.5, 0.16, 0.08) * 0.05);
+    vec3 c = gas.r * (light * 0.075 * halo + vec3(0.02, 0.09, 0.13) * 0.05);
+    c += gas.g * (light * 0.036 * halo + vec3(0.010, 0.040, 0.085) * 0.03 + low * vec3(0.5, 0.16, 0.08) * 0.05);
     return c + gas.b * light * vec3(0.62, 0.80, 1.0) * 0.0042 * halo;
   }`;
 const LOOK = `
@@ -70,15 +70,15 @@ export async function create(ctx, place) {
     detail: 1.7,
     glsl: '', glow: GLOW, look: LOOK, dust: 1.7,
     lights: [
-      { at: MOON, color: [0.66, 0.84, 1], power: 1500, soft: 16, reach: 90, ionizing: 95 },
-      { at: [-20, 60, 25], color: [0.16, 0.26, 0.62], power: 900, soft: 10, share: 0.5 },
+      { at: MOON, color: [0.66, 0.84, 1], power: 2600, soft: 40, reach: 140, ionizing: 230 },
+      { at: [-20, 60, 25], color: [0.16, 0.26, 0.62], power: 170, soft: 10, share: 0.5 },
       { at: EMBER, color: [1, 0.46, 0.24], power: 46, soft: 1.8, within: 26, ionizing: 0, share: 0.6 },
     ],
     stars: [
       { at: MOON, color: [0.80, 0.90, 1], light: 22, size: 5, spikes: 1 },
       ...scatterStars(random, 46, { at: MOON, spread: [5, 3, 4], brightest: 6, heat: [0.75, 1], power: 2.6, size: 1.2 }),
       { at: EMBER, color: [1, 0.60, 0.36], light: 4, size: 2, spikes: 0.6 },
-      ...scatterStars(random, 320, { at: [0, 22, -30], spread: [70, 26, 60], brightest: 2, heat: [0.2, 1], power: 7 }),
+      ...scatterStars(random, 320, { at: [0, 40, -60], spread: [80, 20, 60], brightest: 1.6, heat: [0.2, 1], power: 9 }),
     ],
     brighten: 1.1,
   });

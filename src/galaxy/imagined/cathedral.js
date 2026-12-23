@@ -54,16 +54,17 @@ const FIELD = `
     d = smin(d, (p.y - min(ground, 0.0)) * 0.8, 4.5);
 
     vec4 rough = noise(at * vec3(0.052, 0.024, 0.052) + 0.2), fine = noise(at * vec3(0.125, 0.055, 0.125) + 0.6);
-    float worn = (rough.r - 0.42) * 2.9 + (fine.r - 0.42) * 2.9 + (fine.g - 0.4) * 1.6 + (fine.a - 0.6) * 1.6;
+    float worn = (rough.r - 0.42) * 2.6 + (fine.r - 0.42) * 1.9 + (fine.b - 0.5) * 2.4 + (fine.a - 0.6) * 2.4;
     float dust = clamp((worn * 0.8 - d) * 0.58 + 0.08, 0.0, 1.0);
     dust = max(dust, 0.09 * smoothstep(3.4, 0.0, d) * smoothstep(0.45, 0.85, fine.a * 0.6 + rough.a * 0.5));
     // Underneath, the cloud hangs in tatters. At the rim it thins into the dark.
     float rim = length((at.xz - vec2(0.0, -4.0)) / vec2(33.0, 54.0));
     float hang = -17.0 + 9.0 * rim * rim + 15.0 * (cloudy(at * vec3(0.024, 0.010, 0.024) + 0.7) - 0.45) + 3.6 * (rough.r - 0.4);
-    dust *= smoothstep(-1.2, 3.2, at.y - hang) * smoothstep(1.12, 0.86, rim + 0.3 * (rough.b - 0.5));
+    float kept = smoothstep(-1.2, 3.2, at.y - hang) * smoothstep(1.12, 0.86, rim + 0.3 * (rough.b - 0.5));
+    dust *= kept;
     // Haze fills the aisle, for the light to show itself in
-    float haze = exp(-max(at.y + 9.0, 0.0) / 24.0) * smoothstep(1.1, 0.5, rim) * (0.25 + 1.1 * smoothstep(0.35, 0.7, cloudy(at * vec3(0.02, 0.035, 0.012) + 0.1)));
-    float veil = smoothstep(4.5, 0.4, d) * (1.0 - dust) * smoothstep(0.35, 0.75, fine.a * 0.6 + rough.b * 0.5);
+    float haze = exp(-max(at.y + 9.0, 0.0) / 24.0) * smoothstep(1.1, 0.5, rim) * smoothstep(-16.0, -8.0, at.y) * (0.15 + 1.1 * smoothstep(0.40, 0.72, cloudy(at * vec3(0.02, 0.035, 0.012) + 0.1)));
+    float veil = smoothstep(4.5, 0.4, d) * (1.0 - dust) * kept * smoothstep(0.35, 0.75, fine.a * 0.6 + rough.b * 0.5);
     return vec4(dust, haze * smoothstep(-0.5, 2.5, d), veil, 0.0);
   }`;
 
@@ -75,15 +76,15 @@ const GLOW = `
     float away = distance(p, vec3(${KEY.join(', ')}));
     // Light on its way down the aisle, seen in the haze: warm near its source, blue where it has spread
     vec3 shaft = lightHere.rgb * mix(vec3(0.34, 0.62, 1.0), vec3(1.0, 0.74, 0.48), smoothstep(48.0, 12.0, away));
-    vec3 c = gas.r * (shaft * 0.0062 + vec3(0.0009, 0.0026, 0.0048) * (0.5 + n.b));
+    vec3 c = gas.r * (shaft * (0.0030 + 0.0050 * smoothstep(34.0, 6.0, away)) + vec3(0.0004, 0.0011, 0.0023) * (0.4 + n.b));
     // Thin gas on the dust glows by itself where hard starlight reaches it
-    c += gas.g * (vec3(0.16, 0.50, 0.62) * 0.008 + lightHere.a * mix(vec3(0.95, 0.30, 0.22), vec3(1.0, 0.62, 0.34), smoothstep(40.0, 10.0, away)) * 0.022);
+    c += gas.g * (vec3(0.16, 0.42, 0.62) * 0.0022 + lightHere.a * mix(vec3(0.95, 0.30, 0.22), vec3(1.0, 0.62, 0.34), smoothstep(40.0, 10.0, away)) * 0.022);
     return c;
   }`;
 const LOOK = `
-  const float WEAR = 0.7, GRAIN = 0.7;
-  const vec3 DUST_DARK = vec3(0.44, 0.15, 0.10), DUST_PALE = vec3(0.98, 0.56, 0.29);
-  const float SCATTER = 0.25, FORWARD = 0.35, RELIEF = 2.8;
+  const float WEAR = 0.5, GRAIN = 0.7;
+  const vec3 DUST_DARK = vec3(0.46, 0.17, 0.12), DUST_PALE = vec3(1.0, 0.64, 0.40);
+  const float SCATTER = 0.42, FORWARD = 0.35, RELIEF = 2.2;
   const vec3 SKIN = vec3(1.0, 0.56, 0.30);
   const vec3 AMBIENT = vec3(0.004, 0.009, 0.016);`;
 
@@ -100,8 +101,8 @@ export async function create(ctx, place) {
     glsl: GLSL, glow: GLOW, look: LOOK, dust: 1.9,
     lights: [
       { at: KEY, color: [1, 0.76, 0.48], power: 520, soft: 7, reach: 46, ionizing: 100 },
-      { at: HIGH, color: [0.56, 0.78, 1], power: 900, soft: 12, reach: 60, ionizing: 14, share: 0.8 },
-      { at: [6, 62, 30], color: [0.26, 0.52, 0.80], power: 620, soft: 16, reach: 80, share: 0.6 },
+      { at: HIGH, color: [1, 0.74, 0.50], power: 1000, soft: 12, reach: 70, ionizing: 26, share: 0.8 },
+      { at: [10, 48, 74], color: [1, 0.66, 0.50], power: 2400, soft: 14, reach: 90, ionizing: 40, share: 0.7 },
       ...young.map(({ at, color, power }) => ({ at, color, power: power * 7, soft: 1.0, within: 11, share: 0.2, ionizing: power * 1.2 })),
     ],
     stars: [

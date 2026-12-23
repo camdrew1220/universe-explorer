@@ -13,11 +13,12 @@
 //   lights    [{ at, color, power, soft, reach, ionizing, share, within }]; the first also shapes the relief
 //   detail    more or fewer voxels than usual (1)
 //   glow      GLSL for `vec3 glow(vec3 p, vec3 gas, vec4 n, float t)`: light from the gas, `t` units away.
-//             `lightHere` is the starlight at p, so gas can also show shafts of light
+//             `lightHere` is the starlight at p, so gas can also show shafts of light, and `strideHere` the step's length
 //   dye       optional GLSL for `vec3 dye(vec3 p, vec4 n, float t)`: colors the light from the dust
 //   look      GLSL constants, all optional; the defaults are in LOOK below
 //   stars     [{ at, color, light, size, spikes }]
 //   brighten  how bright it is, and `inside` times that when the ship is in the middle of it, as an eye adapts
+//             (`atHeart` times that beside whatever is at the exact center, which is far brighter)
 
 import * as THREE from 'three';
 import { KM_PER_LIGHT_YEAR, displacementKm } from '../../core/frames.js';
@@ -92,7 +93,8 @@ const fragment = (recipe, { steps, fine }, voxels) => `
   ${HELPERS}
   ${recipe.look ?? LOOK}
   ${recipe.glsl ?? ''}
-  vec4 lightHere; // starlight at the point being drawn, for 'glow'
+  vec4 lightHere;     // starlight at the point being drawn, for 'glow'
+  float strideHere;   // and the length of the step it stands for
   ${recipe.glow}
   ${recipe.dye ?? 'vec3 dye(vec3 p, vec4 n, float t) { return vec3(1.0); }'}
   const float STEPS = ${steps}.0;
@@ -170,6 +172,7 @@ const fragment = (recipe, { steps, fine }, voxels) => `
         vec3 thick = dust * DUST * stride * vec3(0.80, 1.0, 1.26);
         vec3 left = exp(-thick);
         lightHere = light;
+        strideHere = stride;
         vec3 lit = glow(p, gas, n, here);
         float toward = dot(ray, normalize(KEY - uEye));
         vec3 pale = mix(DUST_DARK, DUST_PALE, smoothstep(0.30, 0.68, n.b));
@@ -422,7 +425,8 @@ export async function createCloud(ctx, place, recipe) {
       uSpread.value.set((high * view.size.width) / view.size.height, high);
       const shown = THREE.MathUtils.smoothstep(shownSeconds, 0, FADE_SECONDS) * (1 - THREE.MathUtils.smoothstep(radii, FADE.to, FADE.from));
       over.uniforms.uShown.value = shown;
-      march.uniforms.uBright.value = (recipe.brighten ?? 1) * THREE.MathUtils.lerp(recipe.inside ?? 1, 1, THREE.MathUtils.smoothstep(radii, 0.15, 1.6));
+      march.uniforms.uBright.value = (recipe.brighten ?? 1) * THREE.MathUtils.lerp(recipe.inside ?? 1, 1, THREE.MathUtils.smoothstep(radii, 0.15, 1.6))
+        * THREE.MathUtils.lerp(recipe.atHeart ?? 1, 1, THREE.MathUtils.smoothstep(Math.log10(radii + 1e-12), -6, -3));
       // What is farther is drawn first. There is no depth to sort these by.
       const order = 100 - Math.log10(1 + radii * place.radiusKm);
       overlay.renderOrder = order;

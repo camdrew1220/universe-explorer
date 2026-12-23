@@ -12,7 +12,7 @@ const region = (id, name, at, radiusLy, extra) => ({ id, name, kind: 'region', g
 
 export const IMAGINED = [
   region('cathedral', 'The Cathedral', { l: 8, b: -0.3, ly: 47000 }, 60, {
-    arriveFrom: CATHEDRAL_VIEW, viewingKm: 62 * LY, loadLy: 1500,
+    arriveFrom: CATHEDRAL_VIEW, viewingKm: 76 * LY, loadLy: 1500,
     scene: () => import('../imagined/cathedral.js'),
     note: 'Made up, inspired by the dust pillars Webb and Hubble have seen. Nobody knows what is here.',
     summary: 'Two rows of dust pillars, each taller than the distance from the Sun to Vega, stand on either side of an open aisle 100 light-years long. '
