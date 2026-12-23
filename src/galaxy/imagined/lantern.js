@@ -62,8 +62,8 @@ const GLOW = `
   }`;
 const LOOK = `
   const float WEAR = 0.45, GRAIN = 0.9;
-  const vec3 DUST_DARK = vec3(0.50, 0.18, 0.16), DUST_PALE = vec3(1.0, 0.66, 0.46);
-  const float SCATTER = 0.22, FORWARD = 0.45, RELIEF = 2.2;
+  const vec3 DUST_DARK = vec3(0.40, 0.09, 0.05), DUST_PALE = vec3(1.0, 0.50, 0.22);
+  const float SCATTER = 0.22, FORWARD = 0.45, RELIEF = 3.4;
   const vec3 SKIN = vec3(1.0, 0.62, 0.42);
   const vec3 AMBIENT = vec3(0.006, 0.004, 0.012);`;
 
@@ -75,12 +75,12 @@ export async function create(ctx, place) {
     core: { min: [-4.6, -5.4, -4.6], size: [9.2, 10.8, 9.2], field: FIELD, rim: 0.001 },
     detail: 1.15,
     glsl: GLSL, glow: GLOW, look: LOOK, dust: 2.4,
-    lights: [{ at: [0, 0, 0], color: [1, 0.86, 0.66], power: 34, soft: 1.5, ionizing: 1 }],
+    lights: [{ at: [0, 0, 0], color: [1, 0.86, 0.66], power: 42, soft: 2.8, ionizing: 1 }],
     stars: [
       { at: [0.05, 0, 0], color: [1, 0.86, 0.62], light: 12, size: 3.4, spikes: 1 },
       { at: [-0.22, 0.09, 0.05], color: [0.70, 0.84, 1], light: 6, size: 2, spikes: 0.7 },
       ...scatterStars(random, 160, { at: [0, 0, 0], spread: 24, brightest: 1.4, heat: [0.1, 1], power: 7 }),
     ],
-    brighten: 1, inside: 0.42,
+    brighten: 1, inside: 0.34,
   });
 }

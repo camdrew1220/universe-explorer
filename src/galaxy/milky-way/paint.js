@@ -73,7 +73,7 @@ export const PAINT = `
     vec2 p = (vUv - 0.5) * ${MAP_WIDTH.toFixed(1)};
     float far = length(p);
     // Nothing in a real galaxy is a perfect curve.
-    vec2 bend = vec2(cloud(p * 0.055 + 3.1), cloud(p * 0.055 + 41.7)) * 3.4 + vec2(cloud(p * 0.16 + 7.0), cloud(p * 0.16 + 63.0)) * 0.8
+    vec2 bend = vec2(cloud(p * 0.055 + 3.1), cloud(p * 0.055 + 41.7)) * 2.5 + vec2(cloud(p * 0.16 + 7.0), cloud(p * 0.16 + 63.0)) * 0.8
       + vec2(cloud(p * 0.7 + 17.0), cloud(p * 0.7 + 29.0)) * 0.22;
     vec2 q = p + bend * smoothstep(5.0, 18.0, far);
     float r = length(q);
@@ -84,7 +84,7 @@ export const PAINT = `
     float young = 0.0, broad = 0.0, lane = 0.0;
     float begin = smoothstep(6.0, 14.5, r + 2.0 * cloud(p * 0.2 + 33.0));
     for (int k = 0; k < 4; k++) {
-      float great = k % 2 == 0 ? 1.0 : 0.52;
+      float great = k % 2 == 0 ? 1.0 : 0.42;
       float d = mod(turn - 1.5707963 * float(k) + 3.1415927, 6.2831853) - 3.1415927;
       d += 0.10 * noise(vec2(log(r + 1.0) * 5.0, float(k) * 9.7), 4096);
       float x = d * across; // outward from the middle of the arm
@@ -119,16 +119,18 @@ export const PAINT = `
     vec2 b = vec2(dot(p, vec2(cos(LIE), sin(LIE))), dot(p, vec2(-sin(LIE), cos(LIE))));
     vec2 rough = b + vec2(cloud(p * 0.35 + 1.0), cloud(p * 0.35 + 8.0)) * 0.7;
     float half_ = ${(SHAPE.barLength / 1000).toFixed(1)};
-    float bar = exp(-pow(pow(abs(b.x) / (half_ * 0.62), 2.6) + pow(abs(b.y) / 2.5, 2.0), 0.85));
+    float bar = exp(-pow(pow(abs(b.x) / (half_ * 0.66), 2.6) + pow(abs(b.y) / 2.1, 2.0), 0.85));
     float s = sign(rough.x);
     float bow = rough.y * s - (0.35 + 1.5 * pow(abs(rough.x) / half_, 1.5)); // each lane is offset toward the way the bar turns
-    float barLane = bell(bow, 0.24 + 0.02 * abs(rough.x)) * smoothstep(half_ * 0.98, half_ * 0.55, abs(rough.x));
+    float barLane = bell(bow + 0.35 * cloud(p * 1.1 + 4.0), 0.22 + 0.035 * abs(rough.x)) * smoothstep(half_ * 0.98, half_ * 0.55, abs(rough.x));
     // Where the bar ends, a ring of gas makes stars.
     float ring = bell(far + 1.0 * cloud(p * 0.16 + 21.0) - 14.2, 1.7);
     bright += ring * 0.20 * (0.15 + 1.3 * patches);
 
     float disk = exp(-far / 10.5) * smoothstep(58.0, 38.0, far + 5.0 * cloud(p * 0.05 + 2.0));
-    float old = disk * (0.50 + 0.62 * broad + 0.20 * flow * begin) + bar * 0.42 + 0.5 * exp(-far / 0.9);
+    // Around the bar the disk is thin: its stars have been swept into the bar and the ring.
+    float swept = mix(0.42, 1.0, smoothstep(4.0, 14.0, far));
+    float old = disk * swept * (0.50 + 0.62 * broad + 0.20 * flow * begin) + bar * (0.62 + 0.14 * grain) + 0.5 * exp(-far / 0.9);
 
     // Dust: lanes, feathers that cross from arm to arm, and a net of bubbles.
     float feather = ridge(streaks(q, 22.0, 5.0, PITCH * 2.7, 51.0), 0.085) * smoothstep(-0.25, 0.35, cloud(p * 0.17 + 71.0));
@@ -138,7 +140,7 @@ export const PAINT = `
     float smooth_ = 0.55 + 0.75 * clump;
     float dust = lane * (0.55 + 0.75 * smoothstep(-0.35, 0.45, clump * 0.6 + fine * 0.6)) * 1.5
       + gasDisk * (0.55 * feather + 0.34 * thread * (0.4 + broad) + (0.46 * net + 0.17) * (0.30 + 1.1 * broad)) * max(smooth_, 0.15)
-      + barLane * 0.85 * (0.6 + 0.8 * smoothstep(-0.3, 0.4, cloud(p * 0.9)));
+      + barLane * 1.25 * (0.6 + 0.8 * smoothstep(-0.3, 0.4, cloud(p * 0.9)));
     dust *= smoothstep(55.0, 34.0, far) * (0.75 + 0.5 * grain + 0.5 * speck);
 
     // Gas set glowing by newborn stars, along the lanes. The brightest clouds are drawn one by one (sparks.js).

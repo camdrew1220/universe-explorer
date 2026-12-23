@@ -51,7 +51,7 @@ const march = (steps) => `${HEADER}
     float u = (t - b.middle) * b.speed, w = b.near2 + u * u;
     return b.size2 * b.size2 * u * (2.0 * w + b.near2) / (3.0 * b.near2 * b.near2 * w * sqrt(w)) / b.speed;
   }
-  float allTo(float t, Ball a, Ball b) { return upTo(a, t) * 0.62 + upTo(b, t) * 1.5; }
+  float allTo(float t, Ball a, Ball b) { return upTo(a, t) * 0.44 + upTo(b, t) * 1.5; }
 
   // Clouds a few hundred light-years across, with finer ones inside. "blur" is the size, in
   // thousands of light-years, below which detail would only flicker.
@@ -124,14 +124,14 @@ const march = (steps) => `${HEADER}
         vec4 n = vec4(0.5);
         if (high < 1.3) n = clouds(p, t, stride);
         float torn = smoothstep(0.40, 0.62, n.r);
-        vec3 light = m.r * (exp(-high / 0.40) * mix(vec3(1.0, 0.68, 0.38), vec3(1.0, 0.77, 0.58), smoothstep(6.0, 24.0, r)) * 0.27
+        vec3 light = m.r * (exp(-high / 0.40) * mix(vec3(1.0, 0.68, 0.38), vec3(1.0, 0.77, 0.58), smoothstep(6.0, 24.0, r)) * mix(0.21, 0.27, uInside)
           + exp(-high / 1.1) * vec3(1.0, 0.80, 0.62) * 0.05); // and the thick disk
-        light += m.g * exp(-high / 0.15) * vec3(0.29, 0.52, 1.0) * 1.6 * mix(1.0, 0.7 + 0.6 * torn, close2) * mix(1.0, 0.55 * smoothstep(0.2, 6.0, t), uInside);
-        light += m.b * exp(-high / 0.11) * vec3(1.0, 0.20, 0.30) * 1.35 * mix(1.0, 2.0 * torn * n.a, close2);
+        light += m.g * exp(-high / 0.15) * mix(vec3(0.29, 0.52, 1.0), vec3(0.42, 0.62, 1.0), smoothstep(0.15, 0.6, m.g)) * mix(0.9 + 4.0 * m.g, 1.6, uInside) * mix(1.0, 0.7 + 0.6 * torn, close2) * mix(1.0, 0.55 * smoothstep(0.2, 6.0, t), uInside);
+        light += m.b * exp(-high / 0.11) * mix(vec3(1.0, 0.33, 0.54) * 6.0, vec3(1.0, 0.20, 0.30) * 1.35, uInside) * mix(1.0, 2.0 * torn * n.a, close2);
         light *= mix(1.0, smoothstep(-0.2, 1.4, t), uInside); // so near, stars show one by one
         // Dust lies in a thin sheet with chimneys and holes.
         float tall = 0.06 + 0.24 * smoothstep(0.36, 0.72, n.g);
-        float dust = m.a * 2.0 * exp(-pow(high / tall, 1.5)) * mix(5.0, 4.2, uInside) * mix(1.0, 0.06 + 2.6 * torn * torn * (0.5 + n.b * 0.7), close2 * 0.85 + 0.15);
+        float dust = m.a * 2.0 * exp(-pow(high / tall, 1.5)) * mix(7.0, 4.2, uInside) * mix(1.0, 0.06 + 2.6 * torn * torn * (0.5 + n.b * 0.7), close2 * 0.85 + 0.15);
         vec3 left = exp(-dust * stride * mix(vec3(0.68, 1.0, 1.40), vec3(0.84, 1.0, 1.17), uInside)); // dust reddens what it hides
         float sum = allTo(after, bulge, core);
         c += clear * (light * stride + OLD * (sum - summed)) * mix(vec3(1.0), left, 0.5);
@@ -241,7 +241,8 @@ export function createVolume({ view, settings }, noise) {
       uSpread.value.set((high * width) / height, high);
       uPixel.value = ((2 * high) / target.height) * (mapSize / MAP_WIDTH); // map pixels per drawn pixel, a thousand light-years away
       // Like an eye, darker where stars crowd around the ship. Outside, the whole can shine.
-      uExposure.value = THREE.MathUtils.lerp(2.6 / Math.max(1, crowding(Math.hypot(x, y, z))), 1.25, Math.min(1, outside * 2.5));
+      const above = THREE.MathUtils.smoothstep(Math.abs(z) / 1000, 8, 40);
+      uExposure.value = THREE.MathUtils.lerp(2.6 / Math.max(1, crowding(Math.hypot(x, y, z))), 1.05 + 0.9 * above, Math.min(1, outside * 2.5));
       uInside.value = 1 - outside;
       uFloor.value = 0.06 * (1 - outside); // from inside, the sky far from the band stays dark
       uBrightness.value = share * brightness * (1 + 0.6 * outside);

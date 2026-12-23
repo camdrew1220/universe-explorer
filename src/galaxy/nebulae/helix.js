@@ -29,11 +29,13 @@ const FIELD = `
     float body = smoothstep(0.50, 0.78, ra + sway) * exp(-max(ra - 0.78, 0.0) * 3.4) * bump(a.z, 0.08 + 0.17 * ra);
     float outer = bump(rb - 1.06 - sway * 1.5, 0.15) * bump(b.z + sway, 0.15);
     float veil = bump(far - 1.28 - 0.3 * (big.r - 0.45), 0.16) * smoothstep(0.42, 0.75, streak * 0.4 + mid.a * 0.6) * smoothstep(0.0, 0.5, dot(way, normalize(vec3(-0.6, 0.7, 0.2))));
-    float red = (inner * 0.8 + body * 0.45 + outer) * (0.25 + 1.0 * streak * streak) + 0.25 * veil;
+    // The gas itself is clumped, so the rings are cloud first and streaks second.
+    float clumps = smoothstep(0.30, 0.68, mid.b * 0.6 + fine.b * 0.4);
+    float red = (inner * 0.95 + body * 0.24 + outer * 1.25) * (0.22 + 0.55 * clumps + 0.45 * streak * streak) + 0.25 * veil;
     // Comet knots: heads facing the star, where the disk begins
     float start = 0.50 + 0.22 * noise(way * 3.1 + 0.7).b;
     float comet = smoothstep(start - 0.05, start + 0.06, far) * exp(-max(far - start, 0.0) * 5.5) * bump(a.z, 0.30);
-    float heart = smoothstep(0.92, 0.25, length(p * vec3(1.0, 1.0, 0.75)) + sway) * (0.55 + 0.8 * (mid.b - 0.3));
+    float heart = smoothstep(0.92, 0.25, length(p * vec3(1.0, 1.0, 0.75)) + sway) * (0.30 + 1.6 * max(mid.b - 0.3, 0.0) + 0.5 * (big.b - 0.4));
     return vec4(0.0, clamp(red, 0.0, 1.0), clamp(comet, 0.0, 1.0), heart);
   }`;
 const GLOW = `
@@ -44,8 +46,8 @@ const GLOW = `
     float sharp = log2(max(t * uPixel * 64.0 * 9.0 / far, 1.0)); // which copy of the noise suits this distance
     vec4 thin = textureLod(uNoise, ray * 3.0 + far * 0.10, sharp - 1.5), knot = textureLod(uNoise, ray * 1.9 + far * 0.16, sharp - 2.0);
     float comb = smoothstep(0.42, 0.80, thin.a * 0.55 + thin.b * 0.55);
-    gas.r *= 0.35 + 1.5 * comb * comb;
-    gas.g *= 2.6 * smoothstep(0.50, 0.72, knot.g) + 0.15 * comb;
+    gas.r *= 0.62 + 0.75 * comb * comb;
+    gas.g *= 2.6 * smoothstep(0.50, 0.72, knot.g) + 0.08 * comb;
     vec3 red = mix(vec3(1.0, 0.44, 0.16), vec3(0.90, 0.10, 0.10), smoothstep(0.55, 1.15, far));
     vec3 c = gas.r * red * 0.34 + gas.g * vec3(1.0, 0.58, 0.32) * 0.9;
     vec3 heart = mix(vec3(0.05, 0.22, 0.75), vec3(0.10, 0.72, 0.80), smoothstep(0.15, 0.6, far));

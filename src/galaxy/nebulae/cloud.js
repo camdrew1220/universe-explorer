@@ -157,7 +157,7 @@ const fragment = (recipe, { steps, fine }, voxels) => `
         vec4 broad = vec4(0.5);
         if (baked.r > 0.06) {
           broad = textureLod(uNoise, p * weave * 0.21 + 0.17, 0.0);
-          knit += (broad.rgb - 0.5) * 0.9;
+          knit += (broad.rgb - 0.5) * 0.5;
         }
         vec4 rough = textureLod(uNoise, knit, blur);
         float fineness = smoothstep(90.0, 20.0, here / voxel);
