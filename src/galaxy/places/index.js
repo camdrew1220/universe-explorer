@@ -3,5 +3,6 @@
 import { IMAGINED } from './imagined.js';
 import { NEBULAE } from './nebulae.js';
 import { STARS } from './stars.js';
+import { VIEWPOINTS } from './viewpoints.js';
 
-export const PLACES = Object.freeze([...STARS, ...NEBULAE, ...IMAGINED]);
+export const PLACES = Object.freeze([...STARS, ...NEBULAE, ...IMAGINED, ...VIEWPOINTS]);

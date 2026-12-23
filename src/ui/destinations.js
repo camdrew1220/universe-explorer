@@ -147,7 +147,7 @@ export function createDestinations({ flight, system, atlas, settings }, { close 
     setHidden(speeds.root, !exact);
     setHidden(topSpeed, exact || plan.here);
     if (!exact && !plan.here) {
-      const top = cruiseTopSpeed(state, body, atlas.bodies, cruiseSeconds);
+      const top = cruiseTopSpeed(state, body, atlas, cruiseSeconds);
       const isFtl = top > LIGHT_SPEED_KM_S;
       setText(topSpeed, `Top speed about ${formatTrueSpeed(top, units).join(' ')}.${isFtl ? ` ${FTL_WARNING}` : ''}`);
       topSpeed.classList.toggle('is-hot', isFtl);
