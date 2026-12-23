@@ -11,10 +11,10 @@ import { MODEL_AXES, SHAPE, crowding, toModel } from './model.js';
 import { MAP_WIDTH, PAINT } from './paint.js';
 
 const LEVELS = {
-  // `outside` is the sharpness once the whole galaxy is in view.
-  1024: { map: 1024, scale: 0.4, outside: 0.6, steps: 34 },
-  2048: { map: 2048, scale: 0.5, outside: 0.75, steps: 56 },
-  4096: { map: 4096, scale: 0.7, outside: 1, steps: 80 },
+  // `outside` is the sharpness once the whole galaxy is in view, and `most` caps the pixels in a big window.
+  1024: { map: 1024, scale: 0.4, outside: 0.6, most: 0.5e6, steps: 34 },
+  2048: { map: 2048, scale: 0.5, outside: 0.75, most: 1.1e6, steps: 56 },
+  4096: { map: 4096, scale: 0.7, outside: 1, most: 2.6e6, steps: 80 },
 };
 const STRIPS = 8; // the map is painted over this many frames
 
@@ -161,7 +161,7 @@ const OVER = `${HEADER}
 
 export function createVolume({ view, settings }, noise) {
   const { renderer } = view;
-  const { map: mapSize, scale, outside: scaleOutside, steps } = LEVELS[getQuality(settings).textureSize] ?? LEVELS[2048];
+  const { map: mapSize, scale, outside: scaleOutside, most, steps } = LEVELS[getQuality(settings).textureSize] ?? LEVELS[2048];
   const makeMaterial = (fragmentShader, uniforms, extra) => new THREE.RawShaderMaterial({
     glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, vertexShader: VERTEX, fragmentShader, uniforms, ...extra,
   });
@@ -230,7 +230,7 @@ export function createVolume({ view, settings }, noise) {
       const outside = THREE.MathUtils.smoothstep(Math.max(Math.abs(z) / 1000, Math.hypot(x, y) / 1000 - 45), 1, 14);
       sharp = outside > (sharp ? 0.4 : 0.6);
       const { width, height, pixelRatio } = view.size;
-      const pixels = pixelRatio * (sharp ? scaleOutside : scale);
+      const pixels = Math.min(pixelRatio * (sharp ? scaleOutside : scale), Math.sqrt(most / (width * height)));
       target.setSize(Math.ceil(width * pixels), Math.ceil(height * pixels));
       const { uEye, uTurn, uSpread, uBrightness, uExposure, uPixel, uFloor, uInside } = walk.uniforms;
       uEye.value.set(x, y, z).divideScalar(1000);

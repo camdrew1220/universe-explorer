@@ -121,7 +121,7 @@ const fragment = (recipe, { steps, fine }, voxels) => `
         if (t >= end) break;
         float stride = min(max((first + grow * t) * pace * (2.0 - clear.g), room), end - t);
         // Dust has edges worth seeing, so it is crossed in small steps.
-        if (careful > 0.0) { stride = min(stride, careful); careful = max(careful * 1.04, 1e-9); }
+        if (careful > 0.0) { stride = min(stride, careful); careful = max(careful * (1.10 - 0.06 * clear.g), 1e-9); }
         float here = t + stride * shake;
         t += stride;
         vec3 p = uEye + ray * here;
@@ -155,13 +155,13 @@ const fragment = (recipe, { steps, fine }, voxels) => `
         // Dust flows: its lumps are bent and drawn out by a wider pattern, which also sets its color.
         vec3 weave = STREAKS / (voxel * 11.0), knit = p * weave;
         vec4 broad = vec4(0.5);
-        if (baked.r > 0.06) {
+        if (baked.r > 0.06 && clear.g > 0.12) {
           broad = textureLod(uNoise, p * weave * 0.21 + 0.17, 0.0);
           knit += (broad.rgb - 0.5) * 0.5;
         }
         vec4 rough = textureLod(uNoise, knit, blur);
         float fineness = smoothstep(90.0, 20.0, here / voxel);
-        vec4 fine = fineness > 0.0 && clear.g > 0.2 ? textureLod(uNoise, knit * 3.55 + 0.31, blur + 1.8) : vec4(0.45, 0.45, 0.5, 0.65);
+        vec4 fine = fineness > 0.0 && clear.g > 0.25 ? textureLod(uNoise, knit * 3.55 + 0.31, blur + 1.8) : vec4(0.45, 0.45, 0.5, 0.65);
         vec4 n = mix(rough, fine, 0.35 * fineness);
         float dust = baked.r;
         float relief = 0.0;
@@ -169,7 +169,7 @@ const fragment = (recipe, { steps, fine }, voxels) => `
           // Worn away most where it is thin, so edges fray into threads.
           float wear = (1.0 - rough.r) * 0.55 + (1.0 - rough.g) * 0.25 + (0.45 - fine.r) * fineness;
           dust = clamp((dust - wear * WEAR * (1.0 - dust)) / (1.0 - 0.6 * wear * WEAR), 0.0, 1.0);
-          if (clear.g > 0.2) relief = rough.r - textureLod(uNoise, knit + normalize(KEY - p) * voxel * 1.4 * weave, blur).r;
+          if (dust > 0.02 && clear.g > 0.25) relief = rough.r - textureLod(uNoise, knit + normalize(KEY - p) * voxel * 1.4 * weave, blur).r;
         }
         vec3 gas = baked.gba * max(vec3(0.0), 1.0 + GRAIN * vec3(3.2 * (n.b - 0.5) + 0.9 * (n.a - 0.62)));
         vec3 thick = dust * DUST * stride * vec3(0.80, 1.0, 1.26);
@@ -189,7 +189,7 @@ const fragment = (recipe, { steps, fine }, voxels) => `
         sumT += w * here;
         sumW += w;
         clear *= left;
-        if (clear.r < 0.012) break;
+        if (clear.r < 0.02) break;
       }
     }
     outColor = vec4(c * uBright, dot(clear, vec3(0.3, 0.4, 0.3)));

@@ -148,7 +148,7 @@ export const PLACE_FACTS = Object.freeze({
     seen: 'The Event Horizon Telescope published the first picture of its shadow in 2022.', also: ['black hole', 'galactic center', 'sgr a*'],
   },
   cathedral: {
-    summary: 'Towers of dust stand in two uneven rows on either side of an open aisle 100 light-years long. The tallest rise more than 50 light-years. One cluster of young stars at the far end lights it all. Fly in slowly, and look up.',
+    summary: 'Towers of dust stand in two uneven rows on either side of an open aisle 100 light-years long. The tallest rise more than 50 light-years. A cluster of young stars glows at the far end, and pale starlight falls between the towers from above. Fly in slowly, and look up.',
     truth: [['imagined', 'All of it is made up, its place included. Dust hides this part of the galaxy from us, so nobody knows what is really here.']],
     seen: 'Based on real things: the Pillars of Creation and the cliffs of the Carina Nebula, as Hubble and Webb have seen them.', also: ['pillars', 'title'],
   },

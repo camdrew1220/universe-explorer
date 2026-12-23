@@ -11,9 +11,9 @@ const MAP_LY = 87.27; // 40 arcminutes at 7,500 light-years
 const GLSL = `
   uniform sampler2D uMap; // brightness, how sure (1 inside Hubble's picture), fine contrast
   ${HOLLOW}
-  // Lines of sight meet where the ship arrives, 190 light-years away on Earth's side.
+  // Lines of sight meet where the ship arrives, 125 light-years away on Earth's side.
   vec3 pictured(vec3 p, float lod) {
-    vec2 uv = p.xy / (1.0 - p.z / 190.0) / ${MAP_LY} + 0.5;
+    vec2 uv = p.xy / (1.0 - p.z / 125.0) / ${MAP_LY} + 0.5;
     if (any(greaterThan(abs(uv - 0.5), vec2(0.497)))) return vec3(0.5, 0.0, 0.5);
     vec3 m = textureLod(uMap, uv, lod).rgb;
     return vec3(mix(0.5, m.r, m.g), m.g, mix(0.5, m.b, smoothstep(0.6, 1.0, m.g)));
