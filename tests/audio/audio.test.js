@@ -1,7 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSolarSystem } from '../../src/core/solar-system.js';
-import { MOODS, createScore, frequency, moodFor, scaleNote } from '../../src/audio/score.js';
+import { createAtlas } from '../../src/core/atlas.js';
+import { currentPlace, galacticPlace } from '../../src/core/navigation.js';
+import { depthInto, cathedralMoment, REGION_CHORD_SECONDS } from '../../src/audio/region.js';
+import { CATHEDRAL_CHORDS } from '../../src/audio/title-score.js';
+import { moveKm } from '../../src/core/frames.js';
+import { bestSpot } from '../../src/flight/arrival.js';
+import { PLACES } from '../../src/galaxy/places/index.js';
+import { MOODS, createScore, frequency, moodAmongStars, moodFor, scaleNote } from '../../src/audio/score.js';
 import { engineEffort } from '../../src/audio/ship.js';
 
 /** Repeatable random numbers (mulberry32). */
@@ -20,7 +27,7 @@ test('every note stays in its scale and in a comfortable range', () => {
     const score = createScore(seeded(7));
     for (let i = 0; i < 60; i++) {
       const { seconds, notes, bells } = score.next(mood);
-      assert.ok(seconds >= 16 && seconds <= 24);
+      assert.ok(seconds >= 16 * (mood.slow ?? 1) && seconds <= 24 * (mood.slow ?? 1));
       for (const note of [...notes, ...bells.map((bell) => bell.note)]) {
         assert.ok(mood.scale.includes((((note - mood.root) % 12) + 12) % 12), `${name}: ${note} is out of key`);
         assert.ok(frequency(note) > 50 && frequency(note) < 2100, `${name}: ${frequency(note)} Hz`);
@@ -49,4 +56,26 @@ test('engine effort rises with speed and stays between 0 and 1', () => {
   assert.equal(efforts[0], 0);
   for (let i = 1; i < efforts.length; i++) assert.ok(efforts[i] > efforts[i - 1]);
   assert.ok(efforts.at(-1) <= 1);
+});
+
+test('the music fits the place, all across the galaxy', () => {
+  const atlas = createAtlas(createSolarSystem(new Date('2026-12-23T19:00:00Z')), PLACES.map((place) => ({ ...place, drawn: true })));
+  const at = (position) => moodAmongStars(currentPlace({ position }, atlas), galacticPlace(position).centerLy);
+  const visit = (id) => at(bestSpot(atlas.get('earth').position, atlas.get(id), atlas));
+  assert.deepEqual(['vega', 'alpha-centauri-a', 'betelgeuse', 'orion-nebula', 'crab-nebula', 'pleiades', 'sagittarius-a', 'cathedral', 'milky-way'].map(visit),
+    ['blue-star', 'sun-like', 'red-star', 'nebula', 'wreck', 'cluster', 'center', 'cathedral', 'galaxy']);
+  assert.equal(at(moveKm(atlas.get('vega').position, { x: 1, y: 0, z: 0 }, 5e13)), 'between');
+  assert.equal(at({ x: 300, y: 0, z: 0, frame: 'galaxy' }), 'center');
+  for (const place of atlas.places) assert.ok(MOODS[visit(place.id)] || visit(place.id) === 'cathedral', place.id);
+});
+
+test('the Cathedral echoes the title, louder toward its middle, and never jumps', () => {
+  assert.deepEqual([0, 1, 2, 3, 4].map((turn) => cathedralMoment((turn + 0.5) * REGION_CHORD_SECONDS, 0.5).chord), [0, 1, 2, 3, 0].map((i) => CATHEDRAL_CHORDS[i]));
+  assert.deepEqual([depthInto(400, 100), depthInto(300, 100), depthInto(0, 100)], [0, 0, 1]);
+  for (const part of ['pedal', 'organ', 'choir', 'glass']) assert.equal(cathedralMoment(0, 1).levels[part], 0);
+  assert.ok(cathedralMoment(30, 1).levels.choir > cathedralMoment(30, 0).levels.choir * 1.3);
+  for (let i = 1; i < 1200; i++) {
+    const [a, b] = [cathedralMoment((i - 1) / 10, 0.7).levels, cathedralMoment(i / 10, 0.7).levels];
+    for (const part of Object.keys(a)) assert.ok(b[part] <= 1 && b[part] >= 0 && Math.abs(a[part] - b[part]) < 0.03, `${part} at ${i / 10}`);
+  }
 });

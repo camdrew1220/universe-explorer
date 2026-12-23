@@ -5,12 +5,16 @@ import { createScore, frequency } from './score.js';
 const ATTACK = 6;
 const RELEASE = 9;
 const AHEAD = 1.5; // seconds of notice before a chord starts
+const CHANGE = 2.4; // seconds for the old chord to sink away when the place changes
 
 export function createMusic(context, destination, { random = Math.random, firstMove = null } = {}) {
   const score = createScore(random, firstMove);
   const output = new GainNode(context, { gain: 1 });
   output.connect(destination);
   let nextAt = context.currentTime + 0.3;
+  let phrase = null; // everything queued for a chord goes through here: { bus, send }
+  let before = null; // the chord before it, which may still be sounding
+  let playing = null; // its mood
 
   const echo = new DelayNode(context, { maxDelayTime: 2, delayTime: 0.63 });
   const feedback = new GainNode(context, { gain: 0.42 });
@@ -29,7 +33,7 @@ export function createMusic(context, destination, { random = Math.random, firstM
     gain.gain.setValueAtTime(level, at + hold);
     gain.gain.linearRampToValueAtTime(0, at + hold + RELEASE);
     const panner = new StereoPannerNode(context, { pan });
-    filter.connect(gain).connect(panner).connect(output);
+    filter.connect(gain).connect(panner).connect(phrase.bus);
     return { filter, panner };
   }
 
@@ -53,8 +57,8 @@ export function createMusic(context, destination, { random = Math.random, firstM
     gain.gain.exponentialRampToValueAtTime(1e-5, at + 5);
     const panner = new StereoPannerNode(context, { pan: random() * 1.4 - 0.7 });
     gain.connect(panner);
-    panner.connect(output);
-    panner.connect(echo);
+    panner.connect(phrase.bus);
+    panner.connect(phrase.send);
     [[1, 1, 5], [2.01, 0.28, 2.2], [3.98, 0.1, 0.9]].forEach(([ratio, level, seconds], i) => {
       const oscillator = new OscillatorNode(context, { frequency: hz * ratio });
       const partial = new GainNode(context, { gain: level });
@@ -67,13 +71,54 @@ export function createMusic(context, destination, { random = Math.random, firstM
     });
   }
 
+  /** High tones that swell and fade one after another, like light moving over glass. */
+  function shimmer(at, seconds, note, level, i) {
+    const chain = swell(at + 1 + i * 1.3, Math.max(ATTACK, seconds - 2 - i * 1.3), level, 5200, (i % 2 ? -1 : 1) * 0.55);
+    const pulse = new GainNode(context, { gain: 0.6 });
+    const mover = new OscillatorNode(context, { frequency: 0.07 + 0.05 * random() });
+    mover.connect(new GainNode(context, { gain: 0.4 })).connect(pulse.gain);
+    const until = at + seconds + RELEASE + 2;
+    mover.start(at);
+    mover.stop(until);
+    pulse.connect(chain.filter);
+    play({ filter: pulse, panner: chain.panner }, at, until, [
+      { type: 'sine', frequency: frequency(note), detune: -4 },
+      { type: 'sine', frequency: frequency(note), detune: 4 },
+      { type: 'sine', frequency: 2 * frequency(note), level: 0.18 },
+    ]);
+  }
+
+  /** Two low notes a hair apart, so they beat slowly against each other. */
+  function depths(at, seconds, note, level) {
+    const hz = frequency(note);
+    play(swell(at, seconds, level, 260, 0), at, at + seconds + RELEASE + 0.1, [
+      { type: 'triangle', frequency: hz }, { type: 'triangle', frequency: hz + 0.23 }, { type: 'sine', frequency: hz * 1.5 + 0.11, level: 0.4 },
+    ]);
+  }
+
+  /** The place has changed: let the old chord sink, and start the new one soon. */
+  function turn() {
+    const now = context.currentTime;
+    for (const old of [before, phrase]) {
+      old?.bus.gain.setTargetAtTime(0, now, CHANGE / 2);
+      old?.send.gain.setTargetAtTime(0, now, CHANGE / 2);
+    }
+    nextAt = Math.min(nextAt, now + CHANGE);
+  }
+
   return {
-    /** Queue whatever starts soon. Call every frame. */
+    /** Queue whatever starts soon. Call every frame. A new mood takes over within a few seconds. */
     update(mood) {
+      if (playing && mood !== playing) { turn(); playing = mood; }
       if (context.currentTime + AHEAD < nextAt) return;
       const at = Math.max(nextAt, context.currentTime + 0.05);
       const { seconds, notes, bells } = score.next(mood);
       const until = at + seconds + RELEASE + 0.1;
+      playing = mood;
+      before = phrase;
+      phrase = { bus: new GainNode(context, { gain: 1 }), send: new GainNode(context, { gain: 1 }) };
+      phrase.bus.connect(output);
+      phrase.send.connect(echo);
       notes.forEach((note, i) => {
         const hz = frequency(note);
         const pan = i === 0 ? 0 : (i % 2 ? -1 : 1) * 0.16 * i;
@@ -85,6 +130,9 @@ export function createMusic(context, destination, { random = Math.random, firstM
         ]);
       });
       play(swell(at, seconds, 0.03, 200, 0), at, until, [{ type: 'sine', frequency: frequency(notes[0] - 12 < 28 ? notes[0] : notes[0] - 12) }]);
+      const { glass = 0, depth = 0 } = mood;
+      if (glass) notes.slice(2).forEach((note, i) => shimmer(at, seconds, note + 24 > 88 ? note + 12 : note + 24, 0.017 * glass, i));
+      if (depth) depths(at, seconds, notes[0], 0.075 * depth);
       for (const { after, note, strength } of bells) bell(at + after, note, strength);
       nextAt = at + seconds;
     },

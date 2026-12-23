@@ -25,6 +25,7 @@ const CONTROLS = [
     [['O'], 'Choose a destination'],
     [['T'], 'Mark the next world (Shift+T goes back)'],
     [['G'], 'Autopilot on or off'],
+    [['Home'], 'Fly back to Earth from anywhere'],
     [['N'], 'Trip style: exact speed, or a Cruise of 10, 20, 30 or 60 seconds'],
     [['J'], 'Jump there instantly'],
   ]],
@@ -37,6 +38,7 @@ const CONTROLS = [
   ]],
   ['Display', [
     [['I'], 'About this place'],
+    [['K'], 'Galaxy map'],
     [['L'], 'Names on or off'],
     [['M'], 'Sound on or off'],
     [['H'], 'This help'],
@@ -53,6 +55,8 @@ const SETTINGS = [
     { key: 'quality', name: 'Quality', choices: [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], note: 'The picture softens a little by itself if frames come slowly. Choose Low if flying still feels choppy.' },
     { key: 'labels', name: 'Names of places' },
     { key: 'markers', name: 'Target and direction markers' },
+    { key: 'galaxyMap', name: 'Galaxy map', note: 'Shows where you are in the Milky Way.' },
+    { key: 'lightFromHome', name: 'Light from home', note: 'Between the stars, tells when the light now reaching you left Earth, and what was happening then.' },
     { key: 'beltOverlay', name: 'Show where the belts are', note: 'Outlines the asteroid and Kuiper belts. In reality they look empty.' },
   ]],
   ['Motion', [
