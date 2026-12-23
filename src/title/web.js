@@ -1,9 +1,10 @@
 // The web of galaxies: strands of light strung between empty bubbles, dotted with
-// galaxies. At the end of the film the same strands draw together and settle onto
-// the limbs of the ship.
+// galaxies. Then the same strands draw together and stand up into
+// the pillars of the cathedral, whose dust gathers around them.
 
 import * as THREE from 'three';
 import { createRandom } from './cathedral/lights.js';
+import { PILLARS } from './cathedral/shape.js';
 
 const SIZE = 560; // millions of light-years across the block that is filled
 const STEPS = 12; // pieces in each strand
@@ -52,38 +53,41 @@ function* layOut(count, random) {
 }
 
 const PLACE = `
-  uniform float uFar, uShown, uBranches, uHeight, uTime;
-  // From the middle of the web outward, each part finds its place on the ship.
-  float settled(vec3 at, float seed) {
-    float late = 0.40 * seed + 0.15 * smoothstep(0.0, 220.0, length(at));
-    float m = clamp((uBranches - late) / 0.45, 0.0, 1.0);
+  uniform float uFar, uShown, uGathered, uHeight;
+  uniform vec3 uEye;  // the camera in the cathedral
+  uniform mat3 uTurn; // from the cathedral's axes to the camera's
+  attribute vec3 goal;
+  // One by one, from the ground up, each part finds its place on a pillar.
+  float settled(float seed) {
+    float late = 0.34 * seed + 0.20 * smoothstep(-8.0, 24.0, goal.y);
+    float m = clamp((uGathered - late) / 0.46, 0.0, 1.0);
     return m * m * m * (m * (m * 6.0 - 15.0) + 10.0);
   }
-  // Meet in the middle: directions blend while distances shrink to arm's length.
-  vec3 between(vec3 web, vec3 goal, float m, float seed) {
-    return mix(web * 2.2, goal, m) + sin(vec3(1.0, 1.7, 2.3) * (seed * 40.0) + m * 3.0) * 0.30 * m * (1.0 - m);
+  // Where its pillar is for the camera, brought to arm's length like the web.
+  vec3 onPillar() { return uTurn * (goal - uEye) * 0.1; }
+  vec3 between(vec3 web, vec3 pillar, float m, float seed) {
+    return mix(web * 2.2, pillar, m) + sin(vec3(1.0, 1.7, 2.3) * (seed * 40.0) + m * 3.0) * 0.35 * m * (1.0 - m);
   }`;
 
 const GALAXY_VERTEX = `
   ${PLACE}
-  attribute vec3 goal;
   attribute vec4 kind; // how crowded its place is, brightness, seed, tilt
   varying vec3 vColor;
   varying vec3 vShape; // tilt, flatness, how much of its shape can be seen
   void main() {
-    float m = settled(position, kind.z);
+    float m = settled(kind.z);
     vec3 web = position / uFar - vec3(0.0, 0.0, 1.0);
     float d = length(web);
-    gl_Position = projectionMatrix * vec4(between(web, goal, m, kind.z), 1.0);
+    gl_Position = projectionMatrix * vec4(between(web, onPillar(), m, kind.z), 1.0);
     float scale = uHeight / 1080.0;
     float size = mix(clamp((0.8 + 1.7 * kind.y) / (0.25 + d), 0.9, 7.0), 1.4, m) * scale;
     float pixels = max(size, 1.3);
     gl_PointSize = pixels * 2.4 + 1.0;
     vec3 tint = mix(vec3(0.52, 0.60, 1.0), vec3(0.88, 0.72, 0.96), smoothstep(0.10, 0.5, kind.x));
     tint = mix(tint, vec3(1.0, 0.80, 0.54), smoothstep(0.5, 0.95, kind.x));
-    tint = mix(tint, vec3(1.0, 0.56, 0.74), m);
+    tint = mix(tint, vec3(1.0, 0.70, 0.50), m);
     float depth = smoothstep(0.05, 0.30, d) * exp(-max(d - 0.6, 0.0) * 1.35);
-    float light = mix((0.10 + 1.5 * kind.y * kind.y) * (0.55 + 1.1 * kind.x) * depth * 1.5, 0.05, m);
+    float light = mix((0.10 + 1.5 * kind.y * kind.y) * (0.55 + 1.1 * kind.x) * depth * 1.5, 0.05 + 0.5 * kind.y * kind.y, m);
     float faint = min(1.0, size / 1.3); // too small to draw: dimmer instead
     vColor = tint * light * faint * faint * uShown;
     vShape = vec3(kind.w * 6.2832, 0.35 + 0.65 * fract(kind.w * 7.7), smoothstep(3.0, 6.0, size) * (1.0 - m));
@@ -104,19 +108,18 @@ const GALAXY_FRAGMENT = `
 const STRAND_VERTEX = `
   ${PLACE}
   attribute vec3 way;      // the way the strand runs here
-  attribute vec3 goal;
   attribute vec3 goalWay;
   attribute vec4 kind;     // along (0 to 1), side (-1 or 1), weight, seed
-  attribute vec2 wide;     // half its width: in the web, on the ship
+  attribute vec2 wide;     // half its width: in the web, on the pillar
   varying vec4 vAt;        // along, side, weight, seed
   varying vec3 vColor;
   varying float vSettled;
   void main() {
-    float m = settled(position, kind.w);
+    float m = settled(kind.w);
     vec3 web = position / uFar - vec3(0.0, 0.0, 1.0);
     float d = length(web);
-    vec3 p = between(web, goal, m, kind.w);
-    vec3 run = normalize(mix(normalize(way), goalWay, m) + 1e-4);
+    vec3 p = between(web, onPillar(), m, kind.w);
+    vec3 run = normalize(mix(normalize(way), uTurn * goalWay, m) + 1e-4);
     vec3 side = normalize(cross(run, p) + 1e-5);
     float bow = sqrt(max(sin(3.1416 * kind.x), 0.0)); // narrow where strands meet
     p += side * kind.y * mix(min(wide.x / uFar, 0.03) * (0.4 + 0.6 * bow) * 2.2, wide.y, m);
@@ -127,7 +130,7 @@ const STRAND_VERTEX = `
     float rich = smoothstep(0.5, 2.2, kind.z);
     vec3 tint = mix(vec3(0.20, 0.30, 0.80), vec3(0.58, 0.34, 0.72), rich);
     tint = mix(tint, vec3(1.0, 0.60, 0.38), ends * rich * 0.9);
-    tint = mix(tint, vec3(0.80, 0.26, 0.56), m);
+    tint = mix(tint, vec3(0.95, 0.50, 0.32), m);
     float depth = smoothstep(0.25, 0.70, d) * exp(-max(d - 0.6, 0.0) * 1.15);
     vColor = tint * uShown * mix((0.035 + 0.085 * kind.z * kind.z) * (0.6 + 1.3 * ends) * depth * smoothstep(0.1, 0.6, across) * smoothstep(10.0, 60.0, uFar), 0.024, m);
     vAt = kind;
@@ -155,21 +158,55 @@ const STRAND_FRAGMENT = `
     gl_FragColor = vec4(vColor * light, 1.0);
   }`;
 
-/** Part of a line of points, as `count` places evenly spread from `from` to `to` (0 to 1). */
-function along(points, from, to, count) {
-  return Array.from({ length: count }, (_, i) => {
-    const x = (from + ((to - from) * i) / (count - 1)) * (points.length - 1);
-    const n = Math.min(points.length - 2, Math.floor(x));
-    return points[n].map((value, k) => value + (points[n + 1][k] - value) * (x - n));
+/** A line running up the face of a pillar, in the cathedral's units, winding a little. See the pillars in cathedral/bake.js. */
+function upPillar([x, z, radius, top, leanX, leanZ, phase], random) {
+  const height = top + 8;
+  const from = -8 + height * 0.7 * random() ** 1.4;
+  const length = Math.min(top - from, height * (0.25 + 0.45 * random()));
+  const around = random() * Math.PI * 2;
+  const wind = (random() - 0.5) * 0.12;
+  const deep = 0.55 + 0.45 * random();
+  return Array.from({ length: STEPS + 1 }, (_, i) => {
+    const y = from + (length * i) / STEPS;
+    const h = Math.min(1, Math.max(0, (y + 6) / (top + 6)));
+    const waist = Math.min(1, h / 0.6);
+    const r = radius * deep * (1.75 - 1.03 * waist * waist * (3 - 2 * waist));
+    const angle = around + wind * (y - from);
+    return [
+      x + leanX * h * 1.6 + 0.4 * radius * Math.sin(y * 0.42 + phase) + r * Math.cos(angle), y,
+      z + leanZ * h * 1.6 + 0.4 * radius * Math.cos(y * 0.33 + phase * 1.7) + r * Math.sin(angle),
+    ];
   });
+}
+
+// Roughly where the camera is as the strands draw together: in the web, and in the cathedral.
+const WEB_AWAY = 270;
+const AISLE_EYE = [0, 0, -5];
+/** Where something is in the picture. What is beside or behind the camera is far out to the side. */
+const inPicture = ([x, y, z], away) => {
+  const depth = Math.max(-z, 0.25 * away);
+  return [x / depth, y / depth];
+};
+
+/** The stretch of pillar that a strand reaches with the least crossing of others. */
+function nearestStretch(strand, anyPillar, random) {
+  const web = [0, 1].map((t) => { const at = strand.at(t); return inPicture([at[0], at[1], at[2] - WEB_AWAY], WEB_AWAY); });
+  let best = null;
+  let least = Infinity;
+  for (let tries = 0; tries < 14; tries++) {
+    let line = upPillar(anyPillar(), random);
+    if (web[0][1] > web[1][1]) line = line.reverse();
+    const ends = [line[0], line[STEPS]].map((at) => inPicture(at.map((x, k) => x - AISLE_EYE[k]), 20));
+    const far = [0, 1].reduce((sum, i) => sum + Math.abs(ends[i][0] - web[i][0]) * 1.6 + Math.abs(ends[i][1] - web[i][1]) * 0.6, 0);
+    if (far < least) { least = far; best = line; }
+  }
+  return best;
 }
 
 /**
  * Grows a little each time `next()` is called, and returns the finished web.
- * @param branches { points, limbs } what the ship's wood looks like from the camera at
- *   the start of the film, in meters; see branchesSeen in home.js
  */
-export function* createWeb(branches, quality) {
+export function* createWeb(quality) {
   const random = createRandom(404);
   const { nodes: nodeCount, galaxies: count } = COUNTS[quality] ?? COUNTS.medium;
   const { nodes, mass, strands } = yield* layOut(nodeCount, random);
@@ -181,6 +218,16 @@ export function* createWeb(branches, quality) {
   const shares = [];
   let total = 0;
   for (const strand of strands) shares.push(total += strand.length * strand.weight ** 1.6);
+  // Big pillars gather more
+  const shelves = PILLARS.flatMap((pillar) => Array(Math.ceil(pillar[2] * 5)).fill(pillar));
+  const anyPillar = () => shelves[Math.floor(random() * shelves.length)];
+  const strandAt = nodes.map(() => null); // one strand that ends at each node
+  for (let n = 0; n < strands.length; n++) {
+    if (n % 15 === 0) yield;
+    const strand = strands[n];
+    strand.stretch = nearestStretch(strand, anyPillar, random);
+    strandAt[strand.from] = strandAt[strand.to] = strand;
+  }
   const clusters = nodes.map((_, i) => i).filter((i) => mass[i] > 1.3);
   const pick = () => {
     const x = random() * total;
@@ -197,15 +244,19 @@ export function* createWeb(branches, quality) {
     let at;
     let loose;
     let crowd;
+    let strand;
+    let step = Math.floor(random() * (STEPS + 1));
     if (lot < 0.16) {
       const n = clusters[Math.floor(random() * clusters.length)];
       at = nodes[n];
+      strand = strandAt[n];
       loose = 0.8 + 7 * random() ** 3;
       crowd = 0.6 + 0.4 * random();
     } else if (lot < 0.95) {
-      const strand = pick();
+      strand = pick();
       const t = 0.5 + 0.5 * Math.sign(random() - 0.5) * random() ** 0.75;
       at = strand.at(t);
+      step = Math.round(t * STEPS);
       loose = 0.5 + 5.5 * random() ** 3;
       crowd = Math.min(0.75, 0.18 * strand.weight + 0.35 * Math.abs(t * 2 - 1) ** 3);
     } else {
@@ -213,15 +264,16 @@ export function* createWeb(branches, quality) {
       loose = 26;
       crowd = 0;
     }
-    const from = Math.floor(random() * (branches.points.length / 3)) * 3;
+    const rest = (strand ?? pick()).stretch[step];
     for (let k = 0; k < 3; k++) {
       position[i * 3 + k] = at[k] + bell(random) * loose;
-      goal[i * 3 + k] = branches.points[from + k];
+      goal[i * 3 + k] = rest[k] + bell(random) * 0.3;
     }
     kind.set([crowd, random() ** 3, random(), random()], i * 4);
   }
   const uniforms = {
-    uFar: { value: 1 }, uShown: { value: 0 }, uBranches: { value: 0 }, uHeight: { value: 1080 }, uTime: { value: 0 },
+    uFar: { value: 1 }, uShown: { value: 0 }, uGathered: { value: 0 }, uHeight: { value: 1080 },
+    uEye: { value: new THREE.Vector3() }, uTurn: { value: new THREE.Matrix3() },
   };
   const additive = { depthTest: false, depthWrite: false, transparent: true, blending: THREE.AdditiveBlending, uniforms };
   const geometry = new THREE.BufferGeometry();
@@ -239,10 +291,7 @@ export function* createWeb(branches, quality) {
     if (n % 60 === 0) yield;
     const strand = strands[n];
     const path = Array.from({ length: STEPS + 1 }, (_, i) => strand.at(i / STEPS));
-    const limb = branches.limbs[Math.floor(random() * branches.limbs.length)];
-    const from = random() * 0.55;
-    const rest = along(limb.points, from, Math.min(1, from + 0.3 + 0.5 * random()), STEPS + 1);
-    const aside = [0, 1, 2].map(() => bell(random) * limb.radius * 0.7);
+    const rest = strand.stretch;
     const seed = random();
     const width = 3.2 + 3.4 * Math.sqrt(strand.weight);
     const first = lines.position.length / 3;
@@ -252,10 +301,10 @@ export function* createWeb(branches, quality) {
       for (const side of [-1, 1]) {
         lines.position.push(...path[i]);
         lines.way.push(...less(path[after], path[before]));
-        lines.goal.push(...rest[i].map((x, k) => x + aside[k]));
+        lines.goal.push(...rest[i]);
         lines.goalWay.push(...run);
         lines.kind.push(i / STEPS, side, strand.weight, seed);
-        lines.wide.push(width, 0.012 + limb.radius * 0.28);
+        lines.wide.push(width, 0.03);
       }
       if (i) {
         const a = first + (i - 1) * 2;
@@ -270,6 +319,7 @@ export function* createWeb(branches, quality) {
   strandGeometry.setIndex(index);
   const strandMaterial = new THREE.ShaderMaterial({ ...additive, side: THREE.DoubleSide, vertexShader: STRAND_VERTEX, fragmentShader: STRAND_FRAGMENT });
 
+  const m4 = new THREE.Matrix4();
   const group = new THREE.Group();
   for (const object of [new THREE.Mesh(strandGeometry, strandMaterial), new THREE.Points(geometry, material)]) {
     object.frustumCulled = false;
@@ -277,13 +327,15 @@ export function* createWeb(branches, quality) {
   }
   return {
     group,
-    update({ megaLightYears, shown, branches: gathered }, time, height) {
+    /** @param camera { x, y, z } in the cathedral @param turn the camera's tilt there */
+    update({ megaLightYears, shown, gathered }, camera, turn, height) {
       group.visible = shown > 0;
       uniforms.uFar.value = megaLightYears;
       uniforms.uShown.value = shown;
-      uniforms.uBranches.value = gathered;
+      uniforms.uGathered.value = gathered;
       uniforms.uHeight.value = height;
-      uniforms.uTime.value = time;
+      uniforms.uEye.value.set(camera.x, camera.y, camera.z);
+      uniforms.uTurn.value.setFromMatrix4(m4.makeRotationFromQuaternion(turn)).transpose();
     },
     dispose() {
       for (const item of [geometry, material, strandGeometry, strandMaterial]) item.dispose();

@@ -5,16 +5,13 @@
 
 import { createCurve } from './curve.js';
 
-/** The whole story, played once. The picture at LOOP_SECONDS is the picture at 0. */
-export const LOOP_SECONDS = 40;
-
-/** Scenes in order. Each picture melts into the next across its boundary. */
+/** Scenes in order. Each picture melts into the next across its boundary, and the last one stays. */
 export const SCENES = Object.freeze([
   { id: 'blossom', start: 0, end: 6 },
   { id: 'leaving', start: 6, end: 13 },
-  { id: 'cathedral', start: 13, end: 30 },
-  { id: 'galaxy', start: 30, end: 35 },
-  { id: 'web', start: 35, end: 40 },
+  { id: 'galaxy', start: 13, end: 18 },
+  { id: 'web', start: 18, end: 24 },
+  { id: 'cathedral', start: 24, end: 40 },
 ].map(Object.freeze));
 
 /** Moments worth a change in the music. `sunrise` is when sunlight clears Earth's edge. */
@@ -22,48 +19,47 @@ export const MOMENTS = Object.freeze({
   firstBlossom: 0.8,
   allBlossoms: 3.2,
   sunrise: 8.2,
-  pillarsRise: 13,
-  cathedralPeak: 21,
-  pillarsShrink: 30,
-  wholeGalaxy: 33.2,
-  web: 35.6,
-  branches: 38,
+  wholeGalaxy: 16.2,
+  web: 18.6,
+  gathering: 21.8, // the web's strands start to draw together into pillars
+  cathedralPeak: 32,
 });
 
 /** Opacity of each piece of text through the story, as [time, opacity] with smooth steps between. */
 export const TEXT = Object.freeze({
-  title: Object.freeze([[17, 0], [20, 1], [29.5, 1], [31.5, 0]]),
-  line: Object.freeze([[20.5, 0], [23.5, 1], [29.2, 1], [31, 0]]),
-  // Begin works from the start, but stays quiet while there is still more to see.
-  prompt: Object.freeze([[3.5, 0], [5.5, 0.5], [38, 0.5], [40, 0]]),
+  title: Object.freeze([[28, 0], [31, 1]]),
+  line: Object.freeze([[31.5, 0], [34.5, 1]]),
+  // Begin works from the start, but stays quiet until the story has arrived.
+  prompt: Object.freeze([[3.5, 0], [5.5, 0.5], [32.5, 0.5], [35, 1]]),
   // The accuracy label: the cathedral is Imagined.
-  imagined: Object.freeze([[14.5, 0], [16.5, 1], [29.5, 1], [31.5, 0]]),
+  imagined: Object.freeze([[25.5, 0], [27.5, 1]]),
 });
-
-/** After the story, Begin comes up fully with the title: now is the time to press it. */
-const LAST_PROMPT = Object.freeze([[18.5, 0], [22, 1]]);
 
 /** Where each kind of visit starts. */
 export const STARTS = Object.freeze({
   intro: Object.freeze({ time: 0 }),
   /** Seen before: straight into the cathedral with the title up, to stay. */
-  cathedral: Object.freeze({ time: 17 }),
+  cathedral: Object.freeze({ time: 28 }),
   /** Reduced motion: stays in the cathedral at this moment, with only the light changing. */
-  calm: Object.freeze({ time: 21 }),
+  calm: Object.freeze({ time: 32 }),
 });
 
 /**
- * After the blossom the camera pulls back once more, quickly, and settles in the
- * cathedral under the title. [seconds since the story ended, story time]
+ * The end. From cathedralPeak the camera slows, and then drifts gently between two
+ * places in the aisle for as long as the viewer stays.
  */
-export const RETURN = Object.freeze([[0, 0], [1.5, 1.6], [3.2, 5], [4.8, 9], [6.4, 13], [9, 17], [13, 21.5], [18, 24.5]]);
-/** There it drifts slowly out and back for as long as the viewer stays. */
-export const REST = Object.freeze({ from: 24.5, to: 28.5, seconds: 64 });
-const ARRIVAL_SECONDS = 12; // on a return visit, from the first picture to the resting place
+export const REST = Object.freeze({ near: 35.5, far: 39.5, seconds: 64, slowing: 12 });
+/** Seconds of playing after which the story counts as told, and can be asked for again. */
+export const TOLD_AT = 40;
+const AGAIN_SECONDS = 2;
+const ARRIVAL_SECONDS = 16; // on a return visit, from the first picture to the resting place
 
-const drift = (seconds) => REST.from + ((REST.to - REST.from) * (1 - Math.cos((2 * Math.PI * seconds) / REST.seconds))) / 2;
-const comeBack = createCurve(RETURN);
-const BACK_IN_CATHEDRAL = RETURN.find(([, time]) => time === 13)[0];
+const drift = (seconds) => REST.far - ((REST.far - REST.near) * (1 - Math.cos((2 * Math.PI * seconds) / REST.seconds))) / 2;
+/** From full pace at cathedralPeak to a standstill at REST.far. */
+function slowDown(seconds) {
+  const t = seconds / REST.slowing;
+  return MOMENTS.cathedralPeak + REST.slowing * t * (1 - t) ** 2 + (REST.far - MOMENTS.cathedralPeak) * t * t * (3 - 2 * t);
+}
 
 /** Begin: the dive to the ship beside Earth. With reduced motion, a fade instead. */
 export const DIVE = Object.freeze({ seconds: 4, textFadeSeconds: 0.5 });
@@ -89,29 +85,26 @@ export function readTrack(track, time) {
 export const sceneAt = (time) => SCENES.find((scene) => time < scene.end) ?? SCENES.at(-1);
 
 /** Text opacities. Return visits and reduced motion have the words up from the start. */
-export function textAt(time, { mode = 'intro', told = false } = {}) {
+export function textAt(time, { mode = 'intro' } = {}) {
   if (mode !== 'intro') return { title: 1, line: 1, prompt: 1, imagined: 1 };
-  const text = Object.fromEntries(Object.entries(TEXT).map(([name, track]) => [name, readTrack(track, time)]));
-  if (told) text.prompt = readTrack(LAST_PROMPT, time);
-  return text;
+  return Object.fromEntries(Object.entries(TEXT).map(([name, track]) => [name, readTrack(track, time)]));
 }
 
-/**
- * Story time after `seconds` of playing. The intro runs once from start to end and
- * comes back to the cathedral; a return visit starts there. Both then stay.
- */
+/** Story time after `seconds` of playing. Every visit ends in the same slow drift. */
 function createRoad(mode, startTime) {
-  if (mode === 'calm') return { storyAt: () => startTime, toldAt: 0, restingAt: 0 };
-  const settle = (curve, length) => (seconds) => (seconds < length ? curve(seconds) : drift(seconds - length));
+  if (mode === 'calm') return { storyAt: () => startTime, restingAt: 0 };
   if (mode === 'cathedral') {
-    return { storyAt: settle(createCurve([[0, startTime], [ARRIVAL_SECONDS, REST.from]]), ARRIVAL_SECONDS), toldAt: 0, restingAt: 0 };
+    const arrive = createCurve([[0, startTime], [ARRIVAL_SECONDS, REST.far]]);
+    return { storyAt: (seconds) => (seconds < ARRIVAL_SECONDS ? arrive(seconds) : drift(seconds - ARRIVAL_SECONDS)), restingAt: 0 };
   }
-  const toldAt = LOOP_SECONDS - startTime;
-  const after = settle(comeBack, RETURN.at(-1)[0]);
+  const restingAt = MOMENTS.cathedralPeak - startTime;
+  const still = restingAt + REST.slowing;
   return {
-    storyAt: (seconds) => (seconds < toldAt ? startTime + seconds : after(seconds - toldAt)),
-    toldAt,
-    restingAt: toldAt + BACK_IN_CATHEDRAL,
+    storyAt(seconds) {
+      if (seconds < restingAt) return startTime + seconds;
+      return seconds < still ? slowDown(seconds - restingAt) : drift(seconds - still);
+    },
+    restingAt,
   };
 }
 
@@ -123,20 +116,22 @@ export function createTitleClock(mode, startTime = STARTS[mode].time) {
   const state = {
     mode,
     phase: 'playing',
-    time: startTime, // story time, 0 to LOOP_SECONDS
+    time: startTime, // story time, 0 to REST.far
     told: mode !== 'intro', // the whole story has been played
-    resting: 0, // seconds since the camera came to the cathedral to stay
+    resting: 0, // seconds since the camera began to settle in the cathedral
     ambient: 0, // real seconds; keeps running while the story holds
     scene: sceneAt(startTime).id,
     holding: false, // waiting for something to load
     begun: false, // Begin was pressed; the dive starts as soon as the game is ready
     dive: 0, // 0 to 1 through the dive or the fade
+    rewind: 0, // 0 to 1: how dark it is before the story plays again; see index.js
     diveSeconds: mode === 'calm' ? FADE.seconds : DIVE.seconds,
-    text: textAt(startTime, { mode, told: mode !== 'intro' }),
+    text: { ...textAt(startTime, { mode }), again: 0 }, // `again` offers the story from the beginning
   };
   const road = createRoad(mode, startTime);
   let played = 0; // seconds along the road; stands still while the story holds
   let rate = 1;
+  let again = 0;
   let textAtBegin = null;
   let sinceBegin = 0;
 
@@ -164,18 +159,19 @@ export function createTitleClock(mode, startTime = STARTS[mode].time) {
       } else {
         // Never enter a scene that is not ready: slow to a stop before its edge instead.
         const { end } = sceneAt(state.time);
-        const next = SCENES[(SCENES.findIndex((scene) => scene.id === state.scene) + 1) % SCENES.length];
-        const blocked = !sceneReady(next.id);
+        const next = SCENES[SCENES.findIndex((scene) => scene.id === state.scene) + 1];
+        const blocked = next !== undefined && !sceneReady(next.id);
         state.holding = state.begun || (blocked && road.storyAt(played + SLOWING / 2) >= end);
         rate += ((state.holding ? 0 : 1) - rate) * (1 - Math.exp(-step / (SLOWING / 3)));
         const onward = played + step * rate;
         if (!blocked || road.storyAt(onward) < end) played = onward;
         state.time = road.storyAt(played);
         state.scene = sceneAt(state.time).id;
-        state.told = played >= road.toldAt;
+        state.told ||= startTime + played >= TOLD_AT;
         state.resting = Math.max(0, played - road.restingAt);
       }
-      state.text = textAt(state.time, state);
+      if (state.told && mode !== 'calm') again = Math.min(1, again + step / AGAIN_SECONDS);
+      state.text = { ...textAt(state.time, state), again: smooth(again) };
       if (state.begun) {
         sinceBegin += step;
         const left = 1 - smooth(clamp01(sinceBegin / DIVE.textFadeSeconds));

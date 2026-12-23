@@ -164,7 +164,9 @@ Choices made along the way, and why. Each area writes under its own heading.
 - **The pillars are drawn at part of the screen's sharpness and blended with earlier frames.** Dust is soft, so little is lost. Low, Medium and High change the sharpness, the number of steps through the dust and the detail of the textures.
 - **Nearly matched, never mirrored.** Pillars stand in uneven pairs around one light at the far end. The symmetry carries the feeling, and nothing forms an arch or a window.
 - **The dust is lit by one source, plus newborn stars.** Warm where starlight strikes, blue-green in the far gas, near black in shadow.
-- **The story plays once, then rests on the title.** It used to repeat forever, which left no clear end and no clear moment to press Begin. Now, after the web returns to the first blossom, the same camera move runs once more in 18 seconds and stops in the cathedral, with nothing cut. The title, the line, Begin and the pillars stay for as long as the viewer does, and return visits open there.
+- **The story plays once and ends on the title.** The order is blossom, leaving home, galaxy, web, pillars. The first version had the pillars in the middle and repeated forever, so it had no clear end; the second played once but showed the pillars and the crescendo twice. Now they come once, at the end, and stay for as long as the viewer does. Return visits open there.
+- **The web's strands become the pillars.** Each strand moves to the stretch of pillar nearest to it in the picture, so they part like a curtain instead of crossing, and stand as bare threads of light before the dust climbs them. The return to the first blossom is gone.
+- **Begin still dives back through everything:** pillars, web, galaxy, home, in 4 seconds.
 - **At rest the camera still drifts**, a little out and back every 64 seconds, so the pillars keep their depth.
 - **The title waits rather than skipping.** Shaders and textures are prepared behind the first scenes. If one is late, the picture holds where it is and small movements go on.
 - **It opens from black over about 1.4 seconds**, which also hides the first loading on return visits.
@@ -179,7 +181,7 @@ Choices made along the way, and why. Each area writes under its own heading.
 - **The thin spires are worn to points and leaning**, because two rounded ones beside the light looked like a gate.
 - **Newborn stars sit in hollows they have blown for themselves**, so their glow has a shape instead of a red blur.
 - **The cloud floor has a gap below the light and a torn underside.** Begin sits over the dark gap, and nothing looks cut flat from outside.
-- **The web is now made of strands, not blurred dots.** Two places are joined only if no third is nearer to both, which gives a web and not a tangle. Each strand has its own spot on a limb of the ship, so the strands really do become the branches.
+- **The web is now made of strands, not blurred dots.** Two places are joined only if no third is nearer to both, which gives a web and not a tangle. Each strand first ended on a limb of the ship; since the pillars became the finale, each ends on a pillar.
 - **Galaxies stream past between our own and the web**, or that second would be empty.
 - **Dawn glows along Earth's edge** for a few seconds, warm near the Sun and blue beyond. Only the film adds this light; the game's Earth is unchanged.
 - **The pillars never use more than a set number of pixels** (0.62 million on Medium), so a large window stays smooth.
@@ -190,9 +192,10 @@ Choices made along the way, and why. Each area writes under its own heading.
 - **Begin is half bright during the story and fully bright only on the settled title.** Brightness says when to press it, and it still works at any moment before that.
 - **Light reaches the middle of the title first and spreads to both ends**, and leaves the same way in reverse.
 - **A soft pool of shade fades in with the title**, so it reads over any background without a visible box.
-- **A click anywhere begins**, not only on the word Begin. Only the sound button is left out. The words, Begin included, follow the timeline.
+- **Play from the beginning appears once the story has ended**, in the corner above the sound button and dimmer than Begin. The picture fades out and the story starts again. With reduced motion it is not offered.
+- **A click anywhere begins**, not only on the word Begin. Only the sound button and Play from the beginning are left out. The words, Begin included, follow the timeline.
 - **On the title screen, sound starts only when asked for:** the sound button, M or Begin. Elsewhere any key or click still starts it. Turning sound off there is the same setting as Mute, so it stays off in the game.
-- **The title music is never scheduled ahead.** Each frame it asks which chord and loudness belong to that moment of the picture. It can start halfway, wait while a scene holds, and pass from the end to the beginning with no seam. When the story is over, the cathedral swells once more and its four chords then turn slowly.
+- **The title music is never scheduled ahead.** Each frame it asks which chord and loudness belong to that moment of the picture. It can start halfway, wait while a scene holds, and stay on the last scene for any length of time. It thins out at the web, is fullest as the title appears, and then its four chords turn slowly.
 - **It is in D major, the key of Earth's flight music.** The dive gathers on an unresolved chord and opens into D as the ship appears, and the flight music comes in underneath on the same chord.
 - **The echo takes about ten seconds to fade.** It is eight delays that feed one another, which starts instantly and needs far less memory than a recorded echo that long.
 - **The choir has no words and no samples.** Three slightly different voices per note pass through the resonances of a throat, opening from "oo" to "ah" as the cathedral rises.

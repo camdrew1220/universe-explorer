@@ -7,7 +7,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { openApp } from './browser.mjs';
 
 const wanted = process.argv.slice(2);
-if (!wanted.length) wanted.push('1', '3', '5', '7', '8.6', '10', '12', '14', '17', '21', '26', '30', '31', '32', '33.5', '35.5', '37', '38.5', '39.5');
+if (!wanted.length) wanted.push('1', '3', '5', '7', '8.6', '10', '12', '14', '15', '16', '17.4', '18.4', '20', '22', '23.4', '24.4', '25.4', '27', '30', '32', '39.5');
 const { MODE = 'intro', QUALITY = 'medium', W = 1280, H = 720, TEXT, FRAMES = 5 } = process.env;
 const { page, problems, close } = await openApp(`paused&title=off&date=2026-12-22T19:00:00Z`, { width: +W, height: +H });
 mkdirSync('screenshots', { recursive: true });
@@ -19,7 +19,7 @@ await page.evaluate(async ({ MODE, QUALITY, TEXT }) => {
   title.start(MODE);
   loop.step(1e-4); // asks for the maps
   title.film.finish();
-  while (!['leaving', 'cathedral', 'web'].every(title.film.sceneReady)) await new Promise((resolve) => setTimeout(resolve, 20));
+  while (!['leaving', 'galaxy', 'cathedral'].every(title.film.sceneReady)) await new Promise((resolve) => setTimeout(resolve, 20));
 }, { MODE, QUALITY, TEXT });
 for (const name of wanted) {
   const live = name.startsWith('s');
@@ -37,7 +37,7 @@ for (const name of wanted) {
       view.render = render;
       return TEXT ? null : view.canvas.toDataURL('image/jpeg', 0.92).slice(23);
     }
-    const steps = time > 12.4 && time < 31.5 ? +FRAMES : 2;
+    const steps = time > 23.4 ? +FRAMES : 2;
     // Arrive at the moment at the film's own pace, as a viewer would see it.
     for (let i = steps - 1; i >= 0; i--) {
       title.show(dive ? time : Math.max(0, time - i / 60), dive);

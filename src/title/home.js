@@ -211,38 +211,6 @@ export function createHome({ system, view, flight, sunlight }) {
     readGameView,
     showGameView,
     /**
-     * The wood near the first blossom, seen from the film's first picture, in meters:
-     * { points: [x, y, z, ...], limbs: [{ points: [[x, y, z], ...], radius }] }.
-     */
-    branchesSeen() {
-      const from = shipSeen(homeAt(0), new THREE.Vector3());
-      const { wood, triangles } = grown;
-      const pick = createRandom(31);
-      const out = [];
-      const near = [];
-      for (let i = 0; i < triangles.length; i += 3) {
-        const v = triangles[i] * 3;
-        const away = Math.hypot(wood[v] - first.point[0], wood[v + 1] - first.point[1], wood[v + 2] - first.point[2]);
-        if (away < 5) near.push(i);
-      }
-      for (let n = 0; n < 9000; n++) {
-        const i = near[Math.floor(pick() * near.length)];
-        const [u, w] = [pick(), pick()];
-        const weights = [1 - Math.sqrt(u), Math.sqrt(u) * (1 - w), Math.sqrt(u) * w];
-        a.set(0, 0, 0);
-        weights.forEach((weight, k) => a.addScaledVector(b.fromArray(wood, triangles[i + k] * 3), weight));
-        a.applyQuaternion(shipTurn).add(from);
-        if (a.z < -0.3) out.push(a.x, a.y, a.z);
-      }
-      const limbs = [];
-      for (const { points, radius } of grown.limbs) {
-        const seenAt = points.map((point) => a.set(...point).applyQuaternion(shipTurn).add(from).toArray());
-        const inView = seenAt.filter(([x, y, z]) => z < -0.6 && z > -9 && Math.abs(x) < -0.8 * z && Math.abs(y) < -0.5 * z);
-        if (inView.length > 2 && seenAt.every(([, , z]) => z < -0.3)) limbs.push({ points: seenAt, radius });
-      }
-      return { points: out, limbs };
-    },
-    /**
      * Set the camera, then the ship's place. Call before sunlight and worlds update.
      * @param landing { home, together } from path.js, or null while the film runs
      */
