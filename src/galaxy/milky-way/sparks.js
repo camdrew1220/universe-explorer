@@ -18,6 +18,7 @@ const GAS = 1;
 const GIANT = 2;
 const GLOBULAR = 3;
 const BULGE = 4; // red giants around the center
+const OMEGA = 5; // Omega Centauri, until its stars show (../stars/omega-centauri.js)
 const DISK_SCALE = 15; // thousands of light-years; young things reach farther out than old stars
 /** Total light of a few great globular clusters, where 1 is a typical one. */
 const GREAT = { NGC104: 5, NGC6715: 9, NGC2808: 5, NGC6388: 5, NGC6441: 6, NGC2419: 5, NGC5824: 4, NGC6402: 4, NGC6205: 2.5, NGC5272: 3, NGC7078: 4, NGC7089: 4 };
@@ -43,6 +44,7 @@ const VERTEX = `
     float drawn = max(sigma, 0.62);
     // Too close to be one soft spot: let it go.
     seen *= smoothstep(56.0, 22.0, sigma);
+    if (what == ${OMEGA}) seen *= smoothstep(2.0, 4.0, distance);
     if (seen <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 1.0; return; }
     // Dust on the way, from the part of the path that is inside its thin sheet.
     float slope = abs(ray.z) < 1e-4 ? 1e-4 : ray.z;
@@ -56,7 +58,7 @@ const VERTEX = `
     depth *= (to - from) / 7.0 * 7.0;
     vec3 tint = color * exp(-min(depth, 30.0) * vec3(0.66, 1.0, 1.48));
     vColor = tint * min(kind.w * exposure * (sigma * sigma) / (drawn * drawn), 5.0) * seen;
-    vRing = what == ${GAS} ? 1.0 : what == ${GLOBULAR} ? 2.0 : 0.0;
+    vRing = what == ${GAS} ? 1.0 : what == ${GLOBULAR} || what == ${OMEGA} ? 2.0 : 0.0;
     gl_Position = projectionMatrix * vec4(toView * ray * 40.0, 1.0);
     gl_PointSize = drawn * 7.0;
     if (max(vColor.r, vColor.b) < 0.003) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -115,10 +117,10 @@ export function createSparks({ view, settings }, map) {
     color.push(1, 0.66 + 0.16 * random(), 0.34 + 0.22 * random());
   }
   const home = { x: 0, y: 0, z: 0, frame: 'solar' };
-  for (const [name, ra, dec, ly] of GLOBULARS) {
+  for (const [name, ra, dec, ly] of [...GLOBULARS, ['omega', 201.697, -47.4795, 17700]]) {
     position.push(...toModel(moveKm(home, directionFromRaDec(ra, dec), ly * KM_PER_LIGHT_YEAR)).map((value) => value / 1000));
-    const light = GREAT[name] ?? 0.35 + 1.3 * random() ** 2;
-    kind.push(GLOBULAR, 0, 0.022, 0.9 * light ** 0.7);
+    const light = name === 'omega' ? 14 : GREAT[name] ?? 0.35 + 1.3 * random() ** 2;
+    kind.push(name === 'omega' ? OMEGA : GLOBULAR, 0, 0.022, 0.9 * light ** 0.7);
     color.push(1, 0.80, 0.56);
   }
   const geometry = new THREE.BufferGeometry();

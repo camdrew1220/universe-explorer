@@ -55,10 +55,12 @@ export const STARS = [
 
   {
     id: 'pleiades', name: 'The Pleiades', kind: 'cluster', group: 'clusters', at: { ra: 56.601, dec: 24.114, ly: 444 }, radiusLy: 13,
-    label: 'real', note: 'Its bright stars are in their measured places.',
+    label: 'real', drawn: true, scene: () => import('../stars/pleiades.js'), loadLy: 260,
+    note: 'All 1,131 stars are in their measured places, with their measured colors. The blue dust between them is real, but its depth and strands are filled in.',
   },
   {
     id: 'omega-centauri', name: 'Omega Centauri', kind: 'cluster', group: 'clusters', at: { ra: 201.697, dec: -47.4795, ly: 17700 }, radiusLy: 75,
-    label: 'modeled', note: 'Its place, size and number of stars are measured. The place of each star inside it is filled in.',
+    label: 'modeled', drawn: true, scene: () => import('../stars/omega-centauri.js'), loadLy: 5000,
+    note: 'Its 17,557 brightest stars are where we see them on the sky, with their measured colors. How deep each one lies is filled in, and so are fainter stars: a small part of the ten million that are there.',
   },
 ];

@@ -22,7 +22,7 @@ export const PLANET_LOOKS = Object.freeze({
     ground: [[0.055, 0.030, 0.022], [0.17, 0.085, 0.050], [0.34, 0.21, 0.14]], rugged: 1.1, craters: 1,
   },
   'proxima-b': {
-    ground: [[0.030, 0.012, 0.030], [0.095, 0.036, 0.045], [0.22, 0.17, 0.16]], rugged: 1, sea: { color: [0.006, 0.026, 0.040], level: 0.04 },
+    ground: [[0.034, 0.013, 0.022], [0.075, 0.034, 0.034], [0.24, 0.19, 0.17]], rugged: 1.2, sea: { color: [0.006, 0.026, 0.040], level: 0.04 },
     ice: { color: [0.50, 0.60, 0.70], from: -0.12 }, clouds: 0.62, aurora: 1,
     air: air([0.045, 0.085, 0.20]),
   },
@@ -37,13 +37,13 @@ export const PLANET_LOOKS = Object.freeze({
     air: air([0.012, 0.020, 0.035], { haze: 0.12, hazeKm: 7, hazeColor: [1, 0.70, 0.46], veil: [0.06, 0.035, 0.02] }),
   },
   'trappist-1e': {
-    ground: [[0.040, 0.036, 0.022], [0.13, 0.10, 0.060], [0.27, 0.23, 0.18]], rugged: 1, sea: { color: [0.004, 0.030, 0.050], level: 0.26 },
+    ground: [[0.040, 0.036, 0.022], [0.13, 0.10, 0.060], [0.27, 0.23, 0.18]], rugged: 1.2, sea: { color: [0.004, 0.030, 0.050], level: 0.20 },
     ice: { color: [0.58, 0.68, 0.76], from: -0.05 }, clouds: 0.8, aurora: 0.4,
     air: air([0.035, 0.090, 0.23]),
   },
   'trappist-1f': {
     ground: [[0.20, 0.25, 0.28], [0.34, 0.40, 0.44], [0.56, 0.61, 0.64]], rugged: 0.45, sea: { color: [0.004, 0.034, 0.044], level: -0.2 },
-    ice: { color: [0.52, 0.62, 0.69], from: 0.72 }, cracks: 1, clouds: 0.35,
+    ice: { color: [0.52, 0.62, 0.69], from: 0.58 }, seed: 41.7, cracks: 1, clouds: 0.05,
     air: air([0.020, 0.055, 0.12]),
   },
   'trappist-1g': {

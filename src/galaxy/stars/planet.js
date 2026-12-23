@@ -73,9 +73,12 @@ const FRAGMENT = `
     float height = fbm(bent * 1.9, 5) * 1.5;
     vec4 rough = relief(q, 9.0, footprint);
     float ice = smoothstep(-0.10, 0.10, uIce - sun + wander * 0.55 + rough.w * 0.05);
-    float sea = uSea > -5.0 ? smoothstep(0.012, -0.012, height + rough.w * 0.05 - uSea) * (1.0 - ice) : 0.0;
+    // Coasts are ragged, and the water over them is pale.
+    float above = height + rough.w * 0.16 + 0.10 * fbm(bent * 9.0, 4) - uSea;
+    float sea = uSea > -5.0 ? smoothstep(0.010, -0.010, above) * (1.0 - ice) : 0.0;
     vec3 slope = rough.xyz * uRugged * (1.0 - 0.75 * ice);
     float tone = height * 0.55 + rough.w * 0.30;
+    if (uSea > -5.0) tone = min(above * 1.5 - 0.42 + rough.w * 0.42, 0.5);
     if (uCraters > 0.0) {
       vec4 bowls = craters(p, 5.0) + craters(p.yzx + 3.0, 13.0).zxyw * 0.8;
       if (footprint * 34.0 < 0.8) bowls += craters(p.zxy + 7.0, 34.0).yzxw * 0.6;
@@ -93,7 +96,7 @@ const FRAGMENT = `
       float wide = 0.006 + footprint * 1.6;
       float a = abs(smoothNoise(w * 1.3)), b = abs(smoothNoise(w * 2.9 + 11.0)), c = abs(smoothNoise(w * 6.7 + 23.0));
       float lines = exp(-a / (0.018 + wide)) + 0.7 * exp(-b / (0.016 + wide)) + 0.5 * exp(-c / (0.020 + wide * 2.0));
-      frost = mix(frost, vec3(0.30, 0.17, 0.12), clamp(lines * 0.62 * uCracks, 0.0, 0.8));
+      frost = mix(frost, vec3(0.20, 0.15, 0.115), clamp(lines * 0.5 * uCracks * (0.55 + 0.9 * wander + 0.3 * rough.w), 0.0, 0.7));
       frost = mix(frost, frost * vec3(0.55, 0.80, 0.95), smoothstep(0.0, 0.5, fbm(bent * 4.0 + 5.0, 3)) * 0.6);
     }
     ground = mix(ground, frost, ice);
@@ -142,7 +145,7 @@ const FRAGMENT = `
       vec3 H = normalize(SUN + V);
       float fresnel = 0.02 + 0.98 * pow(1.0 - max(dot(V, p), 0.0), 5.0);
       float mirror = max(dot(p, H), 0.0);
-      vec3 water = uSeaColor * max(sun, 0.0) + (pow(mirror, 260.0) * 0.55 + pow(mirror, 34.0) * 0.11) * (1.0 + 4.0 * fresnel) * vec3(1.0, 0.88, 0.74);
+      vec3 water = (uSeaColor + vec3(0.03, 0.12, 0.115) * exp(min(above, 0.0) * 16.0)) * max(sun, 0.0) + (pow(mirror, 260.0) * 0.55 + pow(mirror, 34.0) * 0.11) * (1.0 + 4.0 * fresnel) * vec3(1.0, 0.88, 0.74);
       color = mix(color, water * sunlight, sea);
     }
     color += ground * vec3(0.05, 0.05, 0.065) * uAir * smoothstep(-0.25, 0.1, sun);
@@ -177,9 +180,9 @@ const FRAGMENT = `
     }
     if (uAurora > 0.0 && night > 0.0) {
       // Flares from the star light up the air around both magnetic poles.
-      vec3 pole = normalize(vec3(-0.35, 0.93, 0.10));
+      vec3 pole = normalize(vec3(-0.62, 0.76, 0.18));
       float high = abs(dot(p, pole));
-      float ring = high + 0.07 * fbm(p * 5.0 + uTime * 0.01, 4);
+      float ring = high + 0.09 * fbm(p * 4.0 + uTime * 0.01, 4) - 0.02;
       float curtain = exp(-pow2((ring - 0.86) / 0.022)) + 0.6 * exp(-pow2((ring - 0.80) / 0.035));
       curtain *= 0.35 + 0.9 * max(0.0, 0.35 + fbm(p * 16.0 + vec3(uTime * 0.02, 0.0, 0.0), 4) * 1.6);
       color += (vec3(0.10, 0.85, 0.38) * curtain + vec3(0.75, 0.12, 0.55) * exp(-pow2((ring - 0.905) / 0.03)) * 0.5) * night * uAurora * 0.55;
@@ -216,7 +219,7 @@ export async function create(ctx, place) {
     uEye: { value: new THREE.Vector3(5, 0, 0) }, uTint: { value: new THREE.Vector3(...tint) },
     uGround: { value: look.ground.map((color) => new THREE.Vector3(...color)) },
     uSeaColor: { value: new THREE.Vector3(...(look.sea?.color ?? [0, 0, 0])) }, uIceColor: { value: new THREE.Vector3(...(look.ice?.color ?? [0, 0, 0])) },
-    uLight: { value: 1 }, uSunSize: { value: Math.max(star.radiusKm / starKm, 0.01) }, uSeed: { value: (place.id.charCodeAt(place.id.length - 1) % 23) * 3.1 }, uTime: { value: 0 },
+    uLight: { value: 1 }, uSunSize: { value: Math.max(star.radiusKm / starKm, 0.01) }, uSeed: { value: look.seed ?? 3.1 * (place.id.charCodeAt(place.id.length - 1) % 23) }, uTime: { value: 0 },
     uRugged: { value: look.rugged }, uCraters: { value: look.craters }, uCracks: { value: look.cracks }, uLava: { value: look.lava }, uPolygons: { value: look.polygons },
     uSea: { value: look.sea?.level ?? -9 }, uIce: { value: look.ice?.from ?? -9 }, uClouds: { value: look.clouds }, uHaze: { value: look.haze }, uAurora: { value: look.aurora },
     uAir: { value: look.air ? 1 : 0 },
