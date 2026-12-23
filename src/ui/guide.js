@@ -3,7 +3,7 @@
 import { h, key, setHidden } from './dom.js';
 
 const STEPS = [
-  { title: 'Look around', text: () => ['Drag to look around your ship. Let go and the view eases back. To turn the ship itself, use the arrow keys or right-drag.'] },
+  { title: 'Look around', text: () => ['Drag to look around your ship. Let go and the view eases back, or press ', key('Z'), ' for Free cam and it stays put. To turn the ship itself, use the arrow keys or right-drag.'] },
   { title: 'Get moving', text: () => ['Press ', key('Space'), ' to go, and again to stop. ', key('W'), ' and ', key('S'), ' change the throttle. Keep holding ', key('S'), ' to back up, or press ', key('B'), ' to flip direction.'] },
   { title: 'Change speed', text: () => ['Press a number from ', key('1'), ' to ', key('9'), ', or click the scale below. ', key('6'), ' is the speed of light.'] },
   { title: 'Pick a world', text: () => ['Press ', key('O'), ' to see everywhere you can go. The Moon is a good first trip. The Galaxy tab goes much farther.'] },

@@ -15,7 +15,8 @@ const CONTROLS = [
     [['X'], 'Full stop'],
   ]],
   ['Steer', [
-    [['A', 'D'], 'Turn left or right (all arrow keys work too)'],
+    [['↑', '↓'], 'Raise or lower the nose'],
+    [['A', 'D'], 'Turn left or right (or the left and right arrows)'],
     [['Right-drag'], 'Turn the ship with the mouse (or Option-drag)'],
     [['Q', 'E'], 'Roll'],
     [['F'], 'Face your target'],
@@ -31,9 +32,10 @@ const CONTROLS = [
   ]],
   ['Look', [
     [['Drag'], 'Look around the ship. Let go and the view eases back'],
+    [['Z'], 'Free cam: the view stays where you leave it while the ship carries on'],
     [['V'], 'Keep your target in view while you fly any direction'],
     [['C'], 'Chase or cockpit view'],
-    [['Wheel'], 'Zoom the chase view'],
+    [['Scroll'], 'Move closer to the ship or farther away'],
     [['P'], 'Photo mode'],
   ]],
   ['Display', [
@@ -68,10 +70,11 @@ const SETTINGS = [
     { key: 'musicVolume', name: 'Music', range: [0, 1, 0.05] },
     { key: 'effectsVolume', name: 'Ship sounds', range: [0, 1, 0.05] },
   ]],
-  ['Mouse', [
-    { key: 'drag', name: 'Dragging the view', choices: [['look', 'Looks around'], ['steer', 'Steers the ship']], note: 'Right-drag or Option-drag does the other one.' },
-    { key: 'mouseSensitivity', name: 'Steering speed', range: [0.25, 3, 0.05] },
-    { key: 'invertY', name: 'Flip up and down' },
+  ['Steering and looking', [
+    { key: 'flipArrows', name: 'Flip the up and down arrow keys', note: 'Off: the up arrow raises the nose. On: it lowers it, like pushing a flight stick forward.' },
+    { key: 'drag', name: 'Dragging the view', choices: [['look', 'Looks around'], ['steer', 'Steers the ship']], note: 'Right-drag or Option-drag does the other one. In Free cam, a plain drag always looks around.' },
+    { key: 'mouseSensitivity', name: 'Drag speed', range: [0.25, 3, 0.05] },
+    { key: 'invertY', name: 'Flip up and down when dragging', note: 'Off: drag down to look or steer down.' },
   ]],
 ];
 

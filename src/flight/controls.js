@@ -1,7 +1,7 @@
 // Keyboard and mouse input for flying. Meanings of the keys are in index.js.
 
 const AXES = {
-  ArrowUp: ['pitch', -1], ArrowDown: ['pitch', 1],
+  ArrowUp: ['pitch', 1], ArrowDown: ['pitch', -1], // positive raises the nose
   ArrowLeft: ['yaw', 1], ArrowRight: ['yaw', -1],
   KeyA: ['yaw', 1], KeyD: ['yaw', -1],
   KeyQ: ['roll', 1], KeyE: ['roll', -1],
@@ -14,8 +14,11 @@ const isTyping = (target) => target instanceof Element && target.closest('input,
 const pressesControl = (event) => event.code === 'Space'
   && event.target instanceof Element && event.target.closest('button, a, summary, [role="button"]');
 
-/** @param onKey called once per press with the KeyboardEvent */
-export function createControls(canvas, input, settings, onKey) {
+/**
+ * @param onKey called once per press with the KeyboardEvent
+ * @param looksFirst true while a plain drag must look around, whatever the `drag` setting says
+ */
+export function createControls(canvas, input, settings, onKey, looksFirst = () => false) {
   const held = new Set();
   const pointer = { id: null, look: false, x: 0, y: 0 };
   const moved = { x: 0, y: 0, lookX: 0, lookY: 0, wheel: 0 };
@@ -45,7 +48,7 @@ export function createControls(canvas, input, settings, onKey) {
     canvas.focus();
     canvas.setPointerCapture(event.pointerId);
     const swap = event.button === 2 || event.altKey || event.ctrlKey;
-    const look = (settings.get('drag') === 'look') !== swap;
+    const look = (looksFirst() || settings.get('drag') === 'look') !== swap;
     Object.assign(pointer, { id: event.pointerId, look, x: event.clientX, y: event.clientY });
   });
   canvas.addEventListener('pointermove', (event) => {
@@ -75,6 +78,7 @@ export function createControls(canvas, input, settings, onKey) {
       const axes = { pitch: 0, yaw: 0, roll: 0, throttle: 0 };
       for (const code of held) axes[AXES[code][0]] += AXES[code][1];
       for (const name of Object.keys(axes)) axes[name] = Math.max(-1, Math.min(1, axes[name]));
+      if (settings.get('flipArrows')) axes.pitch = -axes.pitch;
       const gain = RADIANS_PER_PIXEL * settings.get('mouseSensitivity');
       const flip = settings.get('invertY') ? -1 : 1;
       const result = {
