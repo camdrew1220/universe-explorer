@@ -149,7 +149,10 @@ const LENS = `${HEADER}
       vec2 in_ = min(uv, 1.0 - uv);
       // How tightly the picture is squeezed here: near the shadow the whole sky fits in a thin ring.
       float squeeze = abs(1.0 - (bending(angle + uPixel) - bend) / uPixel);
-      float here = seen.z < 0.0 ? smoothstep(0.0, 0.012, min(in_.x, in_.y)) * smoothstep(9.0, 3.0, squeeze) : 0.0;
+      // Until the map of the whole sky is ready, the edge of the picture stands in for what is past it.
+      float edge = uHasAround > 0.5 ? smoothstep(0.0, 0.012, min(in_.x, in_.y)) : smoothstep(-0.3, 0.0, min(in_.x, in_.y));
+      float here = seen.z < 0.0 ? edge * smoothstep(9.0, 3.0, squeeze) : 0.0;
+      uv = clamp(uv, 0.002, 0.998);
       if (here > 0.0) {
         c = textureLod(uPicture, uv, 0.0).rgb;
         if (squeeze > 1.5) {

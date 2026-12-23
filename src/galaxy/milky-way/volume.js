@@ -241,8 +241,9 @@ export function createVolume({ view, settings }, noise) {
       uSpread.value.set((high * width) / height, high);
       uPixel.value = ((2 * high) / target.height) * (mapSize / MAP_WIDTH); // map pixels per drawn pixel, a thousand light-years away
       // Like an eye, darker where stars crowd around the ship. Outside, the whole can shine.
+      const heart = 0.2 + 0.8 * THREE.MathUtils.smoothstep(Math.hypot(x, y, z * 1.5), 0, 5000); // the middle is far more crowded still
       const above = THREE.MathUtils.smoothstep(Math.abs(z) / 1000, 8, 40);
-      uExposure.value = THREE.MathUtils.lerp(2.6 / Math.max(1, crowding(Math.hypot(x, y, z))), 1.05 + 0.9 * above, Math.min(1, outside * 2.5));
+      uExposure.value = THREE.MathUtils.lerp((2.6 * heart) / Math.max(1, crowding(Math.hypot(x, y, z))), 1.05 + 0.9 * above, Math.min(1, outside * 2.5));
       uInside.value = 1 - outside;
       uFloor.value = 0.06 * (1 - outside); // from inside, the sky far from the band stays dark
       uBrightness.value = share * brightness * (1 + 0.6 * outside);
