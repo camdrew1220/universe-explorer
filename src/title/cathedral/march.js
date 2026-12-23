@@ -13,7 +13,7 @@ const QUALITY = {
   high: { scale: 0.62, steps: 190, stride: 0.95 },
 };
 
-const SHAFT_STRENGTH = 0.30;
+const SHAFT_STRENGTH = 0.16;
 
 const VERTEX = `
   in vec3 position;
@@ -42,7 +42,7 @@ const FRAGMENT = `
   in vec2 vUv;
   out vec4 outColor;
   ${VOLUME}
-  uniform sampler3D uDust, uLight, uDetail;
+  uniform sampler3D uDust, uLight, uBeams, uDetail;
   uniform vec3 uEye;
   uniform mat3 uTurn;    // camera to cathedral
   uniform vec2 uSpread;  // tangent of half the field of view, across and up
@@ -86,14 +86,17 @@ const FRAGMENT = `
 
         // The pillars grow out of the dark from the ground up.
         float grown = smoothstep(uRise + 4.0, uRise - 4.0, p.y + 0.14 * (p.z + 20.0) + 9.0 * (baked.g - 0.5));
-        float fineness = smoothstep(32.0, 10.0, here);
+        float fineness = smoothstep(46.0, 16.0, here);
         vec3 drift = vec3(0.0, -uTime * 0.006, uTime * 0.004);
+        float relief = 0.0;
         if (dust > 0.004 && dust < 0.995) {
           vec4 rough = textureLod(uDetail, p * vec3(0.55, 0.40, 0.55) + drift, 0.0);
           float wear = (1.0 - rough.r) * 0.55 + (1.0 - rough.g) * 0.25;
-          if (fineness > 0.0) wear += (textureLod(uDetail, p * 1.7 - drift, 0.0).r - 0.45) * -0.5 * fineness;
+          if (fineness > 0.0) wear += (0.45 - textureLod(uDetail, p * vec3(1.9, 1.3, 1.9) - drift, 0.0).r) * 1.0 * fineness;
+          // Small folds catch the light on the side that faces it.
+          relief = rough.r - textureLod(uDetail, (p + normalize(KEY - p) * 0.22) * vec3(0.55, 0.40, 0.55) + drift, 0.0).r;
           // Worn away most where it is thin, so edges fray into threads.
-          dust = clamp((dust - wear * 0.42 * (1.0 - dust)) / (1.0 - 0.42 * wear * 0.6), 0.0, 1.0);
+          dust = clamp((dust - wear * 0.62 * (1.0 - dust)) / (1.0 - 0.62 * wear * 0.6), 0.0, 1.0);
         }
         dust *= grown;
         float haze = 0.0019 * (0.35 + 1.3 * baked.g) * smoothstep(22.0, 1.0, p.y) * grown;
@@ -104,17 +107,19 @@ const FRAGMENT = `
         vec3 thick = (block * vec3(0.82, 1.0, 1.22) + haze * 1.6) * stride;
         vec3 left = exp(-thick);
 
-        vec3 warm = mix(vec3(0.66, 0.26, 0.17), vec3(0.98, 0.66, 0.40), smoothstep(0.32, 0.66, baked.g));
+        vec3 warm = mix(vec3(0.46, 0.15, 0.11), vec3(0.94, 0.52, 0.27), smoothstep(0.32, 0.66, baked.g));
         vec3 glow = light.rgb * uSwell;
-        vec3 lit = warm * glow * block * (0.32 + 0.12 * phase(toward, 0.35));
+        vec3 lit = warm * glow * block * (0.32 + 0.12 * phase(toward, 0.35)) * clamp(1.0 + 2.4 * relief, 0.3, 2.0);
         // Where hard starlight meets the dust, a thin skin of gas shines by itself.
         float skin = smoothstep(0.01, 0.10, dust) * smoothstep(0.62, 0.16, dust);
-        lit += skin * light.a * uSwell * mix(vec3(1.0, 0.36, 0.24), vec3(1.0, 0.72, 0.42), smoothstep(0.35, 0.95, light.a)) * 1.5;
+        lit += skin * light.a * uSwell * mix(vec3(1.0, 0.36, 0.24), vec3(1.0, 0.72, 0.42), smoothstep(0.35, 0.95, light.a)) * 3.4 * exp(-distance(p, KEY) / 15.0);
         lit += skin * vec3(0.10, 0.42, 0.50) * light.b * 0.55 * uSwell;
         // Shafts: thin haze shining wherever the light gets through.
-        float near = exp(-distance(p, KEY) / 17.0);
-        lit += haze * glow * light.a * glowAhead * mix(vec3(0.20, 0.36, 0.62), vec3(1.0, 0.62, 0.32), smoothstep(0.12, 0.6, near)) * (0.5 + 5.0 * near);
-        lit += haze * mix(vec3(0.03, 0.10, 0.20), vec3(0.03, 0.15, 0.20), baked.g) * 2.4;
+        float near = exp(-distance(p, KEY) / 10.0);
+        lit += haze * glow * light.a * glowAhead * mix(vec3(0.13, 0.36, 0.72), mix(vec3(0.86, 0.36, 0.34), vec3(1.0, 0.54, 0.20), smoothstep(0.2, 0.6, near)), smoothstep(0.06, 0.32, near)) * (0.8 + 3.2 * near);
+        float beam = textureLod(uBeams, u, 0.0).r;
+        lit += haze * beam * vec3(0.62, 0.78, 1.0) * 9.0 * uSwell * smoothstep(3.0, 15.0, here);
+        lit += haze * mix(vec3(0.02, 0.09, 0.20), vec3(0.03, 0.14, 0.20), baked.g) * 1.0;
 
         c += clear * lit * (1.0 - left) / max(thick / stride, 1e-4);
         clear *= left;
@@ -123,14 +128,14 @@ const FRAGMENT = `
     }
     // The light itself, far down the aisle, seen through whatever stands in front of it.
     float away = acos(clamp(toward, -1.0, 1.0));
-    vec3 source = vec3(1.0, 0.78, 0.50) * (1.5 * exp(-away * 70.0) + 0.07 * exp(-away * 10.0)) + vec3(0.32, 0.42, 0.55) * 0.05 * exp(-away * 2.6);
+    vec3 source = vec3(1.0, 0.70, 0.36) * (1.5 * exp(-away * 70.0) + 0.07 * exp(-away * 10.0)) + vec3(0.42, 0.30, 0.46) * 0.045 * exp(-away * 3.2);
     c += clear * source * uSwell * smoothstep(-2.0, 9.0, uRise) * uFar;
     // Far gas behind everything, in the blue-green of glowing oxygen.
     vec3 far = ray * 1.3 + 0.2;
     float veil = textureLod(uDetail, far * 0.23, 0.0).b * 0.6 + textureLod(uDetail, far * 0.61 + 0.3, 0.0).b * 0.3 + textureLod(uDetail, far * 1.7, 0.0).b * 0.1;
     float lane = textureLod(uDetail, far * 0.31 + 0.6, 0.0).r;
     veil = smoothstep(0.34, 0.80, veil) * smoothstep(0.75, 0.3, lane);
-    c += clear * veil * mix(vec3(0.006, 0.040, 0.075), vec3(0.035, 0.050, 0.070), smoothstep(0.35, 0.9, toward)) * 0.9 * uFar;
+    c += clear * veil * mix(vec3(0.006, 0.050, 0.095), vec3(0.030, 0.085, 0.120), smoothstep(0.35, 0.95, toward)) * 1.3 * uFar;
     float open = dot(clear, vec3(0.3, 0.4, 0.3));
     outColor = vec4(c * uShown, mix(1.0, open, uShown));
   }`;
@@ -165,7 +170,7 @@ const SETTLE = `
     float keep = uKeep * step(0.0, min(uv.x, uv.y)) * step(max(uv.x, uv.y), 1.0) * step(back.z, 0.0);
     vec4 room = (high - low) * 0.35;
     vec4 before = clamp(textureLod(history, uv, 0.0), low - room, high + room);
-    outColor = mix(mix(now, mean, 0.35), before, keep);
+    outColor = mix(mix(now, mean, keep > 0.0 ? 0.2 : 0.85), before, keep);
   }`;
 
 // Shafts: smears the open sky around the light outward from it, so every gap
@@ -185,7 +190,7 @@ const SHAFTS = `
       vec2 at = vUv + step_ * (i + shake);
       vec2 d = (at - uLight) * vec2(uAspect, 1.0);
       float open = texture(image, at).a;
-      sum += open * open * open * exp(-dot(d, d) * 40.0) * (0.35 + 0.65 * i / 48.0);
+      sum += open * open * open * exp(-dot(d, d) * 22.0) * (0.35 + 0.65 * i / 48.0);
     }
     sum /= 48.0;
     outColor = vec4(vec3(sum * sum * 5.0), 1.0);
@@ -197,7 +202,7 @@ const LAY_OVER = `
   out vec4 outColor;
   uniform sampler2D image, shafts;
   uniform vec2 uLight;
-  uniform float uAspect, uShafts;
+  uniform float uAspect, uShafts, uTime;
   void main() {
     // A smooth curve through the smaller picture's pixels.
     vec2 size = vec2(textureSize(image, 0));
@@ -209,9 +214,17 @@ const LAY_OVER = `
     vec2 a = (at - 0.5 + w1 / g0) / size, b = (at + 1.5 + w3 / g1) / size;
     outColor = g0.y * (g0.x * texture(image, a) + g1.x * texture(image, vec2(b.x, a.y)))
       + g1.y * (g0.x * texture(image, vec2(a.x, b.y)) + g1.x * texture(image, b));
+    // That curve is a little soft, so give some of the crispness back.
+    vec2 px = 1.0 / size;
+    vec4 around = 0.25 * (texture(image, vUv + vec2(px.x, 0.0) * 1.5) + texture(image, vUv - vec2(px.x, 0.0) * 1.5) + texture(image, vUv + vec2(0.0, px.y) * 1.5) + texture(image, vUv - vec2(0.0, px.y) * 1.5));
+    outColor = clamp(outColor + (outColor - around) * 0.9, min(outColor, around) * 0.7, max(outColor, around) * 1.35);
     float away = length((vUv - uLight) * vec2(uAspect, 1.0));
     float beam = texture(shafts, vUv).r;
-    outColor.rgb += beam * mix(vec3(1.0, 0.70, 0.40), vec3(0.22, 0.38, 0.62), smoothstep(0.08, 0.62, away)) * uShafts;
+    // Clumps close to the light split it into separate beams, which turn very slowly.
+    float turn = atan(vUv.y - uLight.y, (vUv.x - uLight.x) * uAspect);
+    float split = sin(turn * 9.0 + uTime * 0.021) + sin(turn * 17.0 - uTime * 0.033 + 1.3) * 0.8 + sin(turn * 31.0 + uTime * 0.027 + 4.0) * 0.55 + sin(turn * 53.0 - uTime * 0.04) * 0.3;
+    beam *= mix(1.0, 0.55 + 0.75 * smoothstep(-1.2, 2.2, split), smoothstep(0.05, 0.3, away));
+    outColor.rgb += beam * mix(mix(vec3(1.0, 0.62, 0.26), vec3(0.62, 0.30, 0.34), smoothstep(0.03, 0.24, away)), vec3(0.12, 0.30, 0.62), smoothstep(0.14, 0.6, away)) * uShafts;
   }`;
 
 export function createMarch(renderer, bake, quality) {
@@ -222,7 +235,7 @@ export function createMarch(renderer, bake, quality) {
     ...raw,
     defines: { MARCH_STEPS: steps },
     uniforms: {
-      uDust: { value: bake.dust }, uLight: { value: bake.light }, uDetail: { value: bake.detail },
+      uDust: { value: bake.dust }, uLight: { value: bake.light }, uBeams: { value: bake.beams }, uDetail: { value: bake.detail },
       uEye: { value: new THREE.Vector3() }, uTurn: { value: new THREE.Matrix3() }, uSpread: { value: new THREE.Vector2() },
       uTime: { value: 0 }, uRise: { value: 99 }, uShown: { value: 1 }, uSwell: { value: 1 }, uFar: { value: 1 }, uJitter: { value: 0 }, uStride: { value: stride },
     },
@@ -246,7 +259,7 @@ export function createMarch(renderer, bake, quality) {
   });
   const over = new THREE.RawShaderMaterial({
     ...raw, fragmentShader: LAY_OVER,
-    uniforms: { image: { value: target.texture }, shafts: { value: rays.texture }, uLight: light2d, uAspect: aspect, uShafts: { value: 1 } },
+    uniforms: { image: { value: target.texture }, shafts: { value: rays.texture }, uLight: light2d, uAspect: aspect, uShafts: { value: 1 }, uTime: march.uniforms.uTime },
     transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor,
   });
   const geometry = new THREE.BufferGeometry();

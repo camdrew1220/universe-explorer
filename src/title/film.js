@@ -115,7 +115,7 @@ export function createFilm(ctx, mode) {
       web?.update(now.web, ambient, height);
 
       const { lantern: ship } = now;
-      lantern.set({ x: ship.x, y: ship.y, size: 0.16 * ship.size, color: [1.0, 0.66, 0.50], light: ship.light, tail: 0.5 * smooth(13, 17, time) }, spread);
+      lantern.set({ x: ship.x, y: ship.y, size: 0.11 * ship.size, color: [1.0, 0.60, 0.52], light: ship.light, tail: 0.5 * smooth(13, 17, time) }, spread);
       // The nebula in its arm, then our whole galaxy, then the blossom that starts it all again.
       if (now.web.speck > 0 || now.closing) {
         const last = smooth(37.5, 39.5, time);

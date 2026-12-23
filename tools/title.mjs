@@ -25,9 +25,12 @@ for (const name of wanted) {
   const began = Date.now();
   const image = await page.evaluate(async ({ time, dive, FRAMES, TEXT }) => {
     const { title, view, loop } = explorer;
-    title.show(time, dive);
     const steps = time > 12.4 && time < 31.5 ? +FRAMES : 2;
-    for (let i = 0; i < steps; i++) loop.step(1e-4);
+    // Arrive at the moment at the film's own pace, as a viewer would see it.
+    for (let i = steps - 1; i >= 0; i--) {
+      title.show(dive ? time : Math.max(0, time - i / 60), dive);
+      loop.step(1 / 60);
+    }
     return TEXT ? null : view.canvas.toDataURL('image/jpeg', 0.92).slice(23);
   }, { time, dive, FRAMES, TEXT });
   const file = `screenshots/title-${name}.jpg`;

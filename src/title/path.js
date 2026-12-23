@@ -95,7 +95,7 @@ export function cathedralAt(time) {
     z: CATHEDRAL_MIDDLE + far,
     x: 0.35 * Math.sin((time - 13) * 0.19) * window_(13, 17, 28, 31, time),
     y: 0.3 * smooth(13, 20, time) + 1.4 * smooth(29.5, 31.5, time),
-    pitch: 7.5 * window_(13.5, 18, 29.8, 32, time), // degrees
+    pitch: 10 * window_(13.5, 18, 29.8, 32, time), // degrees
     /** The height the pillars have grown to. */
     rise: -11 + 45 * smooth(12.4, 17.5, time),
     /** Everything brightens slowly toward the middle of the scene. */
