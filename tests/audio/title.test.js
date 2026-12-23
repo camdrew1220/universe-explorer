@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LOOP_SECONDS, MOMENTS, SCENES } from '../../src/title/timeline.js';
+import { LOOP_SECONDS, MOMENTS, SCENES, createTitleClock } from '../../src/title/timeline.js';
 import { MOODS, createScore } from '../../src/audio/score.js';
-import { TITLE_CHORDS, TITLE_LEVELS, calmMoment, swellMoment, titleMoment } from '../../src/audio/title-score.js';
+import { TITLE_CHORDS, TITLE_LEVELS, calmMoment, restMoment, swellMoment, titleMoment } from '../../src/audio/title-score.js';
 
 const PARTS = ['pedal', 'organ', 'choir', 'glass'];
 const D_MAJOR = [2, 4, 6, 7, 9, 11, 1];
@@ -18,7 +18,7 @@ test('title chords come in order, stay in D major and share the opening of Earth
   assert.equal(createScore(Math.random, 0).next(MOODS.earth).notes[0], MOODS.earth.root);
 });
 
-test('levels run the whole loop in order and meet where it joins', () => {
+test('levels run the whole story in order and meet where it ends', () => {
   for (const [part, track] of Object.entries(TITLE_LEVELS)) {
     assert.equal(track[0][0], 0, part);
     assert.equal(track.at(-1)[0], LOOP_SECONDS, part);
@@ -51,6 +51,25 @@ test('Begin swells up from wherever the music was, and the calm scene never stop
     const moment = calmMoment(seconds);
     chords.add(moment.chord);
     assert.ok(loudness(moment) > 1 && loudness(moment) < 2.5);
+  }
+  assert.equal(chords.size, 4);
+});
+
+test('after the story the music goes on without a jump, for as long as the viewer stays', () => {
+  const clock = createTitleClock('intro', 39);
+  const { state } = clock;
+  const now = () => (state.resting > 0 ? restMoment(state.time, state.resting) : titleMoment(state.time));
+  const chords = new Set();
+  let before = now();
+  for (let i = 0; i < 60 * 180; i++) {
+    clock.update(1 / 60, () => true, true);
+    const moment = now();
+    for (const part of Object.keys(moment.levels)) assert.ok(Math.abs(moment.levels[part] - before.levels[part]) < 0.03, `${part} jumps at ${i / 60} s`);
+    if (state.resting > 60) {
+      chords.add(moment.chord);
+      assert.ok(loudness(moment) > 1 && loudness(moment) < 2.5);
+    }
+    before = moment;
   }
   assert.equal(chords.size, 4);
 });

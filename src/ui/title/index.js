@@ -88,8 +88,8 @@ export function createTitleScreen({ title, audio, settings, events }, root) {
 
   return {
     update({ dt }) {
-      const { text, mode, loops, ambient } = title;
-      const opening = mode !== 'intro' && loops === 0 ? smooth(ambient / OPENING_SECONDS) : 1;
+      const { text, mode, ambient } = title;
+      const opening = mode !== 'intro' ? smooth(ambient / OPENING_SECONDS) : 1;
       fade(name, text.title * opening, '--light');
       fade(line, text.line * opening);
       fade(begin, text.prompt * opening);
