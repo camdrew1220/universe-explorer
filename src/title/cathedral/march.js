@@ -10,8 +10,8 @@ import { BOX, KEY_LIGHT } from './shape.js';
 /** `most` caps the pixels, so a big window does not cost more than the graphics card has time for. */
 const QUALITY = {
   low: { scale: 0.36, most: 0.4e6, steps: 80, stride: 2.1 },
-  medium: { scale: 0.52, most: 0.62e6, steps: 125, stride: 1.45 },
-  high: { scale: 0.62, most: 1.3e6, steps: 190, stride: 0.95 },
+  medium: { scale: 0.52, most: 0.62e6, steps: 120, stride: 1.6 },
+  high: { scale: 0.62, most: 0.95e6, steps: 170, stride: 1.2 },
 };
 
 const SHAFT_STRENGTH = 0.16;
@@ -72,7 +72,8 @@ const FRAGMENT = `
       float room = 0.0; // to the nearest dust, as last seen
       for (float i = 0.0; i < STEPS; i++) {
         // Leap through open space and tread carefully in the dust.
-        stride = clamp(room, (0.045 + t * 0.0085) * uStride, 1.5);
+        // Longer steps where little of what lies ahead can still be seen.
+        stride = clamp(room, (0.045 + t * 0.0085) * uStride * (2.6 - 1.6 * clear.g), 1.5);
         if (t >= end) break;
         float base = t;
         t = min(t + stride, end);
@@ -94,9 +95,9 @@ const FRAGMENT = `
         if (dust > 0.004 && dust < 0.995) {
           vec4 rough = textureLod(uDetail, p * vec3(0.55, 0.40, 0.55) + drift, blur - 0.9);
           float wear = (1.0 - rough.r) * 0.55 + (1.0 - rough.g) * 0.25;
-          if (fineness > 0.0) wear += (0.45 - textureLod(uDetail, p * vec3(1.9, 1.3, 1.9) - drift, blur + 0.9).r) * 1.0 * fineness;
+          if (fineness > 0.0 && clear.g > 0.25) wear += (0.45 - textureLod(uDetail, p * vec3(1.9, 1.3, 1.9) - drift, blur + 0.9).r) * 1.0 * fineness;
           // Small folds catch the light on the side that faces it.
-          relief = rough.r - textureLod(uDetail, (p + normalize(KEY - p) * 0.22) * vec3(0.55, 0.40, 0.55) + drift, blur - 0.9).r;
+          if (clear.g > 0.2) relief = rough.r - textureLod(uDetail, (p + normalize(KEY - p) * 0.22) * vec3(0.55, 0.40, 0.55) + drift, blur - 0.9).r;
           // Worn away most where it is thin, so edges fray into threads.
           dust = clamp((dust - wear * 0.62 * (1.0 - dust)) / (1.0 - 0.62 * wear * 0.6), 0.0, 1.0);
         }
@@ -125,7 +126,7 @@ const FRAGMENT = `
 
         c += clear * lit * (1.0 - left) / max(thick / stride, 1e-4);
         clear *= left;
-        if (clear.r < 0.012) break;
+        if (clear.r < 0.016) break;
       }
     }
     // The light itself, far down the aisle, seen through whatever stands in front of it.
