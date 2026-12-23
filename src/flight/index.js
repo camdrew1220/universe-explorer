@@ -5,11 +5,14 @@ import { SUNLIT_WHITE } from '../engine/sunlight.js';
 import { DEFAULT_FOV } from '../engine/view.js';
 import { Color, Vector3 } from 'three';
 import { FINE_SPEEDS, SPEEDS, getSpeed, speedEffort } from '../core/speeds.js';
+import { LEFT_HOME_KM, directionTo } from '../core/atlas.js';
 import { clearanceRadiusKm, distanceToSphere } from '../core/collision.js';
 import { CRUISE_SECONDS, createCruise } from '../core/cruise.js';
+import { displacementKm, distanceKm } from '../core/frames.js';
 import { currentPlace, nearestBody, sunlitPoint, viewingDistanceKm } from '../core/navigation.js';
+import { starlightAt } from '../core/starlight.js';
 import { LIGHT_SPEED_KM_S } from '../core/units.js';
-import { distance, normalize, quatLookAlong, rotate, scale, sub, vec } from '../core/vec3.js';
+import { add, normalize, quatLookAlong, rotate, scale, vec } from '../core/vec3.js';
 import { createCameras, inCockpitView } from './cameras.js';
 import { createControls } from './controls.js';
 import { createDust } from './dust.js';
@@ -17,6 +20,7 @@ import { approach, createHandling, headingOf, moveShip, sunVisibility } from './
 import { arrivalSpot, planRoute } from './route.js';
 import { createThrottle } from './throttle.js';
 import { createShips } from '../ship/index.js';
+import { starColor } from '../sky/star-catalog.js';
 
 const TURN = { pitch: 0.95, yaw: 0.8, roll: 1.5 }; // radians per second
 const FINE_FACTOR = 0.1; // speed while Shift is held
@@ -26,11 +30,16 @@ const SKIM_LIMIT_KM_S = 192; // faster than this, touching the safety limit alwa
 const MIN_CRUISE_S = 5; // never squeeze the rest of a trip into less than this
 const STACKED_WIDTH = 1060; // pixels; matches css/ui.css, where the speed controls move above the rest
 const ALL_SPEEDS = [...FINE_SPEEDS, ...SPEEDS];
+// The number row, left to right, one key for each speed.
+const SPEED_KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal'];
+const DEEP_SPACE_LIGHT = 0.2; // on the ship between the stars, as a share of daylight near one
+const SUN_COLOR_INDEX = 0.65;
+const GALACTIC_CENTER = Object.freeze({ x: 0, y: 0, z: 0, frame: 'galaxy' });
 
-export function createFlight({ view, system, settings, events, input, params }) {
-  const { bodies } = system;
-  const sun = system.get('sun');
-  const startBody = bodies.find((body) => body.id === params.get('at')) ?? system.get('earth');
+export function createFlight({ view, system, atlas, settings, events, input, params }) {
+  const { bodies } = atlas; // everything solid, near and far
+  const sun = atlas.get('sun');
+  const startBody = atlas.get(atlas.has(params.get('at')) ? params.get('at') : 'earth');
 
   const state = {
     position: { ...vec(), frame: 'solar' },
@@ -65,11 +74,12 @@ export function createFlight({ view, system, settings, events, input, params }) 
   const dust = createDust();
   view.getLayer('space').scene.add(ship.root, dust.object);
 
-  const setPosition = (position) => { state.position = { ...position, frame: 'solar' }; };
+  // The ship's position is always kept in the frame that suits the place it is in.
+  const setPosition = (position) => { state.position = { frame: 'solar', ...atlas.rehome(position) }; };
   /** Look along a direction with ecliptic north up, or the ship's own up if that is nearly overhead. */
   const lookAlong = (direction) => quatLookAlong(direction,
     Math.abs(normalize(direction).z) > 0.98 ? rotate(state.orientation, vec(0, 1, 0)) : undefined);
-  const lookAt = (point) => lookAlong(sub(point, state.position));
+  const lookAt = (point) => lookAlong(directionTo(state.position, point));
 
   /** Cut to a new place: no turning, no camera swing. */
   function appear(position, body) {
@@ -118,25 +128,25 @@ export function createFlight({ view, system, settings, events, input, params }) 
     const { route } = plan;
     const cruiseSeconds = cruiseLength();
     const startKm = state.trip ? state.trip.distanceKm - state.trip.remainingKm : 0;
-    const distanceKm = route.distanceKm - startKm;
+    const legKm = route.distanceKm - startKm;
     const earlierSeconds = state.trip?.elapsedSeconds ?? 0;
     const common = { startedAt: clock, startKm, earlierSeconds };
     if (cruiseSeconds) {
       // Changing one cruise for another keeps the time already flown.
       const seconds = plan.cruise ? Math.max(MIN_CRUISE_S, cruiseSeconds - earlierSeconds) : cruiseSeconds;
       const cruise = createCruise({
-        distanceKm, seconds, startKmS: state.trip ? state.speedKmS : 0,
-        startScaleKm: distance(state.position, nearestBody(state.position, bodies).body.position),
-        endScaleKm: viewingDistanceKm(system.get(plan.targetId)),
+        distanceKm: legKm, seconds, startKmS: state.trip ? state.speedKmS : 0,
+        startScaleKm: distanceKm(state.position, nearestBody(state.position, bodies).body.position),
+        endScaleKm: viewingDistanceKm(atlas.get(plan.targetId)),
       });
       plan.leg = { ...common, seconds, topSpeedKmS: cruise.topSpeedKmS, at: cruise.at };
     } else {
       const speedKmS = getSpeed(state.speedId).kmPerSecond;
       plan.leg = {
-        ...common, seconds: distanceKm / speedKmS, topSpeedKmS: speedKmS,
+        ...common, seconds: legKm / speedKmS, topSpeedKmS: speedKmS,
         at(elapsed) {
-          const traveledKm = Math.min(distanceKm, speedKmS * elapsed);
-          return { traveledKm, remainingKm: distanceKm - traveledKm, speedKmS };
+          const traveledKm = Math.min(legKm, speedKmS * elapsed);
+          return { traveledKm, remainingKm: legKm - traveledKm, speedKmS };
         },
       };
     }
@@ -171,22 +181,22 @@ export function createFlight({ view, system, settings, events, input, params }) 
     },
     /** Marks a world. A trip already under way carries on to its own destination. */
     setTarget(id) {
-      if (id !== null) system.get(id); // throws on a bad id
+      if (id !== null) atlas.get(id); // throws on a bad id
       state.targetId = id;
       events.emit('flight:target', { targetId: id });
     },
     engageAutopilot() {
       if (!state.targetId || plan?.targetId === state.targetId) return false;
-      const target = system.get(state.targetId);
+      const target = atlas.get(state.targetId);
       cameras.recenter();
-      if (distance(state.position, target.position) <= viewingDistanceKm(target) * 1.001) {
+      if (distanceKm(state.position, target.position) <= viewingDistanceKm(target) * 1.001) {
         if (plan) return false;
         throttle.reset();
         showThrottle();
         goal = lookAt(target.position); // already here
         return false;
       }
-      const route = planRoute(state.position, arrivalSpot(state.position, target, sun, bodies), bodies);
+      const route = planRoute(state.position, arrivalSpot(state.position, target, atlas.starOf(target), bodies), bodies);
       plan = { targetId: target.id, route, cruise: false, leg: null };
       blockedBy = null;
       state.mode = 'autopilot';
@@ -204,14 +214,14 @@ export function createFlight({ view, system, settings, events, input, params }) 
     },
     /** Lock the camera on a world while the ship flies any way it likes, or null to let go. */
     keepInView(id) {
-      if (id !== null) system.get(id); // throws on a bad id
+      if (id !== null) atlas.get(id); // throws on a bad id
       if (state.keepInViewId === id) return;
       state.keepInViewId = id;
       cameras.recenter();
       events.emit('flight:view', { bodyId: id });
     },
     jumpTo(id) {
-      const target = system.get(id);
+      const target = atlas.get(id);
       commands.cancelAutopilot();
       if (state.keepInViewId) commands.keepInView(id); // or the arrival would be behind you
       appear(safeSunlitPoint(target), target);
@@ -231,15 +241,17 @@ export function createFlight({ view, system, settings, events, input, params }) 
 
   /** The usual sunlit viewpoint, moved around the body if a moon is in the way. */
   function safeSunlitPoint(target) {
+    const star = atlas.starOf(target);
+    if (target.arriveFrom) return arrivalSpot(state.position, target, star, bodies);
     const isClear = (point) => bodies.every((body) => body === target
-      || (distance(point, body.position) > clearanceRadiusKm(body) * 1.5
-        && distanceToSphere(point, normalize(sub(target.position, point)), body.position, body.radiusKm)
-          > distance(point, target.position)));
+      || (distanceKm(point, body.position) > clearanceRadiusKm(body) * 1.5
+        && distanceToSphere(point, directionTo(point, target.position), body.position, body.radiusKm)
+          > distanceKm(point, target.position)));
     for (const phase of [50, 35, 65, 20, -35, -50, -65]) {
-      const point = sunlitPoint(target, sun, phase);
+      const point = sunlitPoint(target, star, phase);
       if (isClear(point)) return point;
     }
-    return sunlitPoint(target, sun);
+    return sunlitPoint(target, star);
   }
 
   const stepSpeed = (step) => {
@@ -247,9 +259,12 @@ export function createFlight({ view, system, settings, events, input, params }) 
     if (ALL_SPEEDS[index]) commands.selectSpeed(ALL_SPEEDS[index].id);
   };
   const stepTarget = (step) => {
-    const index = bodies.findIndex((body) => body.id === state.targetId);
-    const next = index < 0 && step < 0 ? bodies.length - 1 : (index + step + bodies.length) % bodies.length;
-    commands.setTarget(bodies[next].id);
+    // Around home, the worlds of the solar system; out among the stars, everything that is there.
+    const isHome = distanceKm(state.position, sun.position) < LEFT_HOME_KM;
+    const choices = isHome ? system.bodies : [sun, ...atlas.places.filter(({ drawn }) => drawn)];
+    const index = choices.findIndex((body) => body.id === state.targetId);
+    const next = index < 0 && step < 0 ? choices.length - 1 : (index + step + choices.length) % choices.length;
+    commands.setTarget(choices[next].id);
   };
   const stop = (command) => {
     commands.cancelAutopilot();
@@ -257,9 +272,9 @@ export function createFlight({ view, system, settings, events, input, params }) 
     showThrottle();
   };
   const toggleKeepInView = () => commands.keepInView(
-    state.keepInViewId ? null : state.targetId ?? currentPlace(state, system).body.id);
+    state.keepInViewId ? null : state.targetId ?? currentPlace(state, atlas).body.id);
   const controls = createControls(view.canvas, input, settings, ({ code, shiftKey }) => {
-    if (/^Digit[1-9]$/.test(code)) commands.selectSpeed(SPEEDS[code.at(-1) - 1].id);
+    if (SPEED_KEYS.includes(code)) commands.selectSpeed(SPEEDS[SPEED_KEYS.indexOf(code)].id);
     else if (code === 'BracketLeft') stepSpeed(-1);
     else if (code === 'BracketRight') stepSpeed(1);
     else if (code === 'KeyT') stepTarget(shiftKey ? -1 : 1);
@@ -276,7 +291,7 @@ export function createFlight({ view, system, settings, events, input, params }) 
     else if (code === 'KeyX') stop('reset');
     else if (code === 'Space') stop(plan || state.throttle !== 0 ? 'pause' : 'go');
     else if (code === 'KeyF' && state.targetId && !plan) {
-      goal = lookAt(system.get(state.targetId).position);
+      goal = lookAt(atlas.get(state.targetId).position);
       cameras.recenter();
     } else if (code === 'KeyR' && !plan) {
       goal = lookAlong(headingOf(state.orientation));
@@ -289,13 +304,13 @@ export function createFlight({ view, system, settings, events, input, params }) 
     const legSeconds = Math.max(0, clock - leg.startedAt);
     const arrived = legSeconds >= leg.seconds;
     const here = arrived ? leg.at(Infinity) : leg.at(legSeconds);
-    const target = system.get(targetId);
-    const { position, direction } = route.at(arrived ? route.distanceKm : leg.startKm + here.traveledKm);
+    const target = atlas.get(targetId);
+    const { position, direction } = route.at(arrived ? route.distanceKm : leg.startKm + here.traveledKm, here.remainingKm);
 
     if (!route.clear) {
       // No way around was found, so check the straight line as we go.
       const from = state.position;
-      const step = moveShip(from, direction, distance(from, position), bodies, false);
+      const step = moveShip(from, direction, distanceKm(from, position), bodies, false);
       if (step.hit) {
         setPosition(step.position);
         endTrip('flight:blocked', { bodyId: step.hit.id });
@@ -351,24 +366,36 @@ export function createFlight({ view, system, settings, events, input, params }) 
 
   const colors = new Map(bodies.map((body) => [body.id, new Color(body.color)]));
   const bounceDirection = new Vector3();
+  // The Sun counts as white. Other stars color the ship the way they would look beside it.
+  const sunTint = starColor(SUN_COLOR_INDEX);
+  const starTints = new Map(atlas.stars.map(({ id, star }) => {
+    const tint = starColor(star?.colorIndex ?? SUN_COLOR_INDEX).map((channel, i) => channel / sunTint[i]);
+    return [id, tint.map((channel) => channel / Math.max(...tint))];
+  }));
 
-  /** Sunlight reaching the ship, and sunlight bounced off the nearest world. */
-  function shipLight(position = state.position, body = system.get(state.nearestId)) {
-    const away = sub(position, body.position);
-    const km = Math.max(body.radiusKm, distance(position, body.position));
-    const toShip = normalize(away);
+  /** Starlight reaching the ship, and light bounced off the nearest world. */
+  function shipLight(position = state.position, body = atlas.get(state.nearestId)) {
+    const { star, direction, km: starKm, strength: day } = starlightAt(position, atlas.stars);
+    const km = Math.max(body.radiusKm, distanceKm(position, body.position));
+    const toShip = directionTo(body.position, position);
     bounceDirection.set(-toShip.x, -toShip.y, -toShip.z);
     let strength = 0;
-    if (body !== sun) {
-      const toSun = normalize(sub(sun.position, body.position));
-      const lit = ((1 + toShip.x * toSun.x + toShip.y * toSun.y + toShip.z * toSun.z) / 2) ** 2;
-      const falloff = (distance(position, sun.position) / distance(body.position, sun.position)) ** 2;
-      strength = SUNLIT_WHITE * lit * falloff * (body.radiusKm / km) ** 2;
+    if (body !== star) {
+      const toStar = directionTo(body.position, star.position);
+      const lit = ((1 + toShip.x * toStar.x + toShip.y * toStar.y + toShip.z * toStar.z) / 2) ** 2;
+      const falloff = (starKm / distanceKm(body.position, star.position)) ** 2;
+      strength = SUNLIT_WHITE * lit * falloff * (body.radiusKm / km) ** 2 * day;
     }
     const { r, g, b } = colors.get(body.id);
+    // Between the stars, the glow of the galaxy's center takes over from the last star.
+    const glow = DEEP_SPACE_LIGHT * (1 - day);
+    const from = day === 1 ? direction
+      : normalize(add(scale(direction, day), scale(normalize(displacementKm(position, GALACTIC_CENTER)), glow)));
+    const shine = starTints.get(star.id);
     return {
-      sunlit: sunVisibility(position, sun, bodies),
-      sunDirection: new Vector3().copy(normalize(sub(sun.position, position))),
+      sunlit: day * sunVisibility(position, star, atlas.solidsIn(star.position.frame)) + glow,
+      sunDirection: new Vector3().copy(from),
+      sunColor: shine.map((channel) => 1 + (channel - 1) * day),
       bounceDirection,
       bounceColor: [r * strength, g * strength, b * strength],
     };
@@ -411,7 +438,7 @@ export function createFlight({ view, system, settings, events, input, params }) 
       backing += ((state.reverse ? 1 : 0) - backing) * approach(dt, 0.3);
       let lookDirection = null;
       if (state.keepInViewId) {
-        lookDirection = normalize(sub(system.get(state.keepInViewId).position, state.position));
+        lookDirection = directionTo(state.position, atlas.get(state.keepInViewId).position);
         // The pilot can't see straight behind, so step outside to keep the promise.
         if (state.cameraMode === 'cockpit' && !inCockpitView(state.orientation, lookDirection)) {
           commands.setCameraMode('chase', state.keepInViewId);

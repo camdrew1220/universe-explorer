@@ -14,6 +14,7 @@ export const CRUISE_SECONDS = Object.freeze([10, 20, 30, 60]);
 // Eased 0 to 1 with no jolt at either end. `slope` lets a trip start already moving.
 const ease = (u, slope) => u ** 3 * (10 - 15 * u + 6 * u * u) + slope * (u - 6 * u ** 3 + 8 * u ** 4 - 3 * u ** 5);
 const easeRate = (u, slope) => (1 - u) ** 2 * (30 * u * u + slope * (1 + 2 * u - 15 * u * u));
+const CLOSEST = 1e-13; // of the whole path: near a planet of a star across the galaxy
 const MAX_SLOPE = 2; // any more would overshoot and come back
 
 /**
@@ -21,8 +22,8 @@ const MAX_SLOPE = 2; // any more would overshoot and come back
  * @param startKmS speed at the start, for changing plans on the way
  */
 export function createCruise({ distanceKm, seconds, startScaleKm, endScaleKm, startKmS = 0 }) {
-  const a = Math.max(startScaleKm, distanceKm * 1e-9, 1e-6);
-  const b = Math.max(endScaleKm, distanceKm * 1e-9, 1e-6);
+  const a = Math.max(startScaleKm, distanceKm * CLOSEST, 1e-6);
+  const b = Math.max(endScaleKm, distanceKm * CLOSEST, 1e-6);
   const total = distanceKm + a + b;
   const from = Math.log(a / (distanceKm + b));
   const span = Math.log((distanceKm + a) / b) - from;

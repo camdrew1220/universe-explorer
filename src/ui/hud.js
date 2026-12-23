@@ -8,12 +8,13 @@ import { currentPlace, edgeName } from './place.js';
 import { isMovingAway, tripReadout } from './trip-readout.js';
 import { createTripStyle } from './trip-style.js';
 
-const SHORT = { c001: '1%', c010: '10%', c050: '50%', c1: '1×', c10: '10×', c100: '100×', c1000: '1,000×' };
+const SHORT = { c001: '1%', c010: '10%', c050: '50%', c1: '1×', c10: '10×', c100: '100×', c1000: '1,000×', c1e6: '1M×', c1e8: '100M×', c1e10: '10B×' };
+const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='];
 
 /** Names a speed without its "Fine:" prefix, which is always metric. */
-export const speedName = (speed) => speed.label.replace(/^Fine: .*/, 'Fine control').replace(/(\d)x/, '$1×');
+export const speedName = (speed) => speed.label.replace(/^Fine: .*/, 'Fine control').replace(/(\d| )x /, '$1× ').replace(' ×', '×');
 
-export function createHud({ flight, system, settings, worlds }, actions) {
+export function createHud({ flight, atlas, settings, accuracyOf }, actions) {
   const { state } = flight;
 
   // Where you are, top left
@@ -61,7 +62,7 @@ export function createHud({ flight, system, settings, worlds }, actions) {
     stops.set(speed.id, { speed, button, label });
     return button;
   };
-  const numbered = SPEEDS.map((speed, index) => [speed, String(index + 1)]);
+  const numbered = SPEEDS.map((speed, index) => [speed, KEYS[index]]);
   const group = (className, caption, list) => h(`div.${className}`, { role: 'group', 'aria-label': caption },
     h('p.caption', {}, caption), h('div.stops', { style: `--stops:${list.length}` }, ...list.map(([speed, number]) => stopButton(speed, number))));
   const selector = h('section.selector', { 'aria-label': 'Speed selector' },
@@ -102,14 +103,14 @@ export function createHud({ flight, system, settings, worlds }, actions) {
   const bottom = h('div.dash', {}, speedBlock, selector, targetBlock);
 
   function drawPlace(units) {
-    const { body, altitudeKm, near } = currentPlace(state, system);
+    const { body, altitudeKm, near, away } = currentPlace(state, atlas);
     const far = formatDistance(altitudeKm, units);
     setText(placeName, near ? body.name : 'Open space');
-    setText(placeUp, near ? `${far} from the ${edgeName(body)}` : `${body.name} is nearest, ${far} away`);
-    setTruth(placeTruth, worlds.accuracyOf(body).label);
+    setText(placeUp, near ? (altitudeKm > 0 ? `${far} from the ${edgeName(body)}` : 'You are inside it') : `${body.name} is nearest, ${far} away`);
+    setTruth(placeTruth, accuracyOf(near || !away ? body : null).label);
     setHidden(beltNote, !settings.get('beltOverlay'));
     setHidden(keptNote, !state.keepInViewId);
-    if (state.keepInViewId) setText(keptText, `Keeping ${system.get(state.keepInViewId).name} in view`);
+    if (state.keepInViewId) setText(keptText, `Keeping ${atlas.get(state.keepInViewId).name} in view`);
   }
 
   function drawSpeed(units) {
@@ -125,7 +126,7 @@ export function createHud({ flight, system, settings, worlds }, actions) {
     const isFtl = state.speedKmS > LIGHT_SPEED_KM_S * (1 + 1e-9);
     setText(impossible, isFtl ? FTL_WARNING : '');
     const pace = formatShipSpeed(isFtl || cruising ? state.speedKmS : selected.kmPerSecond, units);
-    const around = trip?.aroundIds?.length ? system.get(trip.aroundIds[0]).name : null;
+    const around = trip?.aroundIds?.length ? atlas.get(trip.aroundIds[0]).name : null;
     let status;
     if (trip) status = cruising ? `Cruise, ${pace}` : `Autopilot${around ? `, steering around ${around}` : `, ${pace}`}`;
     else if (state.speedKmS === 0) status = `Stopped, set to ${pace}`;
@@ -145,7 +146,7 @@ export function createHud({ flight, system, settings, worlds }, actions) {
   }
 
   function drawTarget(units) {
-    const target = state.targetId ? system.get(state.targetId) : null;
+    const target = state.targetId ? atlas.get(state.targetId) : null;
     setHidden(numbers, !target);
     setHidden(pickButton, Boolean(target));
     setText(targetName, target ? target.name : 'No target yet');
@@ -163,7 +164,7 @@ export function createHud({ flight, system, settings, worlds }, actions) {
     if (trip) {
       progressFill.style.transform = `scaleX(${trip.elapsedSeconds / trip.totalSeconds || 0})`;
       setText(clock, elsewhere
-        ? `Flying to ${system.get(trip.targetId).name}, ${formatTripTime(trip.remainingSeconds)} left`
+        ? `Flying to ${atlas.get(trip.targetId).name}, ${formatTripTime(trip.remainingSeconds)} left`
         : `${formatDuration(trip.elapsedSeconds)} of ${formatDuration(trip.totalSeconds)} on Earth’s clock`);
     }
     if (!target) return;

@@ -18,6 +18,9 @@ export const SPEEDS = Object.freeze([
   preset('c10', '10x light speed', LIGHT_SPEED_KM_S * 10),
   preset('c100', '100x light speed', LIGHT_SPEED_KM_S * 100),
   preset('c1000', '1,000x light speed', LIGHT_SPEED_KM_S * 1000),
+  preset('c1e6', '1 million x light speed', LIGHT_SPEED_KM_S * 1e6),
+  preset('c1e8', '100 million x light speed', LIGHT_SPEED_KM_S * 1e8),
+  preset('c1e10', '10 billion x light speed', LIGHT_SPEED_KM_S * 1e10),
 ]);
 
 /** Slower speeds for flying close to planets and small moons. */
@@ -28,14 +31,21 @@ export const FINE_SPEEDS = Object.freeze([
 ]);
 
 const EFFORT_FLOOR_KM_S = 0.05;
-const EFFORT_TOP_KM_S = LIGHT_SPEED_KM_S * 1000;
+const DECADES_TO_LIGHT = Math.log10(1 + LIGHT_SPEED_KM_S / EFFORT_FLOOR_KM_S);
+const DECADES_BEYOND = 10; // from light speed to the top speed
+const EFFORT_AT_LIGHT = 0.69;
 
 /**
- * 0 at rest to 1 at the top speed. Speeds here span ten powers of ten, so this
+ * 0 at rest to 1 at the top speed. Speeds here span seventeen powers of ten, so this
  * follows the logarithm. Used for engine glow, sound, dust and camera movement.
+ * Most of the range belongs to the speeds up to light speed. Above it the climb is
+ * gentler, and quickest at first, so 1,000x still feels fast with 10 billion x above it.
  */
-export const speedEffort = (kmPerSecond) =>
-  Math.min(1, Math.log10(1 + kmPerSecond / EFFORT_FLOOR_KM_S) / Math.log10(1 + EFFORT_TOP_KM_S / EFFORT_FLOOR_KM_S));
+export function speedEffort(kmPerSecond) {
+  if (kmPerSecond <= LIGHT_SPEED_KM_S) return (EFFORT_AT_LIGHT * Math.log10(1 + kmPerSecond / EFFORT_FLOOR_KM_S)) / DECADES_TO_LIGHT;
+  const beyond = Math.min(1, Math.log10(kmPerSecond / LIGHT_SPEED_KM_S) / DECADES_BEYOND);
+  return EFFORT_AT_LIGHT + (1 - EFFORT_AT_LIGHT) * beyond ** 0.7;
+}
 
 const byId = new Map([...FINE_SPEEDS, ...SPEEDS].map((speed) => [speed.id, speed]));
 

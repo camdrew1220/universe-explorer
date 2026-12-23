@@ -1,18 +1,21 @@
 // Names, the target marker and the off-screen arrow, drawn over the 3D view.
 
 import { formatDistance } from '../core/units.js';
-import { addScaled, rotate, vec } from '../core/vec3.js';
+import { LEFT_HOME_KM } from '../core/atlas.js';
+import { distanceKm, moveKm } from '../core/frames.js';
+import { rotate, vec } from '../core/vec3.js';
 import { h, setHidden, setText } from './dom.js';
 import { edgeArrow, isClear, isCovered, placeLabels, ringCover } from './label-layout.js';
 
-const RANK = { star: 700, planet: 600, dwarf: 400, moon: 200 };
+const RANK = { star: 700, planet: 600, dwarf: 400, moon: 200, 'black-hole': 700, nebula: 650, region: 650, cluster: 640, 'neutron-star': 300 };
 const FORWARD = vec(0, 0, -1);
 const reticleSize = (spot) => Math.max(26, 2 * (spot.radiusPx + Math.min(spot.radiusPx * 0.1, 10)));
 const move = (node, x, y) => { node.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; };
 
-export function createLabels({ view, system, flight, settings }) {
+export function createLabels({ view, system, atlas, flight, settings }) {
   const layer = h('div.labels', {});
-  const names = new Map(system.bodies.map((body) => {
+  const sun = system.get('sun');
+  const names = new Map([...system.bodies, ...atlas.places.filter(({ drawn }) => drawn)].map((body) => {
     const node = h('button.name', {
       hidden: true, tabIndex: -1, title: `Set ${body.name} as your target`, onclick: () => flight.setTarget(body.id),
     }, body.name);
@@ -37,15 +40,16 @@ export function createLabels({ view, system, flight, settings }) {
     const toView = (direction) => rotate({ x: -x, y: -y, z: -z, w }, direction);
     const { width, height } = view.size;
     return ringCover({
-      north: toView(rotate(system.orientationAt(body, 0), vec(0, 1, 0))), center: toView(view.relativeKm(body.position)),
+      north: toView(rotate(atlas.orientationAt(body, 0), vec(0, 1, 0))), center: toView(view.relativeKm(body.position)),
       outerKm: body.rings.outerKm, focal: height / 2 / Math.tan((view.camera.fov * Math.PI) / 360), x: width / 2, y: height / 2,
     });
   }
 
   /** Separate from its planet on screen, or close enough to see as a disk. */
   function isApart(body, spot, spots) {
-    if (body.kind !== 'moon' || spot.radiusPx > 1.5) return true;
+    if (!(body.kind === 'moon' || (body.galactic && body.parent)) || spot.radiusPx > 1.5) return true;
     const parent = spots.get(body.parent);
+    if (!parent) return true;
     return Math.hypot(parent.x - spot.x, parent.y - spot.y) > Math.max(26, parent.radiusPx * 1.05);
   }
 
@@ -55,6 +59,7 @@ export function createLabels({ view, system, flight, settings }) {
       for (const entry of names.values()) {
         const { body } = entry;
         const spot = spots.get(body.id);
+        if (!spot) continue;
         const isTarget = body.id === flight.state.targetId;
         if (!spot.onScreen || isCovered(spot, blockers) || !(isTarget || isApart(body, spot, spots))) continue;
         if (!entry.width) {
@@ -86,11 +91,11 @@ export function createLabels({ view, system, flight, settings }) {
   function drawMarkers(spots, blockers, area) {
     const on = settings.get('markers');
     const { state } = flight;
-    const ahead = view.project(addScaled(state.position, rotate(state.orientation, FORWARD), 1e6));
+    const ahead = view.project(moveKm(state.position, rotate(state.orientation, FORWARD), 1e6));
     setHidden(heading, !on || !ahead.onScreen);
     if (!heading.hidden) move(heading, ahead.x, ahead.y);
 
-    const target = on && state.targetId ? system.get(state.targetId) : null;
+    const target = on && state.targetId ? atlas.get(state.targetId) : null;
     const spot = target && spots.get(target.id);
     const size = spot ? reticleSize(spot) : 0;
     const visible = Boolean(spot) && isClear(spot, area);
@@ -117,8 +122,17 @@ export function createLabels({ view, system, flight, settings }) {
     layer,
     /** @param area the part of the screen with no panels, @param taken boxes that names must avoid */
     draw(area, taken) {
-      const spots = new Map(system.bodies.map((body) => [body.id, view.project(body.position, body.radiusKm)]));
-      const blockers = [...spots.values()].filter((spot) => spot.inFront && spot.radiusPx > 2);
+      const spots = new Map();
+      const blockers = [];
+      const away = distanceKm(flight.state.position, sun.position) > LEFT_HOME_KM;
+      for (const { body } of names.values()) {
+        // Near home, only the solar system. Between the stars, that is one point: the Sun.
+        const counts = away ? body.galactic || body === sun : !body.galactic;
+        if (!counts && body.id !== flight.state.targetId) continue;
+        const spot = view.project(body.position, body.radiusKm);
+        spots.set(body.id, spot);
+        if (spot.inFront && spot.radiusPx > 2 && body.solid !== false) blockers.push(spot);
+      }
       drawNames(spots, blockers, taken);
       drawMarkers(spots, blockers, area);
     },

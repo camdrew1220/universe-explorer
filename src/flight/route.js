@@ -1,8 +1,13 @@
 // Autopilot routes: straight lines joined by arcs that curve around any body in
 // the way. Pure math. A route is described by distance along it, so a trip at a
 // constant speed takes exactly length / speed however the path bends.
+//
+// Between stars the path has two halves, each kept in the frame of its own end, and every
+// point is measured from the nearer end. So both ends are exact however far apart they are.
 
 import { clearanceRadiusKm, distanceToSphere } from '../core/collision.js';
+import { directionTo } from '../core/atlas.js';
+import { displacementKm, distanceKm, moveKm } from '../core/frames.js';
 import { viewingDistanceKm } from '../core/navigation.js';
 import {
   add, addScaled, cross, distance, dot, length, normalize, scale, sub, vec,
@@ -27,7 +32,7 @@ function lineSegment(start, end) {
   const direction = normalize(sub(end, start));
   return {
     km,
-    pointAt: (along) => addScaled(start, direction, along),
+    pointAt: (along, left = km - along) => (along <= left ? addScaled(start, direction, along) : addScaled(end, direction, -left)),
     directionAt: () => direction,
     firstHit(spheres) {
       let first = null;
@@ -94,62 +99,80 @@ function connect(start, end, spheres, detours) {
   return after && [...before, { ...arc, around: blocker.id }, ...after];
 }
 
-/**
- * Plan a path that stays clear of every body.
- * @returns {{distanceKm, aroundIds: string[], clear: boolean, at(km): {position, direction}}}
- *   `clear` is false only if no way around was found; the path is then a straight line.
- */
-export function planRoute(start, end, bodies) {
-  let segments = null;
+/** Segments around the bodies of one frame, or a straight line if there is no way around. */
+function planPath(start, end, bodies) {
   for (const widen of WIDENINGS) {
     const spheres = bodies.map((body) => ({
       id: body.id, center: body.position, radius: passingRadiusKm(body, start, end, widen),
     }));
-    segments = connect(start, end, spheres, MAX_DETOURS);
-    if (segments) break;
+    const segments = connect(start, end, spheres, MAX_DETOURS);
+    if (segments) return { segments, clear: true };
   }
-  const clear = segments !== null;
-  segments ??= [lineSegment(start, end)];
-  const distanceKm = segments.reduce((sum, segment) => sum + segment.km, 0);
+  return { segments: [lineSegment(start, end)], clear: false };
+}
+
+const frameOfPosition = ({ frame }) => frame ?? 'solar';
+
+/**
+ * Plan a path that stays clear of every body near either end. The ends may be in different frames.
+ * @returns {{distanceKm, aroundIds: string[], clear: boolean, at(km, leftKm): {position, direction}}}
+ *   `clear` is false only if no way around was found; the path is then a straight line.
+ *   Give `leftKm` to `at` when it is known exactly, because far from the start it is the finer number.
+ */
+export function planRoute(start, end, bodies) {
+  const [near, far] = [start, end].map(frameOfPosition);
+  const inFrame = (frame) => bodies.filter((body) => frameOfPosition(body.position) === frame);
+  const parts = [];
+  if (near === far) parts.push({ frame: near, ...planPath(start, end, inFrame(near)) });
+  else {
+    const across = displacementKm(start, end);
+    parts.push({ frame: near, ...planPath(start, moveKm(start, across, 0.5), inFrame(near)) });
+    parts.push({ frame: far, ...planPath(moveKm(end, across, -0.5), end, inFrame(far)) });
+  }
+  const segments = parts.flatMap(({ frame, segments: list }) => list.map((segment) => ({ ...segment, frame })));
+  const totalKm = segments.reduce((sum, segment) => sum + segment.km, 0);
 
   return Object.freeze({
-    distanceKm,
-    clear,
+    distanceKm: totalKm,
+    clear: parts.every((part) => part.clear),
     aroundIds: [...new Set(segments.map((segment) => segment.around).filter(Boolean))],
-    at(traveledKm) {
-      let along = Math.max(0, traveledKm);
-      for (const segment of segments) {
-        if (along < segment.km) {
-          return { position: segment.pointAt(along), direction: segment.directionAt(along) };
+    at(traveledKm, leftKm = totalKm - traveledKm) {
+      const fromStart = traveledKm <= leftKm;
+      let along = Math.max(0, fromStart ? traveledKm : leftKm);
+      for (const segment of fromStart ? segments : [...segments].reverse()) {
+        if (along < segment.km && (fromStart || along > 0)) {
+          const [gone, left] = fromStart ? [along, segment.km - along] : [segment.km - along, along];
+          return { position: { ...segment.pointAt(gone, left), frame: segment.frame }, direction: segment.directionAt(gone) };
         }
         along -= segment.km;
       }
       const last = segments.at(-1);
-      return { position: { x: end.x, y: end.y, z: end.z }, direction: last ? last.directionAt(last.km) : vec() };
+      return { position: { x: end.x, y: end.y, z: end.z, frame: far }, direction: last ? last.directionAt(last.km) : vec() };
     },
   });
 }
 
 /** True if nothing solid sits at `point` or between it and the body it looks at. */
 function hasClearView(point, target, bodies) {
-  const toTarget = normalize(sub(target.position, point));
-  const range = distance(point, target.position);
+  const toTarget = directionTo(point, target.position);
+  const range = distanceKm(point, target.position);
   return bodies.every((body) => body === target || (
-    distance(point, body.position) > clearanceRadiusKm(body) * 1.5
+    distanceKm(point, body.position) > clearanceRadiusKm(body) * 1.5
     && distanceToSphere(point, toTarget, body.position, body.radiusKm) > range));
 }
 
 /**
  * Where to stop at a body: viewing distance away, on the approach side, but
- * swung around toward the Sun if that side is dark.
+ * swung around toward its star if that side is dark. A place that has a best
+ * side says so with `arriveFrom`, a direction from its center.
  */
-export function arrivalSpot(from, target, sun, bodies) {
-  let outward = normalize(sub(from, target.position));
+export function arrivalSpot(from, target, star, bodies) {
+  let outward = target.arriveFrom ? normalize(target.arriveFrom) : directionTo(target.position, from);
   if (length(outward) === 0) outward = vec(1, 0, 0);
   const viewing = viewingDistanceKm(target);
-  const spot = (direction) => addScaled(target.position, direction, viewing);
-  const toSun = normalize(sub(sun.position, target.position));
-  if (target === sun || length(toSun) === 0) return spot(outward);
+  const spot = (direction) => moveKm(target.position, direction, viewing);
+  const toSun = directionTo(target.position, star.position);
+  if (target === star || target.arriveFrom || length(toSun) === 0) return spot(outward);
 
   const cosine = dot(outward, toSun);
   let side = addScaled(outward, toSun, -cosine);

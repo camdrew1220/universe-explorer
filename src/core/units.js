@@ -24,8 +24,13 @@ export function formatQuantity(value) {
   return formats[2].format(value);
 }
 
-/** @param {'mi'|'km'} units */
+const KM_PER_LIGHT_YEAR = 9460730472580.8; // exact, Julian year
+const LIGHT_YEARS_FROM = 0.1; // shorter distances stay in miles or kilometers
+
+/** Miles or kilometers, and light-years between the stars. @param {'mi'|'km'} units */
 export function formatDistance(km, units = 'mi') {
+  const lightYears = km / KM_PER_LIGHT_YEAR;
+  if (lightYears >= LIGHT_YEARS_FROM) return `${formatQuantity(lightYears)} light-years`;
   return `${formatQuantity(units === 'km' ? km : kmToMiles(km))} ${units === 'km' ? 'km' : 'mi'}`;
 }
 

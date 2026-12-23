@@ -1,7 +1,7 @@
 // Music and ship sounds, all made in the browser. Browsers only allow sound
 // after a click, tap or key press, so nothing is created before the first one.
 // This is made before the rest of the game, so the title screen can use it:
-// read `ctx.flight`, `ctx.system` and `ctx.title` only when they are needed.
+// read `ctx.flight`, `ctx.atlas` and `ctx.title` only when they are needed.
 
 import { FINE_SPEEDS, SPEEDS } from '../core/speeds.js';
 import { LIGHT_SPEED_KM_S } from '../core/units.js';
@@ -66,8 +66,8 @@ export function createAudio(ctx) {
 
   /** The planet a place belongs to: moons share their planet's music. */
   const planetOf = (id) => {
-    const body = ctx.system.get(id);
-    return body.kind === 'moon' ? ctx.system.get(body.parent) : body;
+    const body = ctx.atlas.get(id);
+    return body.kind === 'moon' ? ctx.atlas.get(body.parent) : body;
   };
 
   function playFlightMusic(firstMove = null) {

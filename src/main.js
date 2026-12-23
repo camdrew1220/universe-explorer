@@ -1,6 +1,7 @@
 // Starts the app and wires the systems together. Each system lives in its own
 // folder and is reached only through `ctx`; see CLAUDE.md for the contracts.
 
+import { createAtlas } from './core/atlas.js';
 import { createSolarSystem } from './core/solar-system.js';
 import { createEvents } from './engine/events.js';
 import { createSettings } from './engine/settings.js';
@@ -9,6 +10,8 @@ import { createSunlight } from './engine/sunlight.js';
 import { createLoop } from './engine/loop.js';
 import { createWorlds } from './worlds/index.js';
 import { createFlight } from './flight/index.js';
+import { PLACES } from './galaxy/places/index.js';
+import { createGalaxy } from './galaxy/index.js';
 import { createSky } from './sky/index.js';
 import { createTitle, titleRequest } from './title/index.js';
 import { createUI } from './ui/index.js';
@@ -28,12 +31,16 @@ function start() {
   const settings = createSettings(events);
   const system = createSolarSystem(sessionDate(params));
   const view = createView(document.getElementById('view'), settings, events);
-  const sunlight = createSunlight(view, system);
+  const atlas = createAtlas(system, PLACES);
+  const sunlight = createSunlight(view, atlas);
 
-  const ctx = { params, events, settings, system, view, sunlight, input: { blocked: false } };
+  const ctx = { params, events, settings, system, atlas, view, sunlight, input: { blocked: false } };
   ctx.flight = createFlight(ctx);
   ctx.worlds = createWorlds(ctx);
   ctx.sky = createSky(ctx);
+  ctx.galaxy = createGalaxy(ctx);
+  /** The one label on screen: how true this place looks, or the open space around the ship. */
+  ctx.accuracyOf = (place) => (!place ? ctx.sky.accuracy : place.galactic ? ctx.galaxy.accuracyOf(place) : ctx.worlds.accuracyOf(place));
   ctx.audio = createAudio(ctx);
   ctx.title = createTitle(ctx);
   ctx.ui = createUI(ctx, document.getElementById('ui'));
@@ -48,6 +55,7 @@ function start() {
     sunlight.update();
     ctx.worlds.update(frame);
     ctx.sky.update(frame);
+    ctx.galaxy.update(frame);
     ctx.audio.update(frame);
     ctx.ui.update(frame);
     view.render(frame);

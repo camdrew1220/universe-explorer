@@ -1,6 +1,6 @@
 // The fact card for a place, and what is real about it.
 
-import { buildCard, kindOf } from './body-facts.js';
+import { buildCard, buildPlaceCard, kindOf } from './body-facts.js';
 import { MOON_COUNT_DATE } from './facts.js';
 import { h, key, setHidden, truthMark } from './dom.js';
 import { currentPlace } from './place.js';
@@ -10,6 +10,8 @@ export const HONEST_NOTES = Object.freeze([
   ['The planets are where they are today.', 'Their places come from NASA orbit data for the moment you opened the app, then hold still while you fly, though they still spin. Moons use simpler orbits, so their places are marked Modeled.'],
   ['Trip clocks show time as measured from Earth.', 'Near light speed, a real crew would feel less time pass. This app ignores relativity, and it ignores how the view would warp and change color.'],
   ['Your view adapts, like an eye.', 'Sunlight at Pluto is about a thousand times weaker than at Earth. The picture brightens so you can see it. Bright ice and dark rock are also brought closer together, always in the right order.'],
+  ['The stars are real, with real distances.', 'The 118,000 cataloged stars are where the Gaia and Hipparcos space telescopes measured them. About one in thirty is too far away to measure well, so its distance is an estimate. The rest of the galaxy is Modeled: telescopes see most of it only through dust, from one place inside it.'],
+  ['The galaxy is where it is as seen from here.', 'Light from far places is old, so some of them have changed since. Every star holds still while you fly, and so do the planets of other stars.'],
   ['Space is silent.', 'What you hear is music and the sounds inside your ship.'],
   ['Faster than light is impossible.', 'Those speeds are here because space is too big to wait for. A Cruise picks whatever speed gets you there on time, and always shows it.'],
   ['The drifting dust is a visual effect.', 'Real space is so empty that nothing would stream past you, even at light speed. The specks, the camera’s sway and the wider view are here so speed can be felt. The dust gets livelier as you go faster, but it does not move at your true speed. Reduced motion in Settings turns it all off.'],
@@ -25,7 +27,7 @@ export const TRUTH_MEANINGS = Object.freeze([
 export const notesList = () => h('dl.notes', {}, ...HONEST_NOTES.map(([title, text]) =>
   h('div', {}, h('dt', {}, title), h('dd', {}, text))));
 
-export function createInfo({ flight, system, settings, worlds }, { close }) {
+export function createInfo({ flight, system, atlas, settings, accuracyOf }, { close }) {
   const { state } = flight;
   let follow = 'nearest'; // or 'target'
   let shown = '';
@@ -44,34 +46,35 @@ export function createInfo({ flight, system, settings, worlds }, { close }) {
     tabs, body);
 
   function draw() {
-    const nearestId = currentPlace(state, system).body.id;
+    const here = currentPlace(state, atlas);
+    const nearestId = here.body.id;
     const { targetId } = state;
     const both = Boolean(targetId) && targetId !== nearestId;
-    const place = system.get(both && follow === 'target' ? targetId : nearestId);
-    const look = worlds.accuracyOf(place);
+    const place = atlas.get(both && follow === 'target' ? targetId : nearestId);
+    const look = accuracyOf(place);
     const units = settings.get('units');
-    const stamp = [place.id, both, nearestId, targetId, units, look.label, look.note].join('|');
+    const stamp = [place.id, both, nearestId, targetId, units, here.away, look.label, look.note].join('|');
     if (stamp === shown) return;
     const samePlace = shown.startsWith(`${place.id}|`);
     shown = stamp;
 
     setHidden(tabs, !both);
     for (const { id, button } of tabButtons) {
-      button.textContent = id === 'nearest' ? `Nearest: ${system.get(nearestId).name}` : `Target: ${targetId ? system.get(targetId).name : ''}`;
+      button.textContent = id === 'nearest' ? `Nearest: ${atlas.get(nearestId).name}` : `Target: ${targetId ? atlas.get(targetId).name : ''}`;
       button.setAttribute('aria-pressed', String(id === (place.id === nearestId ? 'nearest' : 'target')));
     }
     title.textContent = place.name;
     kind.textContent = kindOf(place, system);
-    const card = buildCard(place, system, units, look);
+    const card = place.galactic ? buildPlaceCard(place, atlas, units, look) : buildCard(place, system, units, look);
+    if (here.away) card.truth.push({ ...accuracyOf(null), isSky: true });
     const { scrollTop } = body;
     body.replaceChildren(
       h('p.summary', {}, card.summary),
       h('h3', {}, 'What’s real here'),
-      h('ul.truths', {}, ...card.truth.map(({ label, text, isLook }) =>
-        h('li', {}, truthMark(label), h('p', {}, isLook ? `How it looks: ${text}` : text)))),
+      h('ul.truths', {}, ...card.truth.map(({ label, text, note, isLook, isSky }) =>
+        h('li', {}, truthMark(label), h('p', {}, isSky ? `The sky around you: ${note}` : isLook ? `How it looks: ${text}` : text)))),
       h('dl.numbers', {}, ...card.rows.map(([name, value]) => h('div', {}, h('dt', {}, name), h('dd', {}, value)))),
-      h('h3', {}, 'What we have seen'),
-      h('p', {}, card.seen),
+      ...(card.seen ? [h('h3', {}, 'What we have seen'), h('p', {}, card.seen)] : []),
       h('details', {}, h('summary', {}, 'About everything you see'), notesList()),
       h('p.dim.small', {}, card.rows.some(([name]) => name === 'Known moons') ? `Moon count from NASA’s JPL, ${MOON_COUNT_DATE}.` : ''),
     );

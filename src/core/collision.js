@@ -1,14 +1,15 @@
 // Swept collision. Checks the whole path of a step against every body, so the
 // ship cannot skip through a planet between two frames at any speed.
 
-import { addScaled, dot, length, sub } from './vec3.js';
+import { displacementKm, moveKm, toFrame } from './frames.js';
+import { addScaled, dot, length } from './vec3.js';
 
 /** Closest the ship may come to a body's center. */
 export const clearanceRadiusKm = (body) => body.radiusKm + (body.cloudTopKm ?? 0) + Math.max(1, body.radiusKm * 0.02);
 
 /** Distance along unit `direction` to a sphere, or Infinity. 0 if inside and moving in. */
 export function distanceToSphere(origin, direction, center, radius) {
-  const toCenter = sub(center, origin);
+  const toCenter = displacementKm(origin, center);
   const along = dot(toCenter, direction);
   if (along <= 0) return Infinity; // moving away
   // The perpendicular offset keeps precision that b*b - 4ac would lose far away.
@@ -19,6 +20,7 @@ export function distanceToSphere(origin, direction, center, radius) {
 
 /**
  * Move `distanceKm` along `direction`, stopping at the first body in the way.
+ * Positions may be in any frames.
  * @returns {{position, movedKm: number, hit: object|null}}
  */
 export function sweep(origin, direction, distanceKm, bodies) {
@@ -31,5 +33,7 @@ export function sweep(origin, direction, distanceKm, bodies) {
       hit = body;
     }
   }
-  return { position: addScaled(origin, direction, movedKm), movedKm, hit };
+  // A stop is worked out in the body's own frame, where a step is finest.
+  const from = hit ? toFrame(origin, hit.position.frame ?? 'solar') : origin;
+  return { position: moveKm(from, direction, movedKm), movedKm, hit };
 }

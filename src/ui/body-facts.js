@@ -1,7 +1,7 @@
 // Turns the catalog and the fact list into one card per place. Pure.
 
 import { AU_KM, LIGHT_SPEED_KM_S, formatDistance, formatDuration } from '../core/units.js';
-import { distance } from '../core/vec3.js';
+import { distanceKm } from '../core/frames.js';
 import { FACTS } from './facts.js';
 import { formatGravity, formatPeriod, formatTemperature } from './format.js';
 
@@ -25,11 +25,32 @@ export function surfaceGravity(body) {
 }
 
 export function kindOf(body, system) {
+  if (body.galactic) return PLACE_KIND[body.kind];
   if (body.kind === 'star') return 'Our star';
   if (body.kind === 'planet') return 'Planet';
   if (body.kind === 'dwarf') return 'Dwarf planet';
   const parent = system.get(body.parent).name;
   return body.id === 'moon' ? 'Earth’s moon' : `Moon of ${parent}`;
+}
+
+const PLACE_KIND = {
+  star: 'Star', planet: 'Planet of another star', 'neutron-star': 'Neutron star', 'black-hole': 'Black hole',
+  cluster: 'Star cluster', nebula: 'Nebula', region: 'Imagined place',
+};
+
+/** The card for a place beyond the solar system. @param place from the atlas */
+export function buildPlaceCard(place, atlas, units, look) {
+  const km = distanceKm(place.position, atlas.get('sun').position);
+  return {
+    summary: place.summary ?? '',
+    rows: [
+      ['Width', formatDistance(place.radiusKm * 2, units)],
+      ['From the Sun', formatDistance(km, units)],
+      ['Its light reaches us in', formatDuration(km / LIGHT_SPEED_KM_S)],
+    ],
+    truth: [{ label: look.label, text: look.note }],
+    seen: '',
+  };
 }
 
 /** @returns {{summary: string, rows: [string, string][], truth: {label: string, text: string}[]}} */
@@ -42,10 +63,10 @@ export function buildCard(body, system, units, look) {
   const lumpy = Math.min(...radiiKm) / Math.max(...radiiKm) < 0.85;
   add(lumpy ? 'Longest width' : 'Width', formatDistance(radiiKm[0] * 2, units));
   if (body.id !== 'sun') {
-    const sunKm = distance(body.position, system.get('sun').position);
+    const sunKm = distanceKm(body.position, system.get('sun').position);
     if (body.kind === 'moon') {
       const parent = system.get(body.parent);
-      add(`From ${parent.name}`, formatDistance(distance(body.position, parent.position), units));
+      add(`From ${parent.name}`, formatDistance(distanceKm(body.position, parent.position), units));
     } else {
       add('From the Sun today', `${formatDistance(sunKm, units)} (${(sunKm / AU_KM).toFixed(2)} au)`);
     }

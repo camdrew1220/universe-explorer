@@ -100,6 +100,7 @@ export function createTreeShip(renderer) {
       u.uBounce.value.copy(light.bounceDirection).applyQuaternion(toShip);
       u.uBounceColor.value.setRGB(...light.bounceColor);
       u.uSunlit.value = light.sunlit;
+      u.uSunColor.value.setRGB(...light.sunColor);
 
       // Roots trail behind a turn, like hair in water.
       turned.copy(lastFacing).invert().multiply(facing);

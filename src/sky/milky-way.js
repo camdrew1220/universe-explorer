@@ -95,6 +95,7 @@ export function createMilkyWay(renderer) {
     show,
     update(dimming) {
       material.uniforms.brightness.value = BRIGHTNESS * dimming;
+      mesh.visible = shown > 0 && dimming > 0;
     },
   };
 }

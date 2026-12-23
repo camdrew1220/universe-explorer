@@ -1,8 +1,10 @@
 // How the ship turns, skims past planets and sees the Sun. Pure math.
 
 import { clearanceRadiusKm, sweep } from '../core/collision.js';
+import { directionTo } from '../core/atlas.js';
+import { displacementKm, distanceKm, moveKm } from '../core/frames.js';
 import {
-  add, addScaled, cross, distance, dot, length, normalize, quatFromAxisAngle, quatMultiply, quatNormalize,
+  add, addScaled, cross, dot, length, normalize, quatFromAxisAngle, quatMultiply, quatNormalize,
   rotate, scale, sub, vec,
 } from '../core/vec3.js';
 
@@ -85,15 +87,15 @@ export function moveShip(position, direction, stepKm, bodies, canSkim) {
   const { hit } = result;
   if (!hit || !canSkim) return result;
 
-  const up = normalize(sub(result.position, hit.position));
+  const up = directionTo(hit.position, result.position);
   const descent = -dot(direction, up);
   if (descent > 0.5) return result; // steeper than 30 degrees
   const tangent = normalize(addScaled(direction, up, descent));
-  const radius = Math.max(clearanceRadiusKm(hit), distance(result.position, hit.position));
+  const radius = Math.max(clearanceRadiusKm(hit), distanceKm(result.position, hit.position));
   const slideKm = (stepKm - result.movedKm) * Math.sqrt(1 - descent * descent);
   const angle = slideKm / radius;
   if (angle > 0.1) return result; // a long stall, not a normal frame
-  const next = addScaled(hit.position,
+  const next = moveKm(hit.position,
     add(scale(up, Math.cos(angle)), scale(tangent, Math.sin(angle))), radius);
   const others = bodies.filter((body) => body !== hit);
   if (sweep(result.position, tangent, slideKm, others).hit) return result;
@@ -102,14 +104,14 @@ export function moveShip(position, direction, stepKm, bodies, canSkim) {
 
 /** Share of the Sun's disk visible from a position, 0 to 1, as bodies pass in front. */
 export function sunVisibility(position, sun, bodies) {
-  const toSun = sub(sun.position, position);
+  const toSun = displacementKm(position, sun.position);
   const sunKm = length(toSun);
   if (sunKm <= sun.radiusKm) return 1;
   const sunSize = Math.asin(sun.radiusKm / sunKm);
   let visible = 1;
   for (const body of bodies) {
     if (body === sun) continue;
-    const toBody = sub(body.position, position);
+    const toBody = displacementKm(position, body.position);
     const km = length(toBody);
     if (km >= sunKm || km <= body.radiusKm) continue;
     const size = Math.asin(body.radiusKm / km);
