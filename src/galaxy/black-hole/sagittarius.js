@@ -160,7 +160,7 @@ const LENS = `${HEADER}
       if (here < 1.0) c = mix(uHasAround > 0.5 ? around(from) : vec3(0.0), c, here);
       // Beside the glowing disk the eye adapts: the haze of the galaxy sinks away and its stars stay.
       float light = max(c.r, max(c.g, c.b));
-      c *= mix(1.0, light * 1.6 / (light + 0.62), uDark);
+      c *= mix(1.0, light * light * 1.8 / (light * light + 1.2), uDark);
       c *= smoothstep(-1.0, 1.0, past);
     }
     if (uDiskShown > 0.0) {

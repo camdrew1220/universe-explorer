@@ -10,8 +10,10 @@ import { scale } from '../../core/vec3.js';
 const EAGLE = axesAt(274.7, -13.807, EAGLE_UP);
 
 const DEPTH_NOTE = 'Its place and size are measured. We only see it from one side, so its depth is Modeled. The colors are those of telescope pictures, far brighter than eyes would see.';
+// The telescope pictures are sharpest from Earth's side, so that is where the ship arrives:
+// 5 degrees to one side of it, which leaves room for a curve on the way in.
 const nebula = (id, name, ra, dec, ly, radiusLy, extra = {}) => ({
-  id, name, kind: 'nebula', group: 'nebulae', at: { ra, dec, ly }, radiusLy, label: 'modeled', note: DEPTH_NOTE, ...extra,
+  id, name, kind: 'nebula', group: 'nebulae', at: { ra, dec, ly }, radiusLy, label: 'modeled', note: DEPTH_NOTE, arriveFrom: along(axesAt(ra, dec), [-0.07, 0.05, 1]), ...extra,
 });
 
 export const NEBULAE = [
