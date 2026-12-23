@@ -12,6 +12,7 @@ A true-to-scale 3D space explorer: the solar system and the Milky Way. Plain HTM
 - `node tools/title-text.mjs` — real browser: title words, Begin, sound button, Replay intro, return visits, Play from the beginning
 - `node tools/jitter.mjs` — measures jitter at four planets and two far stars
 - `node tools/journey.mjs [quality=low] [place ...]` — flies from Earth to a place in the galaxy and back, and fails on any visible cut
+- `node tools/nebula.mjs <place> [quality=low] [view ...]` — one nebula or region from any side: `40,10,2` (degrees around, above, radii), `x,y,z>x,y,z@fov` in its own units, or `ship`
 - `node tools/galaxy.mjs [view ...]` — pictures from anywhere in the galaxy: `vega`, `vega*4*50@30` (4 radii away, turned 50 degrees, 30 degree lens, no ship), or a free camera such as `0,90,60000>center@60`
 - `node tools/motion.mjs` — checks that Reverse, Keep in view and Cruise do not shake at eight planets, even with uneven frames
 - `node tools/ship.mjs [view ...]` — ship close-ups from every side and state (`SHIP=wren`, `AT=saturn`)
@@ -20,6 +21,7 @@ A true-to-scale 3D space explorer: the solar system and the Milky Way. Plain HTM
 - `python3 tools/worlds/bake-maps.py <sources> [body ...]` — rebuilds `assets/worlds/` from the original maps (rarely needed)
 - `node tools/worlds/gallery.mjs out.jpg earth:60 venus:20 sky:0:0:80` — contact sheet of worlds and sky without the ship
 - `python3 tools/sky/sum-gaia.py <folder>`, then `bake-milky-way.py <folder>` — rebuilds the Milky Way (streams 30 GB; rarely needed)
+- `python3 tools/nebulae/bake-maps.py orion|carina|pillars|crab|ring` — rebuilds `assets/nebulae/` from Hubble and Webb (rarely needed)
 - `python3 tools/stars/find-gaia.py <folder>`, then `find-distances.py`, then `node tools/build-star-distances.mjs` — rebuilds the star distances (rarely needed)
 - `python3 tools/stars/find-clusters.py <named_objects.json>` — then rebuilds the two clusters and the globular list, and corrects the Pleiades in the distances (rarely needed)
 - `node tools/shots.mjs [body ...]` — screenshots into `screenshots/` (not committed)
@@ -95,6 +97,8 @@ Each area exports one `create…(ctx)` from its `index.js` and returns an object
 - `scene: () => import('../nebulae/orion.js')`: the module that draws it. Optional `loadLy`: how near the ship must be to load it (60 radii by default).
 
 **Scenes.** `src/galaxy/scenes.js` loads a scene module when the ship comes near or heads there, and drops it when the ship leaves. The module exports `create(ctx, place)`, which returns `{ object, layer, ready, accuracy, update({ frame, km, radii, shownSeconds }), dispose() }`. `object` is placed at the center for you, in `layer`: `'galaxy'` (default, units are light-years, for anything large) or `'space'` (km, for solid things). `ready` is an optional promise; `accuracy` an optional `{ label, note }` that wins over the record's. A scene must fade itself in from nothing as it nears, must not stall a frame (use `view.compile`, bake in slices), and is rebuilt when the quality changes. `update` runs only while it is near. Suns, the star field and the Milky Way are always on instead, so they are not scenes.
+
+**Clouds.** Nebulae and Imagined regions share one engine, `src/galaxy/nebulae/cloud.js`: a scene gives `createCloud` a recipe (its comment lists the fields), whose `field` GLSL says where dust and three gases are and whose `glow` GLSL colors them. `bake.js` keeps the result and the starlight as 3D textures. The black hole is `src/galaxy/black-hole/`; `lens.js` there is pure math.
 
 **From sky to space.** The star field (`src/sky/stars.js`) is always 3D. Gaia's map fades into the model in `src/galaxy/milky-way/` between 120 and 2,500 light-years from home (`src/sky/handover.js`). `src/galaxy/milky-way/model.js` is the one description of the galaxy's shape; `paint.js` paints the disk from above, `volume.js` looks through it and `sparks.js` adds single clusters, gas clouds and giants. Looks of the named stars and their planets are data in `src/galaxy/stars/sun-looks.js` and `planet-looks.js`. The sky from Earth must not change.
 

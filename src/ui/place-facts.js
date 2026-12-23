@@ -106,7 +106,12 @@ export const PLACE_FACTS = Object.freeze({
   'eagle-nebula': {
     summary: 'Home of the Pillars of Creation: columns of cold gas and dust several light-years tall. Light from hot young stars above wears them away, while new stars form inside.',
     truth: [['real', 'Its place, width and the outline of the pillars are measured.'], ['modeled', 'The pillars’ depth is partly measured, and the rest is filled in.']],
-    seen: 'Made famous by Hubble in 1995 and seen through its dust by Webb in 2022.', also: ['pillars of creation', 'm16'],
+    seen: 'Made famous by Hubble in 1995 and seen through its dust by Webb in 2022.', also: ['m16'],
+  },
+  'pillars-of-creation': {
+    summary: 'Three columns of cold gas and dust, the tallest about 5 light-years from top to foot. Hot young stars above are slowly wearing them away. In the glowing red spots at their tips and edges, new stars are forming inside.',
+    truth: [['real', 'Their place, outline, color and the light on their near side come from Webb’s pictures.'], ['modeled', 'Their depth is partly measured, and the rest is filled in, as is the side we cannot see.']],
+    seen: 'Made famous by Hubble in 1995. Webb’s picture from 2022 looks through much of the dust.', also: ['m16', 'eagle nebula'],
   },
   'carina-nebula': {
     summary: 'A giant star factory, far larger than the Orion Nebula. It holds some of the heaviest stars known, among them Eta Carinae, which nearly blew itself apart in the 1840s and outshone almost every star in the sky.',
@@ -143,7 +148,7 @@ export const PLACE_FACTS = Object.freeze({
     seen: 'The Event Horizon Telescope published the first picture of its shadow in 2022.', also: ['black hole', 'galactic center', 'sgr a*'],
   },
   cathedral: {
-    summary: 'Towers of dust stand in two uneven rows around a far light, some of them taller than the distance from the Sun to the nearest stars. It is a place to slow down and look up.',
+    summary: 'Towers of dust stand in two uneven rows on either side of an open aisle 100 light-years long. The tallest rise more than 50 light-years. One cluster of young stars at the far end lights it all. Fly in slowly, and look up.',
     truth: [['imagined', 'All of it is made up, its place included. Dust hides this part of the galaxy from us, so nobody knows what is really here.']],
     seen: 'Based on real things: the Pillars of Creation and the cliffs of the Carina Nebula, as Hubble and Webb have seen them.', also: ['pillars', 'title'],
   },
