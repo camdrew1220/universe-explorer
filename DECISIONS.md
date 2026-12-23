@@ -170,6 +170,18 @@ Choices made along the way, and why. Each area writes under its own heading.
 - **All of the title's textures and shapes are freed when the game starts.** Replay intro builds them again.
 - **It is original.** The pillars, galaxy and web are generated in the browser from features seen by Webb and Hubble. No image was used.
 
+## Title sequence: critique rounds
+
+- **The pillars were laid out again as five clear pairs**, each lower than the last, with far less twisting. Height and a straight aisle do more for the feeling than extra shapes did. The nearest pairs stand almost in the dark, so the eye goes to the light.
+- **A second cluster, out of sight above, sends light across the aisle.** Its shafts are worked out once and kept with the other 3D textures. A burst of rays around the far light was tried and dropped: it looked like a poster, and close to a religious symbol.
+- **The thin spires are worn to points and leaning**, because two rounded ones beside the light looked like a gate.
+- **Newborn stars sit in hollows they have blown for themselves**, so their glow has a shape instead of a red blur.
+- **The cloud floor has a gap below the light and a torn underside.** Begin sits over the dark gap, and nothing looks cut flat from outside.
+- **The web is now made of strands, not blurred dots.** Two places are joined only if no third is nearer to both, which gives a web and not a tangle. Each strand has its own spot on a limb of the ship, so the strands really do become the branches.
+- **Galaxies stream past between our own and the web**, or that second would be empty.
+- **Dawn glows along Earth's edge** for a few seconds, warm near the Sun and blue beyond. Only the film adds this light; the game's Earth is unchanged.
+- **The pillars never use more than a set number of pixels** (0.62 million on Medium), so a large window stays smooth.
+
 ## Title sequence: words and music
 
 - **The title is set in Marcellus**, whose letters follow Roman ones cut in stone. It keeps its shape over bright dust where thinner faces broke up. The words sit above the middle so the ship keeps the center to itself.

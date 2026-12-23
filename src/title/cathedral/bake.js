@@ -221,6 +221,10 @@ export function createBake(renderer, quality) {
     return target;
   };
   const detail = makeTexture([64, 64, 64], THREE.UnsignedByteType, THREE.RepeatWrapping);
+  // Smaller copies for things far away: less shimmer, and quicker to read.
+  detail.texture.generateMipmaps = true;
+  detail.texture.minFilter = THREE.LinearMipmapLinearFilter;
+  detail.texture.mipmapsAutoUpdate = false; // only once, when the last slice is done
   const dust = makeTexture(size, THREE.UnsignedByteType, THREE.ClampToEdgeWrapping);
   const beams = makeTexture(size.map((n) => n / 2), THREE.UnsignedByteType, THREE.ClampToEdgeWrapping);
   const light = makeTexture(size.map((n) => n / 2), THREE.HalfFloatType, THREE.ClampToEdgeWrapping);
@@ -291,6 +295,7 @@ export function createBake(renderer, quality) {
         }
         triangle.material = job.material;
         job.material.uniforms.uLayer.value = (layer + 0.5) / job.target.depth;
+        detail.texture.mipmapsAutoUpdate = job.target === detail && layer === detail.depth - 1;
         renderer.setRenderTarget(job.target, layer);
         renderer.render(scene, camera);
         done += 1;
