@@ -106,7 +106,7 @@ const JET_FRAGMENT = `
     shock += 0.4 * smoothstep(0.66, 0.77, front) * smoothstep(0.80, 0.76, front) * exp(-off * off * 11.0);
     float sheath = 0.07 * exp(-off * off * 6.0) * smoothstep(1.0, 0.5, s) * smoothstep(0.0, 0.1, s);
     vec3 color = mix(vec3(1.0, 0.88, 0.70), vec3(0.42, 0.80, 0.95), smoothstep(0.05, 0.7, s));
-    vec3 light = color * (c * 0.9 + sheath) + vec3(0.95, 0.46, 0.42) * shock * 0.7;
+    vec3 light = color * (c * 0.9 + sheath) + vec3(0.95, 0.40, 0.36) * shock * 0.22;
     gl_FragColor = vec4(light * vSeen * uShown * mix(1.0, uSwell, 0.6), 1.0);
   }`;
 

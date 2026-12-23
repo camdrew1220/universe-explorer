@@ -69,6 +69,8 @@ export function homeAt(filmTime) {
     veil: 1 - smooth(3.6, 6.8, time),
     sap: smooth(3.8, 6.5, time),
     power: 0.55 * smooth(6.5, 9, time),
+    /** Sunlight caught in the thin air along Earth's edge. */
+    dawn: window_(6.6, 8.3, 9.0, 10.2, time),
     glare: 1 - 0.93 * smooth(9.4, 12.2, time),
     shown: 1 - smooth(13.2, 14.2, time),
   };
@@ -79,7 +81,7 @@ export function homeAt(filmTime) {
 const aisle = createCurve([[12.2, -18], [14.4, -7.5], [17.2, 0.6], [21, 3.4], [30, 8.5]]);
 const pullBack = createCurve([
   [30, Math.log(8.5 - CATHEDRAL_MIDDLE)], [31.1, 4.4], [32.2, 8.2], [33.3, Math.log(56000)], [34.3, Math.log(70000)],
-  [35.2, 14.6], [36.5, Math.log(1.3e8)], [38.2, Math.log(1.75e8)], [LOOP_SECONDS, Math.log(1.8e8)],
+  [35.1, 14.8], [36.3, Math.log(1.2e8)], [38.2, Math.log(1.7e8)], [LOOP_SECONDS, Math.log(1.75e8)],
 ]);
 
 /** Distance from the middle of the cathedral, in its units. */
@@ -95,7 +97,7 @@ export function cathedralAt(time) {
     z: CATHEDRAL_MIDDLE + far,
     x: 0.35 * Math.sin((time - 13) * 0.19) * window_(13, 17, 28, 31, time),
     y: 0.3 * smooth(13, 20, time) + 1.4 * smooth(29.5, 31.5, time),
-    pitch: 7.5 * window_(13.5, 18, 29.8, 32, time), // degrees
+    pitch: 10 * window_(13.5, 18, 29.8, 32, time), // degrees
     /** The height the pillars have grown to. */
     rise: -11 + 45 * smooth(12.4, 17.5, time),
     /** Everything brightens slowly toward the middle of the scene. */
@@ -122,16 +124,16 @@ export function webAt(time) {
   const megaLightYears = (distanceAt(time) * LIGHT_YEARS_PER_UNIT) / 1e6;
   return {
     megaLightYears,
-    shown: time < 33 ? 0 : smooth(13.4, 16, Math.log(Math.max(1, megaLightYears * 1e6))) * (1 - smooth(38.7, 39.8, time)),
+    shown: time < 33 ? 0 : smooth(13.0, 15.5, Math.log(Math.max(1, megaLightYears * 1e6))) * (1 - smooth(39.0, 39.9, time)),
     /** Strands of galaxies drawing together into branches. */
-    branches: smooth(36.9, 39.0, time),
+    branches: clamp01((time - 37.1) / 1.9),
     /** The speck in the middle: our galaxy, then the first blossom. */
     speck: smooth(33.9, 35.2, time) * (1 - smooth(38.8, 39.9, time)),
   };
 }
 
 /** Stars streaming past, only while the camera moves quickly. */
-export const streamingAt = (time) => Math.max(window_(9.8, 11.2, 13.4, 15.2, time), window_(30.2, 31, 32.2, 32.9, time));
+export const streamingAt = (time) => Math.max(window_(9.8, 11.2, 13.4, 15.2, time), window_(30.2, 31, 32.2, 32.9, time), 0.6 * window_(34.4, 35.1, 35.5, 36.3, time)); // at the end, galaxies
 /** A clock for the streaming stars that runs with the logarithm of distance. */
 export const streamClock = (time) => (time < 16 ? homeDistance(time) : logDistance(time));
 
