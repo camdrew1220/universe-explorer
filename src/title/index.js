@@ -6,9 +6,11 @@ import { createTitleScreen } from '../ui/title/index.js';
 import { startMode } from '../ui/title/mode.js';
 import { STARTS, createTitleClock, textAt } from './timeline.js';
 
+const REWIND_SECONDS = 1.2;
+
 const OFF = Object.freeze({
   phase: 'off', mode: null, time: 0, told: false, resting: 0, scene: null, ambient: 0, holding: false, begun: false,
-  dive: 0, diveSeconds: 0, text: Object.freeze({ title: 0, line: 0, prompt: 0, imagined: 0 }),
+  dive: 0, diveSeconds: 0, rewind: 0, text: Object.freeze({ title: 0, line: 0, prompt: 0, imagined: 0, again: 0 }),
 });
 
 /**
@@ -32,6 +34,7 @@ export function createTitle(ctx) {
   let lastScene = null;
   let waited = false;
   let held = null;
+  let rewinding = false; // going dark, to play the story from the beginning
 
   const title = {
     /** Starts from `mode`: 'intro' | 'cathedral' | 'calm'. */
@@ -39,6 +42,7 @@ export function createTitle(ctx) {
       clock = createTitleClock(mode, time);
       lastScene = null;
       waited = false;
+      rewinding = false;
       input.blocked = true;
       root.hidden = false;
       film = createFilm(ctx, mode);
@@ -46,13 +50,25 @@ export function createTitle(ctx) {
     },
     /** Dive into the game. Safe to call at any moment, more than once. */
     begin() {
-      if (clock?.begin()) settings.set('introSeen', true);
+      if (!clock?.begin()) return;
+      rewinding = false;
+      settings.set('introSeen', true);
+    },
+    /** From the settled title: fade out, then play the whole story again. */
+    playAgain() {
+      if (clock && !clock.state.begun) rewinding = true;
     },
     /** The game loop calls this instead of the game's updates while `phase` is not 'off'. */
     update(frame) {
       // Wait in the dark until the first picture is ready.
       if (held) Object.assign(clock.state, held);
       else if (film.canOpen) clock.update(frame.dt, film.sceneReady, film.gameReady);
+      const rewind = Math.min(1, Math.max(0, clock.state.rewind + (rewinding ? 1 : -1) * (Math.min(frame.dt, 0.1) / REWIND_SECONDS)));
+      if (rewinding && rewind === 1) {
+        rewinding = false;
+        clock = createTitleClock('intro');
+        film.restart();
+      } else clock.state.rewind = rewind;
       const { state } = clock;
       if (state.scene !== lastScene) {
         lastScene = state.scene;

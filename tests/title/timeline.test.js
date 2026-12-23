@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DIVE, FADE, LOOP_SECONDS, MOMENTS, REST, RETURN, SCENES, STARTS, TEXT, createTitleClock, sceneAt, textAt } from '../../src/title/timeline.js';
+import { DIVE, FADE, MOMENTS, REST, SCENES, STARTS, TEXT, TOLD_AT, createTitleClock, sceneAt, textAt } from '../../src/title/timeline.js';
 
 const ready = () => true;
 const run = (clock, seconds, sceneReady = ready, gameReady = true, dt = 1 / 60) => {
@@ -10,18 +10,19 @@ const run = (clock, seconds, sceneReady = ready, gameReady = true, dt = 1 / 60) 
 
 test('the scenes fill the story with no gaps', () => {
   assert.equal(SCENES[0].start, 0);
-  assert.equal(SCENES.at(-1).end, LOOP_SECONDS);
   SCENES.slice(1).forEach((scene, i) => assert.equal(scene.start, SCENES[i].end));
-  for (const time of Object.values(MOMENTS)) assert.ok(time >= 0 && time < LOOP_SECONDS);
-  assert.equal(sceneAt(13).id, 'cathedral');
+  for (const time of Object.values(MOMENTS)) assert.ok(time >= 0 && time < SCENES.at(-1).end);
+  assert.equal(sceneAt(25).id, 'cathedral');
 });
 
-test('text is the same at both ends of the story, and the line follows the title', () => {
-  assert.deepEqual(textAt(0), textAt(LOOP_SECONDS));
-  for (const track of Object.values(TEXT)) track.slice(1).forEach(([time], i) => assert.ok(time > track[i][0]));
-  assert.ok(textAt(20).title === 1 && textAt(20).line === 0);
-  const galaxy = textAt(33);
-  assert.deepEqual([galaxy.title, galaxy.line, galaxy.imagined, galaxy.prompt], [0, 0, 0, 0.5], 'Begin stays quiet while there is more to see');
+test('the line follows the title, and the words come once', () => {
+  for (const track of Object.values(TEXT)) {
+    track.slice(1).forEach(([time, value], i) => assert.ok(time > track[i][0] && value >= track[i][1]));
+    assert.equal(track.at(-1)[1], 1);
+    assert.ok(track.at(-1)[0] < TOLD_AT);
+  }
+  assert.ok(textAt(31).title === 1 && textAt(31).line === 0);
+  assert.deepEqual(textAt(16), { title: 0, line: 0, imagined: 0, prompt: 0.5 }, 'Begin stays quiet while there is more to see');
 });
 
 test('return visits open with the title showing, reduced motion stays calm', () => {
@@ -34,25 +35,25 @@ test('return visits open with the title showing, reduced motion stays calm', () 
   assert.equal(calm.text.title, 1);
 });
 
-test('the story plays once in full, then comes back to the title and stays', () => {
+test('the story plays once in full, then settles and stays', () => {
   const clock = createTitleClock('intro');
   const { state } = clock;
   const seen = [];
-  let before = { time: 0, text: { ...state.text } };
-  for (let i = 0; i < 60 * 300; i++) {
+  let before = { time: 0, move: 1 / 60, text: { ...state.text } };
+  for (let i = 1; i < 60 * 300; i++) {
     clock.update(1 / 60, ready, true);
     if (seen.at(-1) !== state.scene) seen.push(state.scene);
-    const wrapped = before.time > 39 && state.time < 1;
-    if (!wrapped) assert.ok(Math.abs(state.time - before.time) < 0.06, `the picture jumps at ${i / 60} s`);
+    const move = state.time - before.time;
+    assert.ok(Math.abs(move - before.move) < 0.0005, `the pace jumps at ${i / 60} s`);
     for (const name of Object.keys(before.text)) assert.ok(Math.abs(state.text[name] - before.text[name]) < 0.05, `${name} jumps at ${i / 60} s`);
-    if (Math.abs(i / 60 - LOOP_SECONDS) > 0.05) assert.equal(state.told, i / 60 > LOOP_SECONDS, `told at ${i / 60} s`);
-    before = { time: state.time, text: { ...state.text } };
-    if (i / 60 > LOOP_SECONDS + RETURN.at(-1)[0]) {
-      assert.ok(state.time >= REST.from - 1e-6 && state.time <= REST.to + 1e-6);
-      assert.deepEqual(state.text, { title: 1, line: 1, prompt: 1, imagined: 1 });
-    }
+    before = { time: state.time, move, text: { ...state.text } };
+    if (i / 60 > 45) {
+      assert.ok(state.time >= REST.near - 1e-6 && state.time <= REST.far + 1e-6);
+      assert.deepEqual(state.text, { title: 1, line: 1, prompt: 1, imagined: 1, again: 1 });
+      assert.equal(state.told, true);
+    } else if (i / 60 < TOLD_AT - 0.1) assert.ok(!state.told && state.text.again === 0);
   }
-  assert.deepEqual(seen, [...SCENES.map(({ id }) => id), 'blossom', 'leaving', 'cathedral']);
+  assert.deepEqual(seen, SCENES.map(({ id }) => id));
   assert.ok(state.resting > 200);
 });
 
@@ -63,17 +64,19 @@ test('a return visit settles in the same place and keeps its words', () => {
     clock.update(1 / 60, ready, true);
     assert.ok(Math.abs(clock.state.time - before) < 0.02);
     assert.equal(clock.state.scene, 'cathedral');
-    assert.deepEqual(clock.state.text, { title: 1, line: 1, prompt: 1, imagined: 1 });
+    const { again, ...words } = clock.state.text;
+    assert.deepEqual(words, { title: 1, line: 1, prompt: 1, imagined: 1 });
     before = clock.state.time;
   }
-  assert.ok(before >= REST.from && before <= REST.to);
+  assert.ok(before >= REST.near && before <= REST.far);
+  assert.equal(clock.state.text.again, 1);
 });
 
 test('it waits at the edge of a scene that is not ready, then goes on', () => {
   const clock = createTitleClock('intro');
   const state = run(clock, 60, (id) => id !== 'cathedral');
-  assert.equal(state.scene, 'leaving');
-  assert.ok(state.holding && state.time > 12.6);
+  assert.equal(state.scene, 'web');
+  assert.ok(state.holding && state.time > 23.6);
   run(clock, 2);
   assert.equal(state.scene, 'cathedral');
   assert.equal(state.holding, false);
@@ -88,7 +91,7 @@ test('Begin works in every scene, lasts as long as it says, and waits for the ga
     while (clock.state.phase !== 'off') { clock.update(1 / 60, ready, true); seconds += 1 / 60; }
     assert.ok(Math.abs(seconds - DIVE.seconds) < 0.05);
   }
-  const settled = createTitleClock('intro', 39);
+  const settled = createTitleClock('intro', 30);
   run(settled, 60);
   settled.begin();
   assert.equal(run(settled, DIVE.seconds - 0.1).phase, 'diving');

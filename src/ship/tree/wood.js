@@ -8,7 +8,6 @@ import {
 export function createWoodBuilder() {
   const data = { position: [], normal: [], along: [], uv: [], shade: [] };
   const index = [];
-  const limbs = []; // { points, radius } of each branch, for the title sequence
 
   /**
    * A sheet of points. `at(row, column)` returns { point, uv, ao, moss }.
@@ -67,7 +66,7 @@ export function createWoodBuilder() {
     }, { closed: true });
   }
 
-  return { data, index, limbs, sheet, tube };
+  return { data, index, sheet, tube };
 }
 
 export function growHull(wood) {
@@ -173,7 +172,6 @@ export function growCrown(wood, random) {
     }
     wood.tube(points, (t) => radius * (level === 0 ? 1 + 0.9 * (1 - smooth(0, 0.16, t)) : 1) * mix(1, 0.3, t) + 0.008,
       { sides: level === 0 ? 10 : level === 1 ? 6 : 4, seed: group + level, moss: level ? 0.3 : 1, ao: (t) => (level ? 0.85 : mix(0.6, 1, t)) });
-    wood.limbs.push({ points, radius });
     if (level === 2) {
       twigs.push({ point: points.at(-1), direction: heading, group });
       return;

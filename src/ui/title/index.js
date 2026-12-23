@@ -1,5 +1,5 @@
 // The words over the title sequence: the title, the line below it, Begin, the
-// sound button and the Imagined label. How visible each one is comes from
+// button that plays it again, the sound button and the Imagined label. How visible each one is comes from
 // `title.text`; see src/title/timeline.js.
 
 import { h, setHidden, setText, truthMark } from '../dom.js';
@@ -8,6 +8,7 @@ const TITLE = 'Explore Our Universe';
 const LINE = 'All this light, and most of it still unseen.';
 const OPENING_SECONDS = 1.4; // on return visits the words are there at once, but not with a snap
 const WAIT_SECONDS = 1.5; // how long a hold lasts before it is explained
+const AGAIN_LIGHT = 0.72; // quieter than Begin
 const STILL_MS = 3000; // the pointer hides when it has not moved for this long
 
 const smooth = (t) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
@@ -37,8 +38,9 @@ export function createTitleScreen({ title, audio, settings, events }, root) {
   const imagined = truthMark('imagined');
   const soundText = h('span', {});
   const sound = h('button.sound', { onclick: () => toggleSound() }, h('i', { 'aria-hidden': 'true' }), soundText);
+  const again = h('button.again', { onclick: () => title.playAgain() }, h('i', { 'aria-hidden': 'true' }, '↺'), 'Play from the beginning');
   const wait = h('p.wait', { role: 'status' });
-  root.append(words, begin, imagined, sound, wait);
+  root.append(words, begin, imagined, again, sound, wait);
 
   // Begin and sound ----------------------------------------------------------
   const isPlaying = () => Boolean(audio?.running) && !settings.get('muted');
@@ -55,12 +57,13 @@ export function createTitleScreen({ title, audio, settings, events }, root) {
       audio?.start();
     }
   }
-  // A click anywhere begins, except on the sound button.
-  root.addEventListener('click', (event) => { if (!sound.contains(event.target)) start(); });
+  // A click anywhere begins, except on the buttons that do something else.
+  const others = [sound, again];
+  root.addEventListener('click', (event) => { if (!others.some((button) => button.contains(event.target))) start(); });
   addEventListener('keydown', (event) => {
     if (title.phase === 'off' || event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
     if (event.code === 'KeyM') toggleSound();
-    if (!['Enter', 'NumpadEnter', 'Space'].includes(event.code) || event.target === sound) return;
+    if (!['Enter', 'NumpadEnter', 'Space'].includes(event.code) || others.includes(event.target)) return;
     event.preventDefault(); // or Begin would also be clicked
     start();
   });
@@ -88,12 +91,13 @@ export function createTitleScreen({ title, audio, settings, events }, root) {
 
   return {
     update({ dt }) {
-      const { text, mode, ambient } = title;
-      const opening = mode !== 'intro' ? smooth(ambient / OPENING_SECONDS) : 1;
+      const { text, mode, ambient, rewind } = title;
+      const opening = (mode !== 'intro' ? smooth(ambient / OPENING_SECONDS) : 1) * (1 - rewind);
       fade(name, text.title * opening, '--light');
       fade(line, text.line * opening);
       fade(begin, text.prompt * opening);
       fade(imagined, text.imagined * opening);
+      fade(again, text.again * opening * AGAIN_LIGHT);
       setText(soundText, isPlaying() ? 'Sound off' : 'Sound on');
       root.classList.toggle('is-playing', isPlaying());
       root.classList.toggle('is-begun', title.begun);

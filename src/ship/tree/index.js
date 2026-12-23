@@ -69,7 +69,7 @@ export function createTreeShip(renderer) {
     root,
     framing: FRAMING,
     /** For the title sequence: where things grow, the parts seen from outside, and the shared uniforms. */
-    grown: { leaves, blossoms, limbs: builder.limbs, wood: builder.data.position, triangles: builder.index }, outside, shared,
+    grown: { leaves, blossoms }, outside, shared,
     leafSizes: leafMesh.geometry.getAttribute('spot'),
     /** See src/ship/index.js for the signals. */
     update({ dt, power, reverse, ftl, inCockpit, light, orientation, eye, reducedMotion, wake }) {

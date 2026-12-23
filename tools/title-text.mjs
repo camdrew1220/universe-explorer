@@ -16,7 +16,7 @@ const getReady = () => page.evaluate(async () => {
   const { film } = title;
   loop.step(0);
   film.finish();
-  while (!film.gameReady || !film.canOpen || !['leaving', 'web'].every(film.sceneReady)) await new Promise((resolve) => setTimeout(resolve, 20));
+  while (!film.gameReady || !film.canOpen || !['leaving', 'galaxy'].every(film.sceneReady)) await new Promise((resolve) => setTimeout(resolve, 20));
 });
 const open = async (query) => {
   await page.goto(`${page.url().split('?')[0]}?${query}`);
@@ -50,29 +50,41 @@ try {
   assert.equal(await page.locator('#ui .destinations').isVisible(), false);
 
   // The words follow the timeline.
-  await step(23.4);
+  await step(34.5);
   await page.getByRole('heading', { name: 'Explore Our Universe' }).waitFor();
   await page.getByText('All this light, and most of it still unseen.').waitFor();
-  assert.deepEqual([await opacity('.words p'), await opacity('.begin'), await opacity('.truth')], [1, 0.5, 1]);
-  await step(8); // the galaxy
-  assert.deepEqual([await see('.words p').isVisible(), await opacity('.begin'), await see('.truth').isVisible()], [false, 0.5, false]);
+  assert.deepEqual([await opacity('.words p'), await opacity('.begin'), await opacity('.truth')], [1, 1, 1]);
+  assert.equal(await see('.again').isVisible(), false, 'not while the story is still playing');
 
   // The story plays once, then settles on the title with Begin fully up, and stays.
   await step(8);
   assert.equal(await page.evaluate(() => explorer.title.told), true);
+  assert.ok(await see('.again').isVisible() && await opacity('.again') < 1);
   for (const wait of [20, 90]) {
     await step(wait);
     assert.equal(await page.evaluate(() => explorer.title.scene), 'cathedral');
     assert.deepEqual([await opacity('.words p'), await opacity('.begin'), await opacity('.truth')], [1, 1, 1]);
   }
 
+  // It plays again from the beginning when asked, by mouse or keyboard, without starting the game.
+  for (const press of [() => see('.again').click(), () => see('.again').press('Enter')]) {
+    await press();
+    await step(1.4);
+    assert.deepEqual(await page.evaluate(() => [explorer.title.scene, explorer.title.told, explorer.title.begun, explorer.title.mode]), ['blossom', false, false, 'intro']);
+    assert.equal(await see('.again').isVisible(), false);
+    await step(15);
+    assert.deepEqual([await see('h1').isVisible(), await opacity('.begin')], [false, 0.5], 'the galaxy, with Begin waiting quietly');
+    await step(35);
+    assert.equal(await page.evaluate(() => explorer.title.told), true);
+  }
+
   // Begin works before the prompt is even visible, by Enter, Space, the button or a click anywhere.
   const presses = {
     'intro&t=0': () => page.keyboard.press('Enter'),
     'intro&t=9': () => page.keyboard.press('Space'),
-    'cathedral&t=24': () => see('.begin').click(),
-    'intro&t=33': () => page.keyboard.press('NumpadEnter'),
-    'intro&t=37': () => page.mouse.click(300, 200),
+    'cathedral&t=30': () => see('.begin').click(),
+    'intro&t=16': () => page.keyboard.press('NumpadEnter'),
+    'intro&t=22': () => page.mouse.click(300, 200),
   };
   for (const [query, press] of Object.entries(presses)) {
     await open(`paused&title=${query}`);
@@ -103,6 +115,10 @@ try {
   await step(0.5);
   assert.deepEqual([(await state()).mode, (await state()).phase, (await state()).blocked], ['intro', 'playing', true]);
 
+  // On a return visit the button is there too.
+  await open('title&paused');
+  assert.equal(await see('.again').isVisible(), true);
+
   // Reduced motion opens in the calm scene.
   await page.evaluate(() => explorer.settings.set('reducedMotion', true));
   await open('title&paused');
@@ -119,7 +135,7 @@ try {
   for (const [width, height] of [[390, 844], [844, 390], [1280, 720], [1728, 1000], [2560, 1300]]) {
     await page.setViewportSize({ width, height });
     await step(0.1);
-    const boxes = await page.evaluate(() => ['.words', '.begin', '.truth', '.sound'].map((selector) => {
+    const boxes = await page.evaluate(() => ['.words', '.begin', '.truth', '.again', '.sound'].map((selector) => {
       const parts = selector === '.words' ? document.querySelectorAll('#title .word, #title .words p') : document.querySelectorAll(`#title ${selector}`);
       const all = [...parts].map((node) => node.getBoundingClientRect());
       return { left: Math.min(...all.map((b) => b.left)), right: Math.max(...all.map((b) => b.right)), top: Math.min(...all.map((b) => b.top)), bottom: Math.max(...all.map((b) => b.bottom)) };

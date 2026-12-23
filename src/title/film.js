@@ -14,7 +14,6 @@ import { createWeb } from './web.js';
 const PATIENCE_MS = 20000; // a map that never comes should not hold the film forever
 const BAKE_PER_FRAME = { waiting: 26, playing: 5 };
 const KEEP = Object.freeze({ keepMaps: true });
-const CLOSING = 38.7; // from here the first blossom waits behind the web
 const OPENING_SECONDS = 1.4; // out of black
 
 export function createFilm(ctx, mode) {
@@ -80,9 +79,10 @@ export function createFilm(ctx, mode) {
   let asked = false;
   let gameView = 0; // the window's shape when the game's view was last read
   let opened = 0; // seconds since the first picture
+  let playing = mode;
 
   /** The web takes a while to grow, so it is done in small pieces. */
-  const growing = createWeb(home.branchesSeen(), quality);
+  const growing = createWeb(quality);
   function growWeb(milliseconds) {
     if (web) return;
     const until = performance.now() + milliseconds;
@@ -109,24 +109,23 @@ export function createFilm(ctx, mode) {
         dust.camera.quaternion.copy(turnDown);
         dust.camera.updateMatrixWorld();
         turn.setFromMatrix4(m4.makeRotationFromQuaternion(turnDown));
-        const look = { eye, turn, spread, time: ambient, rise: cathedral.rise, shown: cathedral.shown, swell: cathedral.swell, far: cathedral.light };
+        const look = { eye, turn, spread, time: ambient, rise: cathedral.rise, shown: cathedral.shown, swell: cathedral.swell };
         march.draw({ ...look, still: calm }, width, height);
         lights.update({ ...look, height });
       }
       galaxy.draw(now.galaxy, spread, width, height);
       dawn.update(now.dawn, spread);
       stream.update({ time, shown: now.streaming, height });
-      web?.update(now.web, ambient, height);
+      web?.update(now.web, cathedral, turnDown, height);
 
       const { lantern: ship } = now;
-      lantern.set({ x: ship.x, y: ship.y, size: 0.11 * ship.size, color: [1.0, 0.60, 0.52], light: ship.light, tail: 0.5 * smooth(13, 17, time) }, spread);
-      // The nebula in its arm, then our whole galaxy, then the blossom that starts it all again.
-      if (now.web.speck > 0 || now.closing) {
-        const last = smooth(37.5, 39.5, time);
-        spot.set({ x: 0, y: 0, size: 0.055 + 0.01 * last, color: [1.0, 0.80 - 0.32 * last, 0.62], light: now.web.speck * (0.55 - 0.45 * last) }, spread);
+      lantern.set({ x: ship.x, y: ship.y, size: 0.11 * ship.size, color: [1.0, 0.60, 0.52], light: ship.light, tail: 0.5 * ship.tail }, spread);
+      // Home in its arm of the galaxy, then our whole galaxy in the web.
+      if (now.web.speck > 0) {
+        spot.set({ x: 0, y: 0, size: 0.055, color: [1.0, 0.80, 0.62], light: now.web.speck * 0.55 }, spread);
       } else {
         galaxy.nebulaAt(now.galaxy, nebula);
-        spot.set({ x: nebula.x / -nebula.z, y: nebula.y / -nebula.z, size: 0.07, color: [1.0, 0.58, 0.48], light: now.galaxy.spot * 0.8 }, spread);
+        spot.set({ x: nebula.x / -nebula.z, y: nebula.y / -nebula.z, size: 0.07, color: [1.0, 0.78, 0.60], light: now.galaxy.spot * 0.8 }, spread);
       }
     },
     layers(game) {
@@ -135,11 +134,9 @@ export function createFilm(ctx, mode) {
       const space = game.find(({ name }) => name === 'space');
       return [
         now.sky > 0 && game.find(({ name }) => name === 'sky'),
-        (now.galaxy.shown > 0 || now.streaming > 0 || now.galaxy.spot > 0 || now.web.speck > 0) && !now.closing && far,
-        now.closing && space,
-        now.closing && far,
+        (now.galaxy.shown > 0 || now.streaming > 0 || now.galaxy.spot > 0 || now.web.speck > 0) && far,
         now.web.shown > 0 && webLayer,
-        now.home && !now.closing && space,
+        now.home && space,
         now.dawn > 0 && air,
         now.cathedral.shown > 0 && dust,
         front, top,
@@ -156,8 +153,14 @@ export function createFilm(ctx, mode) {
       return true;
     },
     /** Can the first picture be shown? The clock waits for this. */
-    get canOpen() { return mode === 'intro' ? ready.film : ready.film && bake.ready; },
-    get gameReady() { return ready.game && (mode === 'intro' || bake.ready); },
+    get canOpen() { return playing === 'intro' ? ready.film : ready.film && bake.ready; },
+    get gameReady() { return ready.game && (now?.time < 13 || (bake.ready && web !== null)); },
+
+    /** Start over with the same pieces, out of black. */
+    restart() {
+      playing = 'intro';
+      opened = 0;
+    },
 
     /** For tools: bake and grow everything at once, and skip the fade from black. */
     finish() {
@@ -174,11 +177,11 @@ export function createFilm(ctx, mode) {
       const canOpen = this.canOpen;
       if (ready.film) {
         bake.step(canOpen ? BAKE_PER_FRAME.playing : BAKE_PER_FRAME.waiting);
-        growWeb(canOpen ? 2.5 : 8);
+        growWeb(canOpen && !state.begun ? 2.5 : 8);
       }
       if (canOpen) opened += Math.min(frame.dt, 0.1);
       const { ambient, dive } = state;
-      const calm = mode === 'calm';
+      const calm = playing === 'calm';
       const diving = dive > 0 && !calm;
       const plan = diving ? diveAt(state.time, dive) : { time: state.time, home: 0, together: false };
       const { time } = plan;
@@ -198,9 +201,8 @@ export function createFilm(ctx, mode) {
         time, ambient, calm, cathedral, onlyGame,
         galaxy: galaxyAt(time), web: webAt(time), streaming: streamingAt(time) * (landing ? 1 - smooth(0, 0.35, landing.home) : 1),
         lantern: lamp,
-        closing: time > CLOSING,
         dawn: 0,
-        home: !calm && (landing !== null || time < 14.2 || time > CLOSING),
+        home: !calm && (landing !== null || time < 14.2),
         sky: landing ? 1 : skyAt(time),
       };
       if (landing) cathedral.shown *= 1 - smooth(0, 0.12, landing.home);
@@ -232,7 +234,7 @@ export function createFilm(ctx, mode) {
         sky.update(frame);
       }
       const opening = 1 - smooth(0, OPENING_SECONDS, opened);
-      curtain.material.uniforms.uDark.value = Math.max(opening, fading ? 1 - Math.abs(2 * dive - 1) : 0);
+      curtain.material.uniforms.uDark.value = Math.max(opening, state.rewind, fading ? 1 - Math.abs(2 * dive - 1) : 0);
       curtain.visible = curtain.material.uniforms.uDark.value > 0;
       view.render(frame);
     },

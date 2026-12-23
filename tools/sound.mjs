@@ -28,9 +28,9 @@ const rendered = await page.evaluate(async ({ rate, wantWav }) => {
     const buffer = await context.startRendering();
     return [buffer.getChannelData(0), buffer.getChannelData(1)];
   }
-  /** The title from black, Begin at 32 seconds, and the flight music it settles into. */
+  /** The title from black, Begin at 50 seconds, and the flight music it settles into. */
   async function renderTitle(volumesUsed) {
-    const seconds = 46;
+    const seconds = 64;
     const context = new OfflineAudioContext(2, rate * seconds, rate);
     const mixer = createMixer(context);
     mixer.setVolumes(volumesUsed);
@@ -38,7 +38,7 @@ const rendered = await page.evaluate(async ({ rate, wantWav }) => {
     const conductor = createTitleConductor({ title: clock.state });
     let music = null;
     const step = (time) => {
-      if (time >= 32) clock.begin();
+      if (time >= 50) clock.begin();
       if (time > 0) clock.update(0.1, () => true, true);
       const settling = conductor.update({ context, mixer });
       if (!settling && clock.state.phase !== 'off') return;
@@ -80,10 +80,11 @@ const rendered = await page.evaluate(async ({ rate, wantWav }) => {
 
   const [title, loudTitle] = await Promise.all(titles);
   report.blossom = measure(cut(title, 1, 5));
-  report.cathedral = measure(cut(title, 20, 29));
-  report.galaxy = measure(cut(title, 31, 32));
-  report.begin = measure(cut(title, 34, 37));
-  report.settled = measure(cut(title, 41, 46));
+  report.cathedral = measure(cut(title, 32, 40));
+  report.web = measure(cut(title, 20.5, 22.5));
+  report.staying = measure(cut(title, 45, 50));
+  report.begin = measure(cut(title, 52, 55));
+  report.settled = measure(cut(title, 59, 64));
   report.loudTitle = measure(loudTitle);
 
   let wav = '';
@@ -115,7 +116,7 @@ if (process.argv[2]) {
 const limits = {
   music: { average: [-40, -22] }, deep: { average: [-42, -22] }, idle: { average: [-60, -30] },
   engine: { average: [-46, -24] }, cues: { peak: [-30, -6] }, muted: { peak: [-200, -80] }, loudest: { peak: [-20, -0.1] },
-  blossom: { average: [-56, -38] }, cathedral: { average: [-28, -18] }, galaxy: { average: [-40, -22] }, begin: { average: [-26, -14] },
+  blossom: { average: [-56, -38] }, cathedral: { average: [-28, -18] }, web: { average: [-46, -26] }, staying: { average: [-32, -19] }, begin: { average: [-26, -14] },
   settled: { average: [-40, -26] }, loudTitle: { peak: [-20, -0.1] },
 };
 let failed = problems.length > 0;
