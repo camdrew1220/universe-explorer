@@ -35,7 +35,7 @@ export const PILLARS = Object.freeze([
 /** Newborn stars inside or beside the pillars: position, color, strength. */
 export const YOUNG_STARS = Object.freeze([
   { at: [-5.3, 5.4, -2.6], color: [1.0, 0.50, 0.46], power: 0.85 },
-  { at: [5.3, 1.0, -4.2], color: [1.0, 0.44, 0.50], power: 0.55 },
+  { at: [5.3, 1.0, -4.2], color: [1.0, 0.42, 0.52], power: 0.36 },
   { at: [-5.0, 0.8, -11.0], color: [1.0, 0.58, 0.50], power: 1.0 },
   { at: [5.3, 7.6, -12.2], color: [0.72, 0.84, 1.0], power: 1.6 },
   { at: [-6.2, 12.4, 5.4], color: [1.0, 0.50, 0.46], power: 0.45 },

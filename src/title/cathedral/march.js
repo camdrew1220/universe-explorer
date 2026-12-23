@@ -109,11 +109,11 @@ const FRAGMENT = `
 
         vec3 warm = mix(vec3(0.46, 0.15, 0.11), vec3(0.94, 0.52, 0.27), smoothstep(0.32, 0.66, baked.g));
         vec3 glow = light.rgb * uSwell;
-        vec3 lit = warm * glow * block * (0.32 + 0.12 * phase(toward, 0.35)) * clamp(1.0 + 2.4 * relief, 0.3, 2.0);
+        vec3 lit = warm * glow * block * (0.23 + 0.10 * phase(toward, 0.35)) * clamp(1.0 + 2.4 * relief, 0.3, 2.0);
         // Where hard starlight meets the dust, a thin skin of gas shines by itself.
-        float skin = smoothstep(0.01, 0.10, dust) * smoothstep(0.62, 0.16, dust);
-        lit += skin * light.a * uSwell * mix(vec3(1.0, 0.36, 0.24), vec3(1.0, 0.72, 0.42), smoothstep(0.35, 0.95, light.a)) * 3.4 * exp(-distance(p, KEY) / 15.0);
-        lit += skin * vec3(0.10, 0.42, 0.50) * light.b * 0.55 * uSwell;
+        float skin = smoothstep(0.02, 0.12, dust) * smoothstep(0.55, 0.16, dust);
+        lit += skin * light.a * uSwell * mix(vec3(1.0, 0.36, 0.24), vec3(1.0, 0.72, 0.42), smoothstep(0.35, 0.95, light.a)) * 5.0 * exp(-distance(p, KEY) / 16.0);
+        lit += skin * vec3(0.08, 0.46, 0.62) * light.b * 1.1 * uSwell;
         // Shafts: thin haze shining wherever the light gets through.
         float near = exp(-distance(p, KEY) / 10.0);
         lit += haze * glow * light.a * glowAhead * mix(vec3(0.13, 0.36, 0.72), mix(vec3(0.86, 0.36, 0.34), vec3(1.0, 0.54, 0.20), smoothstep(0.2, 0.6, near)), smoothstep(0.06, 0.32, near)) * (0.8 + 3.2 * near);

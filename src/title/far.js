@@ -344,7 +344,7 @@ export function createDawn() {
         // How far around the edge from the point where the Sun comes up
         vec3 around = ray - uEarth * dot(ray, uEarth), toSun = uSun - uEarth * dot(uSun, uEarth);
         float away = acos(clamp(dot(normalize(around), normalize(toSun)), -1.0, 1.0));
-        vec3 warm = vec3(1.0, 0.46, 0.14) * exp(-away * 7.0) * 2.4 + vec3(1.0, 0.72, 0.42) * exp(-away * 26.0) * 5.0;
+        vec3 warm = vec3(1.0, 0.40, 0.10) * exp(-away * 5.0) * 2.6 + vec3(1.0, 0.72, 0.42) * exp(-away * 26.0) * 5.0;
         vec3 cool = vec3(0.16, 0.42, 1.0) * exp(-away * 2.1) * 0.75;
         gl_FragColor = vec4(((warm + cool) * air + (cool * 0.5 + warm * 0.10) * upper) * uLight, 1.0);
       }`,
