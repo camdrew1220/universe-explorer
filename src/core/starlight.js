@@ -19,15 +19,26 @@ export const lightFrom = (star, km) => (star.star?.luminosity ?? 1) * (AU_KM / M
 /** Share of full daylight, 0 to 1, for an amount of light. */
 export const daylight = (light) => (light > 0 ? smooth(clamp((Math.log10(light) - NONE) / (FULL - NONE))) : 0);
 
-/** The star that shines brightest at a position. @returns {{star, direction, km, light, strength}} */
+const ALONE = 50; // times brighter than any other star here
+
+/**
+ * The star that shines brightest at a position. `lead` is 1 where no other comes close and
+ * 0 where two are equal, so what belongs to one star can fade before the other takes over.
+ * @returns {{star, direction, km, light, strength, lead}}
+ */
 export function starlightAt(position, stars) {
   let best = null;
+  let second = 0;
   for (const star of stars) {
     const toStar = displacementKm(position, star.position);
     const km = length(toStar);
     const light = lightFrom(star, km);
-    if (!best || light > best.light) best = { star, toStar, km, light };
+    if (!best || light > best.light) {
+      second = best?.light ?? 0;
+      best = { star, toStar, km, light };
+    } else second = Math.max(second, light);
   }
   const { star, toStar, km, light } = best;
-  return { star, direction: normalize(toStar), km, light, strength: daylight(light) };
+  const lead = second > 0 ? smooth(clamp(Math.log(light / second) / Math.log(ALONE))) : 1;
+  return { star, direction: normalize(toStar), km, light, strength: daylight(light), lead };
 }

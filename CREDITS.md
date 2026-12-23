@@ -82,10 +82,17 @@ NASA, ESA and USGS do not endorse this app. Maps were resized, and most had thei
 
 ## Galaxy: stars
 
+- **Stars of the Pleiades and Omega Centauri:** Gaia Data Release 3 (ESA/Gaia/DPAC, as credited under Sky and sound). `tools/stars/find-clusters.py` picks the members by place, motion and distance. Gaia's colors are converted with the formulas in its own papers (M. Riello and others, 2021).
+- **160 globular clusters:** places and distances by E. Vasiliev and H. Baumgardt (2021), read from the Python package galpy 1.12.2 by Jo Bovy, BSD 3-Clause License (full text in `assets/stars/LICENSE-galpy.txt`). https://github.com/jobovy/galpy
+- **Distance of Omega Centauri:** H. Baumgardt and E. Vasiliev (2021), read through Wikipedia (CC BY-SA 4.0). https://en.wikipedia.org/wiki/Omega_Centauri
 - **Alpha Centauri A and B, orbit and sizes:** R. Akeson and others (2021), read through Wikipedia (CC BY-SA 4.0). https://en.wikipedia.org/wiki/Alpha_Centauri
-- **Proxima Centauri and its planets:** A. Suárez Mascareño and others (2025).
-- **TRAPPIST-1 and its planets:** E. Agol and others (2021).
-- **Sizes, temperatures and colors of the other named stars:** published values, from general reference knowledge.
+- **Proxima Centauri and its planets:** A. Suárez Mascareño and others (2025), https://arxiv.org/abs/2507.21751, and J. P. Faria and others (2022), https://arxiv.org/abs/2202.05188
+- **TRAPPIST-1 and its planets:** E. Agol and others (2021). https://arxiv.org/abs/2010.01074
+- **Polaris, size and spots:** N. R. Evans and others (2024). https://arxiv.org/abs/2407.09641
+- **Vega, Betelgeuse, Rigel and Barnard’s Star:** published values read through Wikipedia (CC BY-SA 4.0). https://en.wikipedia.org/wiki/Vega, https://en.wikipedia.org/wiki/Betelgeuse, https://en.wikipedia.org/wiki/Rigel, https://en.wikipedia.org/wiki/Barnard%27s_Star
+- **Sirius A and B:** published values, from general reference knowledge.
+- **Method:** Plummer’s law (H. C. Plummer, 1911) for the shape of round clusters.
+- **Pictures** of the galaxy, stars, planets and the dust in the Pleiades: original, generated in the browser. No image was copied.
 
 ## Galaxy: flight, interface and sound
 
@@ -107,5 +114,6 @@ Simple versions used until something better is available.
 - **Parts of Pluto, Charon and Triton that no spacecraft has seen** are filled in, and so is fine detail where the photos are blurry, including a few places on Mimas.
 - **Relief on worlds without height maps** is estimated from the photos. Only Mercury, the Moon, Mars, Ceres, Pluto and Earth use measured heights.
 - **The Milky Way seen from outside, and every star no catalog lists,** are generated from what is known of the galaxy.
-- **The faces of other stars** are plain disks with the right size and color.
+- **The faces of other stars, and the planets of Proxima and TRAPPIST-1,** are generated. The stars have the right size and color. Nobody has seen the planets.
+- **The dust in the Pleiades, and the depth and fainter stars of Omega Centauri,** are filled in.
 - **The Sun's surface, corona and loops, and the jets of Enceladus,** are generated.

@@ -89,12 +89,12 @@ export const PLACE_FACTS = Object.freeze({
   pleiades: {
     summary: 'The Seven Sisters: a family of over a thousand stars born together only about 100 million years ago. The brightest are hot and blue. Most people can see six of them without a telescope.',
     rows: [['Age', 'About 100 million years']],
-    truth: [['real', 'Its bright stars have measured places, distances and colors.']], seen: 'Known since prehistory. The blue haze in photographs is dust that the stars are passing through.', also: ['seven sisters', 'm45', 'subaru'],
+    truth: [['real', 'All 1,131 stars have measured places and colors, each at its most likely distance.'], ['modeled', 'The blue dust is real, but its depth is filled in.']], seen: 'Known since prehistory. The blue haze in photographs is dust that the stars are passing through.', also: ['seven sisters', 'm45', 'subaru'],
   },
   'omega-centauri': {
     summary: 'The largest globular cluster of our galaxy: about 10 million stars, nearly as old as the universe, held in a ball by their own gravity. It may be the core of a small galaxy that the Milky Way tore apart.',
     rows: [['Stars', 'About 10 million'], ['Age', 'About 12 billion years']],
-    truth: [['real', 'Its place, distance, size and total light are measured.'], ['modeled', 'The place of each star inside it is filled in to match.']],
+    truth: [['real', 'Its place, distance, size and total light are measured.'], ['modeled', 'Its brightest stars are where we see them on the sky. How deep each lies, and the fainter ones, are filled in to match.']],
     seen: 'Hubble has tracked over a million of its stars. Seven of them move so fast that a black hole of at least 8,200 Suns must be hiding at the center.', also: ['globular cluster', 'ngc 5139'],
   },
   'orion-nebula': {

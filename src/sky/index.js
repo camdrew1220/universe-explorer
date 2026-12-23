@@ -68,7 +68,7 @@ export function createSky(ctx) {
     /** The title sequence passes `stars` and `glare` (0 to 1) to turn down the sky and the Sun's glare. */
     update(frame, { stars: starShare = 1, glare = 1 } = {}) {
       lyFromHome = atlas.lyFromHome(view.cameraPosition());
-      const { star } = sunlight.source;
+      const { star, lead } = sunlight.source;
       const starRelative = view.relativeKm(star.position);
       const blockers = atlas.solidsIn(star.position.frame).filter((body) => body !== star)
         .map((body) => ({ relative: view.relativeKm(body.position), radiusKm: body.radiusKm }));
@@ -84,7 +84,7 @@ export function createSky(ctx) {
       const inView = spot.inFront ? Math.max(0, 1 - outside / 0.35) ** 2 : 0;
       // From far away it is only a star, and stops dazzling.
       const magnitude = sunMagnitude(distanceKm(view.cameraPosition(), star.position)) - 2.5 * Math.log10(star.star?.luminosity ?? 1);
-      const dazzle = visible * inView * glareShare(magnitude);
+      const dazzle = visible * inView * glareShare(magnitude) * lead; // beside a pair, it passes from one to the other
       post.setSun({ x, y, radius, strength: (dazzle / (1 + (radius * 9) ** 2)) * glare, tint: star === sun ? WHITE : glareTint(star) });
 
       // Bright things in view make faint ones harder to see.

@@ -3,6 +3,7 @@
 
 import { mapShare } from '../../sky/handover.js';
 import { createLocalStars } from './local-stars.js';
+import { createSparks } from './sparks.js';
 import { createVolume } from './volume.js';
 
 const STARS_FROM_LY = 3; // nearer home than this, no filled-in star could be bright enough to see
@@ -12,21 +13,30 @@ export function createMilkyWay(ctx, noise) {
   const { scene } = view.getLayer('sky');
   let volume;
   let stars;
+  let sparks;
   let compiled = null;
 
   function build() {
     volume = createVolume(ctx, noise);
     stars = createLocalStars(ctx);
     stars.points.visible = false;
-    scene.add(volume.overlay, stars.points);
+    sparks = createSparks(ctx, volume.map);
+    scene.add(volume.overlay, sparks.points, stars.points);
     compiled = null;
   }
   function clear() {
-    scene.remove(volume.overlay, stars.points);
+    scene.remove(volume.overlay, sparks.points, stars.points);
     volume.dispose();
+    sparks.dispose();
     stars.dispose();
   }
   build();
+  /** @param share 0 to 1, how much of the galaxy's light is this model's */
+  function show(share) {
+    volume.update({ share, brightness: sky.dimming });
+    sparks.points.visible = volume.overlay.visible;
+    if (sparks.points.visible) sparks.update({ exposure: volume.exposure });
+  }
   events.on('settings:changed', ({ key }) => {
     if (key !== 'quality') return;
     clear();
@@ -38,6 +48,7 @@ export function createMilkyWay(ctx, noise) {
     note: 'We live inside the Milky Way, so nobody has ever seen it from outside. Its size, bar, arms and dust '
       + 'follow what we have measured from here. Where each cloud and cluster lies is filled in.',
     get ready() { return volume.ready; },
+    get mapTarget() { return volume.target; },
     /** Get the model ready a little at a time. Called every frame until it is. */
     prepare() {
       if (!compiled) {
@@ -49,11 +60,11 @@ export function createMilkyWay(ctx, noise) {
     /** For tools/galaxy.mjs: the model alone, wherever the camera is. */
     compare() {
       scene.children.find(({ name }) => name === 'milky-way').visible = false;
-      volume.update({ share: 1, brightness: sky.dimming });
+      show(1);
     },
-    hide() { volume.overlay.visible = false; stars.points.visible = false; },
+    hide() { volume.overlay.visible = false; sparks.points.visible = false; stars.points.visible = false; },
     update(lyFromHome) {
-      volume.update({ share: 1 - mapShare(lyFromHome), brightness: sky.dimming });
+      show(1 - mapShare(lyFromHome));
       stars.points.visible = lyFromHome > STARS_FROM_LY;
       if (stars.points.visible) stars.update({ brightness: 0.5 + 0.5 * sky.dimming });
     },
