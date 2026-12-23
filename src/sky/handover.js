@@ -18,6 +18,9 @@ export function mapShare(lyFromHome) {
  */
 export const SUN_BECOMES_STAR_AU = Object.freeze({ start: 300, end: 600 });
 
+/** Radius on screen, in pixels, where a star turns from a point in the star field into a disk. */
+export const SUN_DISK_PX = Object.freeze({ start: 0.6, end: 1.8 });
+
 const smooth = (from, to, x) => {
   const t = Math.min(1, Math.max(0, (x - from) / (to - from)));
   return t * t * (3 - 2 * t);

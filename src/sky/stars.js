@@ -11,7 +11,7 @@ import { KM_PER_LIGHT_YEAR, displacementKm } from '../core/frames.js';
 import { dot, length, normalize } from '../core/vec3.js';
 import { getQuality } from '../engine/quality.js';
 import { AU_KM } from '../core/units.js';
-import { SUN_BECOMES_STAR_AU } from './handover.js';
+import { SUN_BECOMES_STAR_AU, SUN_DISK_PX } from './handover.js';
 import { UNKNOWN_LY, decodeDistances, decodeStars, starColor } from './star-catalog.js';
 import { ABSOLUTE_LY, createStarMaterial } from './star-look.js';
 
@@ -40,7 +40,7 @@ export function createStars({ view, atlas, settings, events }) {
       vec4 seen = modelViewMatrix * vec4(position, 1.0);
       float away = length(seen.xyz);
       showStar(seen.xyz, magnitudeAt(absolute, away), color);
-      if (sunSize > 0.0) vColor *= 1.0 - smoothstep(0.6, 1.8, sunSize / away * focal);
+      if (sunSize > 0.0) vColor *= 1.0 - smoothstep(${SUN_DISK_PX.start.toFixed(1)}, ${SUN_DISK_PX.end.toFixed(1)}, sunSize / away * focal);
       if (sunSize < 0.0) vColor *= smoothstep(${AU_LY(SUN_BECOMES_STAR_AU.start)}, ${AU_LY(SUN_BECOMES_STAR_AU.end)}, away);
     }`, { focal: { value: 1000 } });
   material.vertexColors = true;

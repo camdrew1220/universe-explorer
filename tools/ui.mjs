@@ -73,7 +73,7 @@ try {
 
   // Everything above 1x is marked as impossible.
   assert.equal(await see('.ftl .caption').textContent(), 'Impossible: faster than light.');
-  assert.equal(await see('.ftl .stop').count(), 3);
+  assert.equal(await see('.ftl .stop').count(), 6);
 
   // The accuracy label is on screen in every state, photo mode included.
   await visible('.place .truth');

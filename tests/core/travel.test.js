@@ -13,8 +13,8 @@ const system = createSolarSystem(new Date('2026-12-22T19:00:00Z'));
 
 test('speed presets are exact', () => {
   assert.deepEqual(SPEEDS.map((speed) => speed.kmPerSecond),
-    [8, 192, C * 0.01, C * 0.1, C * 0.5, C, C * 10, C * 100, C * 1000]);
-  assert.deepEqual(SPEEDS.filter((speed) => speed.fasterThanLight).map((speed) => speed.id), ['c10', 'c100', 'c1000']);
+    [8, 192, C * 0.01, C * 0.1, C * 0.5, C, C * 10, C * 100, C * 1000, C * 1e6, C * 1e8, C * 1e10]);
+  assert.deepEqual(SPEEDS.filter((speed) => speed.fasterThanLight).map((speed) => speed.id), ['c10', 'c100', 'c1000', 'c1e6', 'c1e8', 'c1e10']);
   assert.ok(FINE_SPEEDS.every((speed) => speed.kmPerSecond < 8));
   assert.throws(() => getSpeed('warp'));
 });
@@ -57,7 +57,7 @@ test('a trip arrives at the same time at any frame rate, and never overshoots', 
     assert.ok(Math.abs(distance(from, trip.at(before).position) - before * C) < 1e-3);
     assert.equal(trip.at(before + 3).arrived, true);
   }
-  assert.deepEqual(trip.at(1e9).position, { x: to.x, y: to.y, z: to.z });
+  assert.deepEqual(trip.at(1e9).position, { x: to.x, y: to.y, z: to.z, frame: 'solar' });
   const oneSecond = distance(trip.at(100).position, trip.at(101).position);
   assert.ok(Math.abs(oneSecond - C) < 1e-3, 'covers 299,792.458 km each second');
 });
