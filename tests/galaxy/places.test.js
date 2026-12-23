@@ -132,3 +132,19 @@ test('the Sun sits where the galaxy’s model says', () => {
   assert.ok(dot(normalize(scale({ x, y, z }, -1)), directionFromGalactic(0, 0)) > 1 - 1e-12);
   assert.ok(length(sub(sun.position, { x: 0, y: 0, z: 0 })) === 0);
 });
+
+test('light passes from one star of a pair to the other without a jump', () => {
+  const [a, b] = ['sirius-a', 'sirius-b'].map((id) => atlas.get(id));
+  const way = displacementKm(a.position, b.position);
+  let last = null;
+  let least = 1;
+  for (let i = 1; i < 4000; i++) {
+    const { star, lead } = starlightAt(moveKm(b.position, normalize(way), -(b.radiusKm * 1.5) * 1.0035 ** i), atlas.stars);
+    if (last && star !== last.star) assert.ok(lead < 0.01 && last.lead < 0.01, `${lead} and ${last.lead}`);
+    least = Math.min(least, lead);
+    last = { star, lead };
+    if (star === a && lead > 0.9) break;
+  }
+  assert.ok(least < 0.01);
+  assert.equal(starlightAt({ x: 1.5e8, y: 0, z: 0 }, atlas.stars).lead, 1);
+});

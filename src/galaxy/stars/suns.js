@@ -57,7 +57,8 @@ const SURFACE = `${COMMON}
     vec3 V = normalize(uEye - vPlace);
     float mu = max(dot(p, V), 0.0);
     float limb = 0.36 + 0.84 * mu - 0.20 * mu * mu;
-    vec3 far = uColor * pow(vec3(limb), vec3(0.85, 1.0, 1.2)) * uBlaze;
+    // Blinding from afar. By equal ratios on the way in, or it would all go in the last moment.
+    vec3 far = uColor * pow(vec3(limb), vec3(0.85, 1.0, 1.2)) * pow(uBlaze, 1.0 - uNear);
     if (uNear <= 0.0) { gl_FragColor = vec4(far, uShare); return; }
 
     float footprint = length(fwidth(vPlace));
@@ -204,7 +205,7 @@ export function createSuns({ view, atlas, settings, events, sunlight }) {
         const radii = distanceKm / body.radiusKm;
         uniforms.uShare.value = share;
         uniforms.uTime.value = time;
-        uniforms.uNear.value = THREE.MathUtils.smoothstep(1 / radii, 0.018, 0.075);
+        uniforms.uNear.value = 1 - THREE.MathUtils.smoothstep(Math.log(radii), Math.log(12), Math.log(110));
         // How bright its surface is next to the light of the star that sets the exposure.
         const light = lightFrom(body, body.radiusKm) / Math.max(sunlight.source.light, 1e-30);
         uniforms.uBlaze.value = Math.min(400, 1.6 * light);

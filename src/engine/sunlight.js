@@ -25,7 +25,7 @@ export function createSunlight(view, atlas) {
 
   return {
     light,
-    /** The star that lights the camera's surroundings: `{ star, direction, km, light, strength }`. */
+    /** The star that lights the camera's surroundings: `{ star, direction, km, light, strength, lead }`. */
     get source() { return source; },
     /** Call after view.setCamera and before anything reads irradiance. */
     update() {
