@@ -110,7 +110,6 @@ try {
   await page.waitForTimeout(400);
   assert.equal(await see('.place h1').textContent(), 'Vega');
   assert.match(await see('.target .numbers dd').first().textContent(), /^25\.\d+ light-years$/);
-  await page.keyboard.press('i');
   await page.locator('.info', { hasText: 'The sky around you' }).waitFor();
   await page.keyboard.press('i');
   await page.keyboard.press('o');
