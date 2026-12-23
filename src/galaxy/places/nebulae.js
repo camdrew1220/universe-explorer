@@ -17,7 +17,7 @@ const nebula = (id, name, ra, dec, ly, radiusLy, extra = {}) => ({
 });
 
 export const NEBULAE = [
-  nebula('orion-nebula', 'Orion Nebula', 83.8221, -5.3911, 1344, 11, { drawn: true, scene: () => import('../nebulae/orion.js') }),
+  nebula('orion-nebula', 'Orion Nebula', 83.8221, -5.3911, 1344, 11, { drawn: true, viewingLy: 16, scene: () => import('../nebulae/orion.js') }),
   nebula('eagle-nebula', 'Eagle Nebula', 274.7, -13.807, 5700, 30, { drawn: true, arriveUp: EAGLE[1], viewingLy: 50, scene: () => import('../nebulae/eagle.js') }),
   {
     // Part of the Eagle's own scene, with a view of its own.

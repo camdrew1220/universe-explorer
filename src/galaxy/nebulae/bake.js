@@ -42,7 +42,7 @@ export const HELPERS = `
   }`;
 
 const DEPTH = `
-  uniform sampler3D uCloud;
+  uniform sampler3D uCloud, uNoise;
   float dustAt(vec3 p) {
     vec3 u = (p - uMin) / uSize;
     if (any(lessThan(u, vec3(0.0))) || any(greaterThan(u, vec3(1.0)))) return 0.0;
@@ -61,7 +61,7 @@ function lightShader(lights, steps) {
   void main() {
     vec3 p = uMin + vec3(vUv, uLayer) * uSize;
     vec4 sum = vec4(0.0);
-    ${lights.map(({ at, color, power, soft = 0.3, reach = 1e6, ionizing = 0, share = 1, within = 1e6 }) => `{
+    ${lights.map(({ at, color, power, soft = 0.3, reach = 1e6, ionizing = 0, share = 1, within = 1e6, shafts = 0 }) => `{
       vec3 to = ${vec3(at)};
       float away = distance(p, to);
       if (away < ${within.toFixed(3)}) {
@@ -70,6 +70,9 @@ function lightShader(lights, steps) {
         vec3 thick = depth * vec3(0.8, 1.1, 1.5);
         vec3 through = exp(-thick) + 0.03 * exp(-0.18 * thick);
         float fall = exp(-away / ${reach.toFixed(3)}) / (${(soft * soft).toFixed(5)} + away * away) * smoothstep(${within.toFixed(3)}, ${(within * 0.6).toFixed(3)}, away);
+        ${shafts ? `vec3 way = normalize(p - to) * ${shafts.toFixed(3)};
+        float gaps = textureLod(uNoise, way + 0.37, 0.0).b * 0.6 + textureLod(uNoise, way * 1.9 + 0.81, 0.0).b * 0.4;
+        fall *= 0.12 + 1.5 * smoothstep(0.47, 0.58, gaps);` : ''}
         sum.rgb += ${vec3(color.map((c) => c * power))} * through * fall;
         sum.a += ${ionizing.toFixed(4)} * exp(-depth * 1.2) * fall;
       }

@@ -12,12 +12,12 @@ const region = (id, name, at, radiusLy, extra) => ({ id, name, kind: 'region', g
 // The Cathedral's card is in src/ui/place-facts.js.
 export const IMAGINED = [
   region('cathedral', 'The Cathedral', { l: 8, b: -0.3, ly: 47000 }, 60, {
-    arriveFrom: CATHEDRAL_VIEW, viewingLy: 76, loadLy: 1500,
+    arriveFrom: CATHEDRAL_VIEW, viewingLy: 36, loadLy: 1500,
     scene: () => import('../imagined/cathedral.js'),
     note: 'Made up, inspired by the dust pillars Webb and Hubble have seen. Nobody knows what is here.',
   }),
   region('still-sea', 'The Still Sea', { l: 352, b: 0.4, ly: 52000 }, 47, {
-    arriveFrom: SEA_VIEW, viewingLy: 48, loadLy: 1500,
+    arriveFrom: SEA_VIEW, viewingLy: 51, loadLy: 1500,
     scene: () => import('../imagined/still-sea.js'),
     note: 'Made up, inspired by the waves seen on clouds in Orion. Nobody knows what is here.',
     summary: 'A floor of cloud nearly 100 light-years across, rolled into long waves by a wind of hot gas and then left in peace. '

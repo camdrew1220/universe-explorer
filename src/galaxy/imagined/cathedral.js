@@ -26,6 +26,9 @@ const PILLARS = [
   [-6.4, -46, 1.2, 14, 1.0, 1.1], [5.6, -47.5, 1.1, 7.5, -0.8, 3.9], [-2.6, -49, 0.6, 1.5, 0.3, 0.6],
 ];
 
+/** Newborn stars in and beside the pillars: x, y, z, strength, and 1 if blue. */
+const YOUNG = [[-9.4, 9, 26, 0.6, 0], [9.6, 3, 24, 0.6, 0], [-8.8, 2, 10, 0.8, 0], [8.5, 15, 9, 0.8, 1], [-10, 24, 41, 0.5, 0], [9.0, 7, -13, 0.7, 1], [-9.4, 13, -11, 0.6, 1], [8.2, 4, -27, 0.8, 0], [-23, 12, 17, 0.8, 0], [23, 8, 15, 1.0, 1]];
+
 const FIELD = `
   vec4 field(vec3 at) {
     // Space bends in slow, tall swirls, so nothing is a cylinder.
@@ -62,6 +65,13 @@ const FIELD = `
     float hang = -17.0 + 9.0 * rim * rim + 15.0 * (cloudy(at * vec3(0.024, 0.010, 0.024) + 0.7) - 0.45) + 3.6 * (rough.r - 0.4);
     float kept = smoothstep(-1.2, 3.2, at.y - hang) * smoothstep(1.12, 0.86, rim + 0.3 * (rough.b - 0.5));
     dust *= kept;
+    // Each newborn star has blown a hollow around itself, open toward the aisle.
+    for (int i = 0; i < ${YOUNG.length}; i++) {
+      vec3 q = at - YOUNG[i], open = normalize(vec3(-1.3 * sign(YOUNG[i].x), 0.5 + 0.9 * sin(float(i) * 2.4), 0.8));
+      float along = clamp(dot(q, open), 0.0, 7.0);
+      vec3 off = (q - open * along) * vec3(1.0, 0.6 + 0.2 * sin(float(i) * 4.1), 1.0);
+      dust *= smoothstep(-0.3, 1.1, length(off) - (0.75 + 0.42 * along) + 3.6 * (rough.r - 0.45) + 2.0 * (fine.r - 0.45));
+    }
     // Haze fills the aisle, for the light to show itself in
     float haze = exp(-max(at.y + 9.0, 0.0) / 24.0) * smoothstep(1.1, 0.5, rim) * smoothstep(-16.0, -8.0, at.y) * (0.15 + 1.1 * smoothstep(0.40, 0.72, cloudy(at * vec3(0.02, 0.035, 0.012) + 0.1)));
     float veil = smoothstep(4.5, 0.4, d) * (1.0 - dust) * kept * smoothstep(0.35, 0.75, fine.a * 0.6 + rough.b * 0.5);
@@ -70,7 +80,8 @@ const FIELD = `
 
 const GLSL = `
   const vec4 PA[${PILLARS.length}] = vec4[](${PILLARS.map(([x, z, r, top]) => `vec4(${[x, z, r, top].map((v) => v.toFixed(2)).join(', ')})`).join(', ')});
-  const vec2 PB[${PILLARS.length}] = vec2[](${PILLARS.map(([, , , , lean, phase]) => `vec2(${lean.toFixed(2)}, ${phase.toFixed(2)})`).join(', ')});`;
+  const vec2 PB[${PILLARS.length}] = vec2[](${PILLARS.map(([, , , , lean, phase]) => `vec2(${lean.toFixed(2)}, ${phase.toFixed(2)})`).join(', ')});
+  const vec3 YOUNG[${YOUNG.length}] = vec3[](${YOUNG.map(([x, y, z]) => `vec3(${[x, y, z].map((v) => v.toFixed(2)).join(', ')})`).join(', ')});`;
 const GLOW = `
   vec3 glow(vec3 p, vec3 gas, vec4 n, float t) {
     float away = distance(p, vec3(${KEY.join(', ')}));
@@ -88,21 +99,18 @@ const LOOK = `
   const vec3 SKIN = vec3(1.0, 0.56, 0.30);
   const vec3 AMBIENT = vec3(0.004, 0.009, 0.016);`;
 
-/** Newborn stars in and beside the pillars. */
-const YOUNG = [[-9.4, 9, 26, 0.9, 0], [9.6, 3, 24, 0.7, 0], [-8.8, 2, 10, 1.1, 0], [9.4, 15, 8.5, 1.4, 1], [-10, 24, 41, 0.8, 0], [9.0, 7, -13, 1.3, 1], [-9.4, 13, -11, 1.2, 1], [8.2, 4, -27, 1.0, 0], [-23, 12, 17, 1.2, 0], [23, 8, 15, 1.1, 1]];
-
 export async function create(ctx, place) {
-  const young = YOUNG.map(([x, y, z, power, blue]) => ({ at: [x, y, z], color: blue ? [0.70, 0.84, 1] : [1, 0.52, 0.40], power }));
+  const young = YOUNG.map(([x, y, z, power, blue]) => ({ at: [x, y, z], color: blue ? [0.70, 0.84, 1] : [1, 0.56, 0.46], power }));
   const pick = createRandom(29);
   return createCloud(ctx, place, {
     unitLy: 1, axes: levelAxes(CATHEDRAL_DEGREES),
     block: { min: [-36, -26, -60], size: [72, 76, 116], field: FIELD, rim: 0.04 },
     detail: 1.45,
-    glsl: GLSL, glow: GLOW, look: LOOK, dust: 1.9,
+    glsl: GLSL, glow: GLOW, look: LOOK, dust: 2.4, streaks: [1, 0.6, 1],
     lights: [
-      { at: KEY, color: [1, 0.76, 0.48], power: 520, soft: 7, reach: 46, ionizing: 100 },
-      { at: HIGH, color: [1, 0.74, 0.50], power: 1000, soft: 12, reach: 70, ionizing: 26, share: 0.8 },
-      { at: [10, 48, 74], color: [1, 0.66, 0.50], power: 2400, soft: 14, reach: 90, ionizing: 40, share: 0.7 },
+      { at: KEY, color: [1, 0.76, 0.48], power: 1150, soft: 8, reach: 52, ionizing: 150 },
+      { at: HIGH, color: [0.80, 0.86, 1.0], power: 2400, soft: 12, reach: 70, ionizing: 30, share: 0.8, shafts: 1.6 },
+      { at: [52, 34, 66], color: [1, 0.60, 0.44], power: 1500, soft: 14, reach: 90, ionizing: 16, share: 0.7 },
       ...young.map(({ at, color, power }) => ({ at, color, power: power * 7, soft: 1.0, within: 11, share: 0.2, ionizing: power * 1.2 })),
     ],
     stars: [
