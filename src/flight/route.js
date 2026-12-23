@@ -16,13 +16,18 @@ import {
 const MAX_DETOURS = 6;
 const MAX_PHASE = (65 * Math.PI) / 180; // arrive with at least this good a view of the day side
 const WIDENINGS = [1, 1.5, 2.2, 3.5]; // tried in turn when a tight pass is blocked by something else
+// Between stars the ship is so fast that a star passed close by would flash across the screen in
+// one frame. It is given this much room, in its own radii: for the Sun, a little more than Mercury's orbit.
+const BERTHS = [100, 60, 30]; // tried in turn
 const SWINGS = [1.1, 0.7, 1.8, 0.4]; // sizes of the last curve, in viewing distances, tried in turn
+const FITS = 12; // tries at joining two curves smoothly
 const STRAIGHT = 0.02; // radians: a curve smaller than this is not worth flying
 
 /** How close a route may pass: 15% of the radius up, or less if the trip starts or ends lower. */
-function passingRadiusKm(body, start, end, widen) {
-  const wanted = Math.max(body.radiusKm * 1.15, clearanceRadiusKm(body) * 1.05) * widen;
+function passingRadiusKm(body, start, end, widen, berth) {
   const limit = Math.min(distance(start, body.position), distance(end, body.position));
+  if (berth && body.kind === 'star' && limit > body.radiusKm * 20) return Math.min(body.radiusKm * berth, limit * 0.6);
+  const wanted = Math.max(body.radiusKm * 1.15, clearanceRadiusKm(body) * 1.05) * widen;
   return Math.max(clearanceRadiusKm(body), Math.min(wanted, limit));
 }
 
@@ -102,10 +107,11 @@ function connect(start, end, spheres, detours) {
 }
 
 /** Segments around the bodies of one frame, or a straight line if there is no way around. */
-function planPath(start, end, bodies) {
-  for (const widen of WIDENINGS) {
+function planPath(start, end, bodies, betweenStars = false) {
+  const tries = [...(betweenStars ? BERTHS.map((berth) => [1, berth]) : []), ...WIDENINGS.map((widen) => [widen, 0])];
+  for (const [widen, berth] of tries) {
     const spheres = bodies.map((body) => ({
-      id: body.id, center: body.position, radius: passingRadiusKm(body, start, end, widen),
+      id: body.id, center: body.position, radius: passingRadiusKm(body, start, end, widen, berth),
     }));
     const segments = connect(start, end, spheres, MAX_DETOURS);
     if (segments) return { segments, clear: true };
@@ -146,6 +152,12 @@ function swingIn(start, end, center, bodies) {
   return null;
 }
 
+/** True if the way in runs into the last curve without a corner. */
+const meets = (path, swing) => {
+  const line = path.segments.at(-1);
+  return !line || dot(line.directionAt(line.km), swing.arc.directionAt(0)) > 1 - 1e-6;
+};
+
 const frameOfPosition = ({ frame }) => frame ?? 'solar';
 
 /**
@@ -161,11 +173,25 @@ export function planRoute(start, end, bodies, facing = null) {
   const parts = [];
   if (near === far) parts.push({ frame: near, ...planPath(start, end, inFrame(near)) });
   else {
-    const swing = facing && swingIn(toFrame(start, far), end, toFrame(facing, far), inFrame(far));
-    const gate = swing?.gate ?? end;
-    const across = displacementKm(start, gate);
-    parts.push({ frame: near, ...planPath(start, moveKm(start, across, 0.5), inFrame(near)) });
-    const last = planPath(moveKm(gate, across, -0.5), gate, inFrame(far));
+    const aim = facing && toFrame(facing, far);
+    const solids = inFrame(far);
+    let swing = facing && swingIn(toFrame(start, far), end, aim, solids);
+    const across = displacementKm(start, swing?.gate ?? end);
+    parts.push({ frame: near, ...planPath(start, moveKm(start, across, 0.5), inFrame(near), true) });
+    const reach = (gate, wide) => planPath(moveKm(gate, across, -0.5), gate, solids, wide);
+    let last = reach(swing?.gate ?? end, true);
+    // Going around a star changes where the last curve is entered from, so they are fitted to each other.
+    for (let i = 0; i < FITS && swing && !meets(last, swing); i++) {
+      const line = last.segments.at(-1);
+      const again = swingIn({ ...line.pointAt(0), frame: far }, end, aim, solids);
+      if (!again) break;
+      swing = again;
+      last = reach(swing.gate, true);
+    }
+    if (swing && !meets(last, swing)) {
+      swing = swingIn(toFrame(start, far), end, aim, solids);
+      last = reach(swing.gate, false);
+    }
     parts.push({ frame: far, ...last, segments: swing ? [...last.segments, swing.arc] : last.segments });
   }
   const segments = parts.flatMap(({ frame, segments: list }) => list.map((segment) => ({ ...segment, frame })));

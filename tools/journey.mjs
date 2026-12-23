@@ -22,6 +22,7 @@ async function fly(place) {
     flight.jumpTo('earth');
     loop.step(0);
     await Promise.all([sky.allReady, galaxy.whenReady(), worlds.whenReady()]);
+    flight.ship.root.traverse((part) => part.layers.disableAll()); // the ship is not scenery
     const small = Object.assign(document.createElement('canvas'), { width: 96, height: 54 });
     const pen = small.getContext('2d', { willReadFrequently: true });
     const strip = Object.assign(document.createElement('canvas'), { width: 480 * 4, height: 270 * 6 });
@@ -42,8 +43,6 @@ async function fly(place) {
       let before = null;
       for (let i = 0; i < FRAMES + 30 && arrived !== to; i++) {
         loop.step(SECONDS / FRAMES);
-        flight.ship.root.visible = false;
-        view.render(loop.frame);
         pen.drawImage(view.canvas, 0, 0, 96, 54);
         if (i % 50 === 25 && shots < 24) stripPen.drawImage(view.canvas, (shots % 4) * 480, Math.floor(shots++ / 4) * 270, 480, 270);
         const { data } = pen.getImageData(0, 0, 96, 54);

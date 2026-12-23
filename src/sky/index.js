@@ -25,6 +25,7 @@ const AWAY = Object.freeze({
 });
 const AWAY_LY = 20; // where filled-in stars begin to show
 const WHITE = [1, 1, 1];
+const ADAPT_SECONDS = 0.3; // how slowly faint things come back once a bright one is out of view
 
 export function createSky(ctx) {
   const { view, atlas, settings, events, sunlight } = ctx;
@@ -49,6 +50,8 @@ export function createSky(ctx) {
   const glareTint = ({ star }) => (star ? starColor(star.colorIndex).map((channel, i) => channel / sunTint[i]) : WHITE);
   let lyFromHome = 0;
   let dimming = 1;
+  let eye = null; // the part of it that takes time, like an eye getting used to the light
+  events.on('flight:jumped', () => { eye = null; });
 
   // A missing file leaves that part of the sky black; the rest still works.
   const report = (results) => {
@@ -90,7 +93,9 @@ export function createSky(ctx) {
       // Bright things in view make faint ones harder to see.
       let lit = 0;
       for (const { relative, radiusKm } of blockers) lit += litSkyShare(relative, radiusKm, starRelative);
-      dimming = ((1 - 0.65 * dazzle) / (1 + 5 * lit)) * starShare;
+      const wanted = (1 - 0.65 * dazzle) / (1 + 5 * lit);
+      eye = eye === null ? wanted : wanted + (eye - wanted) * Math.exp(-frame.dt / ADAPT_SECONDS);
+      dimming = eye * starShare;
       milkyWay.update(dimming * mapShare(lyFromHome));
       stars.update((0.5 * starShare + 0.5 * dimming), pixelRatio);
     },
