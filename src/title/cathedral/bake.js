@@ -110,7 +110,7 @@ const DUST = `
     dust = max(dust, veil);
 
     // Fade at the sides of the block, so it never looks like a box.
-    vec3 u = vec3(vUv, uLayer) - vec3(0.12, 0.16, 0.05) * sign(vec3(0.5) - vec3(vUv, uLayer)) * (rough.b - 0.25);
+    vec3 u = vec3(vUv, uLayer) - vec3(0.12, 0.05, 0.05) * sign(vec3(0.5) - vec3(vUv, uLayer)) * (rough.b - 0.25);
     vec3 edge = smoothstep(vec3(0.0), vec3(0.09, 0.08, 0.06), u) * smoothstep(vec3(0.0), vec3(0.09, 0.12, 0.10), 1.0 - u);
     dust *= edge.x * edge.y * edge.z;
     outColor = vec4(sqrt(dust), rough.b, clamp((d - 2.3) / 6.0, 0.0, 1.0), 1.0); // the third is room to skip ahead

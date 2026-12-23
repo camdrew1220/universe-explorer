@@ -8,9 +8,9 @@ import { VOLUME } from './bake.js';
 import { BOX, KEY_LIGHT } from './shape.js';
 
 const QUALITY = {
-  low: { scale: 0.4, steps: 90, stride: 1.9 },
-  medium: { scale: 0.6, steps: 150, stride: 1.15 },
-  high: { scale: 0.7, steps: 220, stride: 0.8 },
+  low: { scale: 0.36, steps: 80, stride: 2.1 },
+  medium: { scale: 0.52, steps: 130, stride: 1.35 },
+  high: { scale: 0.62, steps: 190, stride: 0.95 },
 };
 
 const SHAFT_STRENGTH = 0.30;
@@ -64,14 +64,14 @@ const FRAGMENT = `
     vec3 c = vec3(0.0);
     vec3 clear = vec3(1.0);
     if (end > start) {
-      float shake = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + uJitter);
+      float shake = fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * uJitter, vec2(0.06711056, 0.00583715))));
       float glowAhead = 0.16 * phase(toward, 0.6) + 0.45;
       float t = start;
-      float stride = 0.12;
+      float stride;
+      float room = 0.0; // to the nearest dust, as last seen
       for (float i = 0.0; i < STEPS; i++) {
         // Leap through open space and tread carefully in the dust.
-        float room = textureLod(uDust, (uEye + ray * t - BOX_MIN) / BOX_SIZE, 0.0).b * 6.0;
-        stride = clamp(room, (0.045 + t * 0.0085) * uStride, 1.3);
+        stride = clamp(room, (0.045 + t * 0.0085) * uStride, 1.5);
         if (t >= end) break;
         float base = t;
         t = min(t + stride, end);
@@ -81,6 +81,7 @@ const FRAGMENT = `
         vec3 u = (p - BOX_MIN) / BOX_SIZE;
         vec4 baked = textureLod(uDust, u, 0.0);
         float dust = baked.r * baked.r;
+        room = baked.b * 6.0 - stride * 0.5;
         vec4 light = textureLod(uLight, u, 0.0);
 
         // The pillars grow out of the dark from the ground up.
@@ -95,7 +96,7 @@ const FRAGMENT = `
           dust = clamp((dust - wear * 0.42 * (1.0 - dust)) / (1.0 - 0.42 * wear * 0.6), 0.0, 1.0);
         }
         dust *= grown;
-        float haze = 0.0019 * (0.35 + 1.3 * textureLod(uDetail, p * 0.05 + drift * 0.4, 0.0).b) * smoothstep(22.0, 1.0, p.y) * grown;
+        float haze = 0.0019 * (0.35 + 1.3 * baked.g) * smoothstep(22.0, 1.0, p.y) * grown;
         vec3 edge = smoothstep(vec3(0.0), vec3(0.2, 0.25, 0.05), u) * smoothstep(vec3(0.0), vec3(0.2, 0.3, 0.3), 1.0 - u);
         haze *= edge.x * edge.y * edge.z;
 
@@ -117,7 +118,7 @@ const FRAGMENT = `
 
         c += clear * lit * (1.0 - left) / max(thick / stride, 1e-4);
         clear *= left;
-        if (clear.r < 0.004) break;
+        if (clear.r < 0.012) break;
       }
     }
     // The light itself, far down the aisle, seen through whatever stands in front of it.
@@ -177,7 +178,7 @@ const SHAFTS = `
   uniform vec2 uLight; // where the light is, 0 to 1 across the picture
   uniform float uAspect, uJitter;
   void main() {
-    float shake = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + uJitter);
+    float shake = fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * uJitter, vec2(0.06711056, 0.00583715))));
     vec2 step_ = (uLight - vUv) / 48.0;
     float sum = 0.0;
     for (float i = 0.0; i < 48.0; i++) {
@@ -301,7 +302,7 @@ export function createMarch(renderer, bake, quality) {
       settle.uniforms.uLastTurn.value.copy(u.uTurn.value);
       fresh = false;
       turnNumber += 1;
-      u.uJitter.value = (turnNumber * 0.618034) % 1;
+      u.uJitter.value = turnNumber % 64;
       shafts.uniforms.image.value = now.texture;
       over.uniforms.image.value = now.texture;
       // Where the light falls on the picture
