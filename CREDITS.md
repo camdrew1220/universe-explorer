@@ -96,7 +96,13 @@ NASA, ESA and USGS do not endorse this app. Maps were resized, and most had thei
 
 ## Galaxy: nebulae
 
+- **Hubble observations:** NASA, ESA and STScI. The Orion Nebula from program 10246 (M. Robberto and others) and the Carina Nebula from programs 10241 and 10475 (N. Smith and others), taken with the Advanced Camera for Surveys. The brightest stars of the Orion Nebula's cluster were found in the same pictures.
+- **Webb observations:** NASA, ESA, CSA and STScI. The Pillars of Creation from program 2739 (K. Pontoppidan and others), the Crab Nebula from program 1714 (T. Temim and others) and the Ring Nebula from program 1558 (M. Barlow and others).
+- **How they are used:** as maps that guide the 3D clouds, with stars taken out and gaps filled in. All were read from the public copy of the archive that the Space Telescope Science Institute keeps on Amazon Web Services (https://registry.opendata.aws/hst and https://registry.opendata.aws/jwst). `tools/nebulae/bake-maps.py` has the steps.
 - **Places, distances and sizes:** published values, from general reference knowledge.
+- **Sagittarius A\*:** mass and distance follow the GRAVITY Collaboration, and the disk's tilt and faintness follow the Event Horizon Telescope Collaboration (2022), from general reference knowledge. The bending of light is Karl Schwarzschild's solution of Einstein's equations (1916), calculated in the app.
+- **The Crab Pulsar's axis:** published measurements of the ring and jets in X-ray pictures by the Chandra observatory, from general reference knowledge.
+- **The Cathedral, the Still Sea and the Lantern:** original, generated in the browser. Inspired by features seen by Webb, Hubble and Spitzer; no image was copied or used.
 
 ## Stand-ins
 
@@ -107,5 +113,6 @@ Simple versions used until something better is available.
 - **Parts of Pluto, Charon and Triton that no spacecraft has seen** are filled in, and so is fine detail where the photos are blurry, including a few places on Mimas.
 - **Relief on worlds without height maps** is estimated from the photos. Only Mercury, the Moon, Mars, Ceres, Pluto and Earth use measured heights.
 - **The Milky Way seen from outside, and every star no catalog lists,** are generated from what is known of the galaxy.
+- **The Helix Nebula, the back of every nebula, and the parts outside the telescopes' pictures** are generated from what is known of their shape.
 - **The faces of other stars** are plain disks with the right size and color.
 - **The Sun's surface, corona and loops, and the jets of Enceladus,** are generated.

@@ -9,7 +9,7 @@ import { scale } from '../../core/vec3.js';
 
 const EAGLE = axesAt(274.7, -13.807, EAGLE_UP);
 
-const DEPTH_NOTE = 'Its place, size and colors are measured. We only see it from one side, so its depth is Modeled.';
+const DEPTH_NOTE = 'Its place and size are measured. We only see it from one side, so its depth is Modeled. The colors are those of telescope pictures, far brighter than eyes would see.';
 const nebula = (id, name, ra, dec, ly, radiusLy, extra = {}) => ({
   id, name, kind: 'nebula', group: 'nebulae', at: { ra, dec, ly }, radiusLy, label: 'modeled', note: DEPTH_NOTE, ...extra,
 });
@@ -30,11 +30,11 @@ export const NEBULAE = [
   nebula('crab-nebula', 'Crab Nebula', 83.6332, 22.0145, 6500, 5.5, { drawn: true, scene: () => import('../nebulae/crab.js') }),
   {
     id: 'crab-pulsar', name: 'Crab Pulsar', kind: 'neutron-star', group: 'nebulae', at: { near: 'crab-nebula', offsetKm: () => ({ x: 0, y: 0, z: 0 }) },
-    radiusKm: 12, viewingKm: 260, arriveFrom: PULSAR_VIEW, arriveUp: PULSAR_AXIS, loadLy: 0.02, drawn: true, scene: () => import('../nebulae/pulsar.js'), label: 'modeled', note: 'Its spin is measured. Its size comes from theory, and its look is filled in.',
+    radiusKm: 12, viewingKm: 260, arriveFrom: PULSAR_VIEW, arriveUp: PULSAR_AXIS, loadLy: 0.02, drawn: true, scene: () => import('../nebulae/pulsar.js'), label: 'modeled', note: 'Its spin is measured. Its size comes from theory, and its look is filled in. It is shown as in a long exposure, because it really flashes 30 times a second.',
   },
   {
     // Radius of the event horizon for 4.15 million Suns, the mass that goes with a distance of 26,670 light-years.
     id: 'sagittarius-a', name: 'Sagittarius A*', kind: 'black-hole', group: 'nebulae', at: { ra: 266.41683, dec: -29.00781, ly: 26670 },
-    radiusKm: 1.227e7, viewingKm: 2.5e8, arriveFrom: DISK_VIEW, arriveUp: DISK_AXIS, loadLy: 60, drawn: true, scene: () => import('../black-hole/sagittarius.js'), label: 'modeled', note: 'Its place, mass and size are measured. The disk is based on the Event Horizon Telescope’s picture.',
+    radiusKm: 1.227e7, viewingKm: 2.5e8, arriveFrom: DISK_VIEW, arriveUp: DISK_AXIS, loadLy: 60, drawn: true, scene: () => import('../black-hole/sagittarius.js'), label: 'modeled', note: 'Its place, mass and size are measured. The disk is based on the Event Horizon Telescope’s picture, and its glow is translated from radio waves.',
   },
 ];
