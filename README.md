@@ -45,7 +45,9 @@ A Cruise of 30 seconds is a good way to reach any of them. `Home` brings you bac
 
 | Steer | |
 | --- | --- |
-| Arrow keys, `A` `D`, right-drag or Option-drag | Turn the ship |
+| Up and down arrows | Raise or lower the nose (Settings can flip them) |
+| `A` `D`, left and right arrows | Turn left or right |
+| Right-drag or Option-drag | Turn the ship with the mouse |
 | `Q` `E` | Roll |
 | `F` | Face your target |
 | `R` | Level the ship |
@@ -62,9 +64,10 @@ A Cruise of 30 seconds is a good way to reach any of them. `Home` brings you bac
 | Look | |
 | --- | --- |
 | Drag | Look around, then the view eases back |
+| `Z` | Free cam: the view stays where you leave it while the ship carries on |
 | `V` | Keep a world in view while you fly any direction |
 | `C` | Chase or cockpit view |
-| Wheel | Zoom the chase view |
+| Scroll | Move closer to the ship or farther away |
 | `P` | Photo mode |
 | `I` | About this place |
 | `K` | Map of the galaxy, with a "You are here" marker |

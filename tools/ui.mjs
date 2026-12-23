@@ -58,6 +58,13 @@ try {
   }
   await page.setViewportSize({ width: 1280, height: 720 });
 
+  // The Free cam button and its key show the same state.
+  const freeCam = page.getByRole('button', { name: 'Free cam' });
+  await freeCam.click();
+  assert.equal(await freeCam.getAttribute('aria-pressed'), 'true');
+  await page.keyboard.press('z');
+  assert.equal(await freeCam.getAttribute('aria-pressed'), 'false');
+
   // Reverse is named beside the speed, and speeds above 1x are marked where they are shown.
   await see('.stop-trip').click();
   assert.equal((await state()).mode, 'manual');

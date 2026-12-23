@@ -48,10 +48,15 @@ export function createUI(ctx, root) {
 
   const soundText = h('span', {});
   const homeButton = h('button.home', { hidden: true, title: 'Fly back to Earth in one Cruise', onclick: () => goHome() }, 'Go home');
+  const freeCamButton = h('button.free-cam', {
+    title: 'Look anywhere and stay there while the ship carries on  Z', 'aria-pressed': 'false',
+    onclick: () => flight.setFreeCam(!flight.state.freeCam),
+  }, 'Free cam', key('Z'));
   const top = h('nav.top', { 'aria-label': 'Menus' },
     homeButton,
     h('button', { onclick: () => toggleDestinations() }, 'Destinations', key('O')),
     h('button', { onclick: () => toggleMap() }, 'Map', key('K')),
+    freeCamButton,
     h('button', { onclick: () => togglePhoto() }, 'Photo', key('P')),
     h('button', { onclick: () => toggleMute() }, soundText, key('M')),
     h('button', { onclick: () => menu.open('settings') }, 'Settings'),
@@ -183,6 +188,10 @@ export function createUI(ctx, root) {
   events.on('flight:canceled', () => say('Autopilot off. You have the controls.'));
   events.on('flight:jumped', ({ targetId }) => say(`Jumped to ${nameOf(targetId)}.`));
   events.on('flight:view', ({ bodyId }) => say(bodyId ? `Keeping ${nameOf(bodyId)} in view. Fly any direction.` : 'Looking ahead again.'));
+  events.on('flight:free-cam', ({ on }) => {
+    freeCamButton.setAttribute('aria-pressed', String(on));
+    say(on ? 'Free cam on. Drag to look anywhere, scroll to zoom.' : 'Free cam off.');
+  });
   events.on('flight:camera', ({ keepingId }) => {
     if (keepingId) say(`${nameOf(keepingId)} is out of sight from the cockpit, so the view moved outside.`);
   });

@@ -2,7 +2,7 @@
 // meters long, so nothing here can shake however far from the Sun the ship is.
 //
 // The view is built in three steps: follow the ship or stay locked on a world
-// ("Keep in view"), then add free look on top. Sway only slides the camera and
+// ("Keep in view") or hold still in space ("Free cam"), then add free look on top. Sway only slides the camera and
 // never turns it, so the ship moves a little on screen but planets hold still.
 
 import {
@@ -17,6 +17,7 @@ const MAX_LAG_ANGLE = 0.35; // the ship may swing this far from the middle of th
 const SPEED_FOV = 5; // extra degrees at full power, a gentle sense of push
 const SURGE = 0.45; // how far the ship pulls ahead when it speeds up, as a share of the camera distance
 const SWAY_M = 0.16; // meters at top speed
+const FREE_PITCH = 1.55; // Free cam can look almost straight up and down
 const LOOK_REST = 0.5; // seconds after letting go before the view eases back
 const LOCK_SECONDS = 1.1; // to swing onto a world or back behind the ship
 const FULL_ASPECT = 1.6; // in windows narrower than this shape the ship is drawn smaller
@@ -65,9 +66,15 @@ export function createCameras(baseFov) {
   let base = null; // orientation following the ship
   let shipBefore = null; // the ship's orientation one frame ago
   let locked = null; // orientation looking at the kept world
-  let wasLocked = false;
-  let leftover = null; // { turn, seconds } while swinging between the two
+  let free = false; // Free cam: free look stays where it is left
+  let held = null; // orientation standing still in space, for Free cam outside the ship
+  let zoomBefore = 1; // to go back to after Free cam
+  let source = 'ship'; // what the view follows: 'ship' | 'locked' | 'held'
+  let leftover = null; // { turn, seconds } while swinging from one to another
   let lastView = null; // without free look
+  let shown = null; // with free look
+  let centered = 0; // 0 to 1, how far looking around has brought the ship to the middle
+  let centeredBefore = 0; // the same when the swing began
   let push = 0; // 0 to 1, eased engine power
   // The ship pulls ahead when it speeds up: a quick average of effort minus a slow one.
   let quick = 0;
@@ -83,13 +90,24 @@ export function createCameras(baseFov) {
     snap() {
       base = null;
       locked = null;
+      held = null;
       look = { yaw: 0, pitch: 0 };
     },
     /** Start easing free look back now. */
     recenter() { restSeconds = Math.max(restSeconds, LOOK_REST); },
-    /** Free look. @param held true while the mouse button is down */
-    look(yaw, pitch, held) {
-      if (yaw || pitch || held) restSeconds = 0;
+    /** Free cam. On, the view stays where it is left. Off, it glides back to where it was. */
+    setFree(on) {
+      if (free === on) return;
+      free = on;
+      if (on) zoomBefore = zoomGoal;
+      else {
+        zoomGoal = zoomBefore;
+        restSeconds = LOOK_REST;
+      }
+    },
+    /** Free look. @param pressed true while the mouse button is down */
+    look(yaw, pitch, pressed) {
+      if (yaw || pitch || pressed) restSeconds = 0;
       look = { yaw: look.yaw + yaw, pitch: look.pitch + pitch };
     },
     get isLooking() { return Math.hypot(look.yaw, look.pitch) > 0.02; },
@@ -129,31 +147,45 @@ export function createCameras(baseFov) {
       const shipUp = rotate(orientation, UP);
       if (lookDirection) locked = holdDirection(locked ?? quatLookAlong(lookDirection, shipUp), lookDirection, shipUp, dt);
       else locked = null;
-      const steady = locked ?? base;
-      if (cut) leftover = null;
-      else if (Boolean(locked) !== wasLocked) leftover = { turn: turnBetween(steady, lastView), seconds: 0 };
-      wasLocked = Boolean(locked);
+      // Free cam starts from the view it finds. In the cockpit it moves with the pilot's seat instead.
+      if (free && !cockpit) held ??= cut ? base : lastView;
+      else held = null;
+      const steady = held ?? locked ?? base;
+      const from = source;
+      source = held ? 'held' : locked ? 'locked' : 'ship';
+      if (cut) {
+        leftover = null;
+        centeredBefore = 0;
+      } else if (source !== from) {
+        centeredBefore = leftover || from === 'held' ? centered : 0;
+        // Leaving Free cam, the look around is part of the turn that melts away.
+        if (from === 'held') look = { yaw: 0, pitch: 0 };
+        leftover = held ? null : { turn: turnBetween(steady, from === 'held' ? shown : lastView), seconds: 0 };
+      }
       let view = steady;
+      let swinging = held ? 1 : 0;
       if (leftover) {
         leftover.seconds += dt;
         const share = 1 - smooth(Math.min(1, leftover.seconds / LOCK_SECONDS));
         view = turnBy(steady, scale(leftover.turn, share));
+        swinging = share;
         if (share === 0) leftover = null;
       }
       lastView = view;
 
       // Free look
       restSeconds += dt;
-      if (restSeconds > LOOK_REST) {
+      if (!free && restSeconds > LOOK_REST) {
         const keep = 1 - approach(dt, 0.35);
         look.yaw = Math.atan2(Math.sin(look.yaw), Math.cos(look.yaw)) * keep;
         look.pitch *= keep;
       }
-      const limit = cockpit ? COCKPIT.maxPitch : CHASE.maxPitch;
+      const limit = cockpit ? COCKPIT.maxPitch : free ? FREE_PITCH : CHASE.maxPitch;
       look.pitch = Math.min(limit, Math.max(-limit, look.pitch));
       if (cockpit) look.yaw = Math.min(COCKPIT.maxYaw, Math.max(-COCKPIT.maxYaw, look.yaw));
       view = quatMultiply(view, quatMultiply(
         quatFromAxisAngle(UP, look.yaw), quatFromAxisAngle(vec(1, 0, 0), look.pitch)));
+      shown = view;
 
       // Sense of motion
       const calm = reducedMotion ? 0 : 1;
@@ -180,8 +212,8 @@ export function createCameras(baseFov) {
       const reach = framing.chase.back * farther * zoom;
       const back = reach * (1 + 0.12 * push + SURGE * (quick - slow) * (backward ? -0.5 : 1));
       // Straight behind, the ship sits aside so the way ahead is clear. Looking around centers it.
-      const aside = Math.min(1, Math.hypot(Math.sin(look.yaw / 2) * 2, look.pitch));
-      const beside = zoom * (1 - 0.8 * aside);
+      centered = Math.max(centeredBefore * swinging, Math.min(1, Math.hypot(Math.sin(look.yaw / 2) * 2, look.pitch)));
+      const beside = zoom * (1 - 0.8 * centered);
       const halfWidth = aspect * Math.tan((fov * Math.PI) / 360) * framing.chase.back * farther;
       const side = Math.min(0.6 * halfWidth, Math.max(-0.6 * halfWidth, framing.chase.side));
       // Seen from the side or the front, its tail reaches toward the world in the middle, so it moves over.

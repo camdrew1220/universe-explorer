@@ -59,6 +59,7 @@ export function createFlight({ view, system, atlas, settings, events, input, par
     trip: null, // see CLAUDE.md
     looking: false, // free look is turned away from the usual view
     keepInViewId: null, // the world the camera is locked on
+    freeCam: false, // free look stays where it is left
     nearestId: startBody.id,
     altitudeKm: 0,
   };
@@ -228,9 +229,18 @@ export function createFlight({ view, system, atlas, settings, events, input, par
     keepInView(id) {
       if (id !== null) atlas.get(id); // throws on a bad id
       if (state.keepInViewId === id) return;
+      if (id !== null) commands.setFreeCam(false); // only one of them can aim the camera
       state.keepInViewId = id;
       cameras.recenter();
       events.emit('flight:view', { bodyId: id });
+    },
+    /** Look anywhere and stay there while the ship carries on, or glide back to the usual view. */
+    setFreeCam(on) {
+      if (state.freeCam === on) return;
+      if (on) commands.keepInView(null);
+      state.freeCam = on;
+      cameras.setFree(on);
+      events.emit('flight:free-cam', { on });
     },
     jumpTo(id) {
       const target = atlas.get(id);
@@ -298,6 +308,7 @@ export function createFlight({ view, system, atlas, settings, events, input, par
     } else if (code === 'Home') commands.goHome();
     else if (code === 'KeyB') commands.flipDirection();
     else if (code === 'KeyV') toggleKeepInView();
+    else if (code === 'KeyZ') commands.setFreeCam(!state.freeCam);
     else if (code === 'KeyJ' && state.targetId) commands.jumpTo(state.targetId);
     else if (code === 'KeyC') commands.setCameraMode(state.cameraMode === 'chase' ? 'cockpit' : 'chase');
     else if (code === 'KeyX') stop('reset');
@@ -309,7 +320,7 @@ export function createFlight({ view, system, atlas, settings, events, input, par
       goal = lookAlong(headingOf(state.orientation), isAway() ? GALACTIC_NORTH : undefined);
       cameras.recenter();
     }
-  });
+  }, () => state.freeCam);
 
   function flyAutopilot(axes, dt) {
     const { route, leg, targetId } = plan;
@@ -415,7 +426,12 @@ export function createFlight({ view, system, atlas, settings, events, input, par
     };
   }
 
-  events.on('title:started', () => { standing = 'now'; });
+  events.on('title:started', () => {
+    standing = 'now';
+    if (!state.freeCam) return;
+    commands.setFreeCam(false);
+    cameras.snap(); // the title lands on the usual view
+  });
   events.on('title:done', () => { standing = 'last'; });
   events.on('settings:changed', ({ key }) => {
     if (key !== 'cruiseSeconds' || !plan) return;

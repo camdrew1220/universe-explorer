@@ -68,6 +68,15 @@ Choices made along the way, and why. Each area writes under its own heading.
 - **Camera sway only slides the camera and never turns it**, so the ship moves a little on screen while planets hold perfectly still.
 - **Reduced motion** turns off dust, sway, the pull-ahead and the wider view. It starts on if the computer asks for less motion.
 
+### Free cam and arrow keys
+
+- **Free cam holds the view still in space, not beside the ship.** The ship can turn, or autopilot can steer, and the picture stays where you left it, with the ship in the middle. In the cockpit it moves with the seat, because the cabin is all around you.
+- **Ending Free cam glides back by the shortest way and undoes its zoom.** A jump keeps Free cam on but starts it from the usual view, or the new place could be behind you.
+- **Free cam and Keep in view turn each other off**, because only one can aim the camera.
+- **In Free cam a plain drag always looks around**, even if dragging is set to steer. A right-drag still steers.
+- **The up arrow raises the nose.** It used to lower it, like a flight stick, which Cameron found unintuitive.
+- **Flipping up and down is two settings**, one for the arrow keys and one for dragging. The old one only changed dragging. It keeps its saved value and now says so.
+
 ## Ship
 
 - **The Samara is the default ship**: an original living tree-ship, about 15 m of hull and 27 m with its roots, grown in code from a fixed seed so it is the same every time. It is Imagined. The Wren stays as a choice in Settings.

@@ -59,6 +59,33 @@ try {
   await page.keyboard.up('ArrowLeft');
   assert.ok(turned(after.orientation, held.orientation) < 1e-3 && turned(after.orientation, freed.orientation) < 1e-3, 'panels block steering');
 
+  // The up arrow raises the nose. Each flip setting changes its own control, and only that.
+  const upBy = async (act) => { // how far the nose rises toward the ship's own up, in radians
+    before = await step(1 / 60, 120);
+    await act();
+    after = await step(1 / 60, 60);
+    return page.evaluate(async ([from, to]) => {
+      const { rotate, vec, dot } = await import('./src/core/vec3.js');
+      return Math.asin(dot(rotate(to, vec(0, 0, -1)), rotate(from, vec(0, 1, 0))));
+    }, [before.orientation, after.orientation]);
+  };
+  const press = (key) => async () => { await page.keyboard.down(key); await step(1 / 60, 20); await page.keyboard.up(key); };
+  const dragUp = async () => {
+    await page.mouse.move(300, 160);
+    await page.mouse.down({ button: 'right' });
+    await page.mouse.move(300, 60);
+    await page.mouse.up({ button: 'right' });
+  };
+  const set = (key, value) => page.evaluate(([name, on]) => explorer.settings.set(name, on), [key, value]);
+  assert.ok(await upBy(press('ArrowUp')) > 0.1 && await upBy(press('ArrowDown')) < -0.1, 'up is up');
+  await set('flipArrows', true);
+  assert.ok(await upBy(press('ArrowUp')) < -0.1 && await upBy(press('ArrowDown')) > 0.1, 'flipped arrows');
+  assert.ok(await upBy(dragUp) > 0.1, 'dragging is not flipped with the arrows');
+  await set('flipArrows', false);
+  await set('invertY', true);
+  assert.ok(await upBy(dragUp) < -0.1 && await upBy(press('ArrowUp')) > 0.1, 'flipped dragging leaves the arrows alone');
+  await set('invertY', false);
+
   // F settles on the target. Holding W against a planet warns once.
   await page.evaluate(() => { explorer.flight.jumpTo('earth'); explorer.flight.setTarget('moon'); });
   await page.keyboard.press('KeyF');
@@ -122,6 +149,44 @@ try {
   await step(1 / 60, 240);
   const rested = await page.evaluate(() => ({ ...explorer.view.camera.orientation }));
   assert.ok(turned(rested, after.orientation) < 0.02, 'the view eases back');
+
+  // Free cam: the same drag stays put, through steering and a trip, and Z glides back.
+  const camera = () => page.evaluate(() => ({ ...explorer.view.camera.orientation }));
+  const drag = async (button) => {
+    await page.mouse.move(300, 60);
+    await page.mouse.down({ button });
+    await page.mouse.move(450, 60);
+    await page.mouse.up({ button });
+    return step(1 / 60, 60);
+  };
+  await set('drag', 'steer'); // Free cam looks around with a plain drag even so
+  await page.keyboard.press('KeyZ');
+  before = await step(1 / 60);
+  assert.equal(before.freeCam, true);
+  after = await drag('left');
+  const left = await camera();
+  assert.ok(turned(left, after.orientation) > 0.3 && turned(before.orientation, after.orientation) < 1e-6, 'Free cam looks around');
+  before = after;
+  after = await drag('right');
+  assert.ok(turned(before.orientation, after.orientation) > 0.3, 'a right-drag still steers');
+  await page.evaluate(() => { explorer.flight.selectSpeed('c001'); explorer.flight.setTarget('titan'); explorer.flight.engageAutopilot(); });
+  after = await step(1 / 60, 200);
+  assert.ok(after.mode === 'autopilot' && turned(left, await camera()) < 1e-6, 'the view stays through steering and a trip');
+  await page.keyboard.press('KeyZ');
+  after = await step(1 / 60, 240);
+  assert.ok(after.mode === 'autopilot' && !after.freeCam && turned(await camera(), after.orientation) < 0.02, 'Z glides back, and the trip goes on');
+  // Only one of Free cam and Keep in view aims the camera.
+  await page.keyboard.press('KeyZ');
+  await page.keyboard.press('KeyV');
+  after = await step(1 / 60);
+  assert.ok(!after.freeCam && after.keepInViewId === 'titan');
+  await page.keyboard.press('KeyZ');
+  after = await step(1 / 60);
+  assert.ok(after.freeCam && after.keepInViewId === null);
+  await page.keyboard.press('KeyZ');
+  await page.keyboard.press('KeyX');
+  await set('drag', 'look');
+  await step(1 / 60, 120);
 
   // Keep in view holds a world in the middle while the ship leaves it, turning.
   for (const id of ['earth', 'saturn', 'phobos']) {

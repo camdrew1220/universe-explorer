@@ -15,7 +15,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   effectsVolume: 0.7,
   muted: false,
   mouseSensitivity: 1,
-  invertY: false,
+  invertY: false, // flips up and down when dragging
+  flipArrows: false, // the up arrow raises the nose; flipped, it lowers it
   drag: 'look', // what a plain drag does: 'look' | 'steer'; a right-drag does the other
   cruiseSeconds: 0, // autopilot trip length, or 0 to hold the selected speed exactly
   ship: 'tree', // 'tree' | 'wren'

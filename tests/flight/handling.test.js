@@ -186,6 +186,56 @@ test('free look eases back after letting go, and never turns the ship', () => {
   assert.ok(last < 0.01, `${last}`);
 });
 
+test('Free cam stays where it is left while the ship turns, and glides back when it ends', () => {
+  const cameras = createCameras(50);
+  let orientation = quatIdentity();
+  const options = { mode: 'chase', framing };
+  const step = (dt = 1 / 60) => cameras.update(dt, orientation, options);
+  let last = step(0);
+  const smoothly = (view, name) => {
+    assert.ok(angleBetween(last.orientation, view.orientation) < 0.12, `${name}: no sudden swing`);
+    assert.ok(length(sub(last.offset, view.offset)) < 0.0035, `${name}: no sudden slide`);
+    last = view;
+  };
+  cameras.setFree(true);
+  smoothly(step(), 'on');
+  cameras.look(2.5, 1.5, true); // nearly behind, and higher than the usual limit
+  const left = step();
+  cameras.recenter(); // as when a trip starts
+  for (let i = 0; i < 300; i++) {
+    orientation = turnBy(orientation, vec(0.004, 0.01, 0.002));
+    last = step();
+    assert.ok(angleBetween(left.orientation, last.orientation) < 1e-9, 'holds still in space');
+  }
+  cameras.setFree(false);
+  for (let i = 0; i < 40; i++) smoothly(step(), 'off');
+  cameras.setFree(true); // changing your mind on the way back
+  for (let i = 0; i < 10; i++) smoothly(step(), 'on again');
+  cameras.setFree(false);
+  for (let i = 0; i < 240; i++) smoothly(step(), 'off again');
+  assert.ok(angleBetween(last.orientation, orientation) < 0.001, 'behind the ship again');
+});
+
+test('Free cam undoes its zoom when it ends, and a jump starts it afresh', () => {
+  const cameras = createCameras(50);
+  const options = { mode: 'chase', framing };
+  const settle = (orientation) => {
+    let view;
+    for (let i = 0; i < 240; i++) view = cameras.update(1 / 60, orientation, options);
+    return view;
+  };
+  const usual = length(settle(quatIdentity()).offset);
+  cameras.setFree(true);
+  cameras.zoom(600);
+  assert.ok(length(settle(quatIdentity()).offset) > usual * 2);
+  cameras.look(2, 0, true);
+  cameras.snap();
+  const there = quatFromAxisAngle(vec(0, 1, 0), 1);
+  assert.ok(angleBetween(settle(there).orientation, there) < 1e-6);
+  cameras.setFree(false);
+  assert.ok(Math.abs(length(settle(there).offset) - usual) < 1e-6);
+});
+
 test('reduced motion takes away sway, push and the wider view', () => {
   const settle = (reducedMotion) => {
     const cameras = createCameras(50);
