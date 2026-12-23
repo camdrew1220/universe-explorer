@@ -59,7 +59,7 @@ export function createGalaxy(ctx) {
       const leaving = state.speedKmS > LIGHT_SPEED_KM_S * 1e5 || lyFromHome > 0.01 || atlas.get(state.targetId ?? 'sun').galactic;
       if (settled > SETTLE_SECONDS || leaving) prepare();
       milkyWay.update(lyFromHome);
-      suns.update();
+      suns.update(frame);
       scenes.update(frame);
     },
   };

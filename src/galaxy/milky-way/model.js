@@ -33,12 +33,7 @@ export const crowding = (radius) => Math.exp((SUN_RADIUS_LY - Math.max(radius, 9
 
 export const SHAPE_GLSL = `
   const float PITCH = ${Math.tan((SHAPE.pitchDegrees * Math.PI) / 180).toFixed(5)};
+  const float LEAN = ${Math.sin((SHAPE.pitchDegrees * Math.PI) / 180).toFixed(5)};
   const float ARM_RADIUS = ${(SHAPE.armRadius / 1000).toFixed(3)}; // thousands of light-years
   // Turns with an arm: 0 on the Perseus arm, a quarter turn per arm.
-  float armPhase(vec2 p) { return atan(p.y, p.x) + log((length(p) + 1e-3) / ARM_RADIUS) / PITCH; }
-  // How close to a spiral arm, 0 to 1: two great arms and two lesser ones.
-  float armAt(vec2 p, float sharp) {
-    float a = armPhase(p);
-    float two = 0.5 + 0.5 * cos(2.0 * a), four = 0.5 + 0.5 * cos(4.0 * a);
-    return max(pow(two, sharp * 1.5), 0.6 * pow(four, sharp * 1.3)) * smoothstep(5.0, 11.0, length(p));
-  }`;
+  float armPhase(vec2 p) { return atan(p.y, p.x) + log((length(p) + 1e-3) / ARM_RADIUS) / PITCH; }`;
