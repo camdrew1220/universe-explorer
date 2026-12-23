@@ -26,7 +26,8 @@ test('every place follows the record format in CLAUDE.md', () => {
     assert.ok(TRUTH_LABELS.includes(place.label), `${place.id}: ${place.label}`);
     assert.ok(place.name && place.note && place.group, place.id);
     assert.ok(place.radiusKm > 0 && Number.isFinite(lyFromSun(place.id)), place.id);
-    assert.ok(viewingDistanceKm(place) > place.radiusKm, `${place.id}: seen from inside`);
+    // The Cathedral is met from just inside its door. Everything else is seen whole first.
+    if (place.id !== 'cathedral') assert.ok(viewingDistanceKm(place) > place.radiusKm, `${place.id}: seen from inside`);
     if (place.kind === 'star') assert.ok(Object.values(place.star).every(Number.isFinite) && place.star.kelvin > 1000, place.id);
     if (place.group === 'imagined') assert.equal(place.label, 'imagined', place.id);
     if (place.scene) assert.equal(typeof place.scene, 'function', place.id);

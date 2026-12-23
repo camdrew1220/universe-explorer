@@ -124,3 +124,26 @@ test('nothing makes going home look like a trip out', () => {
   assert.ok(route.distanceKm > 1e4 * LY);
   assert.ok(length(scale(sunward, 1)) > 0.999);
 });
+
+test('trips to and from the stars give the Sun a wide berth', () => {
+  // In late December the center of the galaxy is right behind the Sun.
+  for (const day of ['2026-12-23', '2027-03-10', '2027-06-20', '2027-10-01']) {
+    const world = createAtlas(createSolarSystem(new Date(`${day}T19:00:00Z`)), PLACES.map((place) => ({ ...place, drawn: true })));
+    const home = moveKm(world.get('earth').position, { x: 1, y: 0, z: 0 }, 28700);
+    const sun = world.get('sun');
+    for (const id of ['cathedral', 'sagittarius-a', 'orion-nebula', 'vega']) {
+      const place = world.get(id);
+      const there = bestSpot(home, place, world);
+      const ways = [planRoute(home, there, world.bodies, place.position),
+        planRoute(there, arrivalSpot(there, world.get('earth'), sun, world.bodies), world.bodies, world.get('earth').position)];
+      for (const [i, route] of ways.entries()) {
+        let nearest = Infinity;
+        for (let km = 0; km < 4e8; km += 1e6) {
+          const { position } = i ? route.at(route.distanceKm - km, km) : route.at(km);
+          nearest = Math.min(nearest, distanceKm(position, sun.position));
+        }
+        assert.ok(nearest > sun.radiusKm * 25, `${day}, ${i ? 'from' : 'to'} ${id}: ${(nearest / sun.radiusKm).toFixed(0)} radii`);
+      }
+    }
+  }
+});

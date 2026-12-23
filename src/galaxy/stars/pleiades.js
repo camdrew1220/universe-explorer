@@ -13,7 +13,7 @@ import { decodePleiades } from './clusters.js';
 import { absoluteMagnitude, createSwarm } from './swarm.js';
 
 const FILE = new URL('../../../assets/stars/pleiades.bin', import.meta.url);
-const LEVELS = { 9000: { tier: 0, steps: 16, scale: 0.35 }, 41000: { tier: 1, steps: 32, scale: 0.5 }, 118000: { tier: 2, steps: 40, scale: 0.7 } };
+const LEVELS = { 9000: { tier: 0, steps: 16, scale: 0.35, most: 0.25e6 }, 41000: { tier: 1, steps: 32, scale: 0.5, most: 0.5e6 }, 118000: { tier: 2, steps: 40, scale: 0.7, most: 1.2e6 } };
 const LAMPS = 8; // the brightest stars light the dust
 const RADIUS = 13; // of the dust, in light-years
 const SHOWN_LY = { far: 230, near: 100 }; // the dust and the faint stars fade in on the way
@@ -126,7 +126,8 @@ export async function create({ view, settings, noise }, place) {
       over.uniforms.uShare.value = share;
       if (!overlay.visible) return;
       const { width, height, pixelRatio } = view.size;
-      target.setSize(Math.ceil(width * pixelRatio * level.scale), Math.ceil(height * pixelRatio * level.scale));
+      const sharp = Math.min(pixelRatio * level.scale, Math.sqrt(level.most / (width * height)));
+      target.setSize(Math.ceil(width * sharp), Math.ceil(height * sharp));
       const { uEye, uTurn, uSpread } = walk.uniforms;
       uEye.value.copy(displacementKm(place.position, view.cameraPosition())).divideScalar(KM_PER_LIGHT_YEAR);
       const { orientation: q, fov } = view.camera;

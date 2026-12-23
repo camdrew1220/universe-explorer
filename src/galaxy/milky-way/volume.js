@@ -11,10 +11,10 @@ import { MODEL_AXES, SHAPE, crowding, toModel } from './model.js';
 import { MAP_WIDTH, PAINT } from './paint.js';
 
 const LEVELS = {
-  // `outside` is the sharpness once the whole galaxy is in view.
-  1024: { map: 1024, scale: 0.4, outside: 0.6, steps: 34 },
-  2048: { map: 2048, scale: 0.5, outside: 0.75, steps: 56 },
-  4096: { map: 4096, scale: 0.7, outside: 1, steps: 80 },
+  // `outside` is the sharpness once the whole galaxy is in view, and `most` caps the pixels in a big window.
+  1024: { map: 1024, scale: 0.4, outside: 0.6, most: 0.5e6, steps: 34 },
+  2048: { map: 2048, scale: 0.5, outside: 0.75, most: 1.1e6, steps: 56 },
+  4096: { map: 4096, scale: 0.7, outside: 1, most: 2.6e6, steps: 80 },
 };
 const STRIPS = 8; // the map is painted over this many frames
 
@@ -51,18 +51,18 @@ const march = (steps) => `${HEADER}
     float u = (t - b.middle) * b.speed, w = b.near2 + u * u;
     return b.size2 * b.size2 * u * (2.0 * w + b.near2) / (3.0 * b.near2 * b.near2 * w * sqrt(w)) / b.speed;
   }
-  float allTo(float t, Ball a, Ball b) { return upTo(a, t) * 0.62 + upTo(b, t) * 1.5; }
+  float allTo(float t, Ball a, Ball b) { return upTo(a, t) * 0.44 + upTo(b, t) * 1.5; }
 
   // Clouds a few hundred light-years across, with finer ones inside. "blur" is the size, in
   // thousands of light-years, below which detail would only flicker.
   vec4 clouds(vec3 p, float t, float stride) {
-    float blur = max(stride * 0.06, t * 0.0012);
+    float blur = max(stride * 0.17, t * 0.0012); // or the steps would show as a weave
     const mat3 LEAN = mat3(0.36, 0.48, -0.80, -0.80, 0.60, 0.0, 0.48, 0.64, 0.60);
     vec4 wide = textureLod(uNoise, p * 0.36, max(log2(blur * 23.0), 0.0));
     vec4 fine = textureLod(uNoise, LEAN * p * 1.37 + wide.rgb * 0.12, max(log2(blur * 88.0), 0.0));
     float n = wide.b * 0.58 + fine.b * 0.42;
     if (t < 7.0) { // wisps in the nearest clouds
-      vec4 wisp = textureLod(uNoise, p * LEAN * 5.3 + fine.rgb * 0.22, max(log2(max(stride * 0.035, t * 0.0010) * 340.0), 0.0));
+      vec4 wisp = textureLod(uNoise, p * LEAN * 5.3 + fine.rgb * 0.22, max(log2(max(stride * 0.08, t * 0.0010) * 340.0), 0.0));
       n += ((wisp.b - 0.5) * 0.30 + (wisp.a - 0.76) * 0.16) * smoothstep(7.0, 2.5, t);
     }
     return vec4(n, wide.r, fine.a, fine.r);
@@ -109,7 +109,7 @@ const march = (steps) => `${HEADER}
         float next = mix((exp(grow * x) - 1.0) / whole, crowd, steep);
         float t = start + span * mix(before, next, 0.5);
         // A little scatter hides the steps, but up close it would only add grain.
-        t += (shake - 0.5) * span * (next - before) * mix(0.35, 1.0, smoothstep(2.0, 20.0, t));
+        t += (shake - 0.5) * span * (next - before) * mix(0.6, 1.0, smoothstep(2.0, 20.0, t));
         float stride = span * (next - before);
         float after = start + span * next;
         before = next;
@@ -124,14 +124,14 @@ const march = (steps) => `${HEADER}
         vec4 n = vec4(0.5);
         if (high < 1.3) n = clouds(p, t, stride);
         float torn = smoothstep(0.40, 0.62, n.r);
-        vec3 light = m.r * (exp(-high / 0.40) * mix(vec3(1.0, 0.68, 0.38), vec3(1.0, 0.77, 0.58), smoothstep(6.0, 24.0, r)) * 0.27
+        vec3 light = m.r * (exp(-high / 0.40) * mix(vec3(1.0, 0.68, 0.38), vec3(1.0, 0.77, 0.58), smoothstep(6.0, 24.0, r)) * mix(0.21, 0.27, uInside)
           + exp(-high / 1.1) * vec3(1.0, 0.80, 0.62) * 0.05); // and the thick disk
-        light += m.g * exp(-high / 0.15) * vec3(0.29, 0.52, 1.0) * 1.6 * mix(1.0, 0.7 + 0.6 * torn, close2) * mix(1.0, 0.55 * smoothstep(0.2, 6.0, t), uInside);
-        light += m.b * exp(-high / 0.11) * vec3(1.0, 0.20, 0.30) * 1.35 * mix(1.0, 2.0 * torn * n.a, close2);
+        light += m.g * exp(-high / 0.15) * mix(vec3(0.29, 0.52, 1.0), vec3(0.42, 0.62, 1.0), smoothstep(0.15, 0.6, m.g)) * mix(0.9 + 4.0 * m.g, 1.6, uInside) * mix(1.0, 0.7 + 0.6 * torn, close2) * mix(1.0, 0.55 * smoothstep(0.2, 6.0, t), uInside);
+        light += m.b * exp(-high / 0.11) * mix(vec3(1.0, 0.33, 0.54) * 6.0, vec3(1.0, 0.20, 0.30) * 1.35, uInside) * mix(1.0, 2.0 * torn * n.a, close2);
         light *= mix(1.0, smoothstep(-0.2, 1.4, t), uInside); // so near, stars show one by one
         // Dust lies in a thin sheet with chimneys and holes.
         float tall = 0.06 + 0.24 * smoothstep(0.36, 0.72, n.g);
-        float dust = m.a * 2.0 * exp(-pow(high / tall, 1.5)) * mix(5.0, 4.2, uInside) * mix(1.0, 0.06 + 2.6 * torn * torn * (0.5 + n.b * 0.7), close2 * 0.85 + 0.15);
+        float dust = m.a * 2.0 * exp(-pow(high / tall, 1.5)) * mix(7.0, 4.2, uInside) * mix(1.0, 0.06 + 2.6 * torn * torn * (0.5 + n.b * 0.7), close2 * 0.85 + 0.15);
         vec3 left = exp(-dust * stride * mix(vec3(0.68, 1.0, 1.40), vec3(0.84, 1.0, 1.17), uInside)); // dust reddens what it hides
         float sum = allTo(after, bulge, core);
         c += clear * (light * stride + OLD * (sum - summed)) * mix(vec3(1.0), left, 0.5);
@@ -161,7 +161,7 @@ const OVER = `${HEADER}
 
 export function createVolume({ view, settings }, noise) {
   const { renderer } = view;
-  const { map: mapSize, scale, outside: scaleOutside, steps } = LEVELS[getQuality(settings).textureSize] ?? LEVELS[2048];
+  const { map: mapSize, scale, outside: scaleOutside, most, steps } = LEVELS[getQuality(settings).textureSize] ?? LEVELS[2048];
   const makeMaterial = (fragmentShader, uniforms, extra) => new THREE.RawShaderMaterial({
     glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, vertexShader: VERTEX, fragmentShader, uniforms, ...extra,
   });
@@ -230,7 +230,7 @@ export function createVolume({ view, settings }, noise) {
       const outside = THREE.MathUtils.smoothstep(Math.max(Math.abs(z) / 1000, Math.hypot(x, y) / 1000 - 45), 1, 14);
       sharp = outside > (sharp ? 0.4 : 0.6);
       const { width, height, pixelRatio } = view.size;
-      const pixels = pixelRatio * (sharp ? scaleOutside : scale);
+      const pixels = Math.min(pixelRatio * (sharp ? scaleOutside : scale), Math.sqrt(most / (width * height)));
       target.setSize(Math.ceil(width * pixels), Math.ceil(height * pixels));
       const { uEye, uTurn, uSpread, uBrightness, uExposure, uPixel, uFloor, uInside } = walk.uniforms;
       uEye.value.set(x, y, z).divideScalar(1000);
@@ -241,7 +241,9 @@ export function createVolume({ view, settings }, noise) {
       uSpread.value.set((high * width) / height, high);
       uPixel.value = ((2 * high) / target.height) * (mapSize / MAP_WIDTH); // map pixels per drawn pixel, a thousand light-years away
       // Like an eye, darker where stars crowd around the ship. Outside, the whole can shine.
-      uExposure.value = THREE.MathUtils.lerp(2.6 / Math.max(1, crowding(Math.hypot(x, y, z))), 1.25, Math.min(1, outside * 2.5));
+      const heart = 0.14 + 0.86 * THREE.MathUtils.smoothstep(Math.hypot(x, y, z * 1.5), 0, 9000); // the middle is far more crowded still
+      const above = THREE.MathUtils.smoothstep(Math.abs(z) / 1000, 8, 40);
+      uExposure.value = THREE.MathUtils.lerp((2.6 * heart) / Math.max(1, crowding(Math.hypot(x, y, z))), 1.05 + 0.9 * above, Math.min(1, outside * 2.5));
       uInside.value = 1 - outside;
       uFloor.value = 0.06 * (1 - outside); // from inside, the sky far from the band stays dark
       uBrightness.value = share * brightness * (1 + 0.6 * outside);

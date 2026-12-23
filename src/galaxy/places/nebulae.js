@@ -17,7 +17,7 @@ const nebula = (id, name, ra, dec, ly, radiusLy, extra = {}) => ({
 });
 
 export const NEBULAE = [
-  nebula('orion-nebula', 'Orion Nebula', 83.8221, -5.3911, 1344, 11, { drawn: true, scene: () => import('../nebulae/orion.js') }),
+  nebula('orion-nebula', 'Orion Nebula', 83.8221, -5.3911, 1344, 11, { drawn: true, viewingLy: 16, scene: () => import('../nebulae/orion.js') }),
   nebula('eagle-nebula', 'Eagle Nebula', 274.7, -13.807, 5700, 30, { drawn: true, arriveUp: EAGLE[1], viewingLy: 50, scene: () => import('../nebulae/eagle.js') }),
   {
     // Part of the Eagle's own scene, with a view of its own.
@@ -26,7 +26,7 @@ export const NEBULAE = [
     arriveFrom: along(EAGLE, [0.12, -0.06, 1]), arriveUp: EAGLE[1], viewingLy: 8.5, label: 'modeled',
     note: 'Their outline and the light on their near side come from Webb. How deep each one lies is Modeled.',
   },
-  nebula('carina-nebula', 'Carina Nebula', 161.265, -59.684, 7500, 85, { drawn: true, scene: () => import('../nebulae/carina.js') }),
+  nebula('carina-nebula', 'Carina Nebula', 161.265, -59.684, 7500, 85, { drawn: true, viewingLy: 125, scene: () => import('../nebulae/carina.js') }),
   nebula('ring-nebula', 'Ring Nebula', 283.3962, 33.0292, 2570, 1.3, { drawn: true, scene: () => import('../nebulae/ring.js') }),
   nebula('helix-nebula', 'Helix Nebula', 337.4107, -20.8372, 650, 1.45, { drawn: true, scene: () => import('../nebulae/helix.js') }),
   nebula('crab-nebula', 'Crab Nebula', 83.6332, 22.0145, 6500, 5.5, { drawn: true, scene: () => import('../nebulae/crab.js') }),

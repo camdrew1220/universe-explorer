@@ -10,6 +10,7 @@ const MOON = [5, 13, -66]; // the cluster that lights the sea
 const EMBER = [-31, 3.6, -17]; // a young star still inside the cloud
 
 const FIELD = `
+  const vec3 MOON_AT = vec3(${MOON.join(', ')});
   // Height of the sea, and how close this is to the top of a wave
   vec2 swell(vec2 p) {
     float bend = 13.0 * (noise(vec3(p * 0.0075, 0.2)).b - 0.5) + 4.0 * (noise(vec3(p * 0.028, 0.6)).b - 0.5);
@@ -42,7 +43,13 @@ const FIELD = `
     // Spray torn off the crests, and mist lying in the troughs
     float spray = s.y * smoothstep(3.6, 0.0, abs(d - 0.8)) * smoothstep(0.50, 0.85, fine.a * 0.7 + rough.a * 0.4);
     float mist = exp(-max(at.y + 0.5, 0.0) / 2.6) * smoothstep(-0.6, 1.0, d) * smoothstep(1.0, 0.55, far) * (0.35 + 1.2 * smoothstep(0.4, 0.7, noise(at * vec3(0.02, 0.07, 0.035)).b));
-    float air = exp(-max(at.y, 0.0) / 8.0) * smoothstep(20.0, 10.0, at.y) * smoothstep(0.95, 0.3, far);
+    // Above, thin sheets of dust combed by a magnetic field, as around the Pleiades, fan out from the cluster
+    vec3 from = at - MOON_AT;
+    vec2 fan = vec2(atan(from.x, abs(from.z) + 14.0), atan(from.y, length(from.xz) + 10.0));
+    float drift = noise(at * 0.013 + 0.6).b - 0.5;
+    float comb = noise(vec3(fan.y * 5.2 + fan.x * 0.7 + drift * 1.1, fan.x * 0.55, 0.3)).b * 0.55 + noise(vec3(fan.y * 13.0 + fan.x * 1.6 + drift * 2.2, fan.x * 1.1, 0.7)).b * 0.45;
+    float patches = smoothstep(0.36, 0.66, noise(at * vec3(0.011, 0.02, 0.011) + 0.27).b * 0.7 + noise(at * 0.031 + 0.5).b * 0.3);
+    float air = smoothstep(0.40, 0.72, comb) * patches * smoothstep(4.0, 12.0, at.y) * smoothstep(38.0, 20.0, at.y) * smoothstep(1.0, 0.55, far);
     return vec4(dust, spray, mist, air);
   }`;
 const GLOW = `
@@ -50,10 +57,10 @@ const GLOW = `
     float low = smoothstep(26.0, 0.0, distance(p, vec3(${EMBER.join(', ')})));
     vec3 light = lightHere.rgb;
     float toward = dot(normalize(p - uEye), normalize(vec3(${MOON.join(', ')}) - uEye));
-    float halo = 0.25 + 1.5 * pow(max(toward, 0.0), 10.0) + 1.6 * pow(max(toward, 0.0), 90.0);
-    vec3 c = gas.r * (light * 0.075 * halo + vec3(0.02, 0.09, 0.13) * 0.05);
-    c += gas.g * (light * 0.036 * halo + vec3(0.010, 0.040, 0.085) * 0.03 + low * vec3(0.5, 0.16, 0.08) * 0.05);
-    return c + gas.b * light * vec3(0.62, 0.80, 1.0) * 0.0042 * halo;
+    float halo = 0.25 + 0.8 * pow(max(toward, 0.0), 10.0) + 1.2 * pow(max(toward, 0.0), 90.0);
+    vec3 c = gas.r * (light * 0.042 * halo + vec3(0.02, 0.09, 0.13) * 0.04);
+    c += gas.g * (light * 0.012 * halo + vec3(0.010, 0.040, 0.085) * 0.03 + low * vec3(0.5, 0.16, 0.08) * 0.05);
+    return c + gas.b * light * vec3(0.50, 0.74, 1.0) * 0.015 * (0.5 + 0.5 * halo);
   }`;
 const LOOK = `
   const float WEAR = 0.6, GRAIN = 0.7;
@@ -66,8 +73,8 @@ export async function create(ctx, place) {
   const random = createRandom(1868);
   return createCloud(ctx, place, {
     unitLy: 1, axes: levelAxes(SEA_DEGREES),
-    block: { min: [-58, -13, -62], size: [116, 34, 124], field: FIELD, rim: 0.05 },
-    detail: 1.7,
+    block: { min: [-58, -13, -62], size: [116, 52, 124], field: FIELD, rim: 0.05 },
+    detail: 1.6, streaks: [0.55, 1, 1],
     glsl: '', glow: GLOW, look: LOOK, dust: 1.7,
     lights: [
       { at: MOON, color: [0.66, 0.84, 1], power: 2600, soft: 40, reach: 140, ionizing: 230 },

@@ -18,8 +18,8 @@ import { PLAIN_SUN, SUN_LOOKS } from './sun-looks.js';
 /** How far a star has turned from a point into a disk, 0 to 1. The star field does the same sum. */
 const diskShare = (radiusPx) => THREE.MathUtils.smoothstep(radiusPx, SUN_DISK_PX.start, SUN_DISK_PX.end);
 // Up close, colors are stronger than the eye would see, or every star like the Sun would be plain
-// white. Hot ones stay pale and dazzling. [kelvin, strength of color, brightness, how golden]
-const TONES = [[2500, 1.8, 0.72, 0], [3800, 1.8, 0.75, 0.2], [5300, 2.8, 0.85, 1], [5800, 3.4, 0.92, 1], [6100, 2.6, 1.1, 0.8], [9000, 0.85, 1.9, 0], [25000, 0.7, 2.3, 0]];
+// white. Hot ones are held back too, so that their edges darken to blue instead of being cut out of paper. [kelvin, strength of color, brightness, how golden]
+const TONES = [[2500, 1.8, 0.72, 0], [3800, 1.8, 0.75, 0.2], [5300, 2.8, 0.85, 1], [5800, 3.4, 0.92, 1], [6100, 2.6, 1.0, 0.8], [9000, 1.45, 1.38, 0], [25000, 1.15, 1.55, 0]];
 function toneAt(kelvin) {
   const next = Math.max(1, TONES.findIndex(([k]) => k >= kelvin));
   const [low, high] = [TONES[next - 1], TONES[next]];

@@ -11,7 +11,7 @@ A true-to-scale 3D space explorer: the solar system and the Milky Way. Plain HTM
 - `node tools/title.mjs [second ...]` — pictures of the title at any moment; `20+0.4` is the dive from 20 s, 40% done and `s58` is 58 seconds after opening (`MODE=calm`, `QUALITY=high`, `TEXT=1`)
 - `node tools/title-text.mjs` — real browser: title words, Begin, sound button, Replay intro, return visits, Play from the beginning
 - `node tools/jitter.mjs` — measures jitter at four planets and two far stars
-- `node tools/journey.mjs [quality=low] [place ...]` — flies from Earth to a place in the galaxy and back, and fails on any visible cut
+- `node tools/journey.mjs [quality=low] [place ...]` — flies from Earth to a place in the galaxy and back, or on a tour such as `earth/proxima/orion-nebula/earth`, and fails on any visible cut
 - `node tools/nebula.mjs <place> [quality=low] [view ...]` — one nebula or region from any side: `40,10,2` (degrees around, above, radii), `x,y,z>x,y,z@fov` in its own units, or `ship`
 - `node tools/galaxy.mjs [view ...]` — pictures from anywhere in the galaxy: `vega`, `vega*4*50@30` (4 radii away, turned 50 degrees, 30 degree lens, no ship), or a free camera such as `0,90,60000>center@60`
 - `node tools/motion.mjs` — checks that Reverse, Keep in view and Cruise do not shake at eight planets, even with uneven frames

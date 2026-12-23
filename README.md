@@ -8,11 +8,28 @@ Fly a small ship through a true-to-scale solar system and out into the Milky Way
 
 You can visit the Sun, all eight planets, Pluto, Ceres, our Moon and 21 other moons. Beyond them are real stars at their measured distances, and the whole galaxy to rise above. There are no goals and no enemies.
 
+![The whole Milky Way seen from above, with its bar and arms](docs/milky-way.jpg)
+
 ## First trip
 
 1. Press `O` and choose a world. Pick a Cruise of 10 to 60 seconds, or an exact speed. At light speed the Moon takes just over a second.
 2. Press `Enter` to fly there, or use Jump to appear there at once.
 3. Press `I` to read about the place and see what is real.
+
+## Out in the galaxy
+
+The Galaxy tab of the destination list has:
+
+- **Stars:** Proxima and Alpha Centauri, Barnard's Star, Sirius, Vega, Polaris, Betelgeuse, Rigel and TRAPPIST-1, with the known planets of Proxima and TRAPPIST-1
+- **Clusters:** the Pleiades and Omega Centauri
+- **Nebulae you can fly into:** Orion, the Eagle with the Pillars of Creation, Carina, the Crab, the Ring and the Helix
+- **The center:** Sagittarius A*, the black hole, bending the light of the stars behind it
+- **The Milky Way** from above
+- **Three places we made up:** the Cathedral, the Still Sea and the Lantern
+
+A Cruise of 30 seconds is a good way to reach any of them. `Home` brings you back to Earth.
+
+![Inside the Cathedral, an Imagined place of dust pillars](docs/cathedral.jpg)
 
 ## Controls
 

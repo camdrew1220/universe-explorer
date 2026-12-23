@@ -11,7 +11,7 @@
 // lumpy:   an uneven outline and plumes, for swollen stars
 
 const DWARF = { cells: 34, churn: 0.8, spots: 0.35, corona: 1, reach: 4, flares: 0.8 };
-const HOT = { cells: 9, churn: 0.16, spots: 0, corona: 0.28, reach: 4, flares: 0 };
+const HOT = { cells: 12, churn: 0.17, spots: 0, corona: 0.28, reach: 4, flares: 0 };
 
 export const SUN_LOOKS = Object.freeze({
   proxima: { cells: 22, churn: 1, spots: 0.8, corona: 1.5, reach: 5, flares: 1.6 },
@@ -20,7 +20,7 @@ export const SUN_LOOKS = Object.freeze({
   barnard: { cells: 24, churn: 0.7, spots: 0.35, corona: 0.6, reach: 4, flares: 0.4 },
   'sirius-a': { ...HOT },
   'sirius-b': { ...HOT, cells: 3, churn: 0.02, corona: 0.5, reach: 3 },
-  vega: { ...HOT, poles: 0.13, flat: 0.887, axis: { ra: 279.6, dec: 44 } }, // seen almost pole-on from Earth
+  vega: { ...HOT, poles: 0.10, flat: 0.887, axis: { ra: 279.6, dec: 44 } }, // seen almost pole-on from Earth
   polaris: { cells: 9, churn: 0.42, spots: 0.3, corona: 0.7, reach: 5, flares: 0.3 },
   betelgeuse: { cells: 2.1, churn: 1.6, spots: 0, corona: 1.3, reach: 6, flares: 0.4, lumpy: 1 },
   rigel: { cells: 5, churn: 0.32, spots: 0, corona: 0.6, reach: 6, flares: 0, lumpy: 0.25 },

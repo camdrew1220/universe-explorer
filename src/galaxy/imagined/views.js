@@ -12,6 +12,6 @@ const facing = (degrees, x, y, z) => {
   return Object.freeze({ x: -Math.sin(a) * x + Math.cos(a) * z, y: Math.cos(a) * x + Math.sin(a) * z, z: y });
 };
 export const UP = Object.freeze({ x: 0, y: 0, z: 1 });
-export const CATHEDRAL_VIEW = facing(CATHEDRAL_DEGREES, 0.01, 0.03, 1);
-export const SEA_VIEW = facing(SEA_DEGREES, 0.06, 0.24, 1);
+export const CATHEDRAL_VIEW = facing(CATHEDRAL_DEGREES, 0.028, -0.11, 1);
+export const SEA_VIEW = facing(SEA_DEGREES, 0.445, 0.334, 1);
 export const LANTERN_VIEW = facing(LANTERN_DEGREES, 0.35, 0.2, 1);
