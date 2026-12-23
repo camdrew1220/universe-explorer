@@ -64,7 +64,7 @@ export const STARS = [
   {
     id: 'omega-centauri', name: 'Omega Centauri', kind: 'cluster', group: 'clusters', at: { ra: 201.697, dec: -47.4795, ly: 17700 }, radiusLy: 75,
     label: 'modeled', drawn: true, scene: () => import('../stars/omega-centauri.js'), loadLy: 5000,
-    arriveFrom: directionFromGalactic(205, 24), arriveUp: NORTH, // from outside the galaxy, with all of it behind the cluster
+    arriveFrom: directionFromGalactic(205, -4), arriveUp: NORTH, // from outside the galaxy, which spreads out below the cluster
     note: 'Its 17,557 brightest stars are where we see them on the sky, with their measured colors. How deep each one lies is filled in, and so are fainter stars: a small part of the ten million that are there.',
   },
 ];

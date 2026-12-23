@@ -81,7 +81,7 @@ test('the globular clusters swarm around the center of the galaxy', () => {
   for (const [axis, within] of [[0, 3500], [1, 1000], [2, 1000]]) near(median(places.map((spot) => spot[axis])), 0, within, `middle, axis ${axis}`);
 });
 
-test('autopilot arrives at Omega Centauri with the galaxy behind it', () => {
+test('autopilot arrives at Omega Centauri from outside the galaxy', () => {
   const { at, arriveFrom } = place('omega-centauri');
   const [x, y, z] = toModel(moveKm({ x: 0, y: 0, z: 0, frame: 'solar' }, directionFromRaDec(at.ra, at.dec), at.ly * LY));
   const [ox, oy, oz] = [0, 0, 0].map((zero, i) => toModel(moveKm(moveKm({ x: 0, y: 0, z: 0, frame: 'solar' }, directionFromRaDec(at.ra, at.dec), at.ly * LY), arriveFrom, 1000 * LY))[i] - [x, y, z][i]);

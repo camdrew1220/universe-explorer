@@ -233,7 +233,7 @@ Choices made along the way, and why. Each area writes under its own heading.
 - **Proxima's planets may be on the wrong side of their orbits.** We found no published dates that fix where they are today, so the note says it is an estimate. Barnard's Star has planets too, which are not included yet.
 - **The Pleiades are 1,131 real stars.** Even Gaia's distances are off by several light-years for the faint ones, which would stretch the cluster into a cigar pointing at Earth. So each star is put at its most likely distance, given Gaia's figure and the size of the cluster. The blue dust is real, but its depth is filled in.
 - **Omega Centauri shows 17,557 real stars and up to 220,000 filled in**, out of about ten million. The rest are a glow that is added up exactly.
-- **Autopilot arrives at Omega Centauri from outside the galaxy**, so the whole Milky Way stands behind it, and at the Pleiades with the bright side of the Milky Way behind them.
+- **Autopilot arrives at Omega Centauri from outside the galaxy**, with the Milky Way spread out below it. Straight in front of the bright disk the cluster was hard to see. At the Pleiades it arrives with the bright side of the Milky Way behind them.
 - **Low, Medium and High change** the sharpness and steps of the galaxy's clouds, the number of single points, and the number of filled-in stars.
 
 ## Galaxy: flight, interface and sound
