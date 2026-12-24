@@ -17,7 +17,7 @@ import { COLUMNS, findThreads, largestThreads, threadsAround } from './threads.j
 /** Pixels along a side of the cube, how far the threads in it reach, and how many galaxies one must join to be drawn in flight. */
 const LEVELS = { low: { face: 768, reach: 190, least: 12 }, medium: { face: 1024, reach: 260, least: 8 }, high: { face: 2048, reach: 330, least: 4 } };
 const THREADS_AT_ONCE = 6000;
-const LEAST_AROUND = 1; // the smallest thread painted into the cube joins this many
+const LEAST_AROUND = 2; // the same for the ones in the cube: every thread there is
 const BENDS = 10; // pieces in each thread
 const NEAR_MPC = [60, 8]; // from the resting place: where the threads begin to show, and show in full
 const WIDEST = 1.35; // radii that a galaxy's picture covers
@@ -87,7 +87,7 @@ const threadVertex = (inFlight) => `
     tint = mix(tint, vec3(1.0, 0.58, 0.34), 0.85 * smoothstep(5.0, 9.0, order));
     tint = mix(tint, vec3(0.62, 0.26, 0.26), 0.6 * smoothstep(110.0, 330.0, far));
     vColor = tint * uShown * meets * (0.0052 + 0.0014 * order * order) * (px / drawn) * smoothstep(0.03, 0.45, along)
-      * ${inFlight ? 'smoothstep(14.0, 95.0, far) * 1.15' : 'smoothstep(35.0, 130.0, far)'} * smoothstep(uFarthest, uFarthest * 0.55, far) * (0.4 + 0.6 * exp(-far / 200.0));
+      * ${inFlight ? 'smoothstep(14.0, 95.0, far) * 1.15' : 'smoothstep(75.0, 185.0, far) * 0.9'} * smoothstep(uFarthest, uFarthest * 0.55, far) * (0.4 + 0.6 * exp(-far / 200.0));
     if (vColor.r + vColor.b < 0.0002) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     vEnds = t * len / wide + smoothstep(1.4, 3.0, start.w / uLeast);
     vAt = vec4(t * len, position.y, luck, order);
