@@ -327,6 +327,7 @@ Choices made along the way, and why. Each area writes under its own heading.
 - **Brackets ignore the faint cloud**, and fit the nebula itself.
 - **The streaks in the Milky Way came from its map.** The galaxy is painted from above, and every spot of it stood up as a curtain of light. Clouds now wander sideways as they rise, so no curtain forms. Clouds within a few thousand light-years also have finer detail and more contrast.
 - **Pink clouds come in families:** one great cloud with small bright knots strewn along the arm, or a small one alone. Some stretches of an arm blaze and others are nearly bare. Scattered evenly, they looked like beads on a string.
+- **The fine pattern near Orion's center had three causes.** The noise was read along the cloud's own axes, so its repeats lined up. A ray that skipped empty space landed on the edge of a cell, which drew faint straight lines; it now lands on a step it would have taken anyway. And the grain of thin gas was a regular weave; in Orion it is now bent, as the grain of dust already was.
 
 ## Clouds up close and inside
 

@@ -46,8 +46,9 @@ const GLSL = `
 const FIELD = `
   vec4 field(vec3 p) {
     float r = length(p.xy - vec2(0.9, -0.5));
-    vec3 q = p + stir(p * 0.085) * vec3(1.4, 1.4, 1.7) * smoothstep(1.0, 5.0, r) + stir(p * 0.31 + 0.2) * vec3(0.35, 0.35, 0.55) * smoothstep(0.3, 2.5, r);
-    vec4 big = noise(p * 0.14), mid = noise(p * 0.37 + 0.4);
+    vec3 s = TURN_A * p; // or the grid inside the noise would line up with the view from Earth
+    vec3 q = p + stir(s * 0.085) * vec3(1.4, 1.4, 1.7) * smoothstep(1.0, 5.0, r) + stir(s * 0.31 + 0.2) * vec3(0.35, 0.35, 0.55) * smoothstep(0.3, 2.5, r);
+    vec4 big = noise(s * 0.14), mid = noise(s * 0.37 + 0.4);
     float back = wall(q.xy) + 2.4 * relief(p.xy) + (big.r - 0.45) * 0.9 * smoothstep(1.0, 4.0, r) + (mid.r - 0.45) * 0.5 * smoothstep(0.3, 2.0, r);
     float d = p.z - back; // toward Earth from the wall
     // The dark cloud behind: ragged, and thinning out far from the middle.
@@ -112,6 +113,6 @@ export function create(ctx, place) {
       { at: [...nu, 0.35], color: [0.9, 0.85, 1], power: 0.6, soft: 0.35, within: 2.2, share: 0.4 },
       { at: [-9, 12, -22], color: [1, 0.62, 0.5], power: 52, soft: 6, share: 0.5 }, // starlight on its far side
     ],
-    stars, brighten: 0.8, inside: 0.36, near: 2.6, web: 3.6,
+    stars, brighten: 0.8, inside: 0.36, near: 2.6, web: 3.6, bentGas: true,
   });
 }
