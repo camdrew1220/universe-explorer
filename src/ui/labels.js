@@ -105,7 +105,7 @@ export function createLabels({ view, system, atlas, flight, settings }) {
     setHidden(reticle, !visible || size > view.size.height * 1.1);
     if (!reticle.hidden) {
       move(reticle, spot.x - size / 2, spot.y - size / 2);
-      reticle.style.width = reticle.style.height = `${size.toFixed(1)}px`;
+      reticle.style.width = reticle.style.height = `${Math.round(size)}px`; // whole pixels, so it is redrawn less often
       reticle.classList.toggle('is-covered', isCovered(spot, blockers));
     }
     // No arrow while the target's disk still reaches into view.

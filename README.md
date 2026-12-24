@@ -102,7 +102,7 @@ A label is always on screen:
 
 ## If it feels slow
 
-The picture softens by itself when frames come slowly. If that is not enough, choose Low quality in Settings. Add `?fps` to the address to see the frame rate. The app needs a current version of Chrome or Safari with hardware acceleration on.
+High quality is always drawn at full sharpness. On Low and Medium the picture softens by itself when frames come slowly. Settings also has a frame rate limit and “Cooler and quieter”. Add `?fps` to the address to see the frame rate, or `?bench` for a speed test of every major place with results you can copy. The app needs a current version of Chrome or Safari with hardware acceleration on.
 
 ## For developers
 

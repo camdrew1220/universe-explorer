@@ -7,7 +7,11 @@ import { createEvents } from './engine/events.js';
 import { createSettings } from './engine/settings.js';
 import { createView } from './engine/view.js';
 import { createSunlight } from './engine/sunlight.js';
+import { createWork } from './engine/work.js';
 import { createLoop } from './engine/loop.js';
+import { createSteady, frameLimit } from './engine/frame-limit.js';
+import { getQuality } from './engine/quality.js';
+import { refinerReport, tuning } from './engine/refine.js';
 import { createWorlds } from './worlds/index.js';
 import { createFlight } from './flight/index.js';
 import { PLACES } from './galaxy/places/index.js';
@@ -25,16 +29,38 @@ function sessionDate(params) {
   return Number.isNaN(date.getTime()) ? new Date() : date;
 }
 
+const COOLER_RAYS = 0.6;
+
+/** Is another window in use? Any sign of life here ends it at once. */
+function watchFocus() {
+  let away = false;
+  addEventListener('blur', () => { away = true; });
+  for (const sign of ['focus', 'pointermove', 'pointerdown', 'keydown']) addEventListener(sign, () => { away = false; }, true);
+  return () => away;
+}
+
+/** ?bench=saturn,orion-nebula visits only those, for tools/bench.mjs. */
+const benchOptions = (params) => ({ only: params.get('bench') ? params.get('bench').split(',') : null });
+
 function start() {
   const params = new URLSearchParams(location.search);
   const events = createEvents();
   const settings = createSettings(events);
   const system = createSolarSystem(sessionDate(params));
-  const view = createView(document.getElementById('view'), settings, events);
+  const isAway = watchFocus();
+  // Clouds cost far less once they are sharp, so moving and resting are judged apart.
+  const steady = { moving: createSteady(), resting: createSteady() };
+  const pacer = () => steady[refinerReport().every(({ finished }) => finished) ? 'resting' : 'moving'];
+  const chosenLimit = () => frameLimit({
+    chosen: settings.get('frameLimit'), cooler: settings.get('cooler'), menu: ctx.ui?.isBehindMenu, away: isAway(),
+  });
+  // Low and Medium draw fewer pixels instead (engine/pace.js).
+  const limit = () => Math.min(chosenLimit(), getQuality(settings).softens ? Infinity : pacer().limit);
+  const view = createView(document.getElementById('view'), settings, events, () => limit() < 60);
   const atlas = createAtlas(system, PLACES);
   const sunlight = createSunlight(view, atlas);
 
-  const ctx = { params, events, settings, system, atlas, view, sunlight, input: { blocked: false } };
+  const ctx = { params, events, settings, system, atlas, view, sunlight, work: createWork(view.renderer.getContext()), input: { blocked: false } };
   ctx.flight = createFlight(ctx);
   ctx.worlds = createWorlds(ctx);
   ctx.sky = createSky(ctx);
@@ -49,23 +75,31 @@ function start() {
     if (ctx.title.phase !== 'off') {
       ctx.title.update(frame); // the title sequence runs in place of the game
       ctx.audio.update(frame);
+      ctx.work.run();
       return;
     }
+    if (chosenLimit() >= 60 && !ctx.loop.unlimited) pacer().add(frame.dt);
     ctx.flight.update(frame); // moves the ship, then calls view.setCamera
     sunlight.update();
     ctx.worlds.update(frame);
     ctx.sky.update(frame);
     ctx.galaxy.update(frame);
+    ctx.work.run(ctx.galaxy.waiting);
     ctx.audio.update(frame);
     ctx.ui.update(frame);
     view.render(frame);
-  });
+    ctx.bench?.update(frame);
+  }, limit);
+  const applyCooler = () => { tuning.rays = settings.get('cooler') ? COOLER_RAYS : 1; };
+  applyCooler();
+  events.on('settings:changed', applyCooler);
 
   globalThis.explorer = ctx; // for tools/ and the browser console
   boot.textContent = '';
   const opening = titleRequest(params, settings);
   if (opening) ctx.title.start(opening.mode, opening.time);
   if (!params.has('paused')) ctx.loop.start();
+  if (params.has('bench')) import('./bench/index.js').then(({ createBench }) => { ctx.bench = createBench(ctx, benchOptions(params)); });
 }
 
 try {

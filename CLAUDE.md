@@ -14,6 +14,8 @@ A true-to-scale 3D space explorer: the solar system and the Milky Way. Plain HTM
 - `node tools/journey.mjs [quality=low] [place ...]` — flies from Earth to a place in the galaxy and back, or on a tour such as `earth/proxima/orion-nebula/earth`, and fails on any visible cut
 - `node tools/nebula.mjs <place> [quality=low] [view ...]` — one nebula or region from any side: `40,10,2` (degrees around, above, radii), `x,y,z>x,y,z@fov` in its own units, or `ship`
 - `node tools/galaxy.mjs [view ...]` — pictures from anywhere in the galaxy: `vega`, `vega*4*50@30` (4 radii away, turned 50 degrees, 30 degree lens, no ship), or a free camera such as `0,90,60000>center@60`
+- `node tools/refine.mjs <place> [quality=high]` — how sharp a cloud is while turning and at rest, and whether moving again makes it pop
+- `node tools/bench.mjs [place,place]` — checks that the `?bench` page works (the numbers need a real graphics card)
 - `node tools/motion.mjs` — checks that Reverse, Keep in view and Cruise do not shake at eight planets, even with uneven frames
 - `node tools/ship.mjs [view ...]` — ship close-ups from every side and state (`SHIP=wren`, `AT=saturn`)
 - `node tools/sound.mjs [file.wav]` — renders the music and ship sounds and checks loudness
@@ -27,7 +29,7 @@ A true-to-scale 3D space explorer: the solar system and the Milky Way. Plain HTM
 - `node tools/shots.mjs [body ...]` — screenshots into `screenshots/` (not committed)
 
 The browser tools need Playwright: if it is installed globally, `export NODE_PATH=$(npm root -g)`.
-URL options: `?title=intro|cathedral|calm|off`, `?t=21` (start the title at this second), `?date=2030-01-01T00:00:00Z`, `?at=saturn`, `?fps` (shows the frame rate), `?paused` (then call `explorer.loop.step(dt)`). `explorer` in the console is `ctx`.
+URL options: `?title=intro|cathedral|calm|off`, `?t=21` (start the title at this second), `?date=2030-01-01T00:00:00Z`, `?at=saturn`, `?fps` (shows the frame rate), `?bench` or `?bench=saturn,orion-nebula` (the speed test in `src/bench/`), `?paused` (then call `explorer.loop.step(dt)`). `explorer` in the console is `ctx`.
 
 ## Who owns what
 
@@ -35,7 +37,7 @@ Each area is worked on separately. Edit only your own files. If you need a chang
 
 | Area | Files |
 | --- | --- |
-| Foundation (shared) | `src/core/`, `src/engine/`, `src/main.js`, `index.html`, `css/base.css`, `tools/`, `vendor/` |
+| Foundation (shared) | `src/core/`, `src/engine/`, `src/bench/`, `src/main.js`, `index.html`, `css/base.css`, `tools/`, `vendor/` |
 | Worlds | `src/worlds/`, `assets/worlds/`, `tests/worlds/` |
 | Flight | `src/flight/`, `assets/flight/`, `tests/flight/` |
 | Ship | `src/ship/`, `tests/ship/` |
@@ -75,9 +77,13 @@ Each area exports one `create…(ctx)` from its `index.js` and returns an object
 
 **galaxy** — see “The galaxy” below. `accuracyOf(place)`, `whenReady()` (settles when the galaxy and the scenes now wanted can be drawn). For a picture away from home wait for `sky.allReady` too, which includes the star distances.
 
+**work** — `ctx.work.add(name, pieces)`: anything heavy goes here, as a generator that yields each piece's rough cost (`src/engine/work.js`), and returns a promise. The loop runs a few pieces a frame. Load pictures with `loadPicture` from `src/engine/pictures.js`, never with `TextureLoader`.
+
+**frame rate** — `src/engine/frame-limit.js` holds every reason to draw less often. `frame.dt` is always the real time since the last frame drawn.
+
 **events** — `title:started {mode}`, `title:scene {scene, told}`, `title:waiting`, `title:begin {mode, scene, time, seconds}` (the dive starts now), `title:done`, `title:replay` (send this to play it again), `settings:changed {key, value}`, `view:resized`, `flight:speed`, `flight:target`, `flight:departed`, `flight:arrived`, `flight:canceled`, `flight:blocked {bodyId, backward}`, `flight:jumped`, `flight:view {bodyId|null}`, `flight:free-cam {on}`, `flight:camera {cameraMode, keepingId}`.
 
-**settings** — names and defaults are in `src/engine/settings.js`; what each quality level allows is in `src/engine/quality.js`. `src/engine/pace.js` lowers the resolution when frames come slowly, so read `view.size.pixelRatio` each frame instead of keeping it.
+**settings** — names and defaults are in `src/engine/settings.js`; what each quality level allows is in `src/engine/quality.js`. `src/engine/pace.js` lowers the resolution on Low and Medium when frames come slowly, so read `view.size.pixelRatio` each frame instead of keeping it.
 
 **keys** — Flight: Space go/stop, W S throttle (S past zero is reverse), B flip direction, 1–9 0 − = the twelve speeds, `[ ]` slower/faster, Shift fine control, A D and arrows steer, Q E roll, F face target, R level, T next target (Shift+T previous), G autopilot, N trip style, J jump, Home go home, X full stop, V keep in view, Z Free cam, C view. On the canvas: drag looks around, right-drag or Option-drag steers (the `drag` setting swaps them; in autopilot both look, and in Free cam a plain drag always looks), wheel zooms. Interface: H (help), L (labels), M (mute), O (destinations), P (photo), I (info), K (galaxy map), Esc. The interface sets `ctx.input.blocked = true` while a panel needs the keyboard, and flight then ignores input. `#ui` ignores the pointer; turn `pointer-events` on for real controls only.
 
@@ -96,9 +102,21 @@ Each area exports one `create…(ctx)` from its `index.js` and returns an object
 - `drawn: true` once there is something to see. Until then nobody can find, name or hit it.
 - `scene: () => import('../nebulae/orion.js')`: the module that draws it. Optional `loadLy`: how near the ship must be to load it (60 radii by default).
 
-**Scenes.** `src/galaxy/scenes.js` loads a scene module when the ship comes near or heads there, and drops it when the ship leaves. The module exports `create(ctx, place)`, which returns `{ object, layer, ready, accuracy, update({ frame, km, radii, shownSeconds }), dispose() }`. `object` is placed at the center for you, in `layer`: `'galaxy'` (default, units are light-years, for anything large) or `'space'` (km, for solid things). `ready` is an optional promise; `accuracy` an optional `{ label, note }` that wins over the record's. A scene must fade itself in from nothing as it nears, must not stall a frame (use `view.compile`, bake in slices), and is rebuilt when the quality changes. `update` runs only while it is near. Suns, the star field and the Milky Way are always on instead, so they are not scenes.
+**Scenes.** `src/galaxy/scenes.js` loads a scene module when the ship comes near or it is the target, and drops it when the ship leaves. The module exports `create(ctx, place)`, which returns `{ object, layer, ready, accuracy, heavy?(), update({ frame, km, radii, shownSeconds }), dispose() }`. `object` is placed at the center for you, in `layer`: `'galaxy'` (default, units are light-years, for anything large) or `'space'` (km, for solid things). `ready` is an optional promise; `accuracy` an optional `{ label, note }` that wins over the record's. A scene must fade itself in from nothing as it nears, must not stall a frame (use `view.compile`, bake in slices), and is rebuilt when the quality changes. `update` runs only while it is near. Suns, the star field and the Milky Way are always on instead, so they are not scenes.
 
-**Clouds.** Nebulae and Imagined regions share one engine, `src/galaxy/nebulae/cloud.js`: a scene gives `createCloud` a recipe (its comment lists the fields), whose `field` GLSL says where dust and three gases are and whose `glow` GLSL colors them. `bake.js` keeps the result and the starlight as 3D textures. The black hole is `src/galaxy/black-hole/`; `lens.js` there is pure math.
+**Clouds.** Nebulae and Imagined regions share one engine, `src/galaxy/nebulae/cloud.js`: a scene gives `createCloud` a recipe (its comment lists the fields), whose `field` GLSL says where dust and three gases are and whose `glow` GLSL colors them. `bake.js` keeps the result and the starlight as 3D textures. `heavy()` says a scene is as costly as the Milky Way, which then follows fewer rays. The black hole is `src/galaxy/black-hole/`; `lens.js` there is pure math.
+
+**Sharp clouds.** `src/engine/refine.js` draws slow pictures over several frames; its top comment is the contract, and `refine-plan.js` is its math. A material writes color to output 0 and the distance its light came from to output 1, for one ray per large pixel. The refiner turns that into a full-size picture and stops when it is finished. So never blur, dither against or store a cloud's picture yourself, and keep brightness and fading in the overlay: a uniform that changes the marched picture is only seen after the next move (or pass `changed: true`). Use `uJitter` for any random offset. `room` from `bake.js` lets rays leap over empty space, so a shape that reaches outside its baked cloud is cut off. `LEVELS` in each file sets `rays` a frame and `steps` a ray.
+
+**Splitting the cloud code.** When two threads work on clouds at once, this split avoids conflicts:
+
+| Up close and inside | From far away |
+| --- | --- |
+| `cloud.js`: `fragment()` (the walk through the cloud), `LOOK`, `LEVELS`; `cloud-stars.js` | `cloud.js`: `LAY_OVER`, `findRect()`, `FADE`, and the `update()` that fades and dims |
+| `bake.js`: resolution, light and noise detail | `bake.js`: only what `rim` does (how a block's edge ends) |
+| `crab.js`, `eagle.js`, `pulsar.js`, `imagined/` | `orion.js`, `carina.js`, `ring.js`, `helix.js`, `hollow.js`, `milky-way/`, `black-hole/` |
+
+`src/engine/refine.js`, `refine-plan.js`, `work.js` and `pictures.js` belong to neither: agree on a change first.
 
 **From sky to space.** The star field (`src/sky/stars.js`) is always 3D. Gaia's map fades into the model in `src/galaxy/milky-way/` between 120 and 2,500 light-years from home (`src/sky/handover.js`). `src/galaxy/milky-way/model.js` is the one description of the galaxy's shape; `paint.js` paints the disk from above, `volume.js` looks through it and `sparks.js` adds single clusters, gas clouds and giants. Looks of the named stars and their planets are data in `src/galaxy/stars/sun-looks.js` and `planet-looks.js`. The sky from Earth must not change.
 

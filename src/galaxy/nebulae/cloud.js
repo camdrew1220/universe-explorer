@@ -1,5 +1,5 @@
 // Draws any nebula or cloudy region: walks along each line of sight through baked dust, gas
-// and light (bake.js), at part of the screen's sharpness, and lays the result over the stars.
+// and light (bake.js), sharpens the result over several frames (engine/refine.js), and lays it over the stars.
 //
 // A recipe describes one cloud, in units and axes of its own:
 //   unitLy    light-years in one unit
@@ -26,15 +26,16 @@ import * as THREE from 'three';
 import { axesToward } from './sky-axes.js';
 import { KM_PER_LIGHT_YEAR, displacementKm } from '../../core/frames.js';
 import { add, cross, normalize, scale } from '../../core/vec3.js';
-import { compile } from '../../engine/compile.js';
+import { loadPicture } from '../../engine/pictures.js';
+import { SHOW, createRefiner, showUniforms, showVertex } from '../../engine/refine.js';
 import { HELPERS, TRIANGLE, createBake } from './bake.js';
 import { createCloudStars } from './cloud-stars.js';
 
-/** `most` caps the pixels, so a big window does not cost more than the graphics card has time for. */
+/** `rays` is how many lines of sight are followed each frame. The picture itself always has the screen's full sharpness (engine/refine.js). */
 const LEVELS = {
-  low: { scale: 0.42, most: 0.26e6, steps: 72, fine: 1.7 },
-  medium: { scale: 0.62, most: 0.42e6, steps: 88, fine: 1.4 },
-  high: { scale: 0.75, most: 0.9e6, steps: 160, fine: 0.85 },
+  low: { rays: 0.2e6, steps: 64, fine: 1.7 },
+  medium: { rays: 0.4e6, steps: 80, fine: 1.4 },
+  high: { rays: 1.0e6, steps: 112, fine: 1.0 },
 };
 const FADE = { from: 55, to: 24 }; // radii from the center
 const FADE_SECONDS = 1.5;
@@ -78,13 +79,13 @@ const fragment = (recipe, { steps, fine }, voxels) => `
   in vec2 vUv;
   layout(location = 0) out vec4 outColor;
   layout(location = 1) out vec4 outDepth;
-  uniform sampler3D uCloud, uLight;
-  ${recipe.core ? 'uniform sampler3D uCoreCloud, uCoreLight;' : ''}
+  uniform sampler3D uCloud, uLight, uRoom;
+  ${recipe.core ? 'uniform sampler3D uCoreCloud, uCoreLight, uCoreRoom;' : ''}
   uniform vec3 uEye;
   uniform mat3 uTurn;   // camera to recipe axes
   uniform vec2 uSpread; // tangent of half the field of view, across and up
   uniform vec4 uRect;   // the part of the screen that is drawn, -1 to 1
-  uniform float uTime, uJitter, uPixel, uBright;
+  uniform float uTime, uJitter, uPixel;
   ${HELPERS}
   ${recipe.look ?? LOOK}
   const vec3 STREAKS = ${vec3(recipe.streaks ?? [1, 1, 1])};
@@ -100,6 +101,17 @@ const fragment = (recipe, { steps, fine }, voxels) => `
   const vec3 MIN = ${vec3(recipe.block.min)}, SIZE = ${vec3(recipe.block.size)};
   ${recipe.core ? `const vec3 CORE_MIN = ${vec3(recipe.core.min)}, CORE_SIZE = ${vec3(recipe.core.size)};` : ''}
 
+  /** From u (0 to 1 inside a block) along the ray to the end of the empty space around it. 0 if there is none. */
+  float leap(sampler3D room, vec3 u, vec3 ray, vec3 size) {
+    vec3 cells = vec3(textureSize(room, 0)), cell = floor(u * cells);
+    float around = texelFetch(room, ivec3(cell), 0).r * 255.0 - 0.5; // empty cells on every side, and this one
+    if (around < 0.0) return 0.0;
+    around = floor(around);
+    vec3 edge = mix(cell - around, cell + 1.0 + around, step(0.0, ray)) / cells;
+    edge = clamp(edge, 0.0, 1.0);
+    vec3 far = (edge - u) * size / ray;
+    return max(min(far.x, min(far.y, far.z)), 0.0);
+  }
   float phase(float c, float g) { return (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * c, 1.5); }
 
   void main() {
@@ -116,10 +128,10 @@ const fragment = (recipe, { steps, fine }, voxels) => `
       const float VOXEL = ${voxels.outer.toFixed(6)};
       float grow = 0.011, first = VOXEL * ${recipe.core ? '0.3' : '0.5'};
       float pace = max(log((first + grow * end) / (first + grow * start)) / (grow * STEPS * 0.62), 0.45);
-      float t = start, room = 0.0, careful = 0.0;
+      float t = start, careful = 0.0;
       for (float i = 0.0; i < STEPS; i++) {
         if (t >= end) break;
-        float stride = min(max((first + grow * t) * pace * (2.0 - clear.g), room), end - t);
+        float stride = min((first + grow * t) * pace * (2.0 - clear.g), end - t);
         // Dust has edges worth seeing, so it is crossed in small steps.
         if (careful > 0.0) { stride = min(stride, careful); careful = max(careful * (1.10 - 0.06 * clear.g), 1e-9); }
         float here = t + stride * shake;
@@ -127,7 +139,6 @@ const fragment = (recipe, { steps, fine }, voxels) => `
         vec3 p = uEye + ray * here;
         vec3 u = (p - MIN) / SIZE;
         vec4 baked;
-        vec4 light;
         float voxel = VOXEL;
         ${recipe.core ? `
         vec3 v = (p - CORE_MIN) / CORE_SIZE;
@@ -135,22 +146,19 @@ const fragment = (recipe, { steps, fine }, voxels) => `
         if (inner) {
           voxel = ${voxels.core.toFixed(6)};
           baked = textureLod(uCoreCloud, v, 0.0);
-          light = textureLod(uCoreLight, v, 0.0);
-        } else` : ''} {
-          baked = textureLod(uCloud, u, 0.0);
-          light = textureLod(uLight, u, 0.0);
-        }
-        room = 0.0;
+        } else` : ''} baked = textureLod(uCloud, u, 0.0);
         baked *= baked;
         if (baked.r > 0.02) {
           float fine = voxel * (0.55 + here / (voxel * 420.0)) * FINE;
           if (careful == 0.0 && stride > fine * 1.5) { careful = fine; t -= stride; continue; } // back to where the dust began
         } else careful = 0.0;
         if (dot(baked, vec4(1.0)) < 0.0008) {
-          ${recipe.core ? 'if (inner) { if (dot(textureLod(uCoreCloud, v, 3.0), vec4(1.0)) < 0.004) room = voxel * 5.0; } else' : ''}
-          if (dot(textureLod(uCloud, u, 3.0), vec4(1.0)) < 0.004) room = voxel * ${recipe.core ? '3.0' : '5.0'};
+          // Nothing here: go straight to the next place that may hold something.
+          float far = ${recipe.core ? 'inner ? leap(uCoreRoom, v, ray, CORE_SIZE) : ' : ''}leap(uRoom, u, ray, SIZE);
+          if (far > 0.0) t = max(t, here + far + voxel * 0.05);
           continue;
         }
+        vec4 light = ${recipe.core ? 'inner ? textureLod(uCoreLight, v, 0.0) : ' : ''}textureLod(uLight, u, 0.0);
         float blur = log2(max(here * uPixel * 64.0 / (voxel * 11.0), 1e-3)) - 0.4; // which copy of the noise suits this distance
         // Dust flows: its lumps are bent and drawn out by a wider pattern, which also sets its color.
         vec3 weave = STREAKS / (voxel * 11.0), knit = p * weave;
@@ -192,136 +200,54 @@ const fragment = (recipe, { steps, fine }, voxels) => `
         if (clear.r < 0.02) break;
       }
     }
-    outColor = vec4(c * uBright, dot(clear, vec3(0.3, 0.4, 0.3)));
+    outColor = vec4(c, dot(clear, vec3(0.3, 0.4, 0.3)));
     outDepth = vec4(sumW > 1e-5 ? sumT / sumW : max(end, 0.0), 0.0, 0.0, 1.0);
   }`;
 
-// Each frame looks at slightly different depths. Blending it with the frames before, found
-// again by how far away the light came from, smooths out the grain even while the ship moves.
-const SETTLE = `
-  precision highp float;
-  in vec2 vUv;
-  out vec4 outColor;
-  uniform sampler2D image, depth, history;
-  uniform vec3 uEye, uLastEye;
-  uniform mat3 uTurn, uLastTurn;
-  uniform vec2 uSpread, uLastSpread, uLastSize;
-  uniform vec4 uRect, uLastRect;
-  uniform ivec2 uSize;
-  uniform float uKeep;
-  void main() {
-    ivec2 at = ivec2(gl_FragCoord.xy), last = uSize - 1;
-    vec4 now = texelFetch(image, at, 0), low = now, high = now, mean = now;
-    for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) {
-      if (x == 0 && y == 0) continue;
-      vec4 c = texelFetch(image, clamp(at + ivec2(x, y), ivec2(0), last), 0);
-      low = min(low, c);
-      high = max(high, c);
-      mean += c;
-    }
-    mean /= 9.0;
-    vec3 ray = normalize(uTurn * vec3(mix(uRect.xy, uRect.zw, vUv) * uSpread, -1.0));
-    vec3 back = (uEye + ray * texelFetch(depth, at, 0).r - uLastEye) * uLastTurn;
-    vec2 ndc = -back.xy / back.z / uLastSpread;
-    vec2 uv = (ndc - uLastRect.xy) / (uLastRect.zw - uLastRect.xy);
-    float keep = uKeep * step(0.0, min(uv.x, uv.y)) * step(max(uv.x, uv.y), 1.0) * step(back.z, 0.0);
-    vec2 span = uLastSize / vec2(textureSize(history, 0)), half_ = 0.5 / vec2(textureSize(history, 0));
-    vec4 room = (high - low) * 0.4;
-    vec4 before = clamp(textureLod(history, clamp(uv * span, half_, span - half_), 0.0), low - room, high + room);
-    outColor = mix(mix(now, mean, keep > 0.0 ? 0.25 : 0.8), before, keep);
-  }`;
-
-const LAY_VERTEX = `
-  in vec3 position;
-  out vec2 vUv;
-  uniform vec4 uRect;
-  void main() { vUv = position.xy; gl_Position = vec4(mix(uRect.xy, uRect.zw, position.xy), 0.0, 1.0); }`;
 const LAY_OVER = `
   precision highp float;
   in vec2 vUv;
   out vec4 outColor;
-  uniform sampler2D image;
-  uniform vec2 uUsed; // the part of the texture that holds the picture, in pixels
-  uniform float uShown;
-  vec4 look(vec2 at) { return textureLod(image, clamp(at, vec2(0.5), uUsed - 0.5) / vec2(textureSize(image, 0)), 0.0); }
+  uniform float uShown, uBright;
+  ${SHOW}
   void main() {
-    // A smooth curve through the smaller picture's pixels.
-    vec2 at = vUv * uUsed - 0.5, f = fract(at);
-    at -= f;
-    vec2 w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0, w3 = f * f * f / 6.0;
-    vec2 w1 = 2.0 / 3.0 - 0.5 * f * f * (2.0 - f);
-    vec2 g0 = w0 + w1, g1 = 1.0 - g0;
-    vec2 a = at - 0.5 + w1 / g0, b = at + 1.5 + w3 / g1;
-    vec4 c = g0.y * (g0.x * look(a) + g1.x * look(vec2(b.x, a.y))) + g1.y * (g0.x * look(vec2(a.x, b.y)) + g1.x * look(b));
-    // That curve is a little soft, so give some of the crispness back.
-    vec2 q = vUv * uUsed;
-    vec4 around = 0.25 * (look(q + vec2(1.5, 0.0)) + look(q - vec2(1.5, 0.0)) + look(q + vec2(0.0, 1.5)) + look(q - vec2(0.0, 1.5)));
-    c = clamp(c + (c - around) * 0.8, min(c, around) * 0.7, max(c, around) * 1.35);
-    outColor = vec4(c.rgb * uShown, mix(1.0, clamp(c.a, 0.0, 1.0), uShown));
+    vec4 c = picture(vUv);
+    outColor = vec4(c.rgb * uBright * uShown, mix(1.0, clamp(c.a, 0.0, 1.0), uShown));
   }`;
-
-const loader = new THREE.TextureLoader();
-async function loadMap(url) {
-  const texture = await loader.loadAsync(url.href ?? url);
-  texture.colorSpace = THREE.NoColorSpace;
-  texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping;
-  texture.minFilter = THREE.LinearMipmapLinearFilter;
-  texture.anisotropy = 4;
-  return texture;
-}
 
 /** @returns a scene for src/galaxy/scenes.js. `scene.update` may be wrapped to add more. */
 export async function createCloud(ctx, place, recipe) {
-  const { view, settings } = ctx;
+  const { view, settings, work } = ctx;
   const { renderer } = view;
   const quality = settings.get('quality');
-  const { scale: share, most, steps, fine } = LEVELS[quality] ?? LEVELS.medium;
+  const { rays, steps, fine } = LEVELS[quality] ?? LEVELS.medium;
   const unitKm = recipe.unitLy * KM_PER_LIGHT_YEAR;
 
   const maps = {};
-  await Promise.all(Object.entries(recipe.maps ?? {}).map(async ([name, url]) => { maps[name] = { value: await loadMap(url) }; }));
+  await Promise.all(Object.entries(recipe.maps ?? {}).map(async ([name, url]) => { maps[name] = { value: await loadPicture({ renderer, work }, url, { flip: true, anisotropy: 4 }) }; }));
   const bakes = [recipe.block, ...(recipe.core ? [recipe.core] : [])].map((block) => createBake(ctx, recipe, block, maps));
   const [outer, core] = bakes;
 
-  const makeTarget = (count) => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, count });
-  const target = makeTarget(2);
-  target.textures[1].minFilter = target.textures[1].magFilter = THREE.NearestFilter;
-  const pictures = [makeTarget(1), makeTarget(1)];
+  const refiner = createRefiner(renderer);
   const raw = { glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, vertexShader: TRIANGLE };
   const uEye = { value: new THREE.Vector3() };
   const uTurn = { value: new THREE.Matrix3() };
   const uSpread = { value: new THREE.Vector2() };
-  const uRect = { value: new THREE.Vector4() };
   const march = new THREE.RawShaderMaterial({
     ...raw, fragmentShader: fragment(recipe, { steps, fine }, { outer: outer.voxel, core: core?.voxel }),
     uniforms: {
-      uCloud: { value: outer.cloud }, uLight: { value: outer.light }, uCoreCloud: { value: core?.cloud }, uCoreLight: { value: core?.light },
-      uNoise: { value: ctx.noise }, uEye, uTurn, uSpread, uRect, uTime: { value: 0 }, uJitter: { value: 0 }, uPixel: { value: 0.001 },
-      uBright: { value: recipe.brighten ?? 1 }, ...maps,
+      uCloud: { value: outer.cloud }, uLight: { value: outer.light }, uRoom: { value: outer.room },
+      uCoreCloud: { value: core?.cloud }, uCoreLight: { value: core?.light }, uCoreRoom: { value: core?.room },
+      uNoise: { value: ctx.noise }, uEye, uTurn, uSpread, uRect: { value: new THREE.Vector4() }, uTime: { value: 0 }, uJitter: { value: 0 }, uPixel: { value: 0.001 },
+      ...maps,
     },
   });
-  const settle = new THREE.RawShaderMaterial({
-    ...raw, fragmentShader: SETTLE,
-    uniforms: {
-      image: { value: target.textures[0] }, depth: { value: target.textures[1] }, history: { value: null }, uKeep: { value: 0 },
-      uEye, uTurn, uSpread, uRect, uSize: { value: new THREE.Vector2() },
-      uLastEye: { value: new THREE.Vector3() }, uLastTurn: { value: new THREE.Matrix3() }, uLastSpread: { value: new THREE.Vector2(1, 1) },
-      uLastRect: { value: new THREE.Vector4(-1, -1, 1, 1) }, uLastSize: { value: new THREE.Vector2(1, 1) },
-    },
-  });
-  const triangleGeometry = new THREE.BufferGeometry();
-  triangleGeometry.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
-  const triangle = new THREE.Mesh(triangleGeometry, march);
-  triangle.frustumCulled = false;
-  const marchScene = new THREE.Scene().add(triangle);
-  const flat = new THREE.Camera();
-
   const quad = new THREE.BufferGeometry();
   quad.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0], 3));
   quad.setIndex([0, 1, 2, 1, 3, 2]);
   const over = new THREE.RawShaderMaterial({
-    ...raw, vertexShader: LAY_VERTEX, fragmentShader: LAY_OVER, side: THREE.DoubleSide,
-    uniforms: { image: { value: null }, uUsed: { value: new THREE.Vector2(1, 1) }, uShown: { value: 0 }, uRect },
+    ...raw, vertexShader: showVertex, fragmentShader: LAY_OVER, side: THREE.DoubleSide,
+    uniforms: { ...showUniforms(), uShown: { value: 0 }, uBright: { value: 1 } },
     transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor,
   });
   const overlay = new THREE.Mesh(quad, over);
@@ -336,8 +262,7 @@ export async function createCloud(ctx, place, recipe) {
   const corner = new THREE.Vector3();
   const back = new THREE.Matrix3();
   const { min, size } = recipe.block;
-  let fresh = true;
-  let turns = 0;
+  const rect = new THREE.Vector4();
 
   /** The part of the screen the block covers, or null if none. */
   function findRect(rect) {
@@ -361,54 +286,20 @@ export async function createCloud(ctx, place, recipe) {
     return true;
   }
 
-  function pass(material, output, w, h) {
-    triangle.material = material;
-    output.viewport.set(0, 0, w, h);
-    renderer.setRenderTarget(output);
-    renderer.render(marchScene, flat);
-  }
-
   function draw(time) {
     const { width, height, pixelRatio } = view.size;
-    const r = uRect.value;
-    const wide = width * pixelRatio * (r.z - r.x) / 2;
-    const high = height * pixelRatio * (r.w - r.y) / 2;
-    // A small cloud far away can have every pixel; a screen full of it cannot.
-    const sharp = Math.min(1, Math.sqrt(most / (wide * high)), Math.max(share, Math.sqrt((most * 0.45) / (wide * high))));
-    const w = Math.max(2, Math.round(wide * sharp));
-    const h = Math.max(2, Math.round(high * sharp));
-    if (w > target.width || h > target.height || w * h * 6 < target.width * target.height) {
-      for (const each of [target, ...pictures]) each.setSize(Math.ceil(w * 1.15), Math.ceil(h * 1.15));
-      fresh = true;
-    }
-    march.uniforms.uPixel.value = (uSpread.value.y * (r.w - r.y)) / h;
+    const screen = [width * pixelRatio, height * pixelRatio].map(Math.floor);
+    march.uniforms.uPixel.value = (2 * uSpread.value.y) / screen[1];
     march.uniforms.uTime.value = time;
-    march.uniforms.uJitter.value = turns % 64;
-    const s = settle.uniforms;
-    s.uSize.value.set(w, h);
-    s.uKeep.value = fresh ? 0 : 0.9;
-    const [earlier, now] = turns % 2 ? pictures : [pictures[1], pictures[0]];
-    s.history.value = earlier.texture;
-    const before = renderer.getRenderTarget();
-    pass(march, target, w, h);
-    pass(settle, now, w, h);
-    renderer.setRenderTarget(before);
-    s.uLastEye.value.copy(uEye.value);
-    s.uLastTurn.value.copy(uTurn.value);
-    s.uLastSpread.value.copy(uSpread.value);
-    s.uLastRect.value.copy(r);
-    s.uLastSize.value.set(w, h);
-    over.uniforms.image.value = now.texture;
-    over.uniforms.uUsed.value.set(w, h);
-    fresh = false;
-    turns += 1;
+    refiner.draw({
+      material: march, screen, rect, budget: rays, eye: uEye.value, turn: uTurn.value, spread: uSpread.value,
+      near: Math.max(outer.voxel, distanceToBlock()) * 0.5, show: over.uniforms,
+    });
   }
+  const distanceToBlock = () => Math.hypot(...uEye.value.toArray().map((x, i) => Math.max(min[i] - x, 0, x - min[i] - size[i])));
 
   async function prepare() {
-    triangle.material = march;
-    await compile(renderer, marchScene, flat, target);
-    triangle.material = settle;
-    await compile(renderer, marchScene, flat, pictures[0]);
+    await refiner.prepare(work, march);
     for (const bake of bakes) await bake.bake();
   }
 
@@ -418,6 +309,7 @@ export async function createCloud(ctx, place, recipe) {
     layer: 'galaxy',
     ready: prepare(),
     accuracy: null,
+    heavy: () => overlay.visible,
     update({ frame, radii, shownSeconds }) {
       const { x, y, z } = view.relativeKm(place.position);
       uEye.value.set(-x, -y, -z).divideScalar(unitKm).applyMatrix3(toRecipe);
@@ -428,14 +320,14 @@ export async function createCloud(ctx, place, recipe) {
       uSpread.value.set((high * view.size.width) / view.size.height, high);
       const shown = THREE.MathUtils.smoothstep(shownSeconds, 0, FADE_SECONDS) * (1 - THREE.MathUtils.smoothstep(radii, FADE.to, FADE.from));
       over.uniforms.uShown.value = shown;
-      march.uniforms.uBright.value = (recipe.brighten ?? 1) * THREE.MathUtils.lerp(recipe.inside ?? 1, 1, THREE.MathUtils.smoothstep(radii, 0.15, 1.6))
+      over.uniforms.uBright.value = (recipe.brighten ?? 1) * THREE.MathUtils.lerp(recipe.inside ?? 1, 1, THREE.MathUtils.smoothstep(radii, 0.15, 1.6))
         * THREE.MathUtils.lerp(recipe.atHeart ?? 1, 1, THREE.MathUtils.smoothstep(Math.log10(radii + 1e-12), -6, -3));
       // What is farther is drawn first. There is no depth to sort these by.
       const order = 100 - Math.log10(1 + radii * place.radiusKm);
       overlay.renderOrder = order;
-      overlay.visible = shown > 0 && findRect(uRect.value);
+      overlay.visible = shown > 0 && findRect(rect);
       if (overlay.visible) draw(frame.time);
-      else fresh = true;
+      else refiner.skip();
       if (stars) {
         stars.points.renderOrder = order + 0.001;
         stars.points.visible = shown > 0;
@@ -445,7 +337,7 @@ export async function createCloud(ctx, place, recipe) {
     dispose() {
       for (const bake of bakes) bake.dispose();
       for (const { value } of Object.values(maps)) value.dispose();
-      for (const item of [target, ...pictures, march, settle, over, quad, triangleGeometry]) item.dispose();
+      for (const item of [refiner, march, over, quad]) item.dispose();
       stars?.dispose();
     },
   };

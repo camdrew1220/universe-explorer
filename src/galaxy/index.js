@@ -41,6 +41,8 @@ export function createGalaxy(ctx) {
 
   return {
     milkyWay,
+    /** True while there is nothing to do but wait for a scene to be made. */
+    get waiting() { return !flight.state.trip && scenes.loading; },
     /** How true a place looks right now. @returns {{label: string, note: string}} */
     accuracyOf: (place) => scenes.accuracyOf(place) ?? { label: place.label, note: place.note },
     sceneOf: (id) => scenes.sceneOf(id),
@@ -50,7 +52,9 @@ export function createGalaxy(ctx) {
         prepare();
         await new Promise((resolve) => { setTimeout(resolve, 0); });
       }
-      await scenes.whenReady();
+      while (scenes.loading) {
+        await new Promise((resolve) => { setTimeout(resolve, 0); });
+      }
     },
     update(frame) {
       const { state } = flight;
@@ -58,7 +62,7 @@ export function createGalaxy(ctx) {
       settled += frame.dt;
       const leaving = state.speedKmS > LIGHT_SPEED_KM_S * 1e5 || lyFromHome > 0.01 || atlas.get(state.targetId ?? 'sun').galactic;
       if (settled > SETTLE_SECONDS || leaving) prepare();
-      milkyWay.update(lyFromHome);
+      milkyWay.update(lyFromHome, { crowded: scenes.crowded });
       suns.update(frame);
       scenes.update(frame);
     },

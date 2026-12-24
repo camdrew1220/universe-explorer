@@ -87,7 +87,7 @@ export function createWorlds(ctx) {
     }
 
     const { uniforms } = world.material;
-    const slot = (file, extension, color, largest, onChange) => world.slots.push(createMapSlot({ renderer, file, extension, color, largest, onChange }));
+    const slot = (file, extension, color, largest, onChange) => world.slots.push(createMapSlot({ ctx, file, extension, color, largest, onChange }));
     slot(body.id, 'webp', true, look.map, (texture) => { uniforms.uMap.value = texture ?? world.material.userData.plain; });
     if (look.slopes) slot(`${body.id}-n`, 'jpg', false, look.slopes, (texture) => { uniforms.uSlopes.value = texture ?? BLANK; uniforms.uHasSlopes.value = texture ? 1 : 0; });
     if (look.masks) slot(`${body.id}-masks`, 'jpg', false, look.masks, (texture) => { uniforms.uMasks.value = texture ?? BLANK; uniforms.uHasMasks.value = texture ? 1 : 0; });
@@ -302,8 +302,9 @@ export function createWorlds(ctx) {
       // From between the stars there is nothing here to see.
       const isHome = length(view.relativeKm(sun.position)) < GONE_AU * AU_KM;
       for (const world of worlds.values()) {
-        if (isHome) updateWorld(world, frame, keepMaps);
-        else world.group.visible = false;
+        if (isHome) { updateWorld(world, frame, keepMaps); continue; }
+        world.group.visible = false;
+        for (const slot of world.slots) slot.want(0, true); // the maps come back on the way home
       }
       if (belts) belts.group.visible = isHome;
       if (belts && isHome) {

@@ -54,7 +54,9 @@ const SETTINGS = [
   ]],
   ['Display', [
     { key: 'units', name: 'Units', choices: [['mi', 'Miles'], ['km', 'Kilometers']] },
-    { key: 'quality', name: 'Quality', choices: [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], note: 'The picture softens a little by itself if frames come slowly. Choose Low if flying still feels choppy.' },
+    { key: 'quality', name: 'Quality', choices: [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], note: 'High is always drawn at full sharpness. On Low and Medium the picture softens a little by itself if frames come slowly.' },
+    { key: 'frameLimit', name: 'Frames a second, at most', choices: [[60, '60'], [30, '30'], [0, 'Unlimited']], note: 'Fewer frames keep the computer cooler. Trips always take exactly as long.' },
+    { key: 'cooler', name: 'Cooler and quieter', note: 'Draws 30 frames a second, and takes a little longer to sharpen clouds after you stop moving. They end up just as sharp.' },
     { key: 'labels', name: 'Names of places' },
     { key: 'markers', name: 'Target and direction markers' },
     { key: 'galaxyMap', name: 'Galaxy map', note: 'Shows where you are in the Milky Way.' },

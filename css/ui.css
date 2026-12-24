@@ -355,3 +355,16 @@
 @media (prefers-reduced-motion: reduce) {
   #ui * { transition: none !important; }
 }
+
+/* The speed test (?bench) */
+#ui .bench {
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 3; display: grid; gap: 12px; justify-items: start;
+  width: min(560px, calc(100vw - 40px)); max-height: calc(100vh - 40px); overflow: auto; padding: 20px 22px;
+  background: rgb(11 12 16 / .96); border: 1px solid var(--line); border-radius: 6px; pointer-events: auto;
+}
+#ui .bench:has(textarea:not([hidden])) { width: min(1180px, calc(100vw - 40px)); }
+#ui .bench.is-running { left: auto; right: var(--edge); top: 64px; translate: none; width: 260px; padding: 12px 14px; gap: 8px; }
+#ui .bench textarea {
+  width: 100%; box-sizing: border-box; min-height: 200px; padding: 12px; background: #07080b; color: var(--ink); border: 1px solid var(--line); border-radius: 4px;
+  font: 12px/1.5 ui-monospace, Menlo, monospace; white-space: pre; resize: vertical; user-select: text; -webkit-user-select: text;
+}

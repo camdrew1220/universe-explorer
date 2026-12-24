@@ -1,5 +1,7 @@
 // Works out a cloud once and keeps it as 3D textures: where the dust and gas are, and how
-// much starlight reaches every point through them. A few slices at a time, so no frame waits.
+// much starlight reaches every point through them. A few slices in each frame (engine/work.js).
+// A third, small texture says how far it is from each place to the nearest dust or gas, so that
+// rays can leap over empty space.
 //
 // A recipe's `field` is GLSL for `vec4 field(vec3 p)`: dust, then up to three kinds of glowing
 // gas, each 0 to 1, in the recipe's own units and axes (see cloud.js).
@@ -10,7 +12,9 @@ import { compile } from '../../engine/compile.js';
 /** Voxels along the longest side of a block. Light is worked out at half of that. */
 const LONGEST = { low: 128, medium: 192, high: 256 };
 const LIGHT_STEPS = { low: 28, medium: 40, high: 56 };
-const SLICES = 3; // between two pauses
+const FIELD_COST = 40; // about how often a recipe's field reads the noise, for each voxel
+const CELL = 4; // voxels along the side of one cell of the map of empty space
+const FAR = 12; // cells; it looks no farther than this
 
 const vec3 = (v) => `vec3(${v.map((x) => x.toFixed(5)).join(', ')})`;
 
@@ -81,9 +85,38 @@ function lightShader(lights, steps) {
   }`;
 }
 
+// 0 where a cell holds or touches anything, 1 elsewhere
+const EMPTY = `
+  uniform sampler3D uCloud;
+  uniform ivec3 uCells;
+  void main() {
+    ivec3 cell = ivec3(ivec2(gl_FragCoord.xy), int(uLayer * float(uCells.z)));
+    ivec3 last = textureSize(uCloud, 1) - 1, from = cell * ${CELL / 2} - 1;
+    float most = 0.0;
+    for (int z = 0; z < ${CELL / 2 + 2}; z++) for (int y = 0; y < ${CELL / 2 + 2}; y++) for (int x = 0; x < ${CELL / 2 + 2}; x++) {
+      vec4 c = texelFetch(uCloud, clamp(from + ivec3(x, y, z), ivec3(0), last), 1);
+      most = max(most, dot(c, c));
+    }
+    outColor = vec4(most > 0.00025 ? 0.0 : 1.0);
+  }`;
+// Then along each direction in turn: cells to the nearest one that holds something, as a share of 255
+const ROOM = `
+  uniform sampler3D uBefore;
+  uniform ivec3 uCells, uAlong;
+  void main() {
+    ivec3 cell = ivec3(ivec2(gl_FragCoord.xy), int(uLayer * float(uCells.z)));
+    float best = ${FAR}.0;
+    for (int i = -${FAR}; i <= ${FAR}; i++) {
+      ivec3 there = cell + uAlong * i;
+      if (any(lessThan(there, ivec3(0))) || any(greaterThanEqual(there, uCells))) continue;
+      best = min(best, max(texelFetch(uBefore, there, 0).r * 255.0, float(abs(i))));
+    }
+    outColor = vec4(best / 255.0);
+  }`;
+
 /**
  * @param recipe see cloud.js, @param block `{ min, size, field }`, @param uniforms the recipe's own
- * @returns {{ cloud, light, voxel, bake(), dispose() }} `bake` settles when both textures are done
+ * @returns {{ cloud, light, room, cells, voxel, bake(), dispose() }} `bake` settles when all three textures are done
  */
 export function createBake(ctx, recipe, block, uniforms) {
   const { renderer } = ctx.view;
@@ -102,6 +135,13 @@ export function createBake(ctx, recipe, block, uniforms) {
   cloud.texture.minFilter = THREE.LinearMipmapLinearFilter;
   cloud.texture.mipmapsAutoUpdate = false;
   const light = make(size.map((n) => n / 2), THREE.HalfFloatType);
+  const cells = size.map((n) => n / CELL);
+  const rooms = [0, 1].map(() => {
+    const target = make(cells, THREE.UnsignedByteType);
+    target.texture.format = THREE.RedFormat;
+    target.texture.magFilter = target.texture.minFilter = THREE.NearestFilter;
+    return target;
+  });
 
   const place = `
     uniform float uLayer;
@@ -112,9 +152,13 @@ export function createBake(ctx, recipe, block, uniforms) {
     uniforms: { uLayer: { value: 0 }, uNoise: { value: ctx.noise }, ...uniforms, ...extra },
     fragmentShader: `${HEADER}${place}${body}`,
   });
+  const uCells = { value: new THREE.Vector3(...cells) };
+  const steps = LIGHT_STEPS[quality] ?? LIGHT_STEPS.medium;
+  const lightCost = recipe.lights.reduce((sum, { share = 1, within }) => sum + steps * share * (within ? 0.2 : 1), 0);
+  // Each fills one target, slice by slice: `cost` is about how often a pixel of it reads a texture.
   const jobs = [
     {
-      target: cloud,
+      target: cloud, cost: FIELD_COST,
       material: makeMaterial(`${HELPERS}${recipe.glsl ?? ''}${block.field}
         void main() {
           vec3 u = vec3(vUv, uLayer);
@@ -122,10 +166,12 @@ export function createBake(ctx, recipe, block, uniforms) {
           outColor = sqrt(clamp(field(uMin + u * uSize), 0.0, 1.0) * edge.x * edge.y * edge.z);
         }`),
     },
-    {
-      target: light,
-      material: makeMaterial(`${DEPTH}${lightShader(recipe.lights, LIGHT_STEPS[quality] ?? LIGHT_STEPS.medium)}`, { uCloud: { value: cloud.texture } }),
-    },
+    { target: light, cost: lightCost, material: makeMaterial(`${DEPTH}${lightShader(recipe.lights, steps)}`, { uCloud: { value: cloud.texture } }) },
+    { target: rooms[1], cost: 64, material: makeMaterial(EMPTY, { uCloud: { value: cloud.texture }, uCells }) },
+    ...[[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((along, i) => ({
+      target: rooms[i % 2], cost: 2 * FAR,
+      material: makeMaterial(ROOM, { uBefore: { value: rooms[(i + 1) % 2].texture }, uCells, uAlong: { value: new THREE.Vector3(...along) } }),
+    })),
   ];
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
@@ -135,30 +181,41 @@ export function createBake(ctx, recipe, block, uniforms) {
   const camera = new THREE.Camera();
   let gone = false;
 
+  function* slices() {
+    for (const { target, material, cost } of jobs) {
+      for (let layer = 0; layer < target.depth; layer++) {
+        if (gone) return;
+        const before = renderer.getRenderTarget();
+        triangle.material = material;
+        material.uniforms.uLayer.value = (layer + 0.5) / target.depth;
+        target.texture.mipmapsAutoUpdate = layer === target.depth - 1;
+        renderer.setRenderTarget(target, layer);
+        renderer.render(scene, camera);
+        renderer.setRenderTarget(before);
+        yield target.width * target.height * cost;
+      }
+    }
+  }
+
   return {
     cloud: cloud.texture,
     light: light.texture,
+    /** For each cell of `cells`, how many cells around it are empty, as a share of 255. */
+    room: rooms[0].texture,
+    cells,
     voxel: largest / longest,
     async bake() {
       for (const { target, material } of jobs) {
         triangle.material = material;
         await compile(renderer, scene, camera, target);
-        for (let layer = 0; layer < target.depth && !gone; layer++) {
-          const before = renderer.getRenderTarget();
-          triangle.material = material;
-          material.uniforms.uLayer.value = (layer + 0.5) / target.depth;
-          target.texture.mipmapsAutoUpdate = layer === target.depth - 1;
-          renderer.setRenderTarget(target, layer);
-          renderer.render(scene, camera);
-          renderer.setRenderTarget(before);
-          if (layer % SLICES === SLICES - 1) await new Promise((resolve) => { setTimeout(resolve, 8); });
-        }
       }
+      await ctx.work.add('cloud', slices());
       for (const { material } of jobs) material.dispose();
+      rooms[1].dispose();
     },
     dispose() {
       gone = true;
-      for (const item of [cloud, light, geometry]) item.dispose();
+      for (const item of [cloud, light, ...rooms, geometry]) item.dispose();
     },
   };
 }

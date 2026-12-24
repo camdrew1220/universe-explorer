@@ -6,16 +6,18 @@
 import * as THREE from 'three';
 import { KM_PER_LIGHT_YEAR } from '../../core/frames.js';
 import { LIGHT_SPEED_KM_S } from '../../core/units.js';
-import { compile } from '../../engine/compile.js';
+import { createRefiner, showUniforms } from '../../engine/refine.js';
 import { TRIANGLE } from '../nebulae/bake.js';
 import { createRandom, heatColor } from '../nebulae/cloud-stars.js';
 import { DISK_AXIS } from './axis.js';
 import { bendingTable, shadowAngle } from './lens.js';
 
-const LEVELS = { low: { scale: 0.4, most: 0.2e6, steps: 60, face: 256 }, medium: { scale: 0.6, most: 0.42e6, steps: 96, face: 384 }, high: { scale: 0.8, most: 1e6, steps: 140, face: 512 } };
+/** `rays` is how many paths of light are followed through the disk each frame; engine/refine.js makes them sharp. */
+const LEVELS = { low: { rays: 0.12e6, steps: 60, face: 256 }, medium: { rays: 0.3e6, steps: 96, face: 384 }, high: { rays: 0.6e6, steps: 120, face: 512 } };
 const TABLE = 256;
 const LENS_FROM = 3e6; // radii: farther out the bending is under a pixel
 const DISK_FROM = 6000;
+const DISK_REACH = 15; // radii: OUTER, in the shader
 const CLUSTER_LY = { from: 40, to: 12 };
 
 const vec3 = ({ x, y, z }) => `vec3(${x.toFixed(6)}, ${y.toFixed(6)}, ${z.toFixed(6)})`;
@@ -36,17 +38,21 @@ const HEADER = `
   uniform vec2 uSpread; // tangent of half the field of view, across and up`;
 
 // The glowing gas: light is followed step by step along its curved path through the disk.
-const DISK = (steps) => `${HEADER}
+const DISK = (steps) => `${HEADER.replace('out vec4', 'layout(location = 0) out vec4')}
+  layout(location = 1) out vec4 outDepth;
   uniform sampler3D uNoise;
+  uniform vec4 uRect; // the part of the screen that is drawn, -1 to 1
+  uniform float uJitter;
   uniform float uTime; // in light-crossings of the horizon's radius
   const vec3 AXIS = ${vec3(DISK_AXIS)};
   const float OUTER = 15.0;
   float cloudy(vec3 p, float lod) { return textureLod(uNoise, p, lod).b * 0.6 + textureLod(uNoise, p * 2.7 + 0.3, lod).a * 0.4; }
   void main() {
-    vec3 ray = normalize(uTurn * vec3((vUv * 2.0 - 1.0) * uSpread, -1.0));
+    vec3 ray = normalize(uTurn * vec3(mix(uRect.xy, uRect.zw, vUv) * uSpread, -1.0));
     float far = length(uEye), along = -dot(uEye, ray);
     float miss2 = max(far * far - along * along, 0.0);
     outColor = vec4(0.0, 0.0, 0.0, 1.0);
+    outDepth = vec4(far); // it moves on screen about as the hole does
     vec3 p = uEye, v = ray;
     if (far > OUTER) {
       float half2 = OUTER * OUTER - miss2;
@@ -58,7 +64,7 @@ const DISK = (steps) => `${HEADER}
     float h2 = dot(h, h);
     vec3 c = vec3(0.0);
     float clear = 1.0;
-    float shake = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+    float shake = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + 0.61803399 * uJitter);
     for (int i = 0; i < ${steps}; i++) {
       float r2 = dot(p, p), r = sqrt(r2);
       if (r < 1.02) { clear = 0.0; break; }
@@ -109,7 +115,9 @@ const DISK = (steps) => `${HEADER}
   }`;
 
 const LENS = `${HEADER}
-  uniform sampler2D uPicture, uDisk, uAround;
+  uniform sampler2D uPicture, image, uAround; // \`image\` is the disk
+  uniform vec2 uUsed; // the part of it that holds the picture, in pixels
+  uniform vec4 uDiskRect; // and where that lies on the screen, 0 to 1
   uniform highp sampler2D uTable;
   uniform float uEdge, uPixel, uShown, uDiskShown, uHasAround, uDark;
   const float COUNT = ${TABLE}.0;
@@ -167,8 +175,8 @@ const LENS = `${HEADER}
       c *= smoothstep(-1.0, 1.0, past);
     }
     if (uDiskShown > 0.0) {
-      vec2 px = 0.75 / vec2(textureSize(uDisk, 0)); // each spot of the grain below is shared by its neighbors
-      vec4 disk = 0.25 * (textureLod(uDisk, vUv + px, 0.0) + textureLod(uDisk, vUv - px, 0.0) + textureLod(uDisk, vUv + vec2(px.x, -px.y), 0.0) + textureLod(uDisk, vUv + vec2(-px.x, px.y), 0.0));
+      vec4 disk = textureLod(image, clamp((vUv - uDiskRect.xy) / (uDiskRect.zw - uDiskRect.xy) * uUsed, vec2(0.5), uUsed - 0.5) / vec2(textureSize(image, 0)), 0.0);
+      if (any(lessThan(vUv, uDiskRect.xy)) || any(greaterThan(vUv, uDiskRect.zw))) disk = vec4(0.0, 0.0, 0.0, 1.0);
       c = c * mix(1.0, max(disk.a, 0.0), uDiskShown) + disk.rgb * uDiskShown;
     }
     outColor = vec4(c, uShown);
@@ -233,29 +241,28 @@ export function create(ctx, place) {
   const { view, settings } = ctx;
   const { renderer } = view;
   const quality = settings.get('quality');
-  const { scale, most, steps, face } = LEVELS[quality] ?? LEVELS.medium;
+  const { rays, steps, face } = LEVELS[quality] ?? LEVELS.medium;
   const lightSeconds = place.radiusKm / LIGHT_SPEED_KM_S;
   const makeTarget = (w = 1, h = 1) => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false });
   const picture = makeTarget();
-  const glow = makeTarget();
+  // The gas turns, slowly, so the picture never quite stops being drawn.
+  const refiner = createRefiner(renderer, { most: 12, rest: 3 });
   const sky = makeTarget(face * 3, face * 2);
   const table = new THREE.DataTexture(new Float32Array(TABLE), TABLE, 1, THREE.RedFormat, THREE.FloatType);
   const shared = { uEye: { value: new THREE.Vector3() }, uTurn: { value: new THREE.Matrix3() }, uSpread: { value: new THREE.Vector2() } };
   const raw = { glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, vertexShader: TRIANGLE };
-  const disk = new THREE.RawShaderMaterial({ ...raw, fragmentShader: DISK(steps), uniforms: { ...shared, uNoise: { value: ctx.noise }, uTime: { value: 0 } } });
+  const disk = new THREE.RawShaderMaterial({ ...raw, fragmentShader: DISK(steps), uniforms: { ...shared, uNoise: { value: ctx.noise }, uTime: { value: 0 }, uRect: { value: new THREE.Vector4() }, uJitter: { value: 0 } } });
+  const disked = showUniforms();
+  const rect = new THREE.Vector4();
   const lens = new THREE.RawShaderMaterial({
     ...raw, fragmentShader: LENS, transparent: true, // blended only while it fades in
     uniforms: {
-      ...shared, uPicture: { value: picture.texture }, uDisk: { value: glow.texture }, uAround: { value: sky.texture }, uTable: { value: table },
+      ...shared, uPicture: { value: picture.texture }, ...disked, uDiskRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uAround: { value: sky.texture }, uTable: { value: table },
       uEdge: { value: 0 }, uPixel: { value: 0.001 }, uShown: { value: 0 }, uDiskShown: { value: 0 }, uHasAround: { value: 0 }, uDark: { value: 0 },
     },
   });
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
-  const triangle = new THREE.Mesh(geometry, disk);
-  triangle.frustumCulled = false;
-  const diskScene = new THREE.Scene().add(triangle);
-  const flat = new THREE.Camera();
   const overlay = new THREE.Mesh(geometry, lens);
   overlay.frustumCulled = false;
   overlay.renderOrder = 300; // after everything else beyond the solar system's scale
@@ -290,7 +297,7 @@ export function create(ctx, place) {
     camera.orientation = { x, y, z, w };
     camera.fov = 90;
     Object.assign(size, { width: face, height: face, pixelRatio: 1 });
-    ctx.galaxy?.milkyWay.update(home);
+    ctx.galaxy?.milkyWay.update(home, { once: true });
     sky.viewport.set((i % 3) * face, Math.floor(i / 3) * face, face, face);
     sky.scissor.copy(sky.viewport);
     sky.scissorTest = true;
@@ -302,12 +309,28 @@ export function create(ctx, place) {
     camera.orientation = before.orientation;
     camera.fov = before.fov;
     Object.assign(size, before.size);
-    ctx.galaxy?.milkyWay.update(home);
     renderer.setRenderTarget(before.target);
   }
 
+  const toView = new THREE.Matrix3();
+  const middle = new THREE.Vector3();
+  /** The part of the screen that the disk can cover: a square around it, or all of it from close by. */
+  function findDisk(eye, r) {
+    rect.set(-1, -1, 1, 1);
+    if (r < DISK_REACH * 2.5) return;
+    middle.copy(eye).negate().applyMatrix3(toView.copy(shared.uTurn.value).transpose());
+    const { x: sx, y: sy } = shared.uSpread.value;
+    if (middle.z > -r * 0.2) { if (middle.z > 0) rect.set(-1, -1, -0.99, -0.99); return; }
+    // Bent light makes it look a little larger than it is.
+    const reach = (DISK_REACH * 1.25) / -middle.z / Math.min(1, -middle.z / r);
+    const [x, y] = [middle.x / -middle.z, middle.y / -middle.z];
+    const inside = (v) => Math.min(1, Math.max(-1, v));
+    rect.set(inside((x - reach) / sx), inside((y - reach) / sy), inside((x + reach) / sx), inside((y + reach) / sy));
+    if (rect.z <= rect.x || rect.w <= rect.y) rect.set(-1, -1, -0.99, -0.99); // out of view
+  }
+
   async function prepare() {
-    await compile(renderer, diskScene, flat, glow);
+    await refiner.prepare(ctx.work, disk);
     renderer.initRenderTarget(picture);
   }
 
@@ -316,6 +339,7 @@ export function create(ctx, place) {
     layer: 'galaxy',
     ready: prepare(),
     accuracy: null,
+    heavy: () => overlay.visible && lens.uniforms.uDiskShown.value > 0,
     update({ frame, km, shownSeconds }) {
       clock += frame.dt;
       const relative = view.relativeKm(place.position);
@@ -335,7 +359,10 @@ export function create(ctx, place) {
       cluster.position.set(0, 0, 0);
 
       overlay.visible = r < LENS_FROM;
-      if (!overlay.visible) return;
+      if (!overlay.visible) {
+        refiner.skip();
+        return;
+      }
       const u = lens.uniforms;
       u.uShown.value = fade;
       u.uEdge.value = shadowAngle(r);
@@ -360,16 +387,16 @@ export function create(ctx, place) {
       u.uDark.value = 1 - THREE.MathUtils.smoothstep(Math.log10(r), 1.7, 3.6);
       if (u.uDiskShown.value > 0) {
         disk.uniforms.uTime.value = clock / lightSeconds;
-        const sharp = Math.min(scale, Math.sqrt(most / (w * h)));
-        glow.setSize(Math.ceil(w * sharp), Math.ceil(h * sharp));
-        const before = renderer.getRenderTarget();
-        renderer.setRenderTarget(glow);
-        renderer.render(diskScene, flat);
-        renderer.setRenderTarget(before);
-      }
+        findDisk(eye, r);
+        refiner.draw({
+          material: disk, screen: [w, h], rect, budget: rays, eye, turn: shared.uTurn.value, spread: shared.uSpread.value,
+          near: Math.max(r - DISK_REACH, 1), show: disked,
+        });
+        u.uDiskRect.value.set((rect.x + 1) / 2, (rect.y + 1) / 2, (rect.z + 1) / 2, (rect.w + 1) / 2);
+      } else refiner.skip();
     },
     dispose() {
-      for (const item of [picture, glow, sky, table, disk, lens, geometry, cluster.geometry, cluster.material]) item.dispose();
+      for (const item of [picture, refiner, sky, table, disk, lens, geometry, cluster.geometry, cluster.material]) item.dispose();
     },
   };
 }
