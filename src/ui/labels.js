@@ -8,7 +8,7 @@ import { rotate, vec } from '../core/vec3.js';
 import { h, setHidden, setText } from './dom.js';
 import { edgeArrow, isClear, isCovered, placeLabels, ringCover } from './label-layout.js';
 import { createOutline } from './outline.js';
-import { namesAllowed } from './visiting.js';
+import { isInside, namesAllowed } from './visiting.js';
 
 const RANK = { star: 700, planet: 600, dwarf: 400, moon: 200, 'black-hole': 700, nebula: 650, region: 650, cluster: 640, 'neutron-star': 300, galaxy: 100 };
 const CROWD_PX = 34; // among the stars, a lesser name this close to a greater one is left out
@@ -18,7 +18,7 @@ const bracket = (half) => Math.max(26, 2 * (half + Math.min(half * 0.1, 10)));
 const move = (node, x, y) => { node.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; };
 
 export function createLabels(ctx) {
-  const { view, system, atlas, flight, settings } = ctx;
+  const { view, system, atlas, galaxy, flight, settings } = ctx;
   const outline = createOutline(ctx);
   const layer = h('div.labels', {});
   const sun = system.get('sun');
@@ -61,6 +61,13 @@ export function createLabels(ctx) {
     return Math.hypot(dx, dy) > Math.max(26, parent.radiusPx * 1.05) && Math.hypot(dx / parent.rx, dy / parent.ry) > 1.05; // clear of its rings too
   }
 
+  /** The size of the brackets around the target, or null if there are none: inside it, or when they do not fit on the screen. */
+  function bracketsOf(body, spot) {
+    if (!spot || !settings.get('markers') || isInside(flight.state.position, body, galaxy.extentOf(body))) return null;
+    const [wide, high] = [bracket(spot.rx), bracket(spot.ry)];
+    return wide > view.size.width || high > view.size.height ? null : { wide, high };
+  }
+
   function drawNames(spots, blockers, taken, away) {
     const wanted = [];
     if (settings.get('labels')) {
@@ -76,10 +83,11 @@ export function createLabels(ctx) {
           entry.width = entry.node.offsetWidth;
           entry.height = entry.node.offsetHeight;
         }
+        const brackets = isTarget ? bracketsOf(body, spot) : null;
         wanted.push({
           entry, x: spot.x, y: spot.y, radiusPx: spot.radiusPx, rx: spot.rx, ry: spot.ry, width: entry.width, height: entry.height, slot: entry.slot, rings: ringsOf(body, spot),
-          frame: isTarget && settings.get('markers') ? bracket(spot.rx) / 2 : 0,
-          frameY: isTarget && settings.get('markers') ? bracket(spot.ry) / 2 : 0,
+          frame: brackets ? brackets.wide / 2 : 0,
+          frameY: brackets ? brackets.high / 2 : 0,
           crowd: away && !isTarget ? CROWD_PX : 0,
           priority: isTarget ? 1e4 : away && body === sun ? 2000 : RANK[body.kind] + Math.min(150, spot.radiusPx) + Math.log10(body.radiusKm),
         });
@@ -108,11 +116,10 @@ export function createLabels(ctx) {
 
     const target = on && state.targetId ? atlas.get(state.targetId) : null;
     const spot = target && spots.get(target.id);
-    const wide = spot ? bracket(spot.rx) : 0;
-    const high = spot ? bracket(spot.ry) : 0;
-    const visible = Boolean(spot) && isClear(spot, area);
-    setHidden(reticle, !visible || high > view.size.height * 1.1 || wide > view.size.width * 1.1);
+    const brackets = target ? bracketsOf(target, spot) : null;
+    setHidden(reticle, !brackets || !isClear(spot, area));
     if (!reticle.hidden) {
+      const { wide, high } = brackets;
       move(reticle, spot.x - wide / 2, spot.y - high / 2);
       reticle.style.width = `${Math.round(wide)}px`; // whole pixels, so it is redrawn less often
       reticle.style.height = `${Math.round(high)}px`;
