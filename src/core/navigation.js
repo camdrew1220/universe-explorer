@@ -143,6 +143,13 @@ export function currentPlace(state, places) {
     const counts = body.kind !== 'moon' && (!away || body.galactic || body.kind === 'star');
     if (counts && (!closest || km < closest.km)) closest = { body, km };
   }
+  // A viewpoint inside a nebula or galaxy is where you are, as soon as you have come to look at it.
+  if (visiting?.body.solid === false) {
+    for (const body of candidates) {
+      const km = distanceKm(state.position, body.position);
+      if (body.solid === false && body.parent === visiting.body.id && km < body.radiusKm * NEAR_CLOUD_RADII) visiting = { body, km };
+    }
+  }
   // High above the disk, the place to be at is the galaxy itself.
   if (!visiting && !largest && isOutside && !isBeyond) {
     const body = places.get('milky-way');

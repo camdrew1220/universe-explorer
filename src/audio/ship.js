@@ -41,6 +41,15 @@ export function createShipSound(context, output) {
   const hums = [hum(46, 'sine'), hum(69.3, 'triangle'), hum(92.4, 'sine')];
   engine.gain.setTargetAtTime(1, context.currentTime, 1.5);
   let current = null;
+  let presence = 1;
+
+  /** How much of the engine is heard: 0 for silence, 1 as usual. */
+  function setPresence(value) {
+    if (Math.abs(value - presence) < 0.01 && value !== 0 && value !== 1) return;
+    if (value === presence) return;
+    presence = value;
+    engine.gain.setTargetAtTime(value, context.currentTime, 0.8);
+  }
 
   function setEngine(speedKmS, fasterThanLight) {
     const effort = engineEffort(speedKmS);
@@ -129,5 +138,5 @@ export function createShipSound(context, output) {
     engine.gain.setTargetAtTime(0, context.currentTime, 0.5);
     for (const source of sources) source.stop(context.currentTime + 4);
   }
-  return { setEngine, stop, cue: (name, details) => cues[name](details) };
+  return { setEngine, setPresence, stop, cue: (name, details) => cues[name](details) };
 }

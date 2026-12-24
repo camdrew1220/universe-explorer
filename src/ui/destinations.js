@@ -44,7 +44,7 @@ export function createDestinations({ flight, atlas, settings }, { close, goHome 
     return { ...section, title, groups, node };
   });
   const groups = sections.flatMap((section) => section.groups);
-  const nothing = h('p.dim', { hidden: true }, 'Nothing by that name here. Try “Titan”, “Vega” or “Orion”.');
+  const nothing = h('p.dim', { hidden: true }, 'Nothing by that name here. Try “Titan”, “Orion” or “Andromeda”.');
   list.append(nothing);
 
   // Three lists, and a search that covers all.

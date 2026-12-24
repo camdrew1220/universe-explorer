@@ -1,16 +1,49 @@
 // Light from home: when the light now passing the ship left Earth, and what people were doing
-// then. Pure. Only facts that historians and archaeologists agree on, each worded so that it
-// holds for its whole span. Dates in prehistory are rounded.
+// then, back to the birth of Earth. Pure. Only facts that historians, archaeologists and
+// geologists agree on, each worded so that it holds for its whole span. Early dates are rounded.
 
 import { lookbackYears } from '../core/cosmology.js';
 
 /** Years before the year 1, counted the way astronomers do: 1 BC is year 0. */
 const bc = (year) => 1 - year;
 const ago = (years) => 2000 - years;
+const million = (count) => ago(count * 1e6);
 
 /** [first year, what was going on], oldest first. Each one holds until the next begins. */
 export const HISTORY = Object.freeze([
-  [-Infinity, 'Our own species did not exist yet. Earlier kinds of humans were using stone tools.'],
+  [million(4540), 'Earth was newly formed, and much of it was still molten.'],
+  [million(4400), 'Earth had cooled enough for oceans, and life had either just begun or soon would.'],
+  [million(3500), 'Life on Earth was nothing but single cells, too small to see.'],
+  [million(2400), 'Microbes in the sea had begun to fill the air with oxygen.'],
+  [million(1650), 'Life was still tiny, but some cells had grown complex. All plants and animals come from them.'],
+  [million(717), 'It was the time of the greatest ice ages ever, when ice reached the tropics.'],
+  [million(635), 'The great ice had melted, and animals were only beginning.'],
+  [million(574), 'Soft-bodied creatures, some shaped like leaves, lived on the sea floor.'],
+  [million(538), 'Animals with shells, legs and eyes were filling the seas.'],
+  [million(470), 'Small plants like moss were spreading over bare rock, and fish swam in the seas.'],
+  [million(428), 'Life had barely reached the land: plants no taller than a finger, and tiny crawling animals.'],
+  [million(408), 'Plants were growing taller on land, and fish of many kinds filled the seas.'],
+  [million(385), 'The first forests were growing, and fish of many kinds filled the seas.'],
+  [million(365), 'The first animals with four legs were beginning to leave the water.'],
+  [million(323), 'Great swamp forests were growing. Buried since then, they became much of the world’s coal.'],
+  [million(299), 'Distant relatives of mammals ruled the land, long before the dinosaurs.'],
+  [million(251.9), 'Life was slowly recovering from the greatest extinction it has ever survived.'],
+  [million(233), 'Dinosaurs had appeared, but did not rule the land yet.'],
+  [million(201), 'Dinosaurs ruled the land, and small mammals kept out of their way.'],
+  [million(150), 'Dinosaurs ruled the land, and the first birds had appeared among them.'],
+  [million(125), 'Dinosaurs ruled the land, and the first flowers were blooming.'],
+  [million(100), 'Dinosaurs ruled a world of flowers, bees and birds.'],
+  [million(70), 'The age of dinosaurs was near its end. They had only a few million years left.'],
+  [million(66), 'The great dinosaurs had just died out, and mammals were taking their place.'],
+  [million(56), 'Earth was so warm that forests grew near the poles, and horses were the size of dogs.'],
+  [million(48), 'Whales were young, and their ancestors had only just left the land for the sea.'],
+  [million(34), 'Ice was covering Antarctica as Earth grew cooler.'],
+  [million(23), 'Grasslands were spreading, and many kinds of apes lived in Africa.'],
+  [million(6), 'Our distant ancestors in Africa were beginning to walk on two legs.'],
+  [million(3.3), 'Our distant ancestors in Africa were making some of the first stone tools.'],
+  [million(2.8), 'Early humans in Africa were making simple stone tools.'],
+  [million(1.8), 'Early humans had spread from Africa into Asia. Our own species did not exist yet.'],
+  [million(1), 'Our own species did not exist yet. Earlier kinds of humans were using stone tools.'],
   [ago(300000), 'The first people of our own species were living in Africa.'],
   [ago(130000), 'Our species lived mostly in Africa, while Neanderthals lived in Europe and western Asia.'],
   [ago(100000), 'People in southern Africa were carving patterns into ochre, some of the oldest art known.'],
@@ -101,28 +134,41 @@ export function formatYear(year, lightYears) {
   return `${word} ${before >= 10000 ? digits(before) : before} BC`;
 }
 
-const HISTORY_FROM_YEARS = 3e6; // the oldest stone tools; HISTORY says nothing about earlier times
+const YEARS_ARE_COUNTED = 1e6; // for longer ago than this, a year BC tells nobody anything
+const EARTH_BEGAN = 4.54e9;
+const SUN_BEGAN = 4.57e9;
+const GALAXY_BEGAN = 13.6e9; // its oldest stars
 const LARGE = [[1e9, 'billion'], [1e6, 'million']];
+
+const inWords = (value, size) => Number(value.toPrecision(value < 10 || (value < 100 && size < 1e9) ? 2 : 3));
 
 /** "4 years ago", "about 1,340 years ago", "about 66 million years ago". @param lightYears how far light came, one a year */
 export function formatYearsAgo(lightYears) {
   for (const [size, name] of LARGE) {
-    if (lightYears >= size) return `about ${Number((lightYears / size).toPrecision(lightYears / size < 100 ? 2 : 3))} ${name} years ago`;
+    if (lightYears >= size) return `about ${inWords(lightYears / size, size)} ${name} years ago`;
   }
   if (lightYears < 1.05) return `${Math.max(1, Math.round(lightYears * 12))} months ago`;
   if (lightYears < 10) return `${lightYears.toFixed(1)} years ago`;
   return `${lightYears < ROUGH_FROM_LY ? '' : 'about '}${digits(roundTo(lightYears, roundingAt(lightYears)))} years ago`;
 }
 
+const beforeEarth = (years) => (years > GALAXY_BEGAN ? 'before Earth or the Milky Way existed'
+  : years > SUN_BEGAN ? 'before the Sun or Earth existed' : 'while Earth was still coming together');
+
 /**
- * When the light now reaching a place left Earth. Far away that is less long ago than the distance
- * suggests (core/cosmology.js). `when` and `event` are empty for times before HISTORY begins.
+ * When the light now reaching a place left home. Far away that is less long ago than the distance
+ * suggests (core/cosmology.js). `when` is empty where years BC mean little. `fromEarth` is false
+ * so far away that no light from Earth can have arrived yet: what arrives there is older.
  * @param distanceLy from home, @param date today's
  */
 export function lightFromHome(distanceLy, date) {
   const lightYears = lookbackYears(distanceLy);
   const year = yearOf(date) - lightYears;
-  if (lightYears > HISTORY_FROM_YEARS) return { year, ago: formatYearsAgo(lightYears), when: '', event: '' };
-  const [, event] = HISTORY.findLast(([from]) => from <= year);
-  return { year, ago: formatYearsAgo(lightYears), when: formatYear(year, lightYears), event };
+  const past = { year, ago: formatYearsAgo(lightYears), fromEarth: lightYears <= EARTH_BEGAN };
+  if (!past.fromEarth) {
+    const event = `The light arriving from our part of space set out ${past.ago}, ${beforeEarth(lightYears)}.`;
+    return { ...past, when: '', event };
+  }
+  const [, event] = HISTORY.findLast(([from]) => from <= year) ?? HISTORY[0];
+  return { ...past, when: lightYears > YEARS_ARE_COUNTED ? '' : formatYear(year, lightYears), event };
 }

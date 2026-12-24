@@ -12,11 +12,12 @@ export const ABSOLUTE_LY = 32.6156;
  */
 export const STAR_VERTEX = `
   uniform float pixelRatio;
+  uniform float gathered; // magnitudes by which a telescope makes stars brighter
   varying vec3 vColor;
   varying float vSharpness;
   varying float vHalo; // brighter stars get a faint wide glow, which shows their color
   float magnitudeAt(float absolute, float lightYears) {
-    return absolute + 2.171472 * log(max(lightYears, 1e-9) / ${ABSOLUTE_LY.toFixed(4)});
+    return absolute + 2.171472 * log(max(lightYears, 1e-9) / ${ABSOLUTE_LY.toFixed(4)}) - gathered;
   }
   // Brightness of the middle of a star. Only a star close enough to be a sun passes 14.
   float starLight(float magnitude) {
@@ -54,7 +55,7 @@ export const createStarMaterial = (vertexShader, uniforms = {}) => new THREE.Sha
   depthWrite: false,
   transparent: true,
   blending: THREE.AdditiveBlending,
-  uniforms: { pixelRatio: { value: 1 }, brightness: { value: 1 }, ...uniforms },
+  uniforms: { pixelRatio: { value: 1 }, brightness: { value: 1 }, gathered: { value: 0 }, ...uniforms },
   vertexShader: STAR_VERTEX + vertexShader,
   fragmentShader: FRAGMENT,
 });

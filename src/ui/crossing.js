@@ -5,19 +5,20 @@ import { currentPlace } from './place.js';
 
 const SHOWN_MS = 11000;
 
-/** Notices when the ship enters or leaves an Imagined region. Pure. */
+/** Notices when the ship enters or leaves an Imagined region or galaxy. Moving about inside one is not news. Pure. */
 export function createCrossingWatch() {
   let inside = null;
   return (here) => {
-    const now = here.near && here.body.galactic && here.body.group === 'imagined' ? here.body.id : null;
+    const { id, parent, group, galactic } = here.body;
+    const now = here.near && galactic && group === 'imagined' ? parent ?? id : null;
     if (now === inside) return null;
     const left = inside;
     inside = now;
-    return now ? { entered: now } : { left };
+    return now ? { entered: id } : { left };
   };
 }
 
-export function createCrossing({ flight, atlas }, { say }) {
+export function createCrossing({ flight, atlas, accuracyOf }, { say }) {
   const watch = createCrossingWatch();
   const name = h('h2', {});
   const text = h('p', {}, 'We made this place up. It is based on real things telescopes have seen elsewhere, but nobody knows what is really here.');
@@ -34,7 +35,9 @@ export function createCrossing({ flight, atlas }, { say }) {
       clearTimeout(timer);
       if (change.left) {
         hide();
-        say(`Leaving ${atlas.get(change.left).name}. The galaxy around you is Modeled again.`);
+        const { name: place, extragalactic } = atlas.get(change.left);
+        const around = accuracyOf(null).label === 'real' ? 'measured' : 'Modeled';
+        say(`Leaving ${place}. ${extragalactic ? `The galaxies around you are ${around}` : 'The galaxy around you is Modeled'} again.`);
         return;
       }
       name.textContent = `Entering ${atlas.get(change.entered).name}`;

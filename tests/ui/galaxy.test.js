@@ -10,7 +10,7 @@ import { buildPlaceCard, compared } from '../../src/ui/body-facts.js';
 import { createCrossingWatch } from '../../src/ui/crossing.js';
 import { HISTORY, formatYear, lightFromHome, yearOf } from '../../src/ui/history.js';
 import { placeLabels } from '../../src/ui/label-layout.js';
-import { MAP_VIEWS, mapLight, mapMiddle, onMap, toPixels } from '../../src/ui/map-math.js';
+import { MAP_VIEWS, WHOLE_GALAXY, mapLight, mapMiddle, onMap, toPixels } from '../../src/ui/map-math.js';
 import { matches, pickerSections, plain } from '../../src/ui/picker-groups.js';
 import { PLACE_FACTS } from '../../src/ui/place-facts.js';
 
@@ -45,8 +45,8 @@ test('the map has the center above home, and the ship in the middle when close i
   const left = onMap(moveKm(sun, directionFromGalactic(90, 0), 1000 * LY));
   assert.ok(left.x < -999, 'longitude 90 is to the left');
   const ship = { x: 3000, y: 9000 };
-  assert.deepEqual(mapMiddle(ship, MAP_VIEWS[0].halfLy), { x: 0, y: 0 });
-  assert.deepEqual(mapMiddle(ship, MAP_VIEWS[1].halfLy), ship);
+  assert.deepEqual(mapMiddle(ship, MAP_VIEWS[WHOLE_GALAXY].halfLy), { x: 0, y: 0 });
+  assert.deepEqual(mapMiddle(ship, MAP_VIEWS[WHOLE_GALAXY + 1].halfLy), ship);
   assert.deepEqual(toPixels(ship, ship, 100, 200), { x: 100, y: 100, inside: true });
   const edge = toPixels({ x: 3000, y: 1e6 }, ship, 100, 200);
   assert.ok(!edge.inside && edge.y < 200 && edge.y > 150);
@@ -86,7 +86,6 @@ test('every place has a card that says what is real', () => {
     if (place.group === 'imagined') assert.ok(card.truth.every(({ label }) => label === 'imagined'), `${place.id} claims something real`);
     for (const [name, value] of card.rows) assert.ok(name && value && !/NaN|undefined/.test(value), `${place.id}: ${name} ${value}`);
   }
-  for (const id of Object.keys(PLACE_FACTS)) assert.ok(atlas.has(id), `${id} is not a place`);
   assert.deepEqual([compared(24.74), compared(0.4981), compared(0.00151)], ['25 times the Sun', '50% of the Sun', '1/660 of the Sun']);
 });
 

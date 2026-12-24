@@ -67,6 +67,14 @@ const rendered = await page.evaluate(async ({ rate, wantWav }) => {
     return { peak: decibels(peak), average: decibels(Math.sqrt(sum / (left.length - start))) };
   };
 
+  /** How much of the time there is next to nothing to hear, 0 to 1. */
+  const quietShare = ([left]) => {
+    let quiet = 0;
+    const seconds = left.length / rate;
+    for (let at = 0; at < seconds; at++) if (measure([left.subarray(at * rate, (at + 1) * rate), left.subarray(at * rate, (at + 1) * rate)]).average < -58) quiet++;
+    return quiet / seconds;
+  };
+
   const cues = ['speed', 'target', 'departed', 'camera', 'arrived', 'canceled', 'blocked', 'jumped'];
   const report = {};
   const titles = [renderTitle(volumes), renderTitle({ masterVolume: 1, musicVolume: 1, effectsVolume: 1, muted: false })]; // these run beside the rest
@@ -83,9 +91,10 @@ const rendered = await page.evaluate(async ({ rate, wantWav }) => {
     (s) => { s.music.update(MOODS.sun); s.ship.setEngine(3e8, true); play(s); }));
 
   // Among the stars: each mood by itself, a change halfway, and the Cathedral from arrival to its middle.
-  const among = ['between', 'nebula', 'center', 'imagined', 'galaxy', 'cluster', 'wreck'];
-  const moods = await Promise.all(among.map((name) => render(34, volumes, (s) => s.music.update(MOODS[name]))));
+  const among = ['between', 'nebula', 'center', 'imagined', 'galaxy', 'cluster', 'wreck', 'tempest', 'duel', 'hearth', 'drifter', 'void', 'edge'];
+  const moods = await Promise.all(among.map((name) => render(MOODS[name].sparse ? 90 : 34, volumes, (s) => s.music.update(MOODS[name]))));
   among.forEach((name, i) => { report[name] = measure(moods[i], 10); });
+  report.silence = { share: 100 * quietShare(moods[among.indexOf('edge')]) };
   report.change = measure(cut(await render(24, volumes, (s) => s.music.update(s.time < 12 ? MOODS.between : MOODS.nebula)), 13, 24));
   report.loudNebula = measure(await render(34, { masterVolume: 1, musicVolume: 1, effectsVolume: 1, muted: false }, (s) => s.music.update(MOODS.nebula)));
   const region = await render(60, volumes, null, true);
@@ -132,6 +141,8 @@ const limits = {
   blossom: { average: [-56, -38] }, cathedral: { average: [-28, -18] }, web: { average: [-46, -26] }, staying: { average: [-32, -19] }, begin: { average: [-26, -14] },
   settled: { average: [-40, -26] }, between: { average: [-44, -24] }, nebula: { average: [-42, -22] }, center: { average: [-42, -22] },
   imagined: { average: [-42, -22] }, galaxy: { average: [-42, -22] }, cluster: { average: [-42, -22] }, wreck: { average: [-42, -22] },
+  tempest: { average: [-40, -20] }, duel: { average: [-40, -20] }, hearth: { average: [-42, -22] }, drifter: { average: [-44, -24] },
+  void: { average: [-52, -30] }, edge: { average: [-56, -34] }, silence: { share: [20, 80] },
   change: { average: [-46, -22] }, loudNebula: { peak: [-20, -0.1] }, inCathedral: { average: [-34, -21] }, loudTitle: { peak: [-20, -0.1] },
 };
 let failed = problems.length > 0;
@@ -139,6 +150,7 @@ if (failed) console.error(problems.join('\n'));
 for (const [name, values] of Object.entries(rendered.report)) {
   const ok = Object.entries(limits[name]).every(([key, [low, high]]) => values[key] >= low && values[key] <= high);
   failed ||= !ok;
-  console.log(`${ok ? 'PASS' : 'FAIL'} ${name.padEnd(11)} average ${values.average.toFixed(1)} dB, peak ${values.peak.toFixed(1)} dB`);
+  const found = 'share' in values ? `${values.share.toFixed(0)}% of the time at the edge` : `average ${values.average.toFixed(1)} dB, peak ${values.peak.toFixed(1)} dB`;
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${name.padEnd(11)} ${found}`);
 }
 process.exitCode = failed ? 1 : 0;
