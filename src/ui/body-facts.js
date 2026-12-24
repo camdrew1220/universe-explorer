@@ -27,7 +27,8 @@ export function surfaceGravity(body) {
 }
 
 export function kindOf(body, system) {
-  if (body.galactic) return body.id === 'milky-way' ? 'Our galaxy, from outside' : PLACE_KIND[body.kind];
+  if (body.id === 'milky-way') return 'Our galaxy, from outside';
+  if (body.galactic) return PLACE_KIND_IN[body.group]?.[body.kind] ?? PLACE_KIND[body.kind];
   if (body.kind === 'star') return 'Our star';
   if (body.kind === 'planet') return 'Planet';
   if (body.kind === 'dwarf') return 'Dwarf planet';
@@ -39,6 +40,8 @@ const PLACE_KIND = {
   star: 'Star', planet: 'Planet of another star', 'neutron-star': 'Neutron star', 'black-hole': 'Black hole',
   cluster: 'Star cluster', nebula: 'Nebula', region: 'Imagined place', galaxy: 'Galaxy',
 };
+
+const PLACE_KIND_IN = { imagined: { galaxy: 'Imagined galaxy' }, edge: { region: 'The edge of what we can see' } };
 
 const SUN_RADIUS_KM = 695700;
 const roundTo = (value, step) => Math.round(value / step) * step;

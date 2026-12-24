@@ -122,9 +122,9 @@ export async function create({ view, settings, noise, work }, place) {
     object: new THREE.Group().add(overlay, swarm.points),
     ready: refiner.prepare(work, walk),
     heavy: () => overlay.visible,
-    update({ km, shownSeconds }) {
-      const share = Math.min(1, shownSeconds / 2) * (1 - THREE.MathUtils.smoothstep(km / KM_PER_LIGHT_YEAR, SHOWN_LY.near, SHOWN_LY.far));
-      swarm.set({ share, pixelRatio: view.size.pixelRatio });
+    update({ km, nearKm, shownSeconds }) {
+      const share = Math.min(1, shownSeconds / 2) * (1 - THREE.MathUtils.smoothstep(nearKm / KM_PER_LIGHT_YEAR, SHOWN_LY.near, SHOWN_LY.far));
+      swarm.set({ share, pixelRatio: view.size.pixelRatio, power: km / nearKm });
       overlay.visible = share > 0;
       over.uniforms.uShare.value = share;
       if (!overlay.visible) {

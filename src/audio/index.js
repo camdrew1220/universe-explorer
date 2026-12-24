@@ -18,6 +18,7 @@ const CUES = ['target', 'departed', 'arrived', 'canceled', 'blocked', 'jumped', 
 const VOLUME_KEYS = ['masterVolume', 'musicVolume', 'effectsVolume', 'muted'];
 const LOOK_AGAIN_SECONDS = 0.5; // how often to ask what is nearby
 const SETTLE_SECONDS = 2.5; // a place flown past in less than this does not change the music
+const EDGE_CALM = 0.35; // from here on there are only single notes
 const SPEED_ORDER = [...FINE_SPEEDS, ...SPEEDS].map((speed) => speed.id);
 
 export function createAudio(ctx) {
@@ -64,6 +65,7 @@ export function createAudio(ctx) {
   for (const name of CUES) {
     events.on(`flight:${name}`, (payload) => {
       if (name === 'target' && !payload?.targetId) return;
+      if (name === 'arrived' && ctx.atlas.get(payload.targetId).group === 'edge') return; // arriving there is silent
       cue(name);
     });
   }
@@ -81,9 +83,13 @@ export function createAudio(ctx) {
   let lookedAt = -Infinity;
   let cathedral = null; // the title's instruments, while in that region
 
+  /** How far everything has quieted at the edge of what we can see, 0 to 1. */
+  const calm = () => ctx.universe?.ending.calm ?? 0;
+
   function moodHere() {
     const { state } = ctx.flight;
     const here = currentPlace(state, ctx.atlas);
+    if (calm() > EDGE_CALM) return 'edge';
     if (here.away) return moodAmongStars(here, galacticPlace(state.position).centerLy);
     const planet = planetOf(state.nearestId);
     const known = moodFor(planet.id, state.altitudeKm, planet.radiusKm);
@@ -144,6 +150,7 @@ export function createAudio(ctx) {
       ship ??= createShipSound(sound.context, sound.mixer.effects);
       const { speedKmS } = ctx.flight.state;
       ship.setEngine(speedKmS, speedKmS > LIGHT_SPEED_KM_S * 1.001);
+      ship.setPresence(1 - calm());
     },
   };
 }
