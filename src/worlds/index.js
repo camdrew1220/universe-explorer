@@ -47,7 +47,7 @@ export function createWorlds(ctx) {
     group.add(point);
 
     if (body.id === 'sun') {
-      sunParts = createSun(quality);
+      sunParts = createSun(renderer, quality);
       world.surface = sunParts.surface;
       world.surface.scale.setScalar(body.radiusKm);
       sunParts.corona.scale.setScalar(body.radiusKm);

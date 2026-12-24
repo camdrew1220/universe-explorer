@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import { NOISE, SMOOTH_NOISE, VERTEX } from './glsl.js';
+import { STREAMERS, createStreamers } from './streamers.js';
 
 // These shaders run on nearly every pixel when the Sun fills the screen. So one cheap
 // noise bends the patterns, each layer has only as many octaves as show, and anything
@@ -86,8 +87,11 @@ const CORONA_FRAGMENT = /* glsl */`
   #include <logdepthbuf_pars_fragment>
   varying vec3 vPlace;    // body axes, Sun radii
   uniform vec3 uEye;
-  uniform float uTime, uNear, uFar;
+  uniform mat3 uPlane;
+  uniform sampler2D uPattern; // the streamers, kept by streamers.js
+  uniform float uTime, uNear, uFar, uWidest, uKept; // the last is 1 while that picture may be used
   ${STIR}
+  ${STREAMERS}
   void main() {
     #include <logdepthbuf_fragment>
     vec3 D = normalize(vPlace - uEye);
@@ -99,11 +103,12 @@ const CORONA_FRAGMENT = /* glsl */`
 
     // Long streamers over the active belts, short plumes over the poles.
     float belts = exp(-pow2(n.y / 0.62));
-    float wide = fbm(n * 2.4 + 4.0, 3);
-    vec3 lean = n + sin(n.yzx * 5.0 + n.zxy * 3.0) * 0.012 * (r - 1.0); // streamers bend slightly as they rise
-    float fine = fbm(lean * 11.0 + vec3(0.0, uTime * 0.004, 0.0), 4);
-    float hair = fbm(lean * 48.0 + vec3(0.0, uTime * 0.01, 0.0), 3);
-    float streamer = max(0.0, 0.45 + 0.8 * wide + 1.35 * fine + 0.75 * hair) * mix(0.35, 1.2, belts);
+    float pattern;
+    if (uKept > 0.5) {
+      vec3 seen = n * uPlane;
+      pattern = textureLod(uPattern, vec2(atan(seen.y, seen.x) / PI2, asin(clamp(seen.z, 0.0, 1.0)) / uWidest), 0.0).r;
+    } else pattern = streamers(n, r, uTime);
+    float streamer = max(0.0, pattern) * mix(0.35, 1.2, belts);
     float x = max(r, 1.0);
     // Measured fall-off of the corona with distance (Baumbach), softened.
     float inner = 1.9 * pow(x, -11.0) + 0.62 * pow(x, -5.0);
@@ -130,8 +135,10 @@ const CORONA_FRAGMENT = /* glsl */`
   }`;
 
 const REACH = 7;
+const KEEP_WITHIN = 25; // radii: from farther away the corona is too small to be worth a picture of its streamers
 
-export function createSun(quality) {
+export function createSun(renderer, quality) {
+  const streamers = createStreamers(renderer, REACH);
   const uniforms = {
     uEye: { value: new THREE.Vector3(5, 0, 0) },
     uTime: { value: 0 },
@@ -139,6 +146,9 @@ export function createSun(quality) {
     uFar: { value: 1 },
     uBlaze: { value: 400 },
     uPlane: { value: new THREE.Matrix3() },
+    uPattern: { value: streamers.texture },
+    uWidest: { value: 1 },
+    uKept: { value: 0 },
   };
   const surface = new THREE.Mesh(undefined, new THREE.ShaderMaterial({
     vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms, defines: { OCTAVES: quality.noiseOctaves },
@@ -174,8 +184,11 @@ export function createSun(quality) {
       x.normalize();
       y.crossVectors(z, x);
       uniforms.uPlane.value.setFromMatrix4(basis.makeBasis(x, y, z));
+      uniforms.uKept.value = d < KEEP_WITHIN && streamers.update(uniforms.uPlane.value, d, time) ? 1 : 0;
+      uniforms.uWidest.value = streamers.widest;
     },
     dispose() {
+      streamers.dispose();
       surface.material.dispose();
       corona.geometry.dispose();
       corona.material.dispose();
