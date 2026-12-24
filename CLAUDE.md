@@ -34,6 +34,7 @@ A true-to-scale 3D space explorer: the solar system, the Milky Way and the galax
 - `python3 tools/universe/find-galaxies.py <folder>`, then `grow-web.py`, then `build-galaxies.py` — rebuilds `assets/universe/` from DESI, NGC and IC and a gravity simulation (reads 11 GB; rarely needed)
 - `node tools/island.mjs <place> [quality=high] [view ...]` — one galaxy beyond ours, or a viewpoint in it: `40,10,2@50` (degrees around, above, radii), `x,y,z>x,y,z@60` in its recipe's units, or `ship`
 - `node tools/imagined/tear-galaxies.mjs` — rebuilds `assets/imagined/tempest.bin`, the collision of the Tempest (10 s; rarely needed)
+- `python3 tools/galaxies/bake-maps.py <folder> andromeda|cigar|...` — rebuilds `assets/galaxies/` from WISE, GALEX, Gaia, Hubble, Webb and Pan-STARRS (rarely needed)
 - `node tools/galaxies/portraits.mjs [id ...]` — takes the small pictures of the galaxies as seen from Earth again
 - `node tools/shots.mjs [body ...]` — screenshots into `screenshots/` (not committed)
 
@@ -142,7 +143,7 @@ Everything beyond our galaxy. `src/universe/index.js` puts it together; `ctx.uni
 
 **One galaxy in full.** A place of kind `galaxy` with a `scene` is drawn in full only while `islands.js` picks it: the largest in view, the goal of a trip, or one seen large through a strong lens. Otherwise the field draws it, and the two melt into each other by `share` (0 to 1), which the scene's `update` gets.
 
-**Portraits.** `portraits.js` gives the famous galaxies their true shape from about Earth's direction: small pictures taken from their own scenes. After changing how one looks from Earth, run `node tools/galaxies/portraits.mjs <id>`. Order: `portraits-order.js`.
+**Portraits.** `portraits.js` gives the famous galaxies their true shape from about Earth's direction: small pictures taken from their own scenes. After changing how one looks from Earth, run `node tools/galaxies/portraits.mjs <id>`.
 
 **Real galaxies.** `src/universe/galaxies/`: maps from telescopes seen from above (`assets/galaxies/`, square roots of the light, X of the disk to the right), `knots.js` for single clusters and stars, `companion.js` for round glows beside or around a galaxy.
 

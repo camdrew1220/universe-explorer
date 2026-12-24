@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { KM_PER_LIGHT_YEAR, KM_PER_MPC, displacementKm, toFrame } from '../core/frames.js';
 import { LEFT_GALAXY_LY } from '../core/navigation.js';
 import { mpcToLy } from '../core/cosmology.js';
+import { loadPicture } from '../engine/pictures.js';
 import { getQuality } from '../engine/quality.js';
 import { LIGHT_SPEED_KM_S } from '../core/units.js';
 import { length, normalize } from '../core/vec3.js';
@@ -17,10 +18,11 @@ import { mapShare } from '../sky/handover.js';
 import { createEnding } from './ending/index.js';
 import { createField, magnitudeByte } from './field.js';
 import { createIslands } from './islands.js';
-import { loadPortraits, portraitOf } from './portraits.js';
+import { portraitOf } from './portraits.js';
 import { SPOTS } from './places/spots.js';
 import { createVeil } from './veil.js';
 
+const PORTRAITS_URL = new URL('../../assets/galaxies/portraits.webp', import.meta.url).href;
 const LY_PER_MPC = mpcToLy(1);
 const LEVELS = { // by the quality level's star count
   9000: { limit: 14, deep: 9000 }, 41000: { limit: 14.6, deep: 24000 }, 118000: { limit: 15.2, deep: 60000 },
@@ -94,7 +96,7 @@ export function createUniverse(ctx) {
   };
   /** The bright galaxies first, because they show from home; the rest are only needed out there. */
   async function load() {
-    const [near, mask, portraits] = await Promise.all([fetchFile('catalog.bin'), fetchFile('sky.bin'), loadPortraits(ctx)]);
+    const [near, mask, portraits] = await Promise.all([fetchFile('catalog.bin'), fetchFile('sky.bin'), loadPicture({ renderer: view.renderer, work }, PORTRAITS_URL)]);
     field.setPortraits(portraits);
     sky = decodeSky(mask);
     veil.setSky(sky.dust);
