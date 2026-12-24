@@ -3,6 +3,7 @@
 // light-years, times in millions of years, so a speed of 1 is a thousandth of the speed of light.
 
 const RAD = Math.PI / 180;
+const CLOUD = 110; // particles in a cloud of gas
 
 export function createRandom(seed) {
   let state = seed >>> 0;
@@ -29,7 +30,8 @@ function diskFrame({ tilt, turn }) {
 
 /**
  * @param setup { galaxies: [{ at, going, speed, core, edge, disk, scale, tilt, turn, share }], years, step, drag }
- * @returns {{ hearts, stars: Float32Array, from: Uint8Array, born: Float32Array }} `from` is the galaxy a particle was in, `born` how far from its middle (0 to 1)
+ * @returns {{ hearts, stars: Float32Array, from: Uint8Array, born: Float32Array, cloud: Uint8Array }} `from` is the galaxy a particle was in, `born` how far from its middle (0 to 1),
+ *   and `cloud` is 1 if it began in one of the clouds of gas along its arms: the tides draw each of them out into a thread
  */
 export function tear(setup, count, seed = 7) {
   const random = createRandom(seed);
@@ -40,18 +42,38 @@ export function tear(setup, count, seed = 7) {
   const speeds = new Float32Array(count * 3);
   const from = new Uint8Array(count);
   const born = new Float32Array(count);
+  const cloud = new Uint8Array(count);
   let n = 0;
   galaxies.forEach((galaxy, g) => {
     const { a, b, n: up } = diskFrame(galaxy);
     const last = g === galaxies.length - 1 ? count : Math.min(count, n + Math.round(count * galaxy.share));
+    const radius = (scale) => { let r; do r = -scale * Math.log((1 - random()) * (1 - random())); while (r > galaxy.disk); return r; }; // thins out evenly
+    let left = 0; // particles still to come in this cloud of gas
+    let middle; let wide;
     for (; n < last; n++) {
-      let r;
-      do r = -galaxy.scale * Math.log((1 - random()) * (1 - random())); while (r > galaxy.disk); // thins out evenly
-      const angle = 2 * Math.PI * random();
+      let r = radius(galaxy.scale);
+      let angle = 2 * Math.PI * random();
+      let calm = 1;
+      cloud[n] = left > 0 || random() < 0.5 / CLOUD ? 1 : 0;
+      if (cloud[n]) {
+        if (left <= 0) {
+          left = Math.round(CLOUD * (0.3 + 1.4 * random()));
+          const at = Math.max(galaxy.disk * 0.10, radius(galaxy.scale * 1.35));
+          // Along two arms, more or less.
+          const turn = Math.PI * Math.floor(2 * random()) - 2.6 * Math.log(at) + bell() * 0.38;
+          middle = [at * Math.cos(turn), at * Math.sin(turn)];
+          wide = 0.35 + 1.1 * random() ** 2;
+        }
+        left -= 1;
+        const [x, y] = [middle[0] + bell() * wide, middle[1] + bell() * wide];
+        r = Math.min(galaxy.disk, Math.hypot(x, y));
+        angle = Math.atan2(y, x);
+        calm = 0.16;
+      }
       const [c, s] = [Math.cos(angle), Math.sin(angle)];
-      const high = bell() * 0.35;
+      const high = bell() * 0.35 * (calm < 1 ? 0.5 : 1);
       const v = Math.sqrt(pull(r * r, galaxy)) * r;
-      const [vr, vt, vz] = [bell() * 0.035, bell() * 0.035, bell() * 0.02];
+      const [vr, vt, vz] = [bell() * 0.028 * calm, bell() * 0.028 * calm, bell() * 0.02 * calm];
       for (let k = 0; k < 3; k++) {
         stars[n * 3 + k] = galaxy.at[k] + r * (c * a[k] + s * b[k]) + high * up[k];
         speeds[n * 3 + k] = galaxy.going[k] + (v + vt) * (c * b[k] - s * a[k]) + vr * (c * a[k] + s * b[k]) + vz * up[k];
@@ -94,5 +116,5 @@ export function tear(setup, count, seed = 7) {
   // Seen from where the two first hearts have met
   const middle = [0, 1, 2].map((k) => (hearts[0].at[k] * mass[0] + hearts[1].at[k] * mass[1]) / (mass[0] + mass[1]));
   for (let j = 0; j < count * 3; j++) stars[j] -= middle[j % 3];
-  return { hearts: hearts.map(({ at }) => at.map((x, k) => x - middle[k])), stars, from, born };
+  return { hearts: hearts.map(({ at }) => at.map((x, k) => x - middle[k])), stars, from, born, cloud };
 }

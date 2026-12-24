@@ -112,18 +112,18 @@ function stream(bag, random, bell, share) {
   const side = other.map((x, k) => x - along * out[k]);
   const size = Math.hypot(...side);
   const at = out.map((x) => x * far);
-  const push = 0.25 + 0.45 * random();
+  const push = 0.46 + 0.42 * random();
   const speed = side.map((x) => (x / size) * push);
   const steps = 1500;
   const step = (far * 2.6 * (1.1 + random())) / steps;
   const body = 0.35 + 0.3 * random(); // where what is left of the galaxy itself is now
-  const width = 0.6 + 1.1 * random() ** 2;
+  const width = 0.5 + 0.7 * random() ** 2;
   const each = Math.max(1, Math.round(5 * share));
   for (let i = 0; i < steps; i++) {
     const r2 = at.reduce((sum, x) => sum + x * x, 0) + 90;
     for (let k = 0; k < 3; k++) { speed[k] -= (at[k] / r2) * step * 0.62; at[k] += speed[k] * step; }
     const t = Math.abs(i / steps - body) / (i / steps < body ? body : 1 - body);
-    const faint = (1 - t) ** 1.4;
+    const faint = (1 - t) ** 2.2;
     for (let n = 0; n < each; n++) {
       const wide = width * (0.6 + 2.2 * t);
       bag.add(at.map((x) => x + bell() * wide), [1, 0.52 - 0.16 * t, 0.28 - 0.12 * t], wide * 1.1, (0.0026 * faint * 5) / each);

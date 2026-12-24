@@ -45,7 +45,8 @@ export const IMAGINED_GALAXIES = [
     rows: [['Galaxies', '3, soon to be 1'], ['Black holes', '2 at the center, circling']],
   }),
   viewpoint('duel', 'The Duel', 'tempest', TEMPEST_AXES, [0, 0, 0], {
-    radiusLy: 26, viewingLy: 62, arriveFrom: along(TEMPEST_AXES, [1, 0.3, 0.42]),
+    radiusLy: 26, viewingLy: 68, arriveFrom: along(TEMPEST_AXES, [0.8, 0.5, 0.42]), loadLy: 3000,
+    scene: () => import('../imagined/duel.js'),
     note: 'Made up, inspired by pairs of black holes and by the rings of dust seen around single ones. Nobody knows what is here.',
     also: ['black holes', 'binary black hole'],
     summary: 'Two black holes, each a billion times as heavy as the Sun and only 15 light-years apart. Each hides in a thick ring of dust and gas, lit from inside by what is falling in. '
@@ -65,10 +66,10 @@ export const IMAGINED_GALAXIES = [
     seen: 'The shells and streams of NGC 474; giant galaxies left alone in “fossil groups”; and star clusters by the thousand around M87, seen by Hubble.',
     rows: [['Newest stars', 'About 10 billion years old'], ['Star clusters', 'Tens of thousands']],
   }),
-  viewpoint('domes', 'The Domes', 'hearth', HEARTH_AXES, [0, 0, 0], {
-    radiusLy: 60000, viewingLy: 118000, arriveFrom: along(HEARTH_AXES, [0.35, 0.2, -1]),
+  viewpoint('domes', 'The Domes', 'hearth', HEARTH_AXES, [0, 0, -40], {
+    radiusLy: 60000, viewingLy: 165000, arriveFrom: along(HEARTH_AXES, [0.9, 0.4, -0.12]),
     note: 'Made up, inspired by real old galaxies with shells around them. Nobody knows what is here.',
-    summary: 'Inside the shells of the Hearth, on the line along which they formed. From here they stand behind one another like domes, all lit by the same old light. '
+    summary: 'Among the shells of the Hearth. From here they stand inside one another like domes, all in the same old light. '
       + 'Each marks where the stars of a fallen galaxy slow down, turn and fall back in.',
     seen: 'Surveys have found shells like these around at least one in six old galaxies that live far from crowds. Stars pile up in them because they are slowest there.',
   }),

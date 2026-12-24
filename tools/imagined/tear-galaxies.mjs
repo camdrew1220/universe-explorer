@@ -3,11 +3,11 @@
 //
 // The file: a number of particles (4 bytes), then the third galaxy's heart (3 numbers of 4 bytes), then for all
 // particles x, y, z (2 bytes each, in units of 0.02 thousand light-years), then a byte each: which galaxy it
-// came from (lowest 2 bits) and how far from its middle (the rest, 0 to 63). In random order, so any first part is a fair sample.
+// came from (lowest 2 bits), whether it is gas (the next bit) and how far from its middle it was (the rest, 0 to 31). In random order, so any first part is a fair sample.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRandom, tear } from './tear.mjs';
 
-const COUNT = 160000;
+const COUNT = 240000;
 const UNIT = 0.02;
 
 const disk = { core: 3, edge: 69.92, disk: 52, scale: 13 };
@@ -21,7 +21,7 @@ const setup = {
   ],
 };
 
-const { hearts, stars, from, born } = tear(setup, COUNT);
+const { hearts, stars, from, born, cloud } = tear(setup, COUNT);
 const order = Uint32Array.from({ length: COUNT }, (_, i) => i);
 const random = createRandom(11);
 for (let i = COUNT - 1; i > 0; i--) {
@@ -35,7 +35,7 @@ file.writeUInt32LE(kept.length, 0);
 hearts[2].forEach((x, k) => file.writeFloatLE(x, 4 + 4 * k));
 kept.forEach((i, n) => {
   for (let k = 0; k < 3; k++) file.writeInt16LE(Math.round(stars[i * 3 + k] / UNIT), 16 + n * 6 + k * 2);
-  file[16 + kept.length * 6 + n] = from[i] | (Math.min(63, Math.floor(born[i] * 64)) << 2);
+  file[16 + kept.length * 6 + n] = from[i] | (cloud[i] << 2) | (Math.min(31, Math.floor(born[i] * 32)) << 3);
 });
 mkdirSync(new URL('../../assets/imagined/', import.meta.url), { recursive: true });
 writeFileSync(new URL('../../assets/imagined/tempest.bin', import.meta.url), file);
