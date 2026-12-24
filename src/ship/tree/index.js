@@ -6,7 +6,7 @@ import { approach } from '../../flight/handling.js';
 import { createBark } from './bark.js';
 import { EYE } from './cabin.js';
 import { createTreeCockpit } from './cockpit.js';
-import { createRandom } from './growth.js';
+import { createRandom, smooth } from './growth.js';
 import {
   createBlossoms, createDew, createLeaves, createRoots, createShield, createStreams, createWood, createWoodMaterial,
 } from './parts.js';
@@ -17,6 +17,11 @@ import { createWoodBuilder, crownShade, growCrown, growHull, growHusk, growVines
 
 // Root light: sea green in normal flight, violet above light speed, ember in reverse.
 const SAP = { forward: new THREE.Color(0.05, 0.95, 0.6), ftl: new THREE.Color(0.46, 0.2, 1.0), reverse: new THREE.Color(1.0, 0.36, 0.07) };
+
+// At the ending everything the ship lights dims, and rises and falls together, as slowly as breath in sleep.
+const BLOOM = new THREE.Color(0.95, 0.34, 0.62);
+const BREATH_SECONDS = 10;
+const DIMMED = Object.freeze({ bloom: [0.14, 0.62], sap: 0.26, starlight: 0.38 });
 
 const FRAMING = Object.freeze({
   chase: Object.freeze({ up: 4.6, back: 50, side: 24.5 }), // low and to the left, clear of the planet ahead and Saturn's rings
@@ -62,6 +67,7 @@ export function createTreeShip(renderer) {
   const lastFacing = new THREE.Quaternion();
   const turned = new THREE.Quaternion();
   let started = false;
+  let breath = 0;
   const sap = new THREE.Color();
 
   return {
@@ -73,7 +79,7 @@ export function createTreeShip(renderer) {
     /** Whether the graphics card really drew the roots: `{ seen, lost }`, see watch.js. */
     get rootsReport() { return watch.report; },
     /** See src/ship/index.js for the signals. */
-    update({ dt, power, reverse, ftl, inCockpit, light, orientation, eye, reducedMotion, wake }) {
+    update({ dt, power, reverse, ftl, inCockpit, light, orientation, eye, reducedMotion, wake, calm: rest = 0 }) {
       const u = shared;
       const step = Math.min(dt, 0.1);
       if (!Number.isFinite(u.uPower.value + u.uReverse.value)) u.uPower.value = u.uReverse.value = 0;
@@ -83,16 +89,22 @@ export function createTreeShip(renderer) {
       const back = u.uReverse.value;
       sap.copy(ftl ? SAP.ftl : SAP.forward).lerp(SAP.reverse, reverse);
       if (wake) sap.multiplyScalar(wake.sap);
+      breath = (breath + step / BREATH_SECONDS) % 1;
+      // In a little faster than out, and a rest before the next.
+      const full = breath < 0.42 ? smooth(0, 0.42, breath) : 1 - smooth(0.42, 0.92, breath);
+      const [low, high] = DIMMED.bloom;
+      u.uBloom.value.copy(BLOOM).multiplyScalar(1 + (low + (high - low) * full - 1) * rest);
+      sap.multiplyScalar(1 + (DIMMED.sap * (0.75 + 0.5 * full) - 1) * rest);
       u.uSap.value.lerp(sap, wake ? 1 : approach(dt, 0.4));
       u.uWake.value = wake?.front ?? 1e3;
       u.uSpark.value = wake?.spark ?? 1;
-      u.uStarlight.value = wake?.starlight ?? 1;
+      u.uStarlight.value = wake?.starlight ?? 1 + (DIMMED.starlight - 1) * rest;
 
       const calm = reducedMotion ? 0.35 : 1;
       u.uTime.value = (u.uTime.value + step) % 3600;
       u.uFlow.value += step * (0.25 + 1.5 * p) * calm;
       u.uBreeze.value += step * (0.8 + 1.6 * p) * calm;
-      u.uPulse.value += step * (1.1 + 0.9 * p) * calm;
+      u.uPulse.value += step * (1.1 + 0.9 * p) * calm * (1 - 0.7 * rest);
       u.uGust.value = p;
 
       facing.set(orientation.x, orientation.y, orientation.z, orientation.w);

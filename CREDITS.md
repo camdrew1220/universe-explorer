@@ -142,6 +142,12 @@ Simple versions used until something better is available.
 - **What was happening on Earth, for Light from home:** general reference knowledge, with dates checked against Wikipedia's Timeline of the evolutionary history of life, Oldowan and Pneumodesmus (CC BY-SA 4.0), D. Edwards and others on the first land plants (https://pmc.ncbi.nlm.nih.gov/articles/PMC4360123), and T. Holtz, University of Maryland, on the last dinosaurs (https://www.geol.umd.edu/~tholtz/G104/10439kt4.htm).
 - **The wide views of the map** show the galaxies of the DESI, NGC and IC catalogs credited above.
 
+## Universe: the ending
+
+- **Where the edge lies:** the direction of the Hubble Deep Field (R. Williams and others, 1996), from general reference knowledge.
+- **The oldest light:** its age, distance and the strength of its ripples follow the Planck Collaboration's published results (2018, credited above). The ripples shown are generated, not Planck's map.
+- **The galaxies and threads there** are generated. The threads join the galaxies of the Modeled web credited above.
+
 ## Universe: real galaxies
 
 - **Andromeda, its dust and glowing gas:** the Wide-field Infrared Survey Explorer (WISE, AllWISE images), NASA, JPL-Caltech and UCLA. **Its young stars:** the Galaxy Evolution Explorer (GALEX), NASA and Caltech. https://registry.opendata.aws/wise-allwise and https://registry.opendata.aws/galex

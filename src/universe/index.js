@@ -28,6 +28,7 @@ const LEVELS = { // by the quality level's star count
 const HOME_LIMIT = 12.4; // the faintest seen from inside our galaxy
 const HOME_EXPOSURE = 0.5;
 const EXPOSURE = 5;
+const QUIET = 0.48; // how much fainter the field is at the ending
 const SETTLE_SECONDS = 9;
 const CLEARING_RADII = 5; // around a place of its own, nothing is filled in
 const PASSING = [60, 200]; // megaparsecs a second at which single galaxies pass too fast to see
@@ -66,7 +67,7 @@ export function createUniverse(ctx) {
   const named = [...atlas.places.filter(({ extragalactic, galaxy: look, drawn }) => look && (extragalactic ? drawn : true)), ...SPOTS];
   const clearings = atlas.places.filter(({ extragalactic, drawn }) => extragalactic && drawn).map((place) => {
     const { x, y, z } = toFrame(place.position, 'universe');
-    return [x, y, z, (place.radiusKm / KM_PER_MPC) * CLEARING_RADII];
+    return [x, y, z, (place.radiusKm / KM_PER_MPC) * (place.clearing ?? CLEARING_RADII)];
   });
 
   const level = () => LEVELS[getQuality(settings).starCount] ?? LEVELS[41000];
@@ -191,7 +192,7 @@ export function createUniverse(ctx) {
       dark = Math.max(dark, gathered);
       const { limit } = level();
       field.update({
-        eye, calm, named: cards, exposure: ctx.sky.dimming * THREE.MathUtils.lerp(HOME_EXPOSURE, EXPOSURE, dark), limit: THREE.MathUtils.lerp(HOME_LIMIT, limit, dark ** 0.7) + (state.telescope ? 5 * Math.log10(state.telescope.power) : 0),
+        eye, calm, named: cards, exposure: ctx.sky.dimming * THREE.MathUtils.lerp(HOME_EXPOSURE, EXPOSURE, dark) * (1 - QUIET * ending.calm), limit: THREE.MathUtils.lerp(HOME_LIMIT, limit, dark ** 0.7) + (state.telescope ? 5 * Math.log10(state.telescope.power) : 0),
       });
     },
   };
