@@ -223,6 +223,8 @@ export function createUI(ctx, root) {
   guide.startIfNew();
 
   return {
+    /** True while the menu or the destinations cover the view, which can then be drawn less often. */
+    get isBehindMenu() { return !titleOn() && (menu.isOpen || destinations.isOpen); },
     update(frame) {
       frameRate.add(frame.dt);
       const now = performance.now();

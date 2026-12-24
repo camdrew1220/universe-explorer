@@ -41,6 +41,8 @@ export function createGalaxy(ctx) {
 
   return {
     milkyWay,
+    /** True while there is nothing to do but wait for a scene to be made. */
+    get waiting() { return !flight.state.trip && scenes.loading; },
     /** How true a place looks right now. @returns {{label: string, note: string}} */
     accuracyOf: (place) => scenes.accuracyOf(place) ?? { label: place.label, note: place.note },
     sceneOf: (id) => scenes.sceneOf(id),
@@ -51,7 +53,6 @@ export function createGalaxy(ctx) {
         await new Promise((resolve) => { setTimeout(resolve, 0); });
       }
       while (scenes.loading) {
-        ctx.work.run(true);
         await new Promise((resolve) => { setTimeout(resolve, 0); });
       }
     },
@@ -64,7 +65,6 @@ export function createGalaxy(ctx) {
       milkyWay.update(lyFromHome, { crowded: scenes.crowded });
       suns.update(frame);
       scenes.update(frame);
-      ctx.work.run(!flight.state.trip && scenes.loading);
     },
   };
 }

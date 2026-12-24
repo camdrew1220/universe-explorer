@@ -26,7 +26,7 @@ import * as THREE from 'three';
 import { axesToward } from './sky-axes.js';
 import { KM_PER_LIGHT_YEAR, displacementKm } from '../../core/frames.js';
 import { add, cross, normalize, scale } from '../../core/vec3.js';
-import { compile } from '../../engine/compile.js';
+import { loadPicture } from '../../engine/pictures.js';
 import { SHOW, createRefiner, showUniforms, showVertex } from '../../engine/refine.js';
 import { HELPERS, TRIANGLE, createBake } from './bake.js';
 import { createCloudStars } from './cloud-stars.js';
@@ -215,26 +215,16 @@ const LAY_OVER = `
     outColor = vec4(c.rgb * uBright * uShown, mix(1.0, clamp(c.a, 0.0, 1.0), uShown));
   }`;
 
-const loader = new THREE.TextureLoader();
-async function loadMap(url) {
-  const texture = await loader.loadAsync(url.href ?? url);
-  texture.colorSpace = THREE.NoColorSpace;
-  texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping;
-  texture.minFilter = THREE.LinearMipmapLinearFilter;
-  texture.anisotropy = 4;
-  return texture;
-}
-
 /** @returns a scene for src/galaxy/scenes.js. `scene.update` may be wrapped to add more. */
 export async function createCloud(ctx, place, recipe) {
-  const { view, settings } = ctx;
+  const { view, settings, work } = ctx;
   const { renderer } = view;
   const quality = settings.get('quality');
   const { rays, steps, fine } = LEVELS[quality] ?? LEVELS.medium;
   const unitKm = recipe.unitLy * KM_PER_LIGHT_YEAR;
 
   const maps = {};
-  await Promise.all(Object.entries(recipe.maps ?? {}).map(async ([name, url]) => { maps[name] = { value: await loadMap(url) }; }));
+  await Promise.all(Object.entries(recipe.maps ?? {}).map(async ([name, url]) => { maps[name] = { value: await loadPicture({ renderer, work }, url, { flip: true, anisotropy: 4 }) }; }));
   const bakes = [recipe.block, ...(recipe.core ? [recipe.core] : [])].map((block) => createBake(ctx, recipe, block, maps));
   const [outer, core] = bakes;
 
@@ -309,10 +299,7 @@ export async function createCloud(ctx, place, recipe) {
   const distanceToBlock = () => Math.hypot(...uEye.value.toArray().map((x, i) => Math.max(min[i] - x, 0, x - min[i] - size[i])));
 
   async function prepare() {
-    refiner.triangle.material = march;
-    await compile(renderer, refiner.scene, refiner.camera, refiner.raysTarget);
-    refiner.triangle.material = refiner.settle;
-    await compile(renderer, refiner.scene, refiner.camera, refiner.keptTarget);
+    await refiner.prepare(work, march);
     for (const bake of bakes) await bake.bake();
   }
 

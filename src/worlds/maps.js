@@ -1,23 +1,21 @@
 // Loads baked maps when a world is big enough on screen to need them, and lets
-// go of the large ones when it is far away again. Decoding happens off the main
-// thread, so flying stays smooth.
+// go of them when it is far away again. They arrive in small pieces (engine/pictures.js),
+// so flying stays smooth.
 
 import * as THREE from 'three';
+import { loadPicture } from '../engine/pictures.js';
 
 const FOLDER = new URL('../../assets/worlds/', import.meta.url);
 
-async function fetchOnce(name) {
-  const response = await fetch(new URL(name, FOLDER));
-  if (!response.ok) throw new Error(`${response.status} for ${name}`);
-  return response;
-}
-
 export async function loadShape(id) {
-  return new Uint8Array(await (await fetchOnce(`${id}-shape.bin`)).arrayBuffer());
+  const response = await fetch(new URL(`${id}-shape.bin`, FOLDER));
+  if (!response.ok) throw new Error(`${response.status} for ${id}-shape.bin`);
+  return new Uint8Array(await response.arrayBuffer());
 }
 
 /** One map slot of one world, holding a single size at a time. */
-export function createMapSlot({ renderer, file, extension, color, largest, onChange }) {
+export function createMapSlot({ ctx, file, extension, color, largest, onChange }) {
+  const { renderer } = ctx.view;
   let width = 0; // what is on the graphics card now
   let wanted = 0;
   let texture = null;
@@ -36,20 +34,14 @@ export function createMapSlot({ renderer, file, extension, color, largest, onCha
         onChange(null, 0);
         continue;
       }
-      const blob = await (await fetchOnce(`${file}-${next / 1024}k.${extension}`)).blob();
-      const bitmap = await createImageBitmap(blob, { colorSpaceConversion: 'none' });
-      if (wanted === 0) {
-        bitmap.close();
-        continue;
-      }
-      const fresh = new THREE.Texture(bitmap);
-      fresh.colorSpace = color ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-      fresh.wrapS = THREE.RepeatWrapping;
-      fresh.flipY = false; // row 0 is the north pole; the shader expects that
-      fresh.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-      fresh.needsUpdate = true;
-      renderer.initTexture(fresh); // upload now, not in the middle of a frame
-      bitmap.close();
+      // Row 0 is the north pole; the shader expects that.
+      const fresh = await loadPicture({ renderer, work: ctx.work }, new URL(`${file}-${next / 1024}k.${extension}`, FOLDER), {
+        colorSpace: color ? THREE.SRGBColorSpace : THREE.NoColorSpace,
+        wrapS: THREE.RepeatWrapping,
+        anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()),
+        isWanted: () => wanted !== 0,
+      });
+      if (!fresh) continue;
       const old = texture;
       texture = fresh;
       width = next;

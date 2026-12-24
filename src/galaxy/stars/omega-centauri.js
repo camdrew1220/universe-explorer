@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { KM_PER_LIGHT_YEAR, directionFromRaDec, displacementKm } from '../../core/frames.js';
 import { getQuality } from '../../engine/quality.js';
 import { decodeOmega, plummerDepth, plummerRadius } from './clusters.js';
-import { absoluteMagnitude, createSwarm } from './swarm.js';
+import { absoluteMagnitude, layOut } from './swarm.js';
 
 const FILE = new URL('../../../assets/stars/omega-centauri.bin', import.meta.url);
 const SIZE = 27; // light-years: half of the stars lie within this on the sky
@@ -22,7 +22,7 @@ const KINDS = [
   [0.02, [0.9, 0.2], [-0.12, 0.25]], // blue stars that burn helium
 ];
 
-export async function create({ view, settings }, place) {
+export async function create({ view, settings, work }, place) {
   const response = await fetch(FILE);
   if (!response.ok) throw new Error(`Omega Centauri: HTTP ${response.status}`);
   const measured = decodeOmega(await response.arrayBuffer());
@@ -33,26 +33,30 @@ export async function create({ view, settings }, place) {
   };
   const { ra, dec, ly } = place.at;
   const [east, north, away] = [directionFromRaDec(ra + 90, 0), directionFromRaDec(ra, dec + 90), directionFromRaDec(ra, dec)];
-  const stars = measured.map((star) => {
-    const deep = plummerDepth(0.002 + 0.996 * random(), Math.hypot(star.east, star.north), SIZE);
-    const [x, y, z] = ['x', 'y', 'z'].map((axis) => east[axis] * star.east + north[axis] * star.north + away[axis] * deep);
-    return { x, y, z, absolute: absoluteMagnitude(star.magnitude, ly), colorIndex: star.colorIndex };
-  });
   const filled = FILLED[getQuality(settings).starCount] ?? FILLED[41000];
-  for (const [share, [faint, bright], [from, to]] of KINDS) {
-    for (let i = 0; i < filled * share; i++) {
-      const radius = plummerRadius(0.0005 + 0.985 * random(), SIZE);
-      const height = 2 * random() - 1;
-      const angle = 2 * Math.PI * random();
-      const flat = Math.sqrt(1 - height * height);
-      const along = random() ** 1.6;
-      stars.push({
-        x: radius * flat * Math.cos(angle), y: radius * flat * Math.sin(angle), z: radius * height,
-        absolute: faint + (bright - faint) * along, colorIndex: from + (to - from) * along + (random() - 0.5) * 0.06,
-      });
+  function* stars() {
+    for (const star of measured) {
+      const deep = plummerDepth(0.002 + 0.996 * random(), Math.hypot(star.east, star.north), SIZE);
+      const [x, y, z] = ['x', 'y', 'z'].map((axis) => east[axis] * star.east + north[axis] * star.north + away[axis] * deep);
+      yield { x, y, z, absolute: absoluteMagnitude(star.magnitude, ly), colorIndex: star.colorIndex };
+    }
+    for (const [share, [faint, bright], [from, to]] of KINDS) {
+      for (let i = 0; i < filled * share; i++) {
+        const radius = plummerRadius(0.0005 + 0.985 * random(), SIZE);
+        const height = 2 * random() - 1;
+        const angle = 2 * Math.PI * random();
+        const flat = Math.sqrt(1 - height * height);
+        const along = random() ** 1.6;
+        yield {
+          x: radius * flat * Math.cos(angle), y: radius * flat * Math.sin(angle), z: radius * height,
+          absolute: faint + (bright - faint) * along, colorIndex: from + (to - from) * along + (random() - 0.5) * 0.06,
+        };
+      }
     }
   }
-  const swarm = createSwarm(stars);
+  const count = KINDS.reduce((sum, [share]) => sum + Math.ceil(filled * share), measured.length);
+  let swarm;
+  await work.add('stars', layOut(stars(), count, (made) => { swarm = made; }));
 
   const uniforms = { uEye: { value: new THREE.Vector3() }, uShare: { value: 0 }, uDim: { value: 1 } };
   const glow = new THREE.Mesh(new THREE.SphereGeometry(SIZE * EDGE, 48, 24), new THREE.ShaderMaterial({

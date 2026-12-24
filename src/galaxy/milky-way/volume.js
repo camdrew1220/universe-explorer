@@ -215,10 +215,7 @@ export function createVolume({ view, settings }, noise) {
     async compile() {
       triangle.material = paint;
       await compile(renderer, scene, camera, map);
-      refiner.triangle.material = walk;
-      await compile(renderer, refiner.scene, refiner.camera, refiner.raysTarget);
-      refiner.triangle.material = refiner.settle;
-      await compile(renderer, refiner.scene, refiner.camera, refiner.keptTarget);
+      await refiner.prepare(ctx.work, walk);
     },
     /** Paint one more strip of the map. Call once a frame until `ready`. */
     step() {

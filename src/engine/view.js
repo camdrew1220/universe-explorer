@@ -22,7 +22,8 @@ import { getQuality } from './quality.js';
 
 export const DEFAULT_FOV = 50;
 
-export function createView(canvas, settings, events) {
+/** @param slowed true while frames are far apart on purpose, which says nothing about the computer */
+export function createView(canvas, settings, events, slowed = () => false) {
   const renderer = new THREE.WebGLRenderer({
     canvas, antialias: false, logarithmicDepthBuffer: true, powerPreference: 'high-performance',
   });
@@ -75,7 +76,7 @@ export function createView(canvas, settings, events) {
     const wanted = Math.min(globalThis.devicePixelRatio || 1, quality.pixelRatio);
     if (width !== size.width || height !== size.height || wanted !== pixelRatioWanted || target?.samples !== quality.msaa) pace.reset();
     pixelRatioWanted = wanted;
-    const pixelRatio = wanted * (sharp ? 1 : pace.scale);
+    const pixelRatio = wanted * (sharp || !quality.softens ? 1 : pace.scale);
     if (target && width === size.width && height === size.height
       && pixelRatio === size.pixelRatio && target.samples === quality.msaa) return;
     Object.assign(size, { width, height, pixelRatio });
@@ -92,7 +93,7 @@ export function createView(canvas, settings, events) {
   }
 
   function render(frame, sharp = false) {
-    if (frame && !sharp) pace.add(frame.dt);
+    if (frame && !sharp && !slowed()) pace.add(frame.dt);
     resize(sharp);
     renderer.info.reset();
     stage?.prepare(target.width, target.height);

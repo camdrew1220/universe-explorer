@@ -6,7 +6,6 @@
 import * as THREE from 'three';
 import { KM_PER_LIGHT_YEAR } from '../../core/frames.js';
 import { LIGHT_SPEED_KM_S } from '../../core/units.js';
-import { compile } from '../../engine/compile.js';
 import { createRefiner, showUniforms } from '../../engine/refine.js';
 import { TRIANGLE } from '../nebulae/bake.js';
 import { createRandom, heatColor } from '../nebulae/cloud-stars.js';
@@ -331,10 +330,7 @@ export function create(ctx, place) {
   }
 
   async function prepare() {
-    refiner.triangle.material = disk;
-    await compile(renderer, refiner.scene, refiner.camera, refiner.raysTarget);
-    refiner.triangle.material = refiner.settle;
-    await compile(renderer, refiner.scene, refiner.camera, refiner.keptTarget);
+    await refiner.prepare(ctx.work, disk);
     renderer.initRenderTarget(picture);
   }
 

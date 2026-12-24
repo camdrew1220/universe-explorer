@@ -5,6 +5,8 @@ const STORAGE_KEY = 'universe-explorer.settings';
 export const DEFAULT_SETTINGS = Object.freeze({
   units: 'mi', // 'mi' | 'km'
   quality: 'medium', // 'low' | 'medium' | 'high'
+  frameLimit: 60, // frames a second at most: 60 | 30 | 0 for as many as the screen shows
+  cooler: false, // fewer frames, and slower sharpening of clouds, for a cooler and quieter computer
   labels: true,
   markers: true,
   beltOverlay: false,

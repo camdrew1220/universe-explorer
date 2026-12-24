@@ -30,7 +30,7 @@ const ADAPT_SECONDS = 0.3; // how slowly faint things come back once a bright on
 export function createSky(ctx) {
   const { view, atlas, settings, events, sunlight } = ctx;
   const { scene } = view.getLayer('sky');
-  const milkyWay = createMilkyWay(view.renderer);
+  const milkyWay = createMilkyWay(ctx);
   const stars = createStars(ctx);
   scene.add(milkyWay.mesh, stars.points);
 

@@ -4,11 +4,12 @@
 
 import * as THREE from 'three';
 import { directionFromGalactic } from '../core/frames.js';
+import { loadPicture } from '../engine/pictures.js';
 
 const FOLDER = new URL('../../assets/sky/', import.meta.url);
 const BRIGHTNESS = 0.19;
 
-export function createMilkyWay(renderer) {
+export function createMilkyWay({ view: { renderer }, work }) {
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthTest: false,
@@ -59,29 +60,17 @@ export function createMilkyWay(renderer) {
   mesh.visible = false;
   mesh.name = 'milky-way';
 
-  const load = async (name, format, colorSpace) => {
-    const response = await fetch(new URL(name, FOLDER));
-    if (!response.ok) throw new Error(`Milky Way map: HTTP ${response.status}`);
-    const bitmap = await createImageBitmap(await response.blob(), { colorSpaceConversion: 'none' });
-    const texture = new THREE.Texture(bitmap);
-    texture.format = format;
-    texture.colorSpace = colorSpace;
-    texture.flipY = false;
-    texture.wrapS = THREE.RepeatWrapping;
-    texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-    texture.needsUpdate = true;
-    renderer.initTexture(texture);
-    bitmap.close();
-    return texture;
-  };
+  const load = (name, format) => loadPicture({ renderer, work }, new URL(name, FOLDER), {
+    format, wrapS: THREE.RepeatWrapping, anisotropy: Math.min(4, renderer.capabilities.getMaxAnisotropy()),
+  });
 
   let shown = 0; // width of the map in use, in thousands of pixels
   async function show(textureSize) {
     const wanted = textureSize >= 2048 && renderer.capabilities.maxTextureSize >= 8192 ? 8 : 4;
     if (wanted <= shown) return;
     const [map, tint] = await Promise.all([
-      load(`milky-way-light-${wanted}k.jpg`, THREE.RedFormat, THREE.NoColorSpace),
-      material.uniforms.tint.value ?? load('milky-way-color-1k.jpg', THREE.RGBAFormat, THREE.NoColorSpace),
+      load(`milky-way-light-${wanted}k.jpg`, THREE.RedFormat),
+      material.uniforms.tint.value ?? load('milky-way-color-1k.jpg', THREE.RGBAFormat),
     ]);
     material.uniforms.map.value?.dispose();
     material.uniforms.map.value = map;

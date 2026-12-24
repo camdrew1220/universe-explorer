@@ -9,6 +9,8 @@ import { createView } from './engine/view.js';
 import { createSunlight } from './engine/sunlight.js';
 import { createWork } from './engine/work.js';
 import { createLoop } from './engine/loop.js';
+import { frameLimit } from './engine/frame-limit.js';
+import { tuning } from './engine/refine.js';
 import { createWorlds } from './worlds/index.js';
 import { createFlight } from './flight/index.js';
 import { PLACES } from './galaxy/places/index.js';
@@ -26,12 +28,26 @@ function sessionDate(params) {
   return Number.isNaN(date.getTime()) ? new Date() : date;
 }
 
+const COOLER_RAYS = 0.6;
+
+/** Is another window in use? Any sign of life here ends it at once. */
+function watchFocus() {
+  let away = false;
+  addEventListener('blur', () => { away = true; });
+  for (const sign of ['focus', 'pointermove', 'pointerdown', 'keydown']) addEventListener(sign, () => { away = false; }, true);
+  return () => away;
+}
+
 function start() {
   const params = new URLSearchParams(location.search);
   const events = createEvents();
   const settings = createSettings(events);
   const system = createSolarSystem(sessionDate(params));
-  const view = createView(document.getElementById('view'), settings, events);
+  const isAway = watchFocus();
+  const limit = () => (ctx.loop?.unlimited ? Infinity : frameLimit({
+    chosen: settings.get('frameLimit'), cooler: settings.get('cooler'), menu: ctx.ui?.isBehindMenu, away: isAway(),
+  }));
+  const view = createView(document.getElementById('view'), settings, events, () => limit() < 60);
   const atlas = createAtlas(system, PLACES);
   const sunlight = createSunlight(view, atlas);
 
@@ -50,6 +66,7 @@ function start() {
     if (ctx.title.phase !== 'off') {
       ctx.title.update(frame); // the title sequence runs in place of the game
       ctx.audio.update(frame);
+      ctx.work.run();
       return;
     }
     ctx.flight.update(frame); // moves the ship, then calls view.setCamera
@@ -57,10 +74,14 @@ function start() {
     ctx.worlds.update(frame);
     ctx.sky.update(frame);
     ctx.galaxy.update(frame);
+    ctx.work.run(ctx.galaxy.waiting);
     ctx.audio.update(frame);
     ctx.ui.update(frame);
     view.render(frame);
-  });
+  }, limit);
+  const applyCooler = () => { tuning.rays = settings.get('cooler') ? COOLER_RAYS : 1; };
+  applyCooler();
+  events.on('settings:changed', applyCooler);
 
   globalThis.explorer = ctx; // for tools/ and the browser console
   boot.textContent = '';

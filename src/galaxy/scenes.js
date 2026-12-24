@@ -2,16 +2,18 @@
 //
 // A place in src/galaxy/places/ names the module that draws it: `scene: () => import('…')`.
 // The module exports `create(ctx, place)`; what that returns is described in CLAUDE.md.
-// Nothing is downloaded or built for a place until the ship comes near or heads there.
+// Nothing is downloaded or built for a place until the ship comes near, or it is the target.
 
 import { KM_PER_LIGHT_YEAR, distanceKm } from '../core/frames.js';
 
 const NEAR_RADII = 60; // where a scene is wanted, unless the place says otherwise with `loadLy`
 const KEEP = 1.5; // it is let go this much farther out, so hovering at the edge does not rebuild it
+const CHOSEN_SECONDS = 0.8; // a place picked for this long gets ready, so it is there when the ship arrives
 const PASSING_SECONDS = 1; // at a speed that would leave it behind in less, a place is not worth building
 
 export function createScenes(ctx) {
   const { view, atlas, events, flight } = ctx;
+  let chosen = { id: null, seconds: 0 };
   const live = new Map(); // place id to { place, scene, object, layer, loading }
 
   const reachKm = (place) => (place.loadLy ? place.loadLy * KM_PER_LIGHT_YEAR : place.radiusKm * NEAR_RADII);
@@ -60,12 +62,13 @@ export function createScenes(ctx) {
     /** Nothing here is drawn until the next update. */
     hide() { for (const { scene } of live.values()) if (scene?.object) scene.object.visible = false; },
     update(frame) {
-      const { position, speedKmS, trip } = flight.state;
+      const { position, speedKmS, trip, targetId } = flight.state;
+      chosen = { id: targetId, seconds: targetId === chosen.id ? chosen.seconds + frame.dt : 0 };
       for (const place of atlas.places) {
         if (!place.scene || !place.drawn) continue;
         const km = distanceKm(position, place.position);
         const reach = reachKm(place);
-        const headed = trip?.targetId === place.id;
+        const headed = trip?.targetId === place.id || (targetId === place.id && chosen.seconds > CHOSEN_SECONDS);
         const entry = live.get(place.id);
         if (!entry) {
           if (headed || (km < reach && speedKmS * PASSING_SECONDS < reach)) open(place);

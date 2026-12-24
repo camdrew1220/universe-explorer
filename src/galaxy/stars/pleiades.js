@@ -7,11 +7,10 @@
 
 import * as THREE from 'three';
 import { KM_PER_LIGHT_YEAR, displacementKm } from '../../core/frames.js';
-import { compile } from '../../engine/compile.js';
 import { getQuality } from '../../engine/quality.js';
 import { SHOW, createRefiner, showUniforms, showVertex } from '../../engine/refine.js';
 import { decodePleiades } from './clusters.js';
-import { absoluteMagnitude, createSwarm } from './swarm.js';
+import { absoluteMagnitude, layOut } from './swarm.js';
 
 const FILE = new URL('../../../assets/stars/pleiades.bin', import.meta.url);
 const LEVELS = { 9000: { tier: 0, steps: 16, rays: 0.15e6 }, 41000: { tier: 1, steps: 28, rays: 0.4e6 }, 118000: { tier: 2, steps: 36, rays: 0.8e6 } };
@@ -88,13 +87,15 @@ const OVER = `${HEADER}
   ${SHOW}
   void main() { outColor = vec4(uShare * picture(vUv).rgb, uShare); }`;
 
-export async function create({ view, settings, noise }, place) {
+export async function create({ view, settings, noise, work }, place) {
   const response = await fetch(FILE);
   if (!response.ok) throw new Error(`The Pleiades: HTTP ${response.status}`);
   const members = decodePleiades(await response.arrayBuffer());
   const { ly } = place.at;
   const level = LEVELS[getQuality(settings).starCount] ?? LEVELS[41000];
-  const swarm = createSwarm(members.filter(({ tier }) => tier > level.tier).map((star) => ({ ...star, absolute: absoluteMagnitude(star.magnitude, ly) })));
+  const stars = members.filter(({ tier }) => tier > level.tier).map((star) => ({ ...star, absolute: absoluteMagnitude(star.magnitude, ly) }));
+  let swarm;
+  await work.add('stars', layOut(stars, stars.length, (made) => { swarm = made; }));
 
   const { renderer } = view;
   const makeMaterial = (fragmentShader, uniforms, extra) => new THREE.RawShaderMaterial({
@@ -117,16 +118,9 @@ export async function create({ view, settings, noise }, place) {
   overlay.frustumCulled = false;
   overlay.renderOrder = 1;
 
-  async function prepare() {
-    refiner.triangle.material = walk;
-    await compile(renderer, refiner.scene, refiner.camera, refiner.raysTarget);
-    refiner.triangle.material = refiner.settle;
-    await compile(renderer, refiner.scene, refiner.camera, refiner.keptTarget);
-  }
-
   return {
     object: new THREE.Group().add(overlay, swarm.points),
-    ready: prepare(),
+    ready: refiner.prepare(work, walk),
     heavy: () => overlay.visible,
     update({ km, shownSeconds }) {
       const share = Math.min(1, shownSeconds / 2) * (1 - THREE.MathUtils.smoothstep(km / KM_PER_LIGHT_YEAR, SHOWN_LY.near, SHOWN_LY.far));

@@ -13,6 +13,7 @@
 // count for shuffling its steps.
 
 import * as THREE from 'three';
+import { compile } from './compile.js';
 import { createStillness, framesToFinish, shiftAt, smallSize, wholePixels } from './refine-plan.js';
 
 const FREE_AFTER = 120; // frames out of sight before its memory is let go
@@ -103,6 +104,9 @@ export const SHOW = `
   vec4 picture(vec2 uv) { return textureLod(image, clamp(uv * uUsed, vec2(0.5), uUsed - 0.5) / vec2(textureSize(image, 0)), 0.0); }`;
 export const showUniforms = () => ({ image: { value: null }, uUsed: { value: new THREE.Vector2(1, 1) }, uRect: { value: new THREE.Vector4(-1, -1, 1, 1) } });
 
+/** `rays`: the share of the usual rays to follow. Fewer take longer to become sharp, and are just as sharp then. */
+export const tuning = { rays: 1 };
+
 /** Every live one, for ?bench. */
 const all = new Set();
 /** What was drawn last: `{ rays, pixels, finished }` for each picture on screen. */
@@ -167,9 +171,26 @@ export function createRefiner(renderer, { most = 64, rest = 0 } = {}) {
   }
 
   return {
-    /** The scene and camera that draw a material over a whole target, for getting shaders ready. */
-    scene, camera, triangle, settle,
-    raysTarget: rays, keptTarget: pictures[0],
+    /**
+     * Gets the shaders ready, and draws one pixel with each. A graphics card finishes preparing a
+     * shader the first time it draws with it, which for a cloud can take longer than a frame.
+     */
+    async prepare(work, material) {
+      triangle.material = material;
+      await compile(renderer, scene, camera, rays);
+      triangle.material = settle;
+      await compile(renderer, scene, camera, pictures[0]);
+      await work.add('shader', (function* () {
+        if (!all.has(self)) return;
+        const before = renderer.getRenderTarget();
+        settle.uniforms.history.value = pictures[1].textures[0];
+        settle.uniforms.count.value = pictures[1].textures[1];
+        pass(material, rays, 1, 1);
+        pass(settle, pictures[0], 1, 1);
+        renderer.setRenderTarget(before);
+        yield Infinity; // nothing else in this frame
+      })());
+    },
     /**
      * Draws one frame.
      * @param material see the top of this file
@@ -186,7 +207,7 @@ export function createRefiner(renderer, { most = 64, rest = 0 } = {}) {
       self.seen = true;
       const [left, bottom, width, height] = wholePixels(rect.toArray(), screenWidth, screenHeight);
       rect.set((left / screenWidth) * 2 - 1, (bottom / screenHeight) * 2 - 1, ((left + width) / screenWidth) * 2 - 1, ((bottom + height) / screenHeight) * 2 - 1);
-      const [w, h] = smallSize(width, height, budget);
+      const [w, h] = smallSize(width, height, budget * tuning.rays);
       const u = settle.uniforms;
       const sameRect = u.uLastRect.value.equals(rect) && u.uKept.value.x === width && u.uKept.value.y === height;
       const still = stillness.add({ eye: eye.toArray(), turn: turn.elements, spread: spread.toArray(), height: screenHeight }, near) && sameRect && !fresh && !changed;
