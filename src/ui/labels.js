@@ -11,6 +11,7 @@ import { createOutline } from './outline.js';
 import { isInside, namesAllowed } from './visiting.js';
 
 const RANK = { star: 700, planet: 600, dwarf: 400, moon: 200, 'black-hole': 700, nebula: 650, region: 650, cluster: 640, 'neutron-star': 300, galaxy: 100 };
+const MOST = 0.85; // of the screen, for the target's brackets
 const CROWD_PX = 34; // among the stars, a lesser name this close to a greater one is left out
 const FORWARD = vec(0, 0, -1);
 /** Width or height of the brackets around something that reaches `half` as many pixels to each side. */
@@ -61,11 +62,11 @@ export function createLabels(ctx) {
     return Math.hypot(dx, dy) > Math.max(26, parent.radiusPx * 1.05) && Math.hypot(dx / parent.rx, dy / parent.ry) > 1.05; // clear of its rings too
   }
 
-  /** The size of the brackets around the target, or null if there are none: inside it, or when they do not fit on the screen. */
+  /** The size of the brackets around the target, or null if there are none: inside it, or when it nearly fills the screen and their corners would hang at the edges. */
   function bracketsOf(body, spot) {
     if (!spot || !settings.get('markers') || isInside(flight.state.position, body, galaxy.extentOf(body))) return null;
     const [wide, high] = [bracket(spot.rx), bracket(spot.ry)];
-    return wide > view.size.width || high > view.size.height ? null : { wide, high };
+    return wide > view.size.width * MOST || high > view.size.height * MOST ? null : { wide, high };
   }
 
   function drawNames(spots, blockers, taken, away) {
