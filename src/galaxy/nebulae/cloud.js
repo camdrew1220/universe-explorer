@@ -430,7 +430,7 @@ export async function createCloud(ctx, place, recipe) {
     ready: prepare(),
     accuracy: null,
     heavy: () => refining,
-    update({ frame, radii, shownSeconds }) {
+    update({ frame, radii, shownSeconds, share }) {
       const { x, y, z } = view.relativeKm(place.position);
       uEye.value.set(-x, -y, -z).divideScalar(unitKm).applyMatrix3(toRecipe);
       const { orientation, fov } = view.camera;
@@ -438,7 +438,8 @@ export async function createCloud(ctx, place, recipe) {
       uTurn.value.setFromMatrix4(turn).premultiply(toRecipe);
       const high = Math.tan((fov * Math.PI) / 360);
       uSpread.value.set((high * view.size.width) / view.size.height, high);
-      const shown = THREE.MathUtils.smoothstep(shownSeconds, 0, FADE_SECONDS) * (1 - THREE.MathUtils.smoothstep(radii, FADE.to, FADE.from));
+      // A galaxy melts out of the field of galaxies instead (src/universe/islands.js).
+      const shown = place.extragalactic ? share : THREE.MathUtils.smoothstep(shownSeconds, 0, FADE_SECONDS) * (1 - THREE.MathUtils.smoothstep(radii, FADE.to, FADE.from));
       over.uniforms.uShown.value = shown;
       over.uniforms.uBright.value = (recipe.brighten ?? 1) * THREE.MathUtils.lerp(recipe.inside ?? 1, 1, THREE.MathUtils.smoothstep(radii, 0.15, 1.6))
         * THREE.MathUtils.lerp(recipe.atHeart ?? 1, 1, THREE.MathUtils.smoothstep(Math.log10(radii + 1e-12), -6, -3));

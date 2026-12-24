@@ -40,7 +40,7 @@ function paintGalaxy() {
 export function createGalaxyMap({ flight, atlas, settings }, { close }) {
   const { state } = flight;
   const sun = atlas.get('sun');
-  const places = atlas.places.filter(({ drawn, parent, kind }) => drawn && !parent && kind !== 'galaxy').map((place) => ({
+  const places = atlas.places.filter(({ id, drawn, parent, extragalactic }) => drawn && !parent && !extragalactic && id !== 'milky-way').map((place) => ({
     place, map: onMap(place.position), ly: distanceKm(place.position, sun.position) / KM_PER_LIGHT_YEAR,
     node: h('button.map-name', { hidden: true, title: `Set ${place.name} as your target`, onclick: () => flight.setTarget(place.id) }, place.name),
     width: 0,

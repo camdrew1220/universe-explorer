@@ -17,6 +17,8 @@ import { createWorlds } from './worlds/index.js';
 import { createFlight } from './flight/index.js';
 import { PLACES } from './galaxy/places/index.js';
 import { createGalaxy } from './galaxy/index.js';
+import { createUniverse } from './universe/index.js';
+import { UNIVERSE_PLACES } from './universe/places/index.js';
 import { createSky } from './sky/index.js';
 import { createTitle, titleRequest } from './title/index.js';
 import { createUI } from './ui/index.js';
@@ -60,7 +62,7 @@ function start() {
   // Low and Medium draw fewer pixels instead (engine/pace.js).
   const limit = () => Math.min(chosenLimit(), getQuality(settings).softens || isSharpening() ? Infinity : pacer().limit);
   const view = createView(document.getElementById('view'), settings, events, () => limit() < 60 || isSharpening());
-  const atlas = createAtlas(system, PLACES);
+  const atlas = createAtlas(system, [...PLACES, ...UNIVERSE_PLACES]);
   const sunlight = createSunlight(view, atlas);
 
   const ctx = { params, events, settings, system, atlas, view, sunlight, work: createWork(view.renderer.getContext()), input: { blocked: false } };
@@ -68,13 +70,15 @@ function start() {
   ctx.worlds = createWorlds(ctx);
   ctx.sky = createSky(ctx);
   ctx.galaxy = createGalaxy(ctx);
+  ctx.universe = createUniverse(ctx);
   /** The one label on screen: how true this place looks, or the open space around the ship. */
-  ctx.accuracyOf = (place) => (!place ? ctx.sky.accuracy : place.galactic ? ctx.galaxy.accuracyOf(place) : ctx.worlds.accuracyOf(place));
+  ctx.accuracyOf = (place) => (!place ? ctx.universe.accuracy ?? ctx.sky.accuracy : place.galactic ? ctx.galaxy.accuracyOf(place) : ctx.worlds.accuracyOf(place));
   ctx.audio = createAudio(ctx);
   ctx.title = createTitle(ctx);
   ctx.ui = createUI(ctx, document.getElementById('ui'));
 
   ctx.loop = createLoop((frame) => {
+    view.begin(frame);
     if (ctx.title.phase !== 'off') {
       ctx.title.update(frame); // the title sequence runs in place of the game
       ctx.audio.update(frame);
@@ -90,6 +94,7 @@ function start() {
     ctx.worlds.update(frame);
     ctx.sky.update(frame);
     ctx.galaxy.update(frame);
+    ctx.universe.update(frame);
     ctx.work.run(ctx.galaxy.waiting);
     ctx.audio.update(frame);
     ctx.ui.update(frame);

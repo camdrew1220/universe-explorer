@@ -11,7 +11,7 @@ import { currentPlace, edgeName } from './place.js';
 import { isMovingAway, tripReadout } from './trip-readout.js';
 import { createTripStyle } from './trip-style.js';
 
-const SHORT = { c001: '1%', c010: '10%', c050: '50%', c1: '1×', c10: '10×', c100: '100×', c1000: '1,000×', c1e6: '1M×', c1e8: '100M×', c1e10: '10B×' };
+const SHORT = { c001: '1%', c010: '10%', c050: '50%', c1: '1×', c10: '10×', c100: '100×', c1000: '1,000×', c1e6: '1M×', c1e8: '100M×', c1e10: '10B×', c1e12: '1T×', c1e15: '1Q×' };
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='];
 
 /** Names a speed without its "Fine:" prefix, which is always metric. */
@@ -61,23 +61,48 @@ export function createHud({ flight, system, atlas, settings, accuracyOf }, actio
 
   // Speed selector, bottom center
   const stops = new Map();
-  const stopButton = (speed, number) => {
+  const stopButton = (speed) => {
     const label = h('span.stop-label', {}, SHORT[speed.id] ?? '');
+    const number = h('span.stop-key', { 'aria-hidden': 'true' });
     const button = h('button.stop', {
-      onclick: () => flight.selectSpeed(speed.id), 'aria-label': speedName(speed),
+      onclick: () => flight.selectSpeed(speed.id), 'data-speed': speed.id, 'aria-label': speedName(speed),
       title: speed.fasterThanLight ? `${speedName(speed)}. ${FTL_WARNING}` : speedName(speed),
-    }, h('i', { 'aria-hidden': 'true' }), label, h('span.stop-key', { 'aria-hidden': 'true' }, number ?? ''));
-    stops.set(speed.id, { speed, button, label });
+    }, h('i', { 'aria-hidden': 'true' }), label, number);
+    stops.set(speed.id, { speed, button, label, number });
     return button;
   };
-  const numbered = SPEEDS.map((speed, index) => [speed, KEYS[index]]);
-  const group = (className, caption, list) => h(`div.${className}`, { role: 'group', 'aria-label': caption },
-    h('p.caption', {}, caption), h('div.stops', { style: `--stops:${list.length}` }, ...list.map(([speed, number]) => stopButton(speed, number))));
+  const groups = [];
+  const group = (className, caption, list) => {
+    const line = h('div.stops', {}, ...list.map(stopButton));
+    const title = h('p.caption', {}, caption);
+    const node = h(`div.${className}`, { role: 'group', 'aria-label': caption }, title, line);
+    groups.push({ node, line, title, caption, list });
+    return node;
+  };
   const selector = h('section.selector', { 'aria-label': 'Speed selector' },
-    group('group.fine', 'Fine control', FINE_SPEEDS.map((speed) => [speed])),
-    group('group.rocket', 'Real spacecraft', numbered.slice(0, 2)),
-    group('group.light', 'Share of light speed', numbered.slice(2, 6)),
-    group('group.ftl', FTL_WARNING, numbered.slice(6)));
+    group('group.fine', 'Fine control', FINE_SPEEDS),
+    group('group.rocket', 'Real spacecraft', SPEEDS.slice(0, 2)),
+    group('group.light', 'Share of light speed', SPEEDS.slice(2, 6)),
+    group('group.ftl', FTL_WARNING, SPEEDS.slice(6)));
+  /** Only the speeds that make sense here: near worlds, between stars or between galaxies (core/speeds.js). */
+  let offered = null;
+  function drawSelector() {
+    if (offered === state.speeds) return;
+    offered = state.speeds;
+    let key = 0;
+    for (const { node, line, title, caption, list } of groups) {
+      const shown = list.filter(({ id }) => offered.includes(id));
+      setHidden(node, !shown.length);
+      node.style.setProperty('--n', Math.max(1.5, shown.length * 0.9));
+      line.style.setProperty('--stops', shown.length);
+      setText(title, shown.length === 1 && shown[0].id === 'c1' ? 'Light' : caption);
+      for (const { id } of list) {
+        const { button, number } = stops.get(id);
+        setHidden(button, !offered.includes(id));
+        if (offered.includes(id)) setText(number, id.startsWith('fine') ? '' : KEYS[key++] ?? '');
+      }
+    }
+  }
 
   // Target, bottom right
   const targetName = h('button.target-name', { title: 'Choose a destination  O', onclick: () => actions.toggleDestinations() });
@@ -115,7 +140,7 @@ export function createHud({ flight, system, atlas, settings, accuracyOf }, actio
     const { body, altitudeKm, near, away } = currentPlace(state, atlas);
     const far = formatDistance(altitudeKm, units);
     setText(placeName, near ? body.name : 'Open space');
-    if (body.kind === 'galaxy') setText(placeUp, `${formatDistance(Math.round(Math.abs(galacticPlace(state.position).aboveLy) / 100) * 100 * KM_PER_LIGHT_YEAR, units)} from the disk`);
+    if (body.id === 'milky-way' && near) setText(placeUp, `${formatDistance(Math.round(Math.abs(galacticPlace(state.position).aboveLy) / 100) * 100 * KM_PER_LIGHT_YEAR, units)} from the disk`);
     else setText(placeUp, near ? (altitudeKm > 0 ? `${far} from the ${edgeName(body)}` : 'You are inside it') : `${body.name} is nearest, ${far} away`);
     setTruth(placeTruth, accuracyOf(near || !away ? body : null).label);
     setHidden(beltNote, !settings.get('beltOverlay'));
@@ -124,13 +149,15 @@ export function createHud({ flight, system, atlas, settings, accuracyOf }, actio
     setHidden(homeLight, lightYears < LIGHT_FROM_LY || !settings.get('lightFromHome'));
     if (!homeLight.hidden) {
       const { ago, when, event } = lightFromHome(lightYears, system.date);
-      setText(lightWhen, `Light from home left Earth ${ago}, ${when}.`);
+      setText(lightWhen, `Light from home left Earth ${ago}${when && `, ${when}`}.`);
       setText(lightEvent, event);
+      setHidden(lightEvent, !event);
     }
     if (state.keepInViewId) setText(keptText, `Keeping ${atlas.get(state.keepInViewId).name} in view`);
   }
 
   function drawSpeed(units) {
+    drawSelector();
     const selected = getSpeed(state.speedId);
     const [number, unit] = formatTrueSpeed(state.speedKmS, units);
     setText(speedNumber, number);

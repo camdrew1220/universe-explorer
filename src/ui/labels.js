@@ -146,11 +146,15 @@ export function createLabels(ctx) {
       const spots = new Map();
       const blockers = [];
       const away = distanceKm(flight.state.position, sun.position) > LEFT_HOME_KM;
+      const where = galacticPlace(flight.state.position);
+      // From between the galaxies ours is one of them, and all it holds is one point. From inside it, the others are lost among its stars.
+      const isInSight = (body) => (where.isBeyond ? body.extragalactic || body.id === 'milky-way' : !body.extragalactic || where.isOutside);
       for (const { body } of names.values()) {
         // Near home, only the solar system. Between the stars, that is one point: the Sun.
         const counts = away ? body.galactic || body === sun : !body.galactic;
         if (!counts && body.id !== flight.state.targetId) continue;
-        if (body.kind === 'galaxy' && !galacticPlace(flight.state.position).isOutside) continue; // you are in it
+        if (body.id !== flight.state.targetId && !isInSight(body)) continue;
+        if (body.id === 'milky-way' && !where.isOutside) continue; // you are in it
         const spot = outline(body);
         spots.set(body.id, spot);
         if (spot.inFront && spot.radiusPx > 2 && body.solid !== false) blockers.push(spot);

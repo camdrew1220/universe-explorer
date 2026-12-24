@@ -1,7 +1,8 @@
 // Turns the catalog and the fact list into one card per place. Pure.
 
-import { AU_KM, LIGHT_SPEED_KM_S, formatDistance, formatDuration } from '../core/units.js';
-import { distanceKm } from '../core/frames.js';
+import { lookbackYears } from '../core/cosmology.js';
+import { AU_KM, LIGHT_SPEED_KM_S, formatDistance, formatDuration, formatQuantity } from '../core/units.js';
+import { KM_PER_LIGHT_YEAR, distanceKm } from '../core/frames.js';
 import { FACTS } from './facts.js';
 import { PLACE_FACTS } from './place-facts.js';
 import { formatGravity, formatPeriod, formatTemperature } from './format.js';
@@ -26,7 +27,7 @@ export function surfaceGravity(body) {
 }
 
 export function kindOf(body, system) {
-  if (body.galactic) return PLACE_KIND[body.kind];
+  if (body.galactic) return body.id === 'milky-way' ? 'Our galaxy, from outside' : PLACE_KIND[body.kind];
   if (body.kind === 'star') return 'Our star';
   if (body.kind === 'planet') return 'Planet';
   if (body.kind === 'dwarf') return 'Dwarf planet';
@@ -36,7 +37,7 @@ export function kindOf(body, system) {
 
 const PLACE_KIND = {
   star: 'Star', planet: 'Planet of another star', 'neutron-star': 'Neutron star', 'black-hole': 'Black hole',
-  cluster: 'Star cluster', nebula: 'Nebula', region: 'Imagined place', galaxy: 'Our galaxy, from outside',
+  cluster: 'Star cluster', nebula: 'Nebula', region: 'Imagined place', galaxy: 'Galaxy',
 };
 
 const SUN_RADIUS_KM = 695700;
@@ -61,10 +62,11 @@ export function buildPlaceCard(place, atlas, units, look) {
   }
   if (facts.days) rows.push(['Orbits its star in', formatPeriod(facts.days)]);
   rows.push(...facts.rows ?? place.rows ?? []);
-  if (place.kind !== 'galaxy') {
+  if (place.id !== 'milky-way') {
     const km = distanceKm(place.position, atlas.get('sun').position);
     rows.push(['From the Sun', formatDistance(km, units)]);
-    rows.push(['Its light reaches us in', formatDuration(km / LIGHT_SPEED_KM_S)]);
+    if (!place.extragalactic) rows.push(['Its light reaches us in', formatDuration(km / LIGHT_SPEED_KM_S)]);
+    else rows.push(['Its light traveled for', `${formatQuantity(lookbackYears(km / KM_PER_LIGHT_YEAR))} years`]);
   }
   const truth = (facts.truth ?? []).map(([label, text]) => ({ label, text }));
   truth.push({ label: look.label, text: look.note, isLook: truth.length > 0 });

@@ -2,6 +2,8 @@
 // then. Pure. Only facts that historians and archaeologists agree on, each worded so that it
 // holds for its whole span. Dates in prehistory are rounded.
 
+import { lookbackYears } from '../core/cosmology.js';
+
 /** Years before the year 1, counted the way astronomers do: 1 BC is year 0. */
 const bc = (year) => 1 - year;
 const ago = (years) => 2000 - years;
@@ -99,16 +101,28 @@ export function formatYear(year, lightYears) {
   return `${word} ${before >= 10000 ? digits(before) : before} BC`;
 }
 
-/** "4 years", "1,340 years": light takes one year for each light-year. */
+const HISTORY_FROM_YEARS = 3e6; // the oldest stone tools; HISTORY says nothing about earlier times
+const LARGE = [[1e9, 'billion'], [1e6, 'million']];
+
+/** "4 years ago", "about 1,340 years ago", "about 66 million years ago". @param lightYears how far light came, one a year */
 export function formatYearsAgo(lightYears) {
+  for (const [size, name] of LARGE) {
+    if (lightYears >= size) return `about ${Number((lightYears / size).toPrecision(lightYears / size < 100 ? 2 : 3))} ${name} years ago`;
+  }
   if (lightYears < 1.05) return `${Math.max(1, Math.round(lightYears * 12))} months ago`;
   if (lightYears < 10) return `${lightYears.toFixed(1)} years ago`;
   return `${lightYears < ROUGH_FROM_LY ? '' : 'about '}${digits(roundTo(lightYears, roundingAt(lightYears)))} years ago`;
 }
 
-/** @param lightYears from home, @param date today's */
-export function lightFromHome(lightYears, date) {
+/**
+ * When the light now reaching a place left Earth. Far away that is less long ago than the distance
+ * suggests (core/cosmology.js). `when` and `event` are empty for times before HISTORY begins.
+ * @param distanceLy from home, @param date today's
+ */
+export function lightFromHome(distanceLy, date) {
+  const lightYears = lookbackYears(distanceLy);
   const year = yearOf(date) - lightYears;
+  if (lightYears > HISTORY_FROM_YEARS) return { year, ago: formatYearsAgo(lightYears), when: '', event: '' };
   const [, event] = HISTORY.findLast(([from]) => from <= year);
   return { year, ago: formatYearsAgo(lightYears), when: formatYear(year, lightYears), event };
 }

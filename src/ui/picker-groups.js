@@ -7,12 +7,18 @@ const orbitSize = ({ orbit }) => (orbit ? orbit.a ?? orbit.values[0] : 0);
 
 /** Sections of the Galaxy tab, in order. `take` decides what goes in; the last one takes the rest. */
 const SECTIONS = [
-  { title: 'The big picture', take: ({ kind, group }) => kind === 'galaxy' || kind === 'black-hole' || group === 'galaxy' },
+  { title: 'The big picture', take: ({ id, kind, group }) => id === 'milky-way' || kind === 'black-hole' || group === 'galaxy' },
   { title: 'Stars and their planets', take: ({ group }) => group === 'stars' },
   { title: 'Star clusters', take: ({ group }) => group === 'clusters' },
   { title: 'Nebulae', take: ({ group }) => group === 'nebulae' },
   { title: 'Imagined places', imagined: true, take: ({ group }) => group === 'imagined' },
   { title: 'More places', take: () => true },
+];
+/** And of the Universe tab. */
+const UNIVERSE_SECTIONS = [
+  { title: 'Galaxies', take: ({ group }) => group === 'galaxies' },
+  { title: 'Imagined galaxies', imagined: true, take: ({ group }) => group === 'imagined' },
+  { title: 'Farther still', take: () => true },
 ];
 
 /** @returns {{tab, title, imagined, groups: {body, moons}[]}[]} */
@@ -21,14 +27,16 @@ export function pickerSections(atlas) {
   const sun = system.get('sun').position;
   const solar = system.bodies.filter(({ kind }) => kind !== 'moon').sort((a, b) => orbitSize(a) - orbitSize(b))
     .map((body) => ({ body, moons: system.moonsOf(body.id) }));
-  const left = atlas.places.filter(({ drawn, parent }) => drawn && !parent)
-    .sort((a, b) => distanceKm(a.position, sun) - distanceKm(b.position, sun));
-  const galaxy = SECTIONS.map(({ title, take, imagined = false }) => {
+  const section = (tab, left) => ({ title, take, imagined = false }) => {
     const mine = left.filter(take);
     for (const body of mine) left.splice(left.indexOf(body), 1);
-    return { tab: 'galaxy', title, imagined, groups: mine.map((body) => ({ body, moons: atlas.around(body.id).filter(({ drawn }) => drawn) })) };
-  });
-  return [{ tab: 'solar', title: 'Solar system', imagined: false, groups: solar }, ...galaxy].filter(({ groups }) => groups.length);
+    return { tab, title, imagined, groups: mine.map((body) => ({ body, moons: atlas.around(body.id).filter(({ drawn }) => drawn) })) };
+  };
+  const places = (far) => atlas.places.filter(({ drawn, parent, extragalactic }) => drawn && !parent && extragalactic === far)
+    .sort((a, b) => distanceKm(a.position, sun) - distanceKm(b.position, sun));
+  const galaxy = SECTIONS.map(section('galaxy', places(false)));
+  const universe = UNIVERSE_SECTIONS.map(section('universe', places(true)));
+  return [{ tab: 'solar', title: 'Solar system', imagined: false, groups: solar }, ...galaxy, ...universe].filter(({ groups }) => groups.length);
 }
 
 /** Lower case, with typewriter marks, so “Barnard's” finds “Barnard’s Star”. */

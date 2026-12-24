@@ -46,9 +46,10 @@ export function createView(canvas, settings, events, slowed = () => false) {
   const pace = createPace();
   let pixelRatioWanted = 0; // before slower computers get fewer pixels
 
-  function addLayer({ name, order, kmPerUnit = 1, near, far }) {
+  /** @param flat nothing in it hides anything else, so it needs no depth */
+  function addLayer({ name, order, kmPerUnit = 1, near, far, flat = false }) {
     const layer = {
-      name, order, kmPerUnit,
+      name, order, kmPerUnit, flat,
       scene: new THREE.Scene(),
       camera: new THREE.PerspectiveCamera(camera.fov, size.width / size.height, near, far),
     };
@@ -60,7 +61,7 @@ export function createView(canvas, settings, events, slowed = () => false) {
   // One unit is one light-year in the first two. 'sky' holds the stars and the Milky Way,
   // which are drawn without depth. 'galaxy' holds places with depth of their own: nebulae,
   // the black hole and Imagined regions.
-  addLayer({ name: 'sky', order: 0, near: 0.1, far: 100, kmPerUnit: KM_PER_LIGHT_YEAR });
+  addLayer({ name: 'sky', order: 0, near: 0.1, far: 100, kmPerUnit: KM_PER_LIGHT_YEAR, flat: true });
   addLayer({ name: 'galaxy', order: 5, near: 1e-9, far: 1e6, kmPerUnit: KM_PER_LIGHT_YEAR });
   // One unit is one kilometer.
   addLayer({ name: 'space', order: 10, near: 1e-4, far: 1e11 });
@@ -97,8 +98,13 @@ export function createView(canvas, settings, events, slowed = () => false) {
     events.emit('view:resized', { ...size });
   }
 
+  /** First in every frame, so that everything is updated for the size it is about to be drawn at. */
+  function begin(frame) {
+    if (!slowed()) pace.add(frame.dt);
+    resize();
+  }
+
   function render(frame, sharp = false) {
-    if (frame && !sharp && !slowed()) pace.add(frame.dt);
     resize(sharp);
     renderer.info.reset();
     stage?.prepare(target.width, target.height);
@@ -114,7 +120,7 @@ export function createView(canvas, settings, events, slowed = () => false) {
       target.samples = layer === drawn.at(-1) ? samples : 0;
       // Clearing in the middle makes some graphics cards put the whole picture away and fetch it again.
       if (depthUsed) renderer.clearDepth();
-      depthUsed ||= layer.name !== 'sky';
+      depthUsed ||= !layer.flat;
       const cam = layer.camera;
       if (!layer.own) {
         cam.position.set(0, 0, 0);
@@ -142,6 +148,7 @@ export function createView(canvas, settings, events, slowed = () => false) {
     camera,
     addLayer,
     getLayer,
+    begin,
 
     /**
      * Put the camera at `anchor + offset`. `anchor` is a solar-system position

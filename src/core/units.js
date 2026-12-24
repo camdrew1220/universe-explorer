@@ -13,10 +13,12 @@ const numberFormat = (digits) =>
   new Intl.NumberFormat('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const formats = [0, 1, 2, 3].map(numberFormat);
 
+const LARGE = [[1e21, 'sextillion'], [1e18, 'quintillion'], [1e15, 'quadrillion'], [1e12, 'trillion']];
+
 /** 1,234,567 or 12.3 million or 3.67 billion, with sensible precision. */
 export function formatQuantity(value) {
   const size = Math.abs(value);
-  if (size >= 1e12) return `${formats[2].format(value / 1e12)} trillion`;
+  for (const [unit, name] of LARGE) if (size >= unit) return `${formats[2].format(value / unit)} ${name}`;
   if (size >= 1e9) return `${formats[2].format(value / 1e9)} billion`;
   if (size >= 1e7) return `${formats[1].format(value / 1e6)} million`;
   if (size >= 100) return formats[0].format(value);
@@ -24,13 +26,16 @@ export function formatQuantity(value) {
   return formats[2].format(value);
 }
 
+/** Light-years and years read better in words from a million up: 2.50 million. */
+const formatVast = (value) => (value >= 1e6 && value < 1e7 ? `${formats[2].format(value / 1e6)} million` : formatQuantity(value));
+
 const KM_PER_LIGHT_YEAR = 9460730472580.8; // exact, Julian year
 const LIGHT_YEARS_FROM = 0.1; // shorter distances stay in miles or kilometers
 
 /** Miles or kilometers, and light-years between the stars. @param {'mi'|'km'} units */
 export function formatDistance(km, units = 'mi') {
   const lightYears = km / KM_PER_LIGHT_YEAR;
-  if (lightYears >= LIGHT_YEARS_FROM) return `${formatQuantity(lightYears >= 10000 ? Math.round(lightYears / 10) * 10 : lightYears)} light-years`;
+  if (lightYears >= LIGHT_YEARS_FROM) return `${formatVast(lightYears >= 10000 ? Math.round(lightYears / 10) * 10 : lightYears)} light-years`;
   return `${formatQuantity(units === 'km' ? km : kmToMiles(km))} ${units === 'km' ? 'km' : 'mi'}`;
 }
 
@@ -56,5 +61,5 @@ export function formatDuration(seconds) {
     return `${wholeDays} ${wholeDays === 1 ? 'day' : 'days'} ${hours} hr`;
   }
   const years = days / 365.25;
-  return `${years < 100 ? formats[1].format(years) : formatQuantity(Math.floor(years))} years`;
+  return `${years < 100 ? formats[1].format(years) : formatVast(Math.floor(years))} years`;
 }

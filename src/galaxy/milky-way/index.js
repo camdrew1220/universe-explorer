@@ -49,6 +49,10 @@ export function createMilkyWay(ctx, noise) {
       + 'follow what we have measured from here. Where each cloud and cluster lies is filled in.',
     get ready() { return volume.ready; },
     get mapTarget() { return volume.target; },
+    /** The painted disk, for anything that has to know where its dust is. */
+    get map() { return volume.map; },
+    /** 0 to 1: how much of the galaxy is so small that src/universe/ draws it, among all the others. */
+    get spotShare() { return volume.spotShare; },
     /** Get the model ready a little at a time. Called every frame until it is. */
     prepare() {
       if (!compiled) {

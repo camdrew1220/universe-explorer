@@ -19,7 +19,7 @@ export function namesAllowed(here, targetId) {
  * @param seen from galaxy.extentOf, or null while nothing is drawn yet
  */
 export function isInside(position, body, seen) {
-  if (body.solid !== false || body.kind === 'galaxy') return false;
+  if (body.solid !== false || body.id === 'milky-way') return false;
   if (distanceKm(position, body.position) < Math.max(body.radiusKm, (body.seenLy ?? 0) * KM_PER_LIGHT_YEAR)) return true;
   return Boolean(seen) && distanceKm(position, seen.position) < Math.min(seen.wide, seen.high);
 }

@@ -1,6 +1,6 @@
 // Brings places to life when the ship is near, and lets them go when it leaves.
 //
-// A place in src/galaxy/places/ names the module that draws it: `scene: () => import('…')`.
+// A place in src/galaxy/places/ or src/universe/places/ names the module that draws it: `scene: () => import('…')`.
 // The module exports `create(ctx, place)`; what that returns is described in CLAUDE.md.
 // Nothing is downloaded or built for a place until the ship comes near, or it is the target.
 
@@ -67,14 +67,16 @@ export function createScenes(ctx) {
       for (const place of atlas.places) {
         if (!place.scene || !place.drawn) continue;
         const km = distanceKm(position, place.position);
-        const reach = reachKm(place);
+        // Of the galaxies beyond our own, only one is drawn in full (src/universe/islands.js).
+        const isIsland = place.extragalactic && place.kind === 'galaxy';
+        const reach = isIsland ? (ctx.universe?.islands.wants(place) ? Infinity : 0) : reachKm(place);
         const headed = trip?.targetId === place.id || (targetId === place.id && chosen.seconds > CHOSEN_SECONDS);
         const entry = live.get(place.id);
         if (!entry) {
-          if (headed || (km < reach && speedKmS * PASSING_SECONDS < reach)) open(place);
+          if (headed || (km < reach && (isIsland || speedKmS * PASSING_SECONDS < reach))) open(place);
           continue;
         }
-        if (km > reach * KEEP && !headed) { close(entry); continue; }
+        if (km >= reach * KEEP && !headed) { close(entry); continue; }
         const { scene, layer } = entry;
         if (!scene) continue;
         entry.sinceSeconds += frame.dt;
@@ -83,7 +85,7 @@ export function createScenes(ctx) {
           view.place(scene.object, place.position, layer.name);
         }
         const cameraKm = distanceKm(view.cameraPosition(), place.position);
-        scene.update({ frame, km: cameraKm, radii: cameraKm / place.radiusKm, shownSeconds: entry.sinceSeconds });
+        scene.update({ frame, km: cameraKm, radii: cameraKm / place.radiusKm, shownSeconds: entry.sinceSeconds, share: isIsland ? ctx.universe.islands.shareOf(place) : 1 });
       }
     },
   };

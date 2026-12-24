@@ -1,4 +1,4 @@
-// Pictures from anywhere in the galaxy.
+// Pictures from anywhere in the galaxy, and beyond it.
 // Usage: node tools/galaxy.mjs [quality=medium] [size=1280x720] [frames=1] view ...   writes screenshots/galaxy-<n>.png
 // A view is one of
 //   sirius-a                a place's id: jump there, with the ship and interface
@@ -8,6 +8,7 @@
 //                           turned 50 degrees around it, with a 30 degree lens
 // `frames` draws that many, so clouds get as sharp as when the ship rests (14 is enough).
 // Put model: in front to see the 3D model where Gaia's map would be, to compare the two.
+//   0,60,3e6>center@50      from 3 million light-years above the galaxy, looking back at it
 // For example: node tools/galaxy.mjs vega 0,0,0>0,0@70 0,90,60000>center@60
 import { mkdirSync } from 'node:fs';
 import { openApp } from './browser.mjs';
@@ -32,7 +33,7 @@ mkdirSync(folder, { recursive: true });
 
 for (const [n, spec] of views.entries()) {
   await page.evaluate(async ({ spec, count }) => {
-    const { view, atlas, sunlight, worlds, sky, galaxy, flight, loop } = explorer;
+    const { view, atlas, sunlight, worlds, sky, galaxy, universe, flight, loop } = explorer;
     const frames = await import(new URL('./src/core/frames.js', location.href).href);
     const v = await import(new URL('./src/core/vec3.js', location.href).href);
     const ui = document.getElementById('ui');
@@ -41,9 +42,11 @@ for (const [n, spec] of views.entries()) {
       flight.ship.root.visible = true;
       flight.jumpTo(spec);
       loop.step(0);
-      await Promise.all([worlds.whenReady(), galaxy.whenReady()]);
+      await Promise.all([worlds.whenReady(), galaxy.whenReady(), universe.whenReady()]);
       loop.step(0.016);
+      await galaxy.whenReady(); // a galaxy is only asked for once it has been seen
       galaxy.update({ index: 0, time: 0, dt: 5 }); // long enough for things to fade in
+      universe.islands.update({ dt: 5 });
       loop.step(0);
       return;
     }
@@ -76,7 +79,9 @@ for (const [n, spec] of views.entries()) {
     ui.style.visibility = 'hidden';
     flight.ship.root.visible = false;
     const frame = { index: 0, time: 0, dt: 5 }; // long enough for things to fade in
-    for (const part of [worlds, sky, galaxy]) { sunlight.update(); part.update(frame); }
+    for (const part of [worlds, sky, galaxy, universe]) { sunlight.update(); part.update(frame); }
+    await universe.whenReady();
+    universe.update(frame);
     const dust = view.getLayer('space').scene.children.find(({ isPoints, isLineSegments }) => isPoints || isLineSegments);
     if (dust) dust.visible = false;
     if (spec.startsWith('model:')) galaxy.milkyWay.compare();

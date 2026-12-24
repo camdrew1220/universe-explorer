@@ -1,8 +1,9 @@
 // The destination picker: every place, how far it is, and how long it takes.
 
-import { FTL_WARNING, getSpeed } from '../core/speeds.js';
+import { FTL_WARNING, getSpeed, speedsFor } from '../core/speeds.js';
 import { LIGHT_SPEED_KM_S, formatDistance } from '../core/units.js';
 import { LEFT_HOME_KM } from '../core/atlas.js';
+import { galacticPlace, realmAt, wayTo } from '../core/navigation.js';
 import { distanceKm } from '../core/frames.js';
 import { h, key, setHidden, setText, truthMark } from './dom.js';
 import { formatShipSpeed, formatTripTime, formatTrueSpeed } from './format.js';
@@ -46,11 +47,11 @@ export function createDestinations({ flight, atlas, settings }, { close, goHome 
   const nothing = h('p.dim', { hidden: true }, 'Nothing by that name here. Try “Titan”, “Vega” or “Orion”.');
   list.append(nothing);
 
-  // Two lists, and a search that covers both.
+  // Three lists, and a search that covers all.
   let tab = 'solar';
-  const lastPicked = { solar: 'moon', galaxy: atlas.has('proxima') ? 'proxima' : null };
-  const tabOf = (id) => (atlas.get(id).galactic ? 'galaxy' : 'solar');
-  const tabButtons = [['solar', 'Solar system'], ['galaxy', 'Galaxy']].map(([id, text]) => ({
+  const lastPicked = { solar: 'moon', galaxy: atlas.has('proxima') ? 'proxima' : null, universe: atlas.has('andromeda') ? 'andromeda' : null };
+  const tabOf = (id) => (atlas.get(id).extragalactic ? 'universe' : atlas.get(id).galactic ? 'galaxy' : 'solar');
+  const tabButtons = [['solar', 'Solar system'], ['galaxy', 'Galaxy'], ['universe', 'Universe']].map(([id, text]) => ({
     id, node: h('button', { onclick: () => { search.value = ''; showTab(id); pick(lastPicked[id] ?? picked); } }, text),
   }));
   const homeButton = h('button.go-home', { title: 'Fly back to Earth from anywhere, in one Cruise', onclick: () => { close(); goHome(); } }, 'Go home');
@@ -78,7 +79,9 @@ export function createDestinations({ flight, atlas, settings }, { close, goHome 
     const name = speedName(speed);
     const pace = formatShipSpeed(speed.kmPerSecond, settings.get('units'));
     return [name === 'Fine control' ? pace : name, here ? 'you are here' : formatTripTime(arriveSeconds)];
-  }, () => { chosenSeconds = 0; draw(); });
+  }, () => { chosenSeconds = 0; draw(); }, () => speedsFor({
+    realm: realmAt(state.position, state.altitudeKm), selectedId: speeds.value, targetKm: wayTo(state.position, atlas.get(picked)).remainingKm,
+  }));
   const topSpeed = h('p.top-speed', {});
   const goButton = h('button.primary', { onclick: () => go() }, 'Fly there', key('Enter'));
   const jumpButton = h('button', { title: 'Skip the trip and appear there', onclick: () => jump() }, 'Jump');
@@ -194,7 +197,7 @@ export function createDestinations({ flight, atlas, settings }, { close, goHome 
       search.value = '';
       chosenSeconds = null;
       const isAway = distanceKm(state.position, atlas.get('sun').position) > LEFT_HOME_KM;
-      picked = state.targetId ?? lastPicked[isAway ? 'galaxy' : 'solar'] ?? 'moon';
+      picked = state.targetId ?? lastPicked[isAway ? (galacticPlace(state.position).isBeyond ? 'universe' : 'galaxy') : 'solar'] ?? 'moon';
       showTab(tabOf(picked));
       speeds.value = state.speedId;
       setHidden(panel, false);

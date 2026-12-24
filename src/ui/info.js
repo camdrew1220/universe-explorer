@@ -14,6 +14,8 @@ export const HONEST_NOTES = Object.freeze([
   ['Your view adapts, like an eye.', 'Sunlight at Pluto is about a thousand times weaker than at Earth. The picture brightens so you can see it. Bright ice and dark rock are also brought closer together, always in the right order.'],
   ['The stars are real, with real distances.', 'The 118,000 cataloged stars are where the Gaia and Hipparcos space telescopes measured them. About one in thirty is too far away to measure well, so its distance is an estimate. The rest of the galaxy is Modeled: telescopes see most of it only through dust, from one place inside it.'],
   ['The galaxy is where it is as seen from here.', 'Light from far places is old, so some of them have changed since. Every star holds still while you fly, and so do the planets of other stars.'],
+  ['Far galaxies are where they are today, and space holds still.', 'The universe is expanding, and it grew while the light of far galaxies was on its way here. So the distances are present-day ones, and the expansion is stopped while you fly. That is why the light of a galaxy can have traveled for less time than its distance in light-years: light from 32 billion light-years away has been on its way for 13 billion years.'],
+  ['Galaxies are fainter than this to the eye.', 'Your eyes would see most of them as faint gray smudges, even from close by. The picture gathers their light like a telescope does. Measured galaxies are drawn at their true size and place. Where surveys have not looked, or where our own galaxy blocks the view, the pattern goes on with Modeled ones.'],
   ['Space is silent.', 'What you hear is music and the sounds inside your ship.'],
   ['Faster than light is impossible.', 'Those speeds are here because space is too big to wait for. A Cruise picks whatever speed gets you there on time, and always shows it.'],
   ['The drifting dust is a visual effect.', 'Real space is so empty that nothing would stream past you, even at light speed. The specks, the camera’s sway and the wider view are here so speed can be felt. The dust gets livelier as you go faster, but it does not move at your true speed. Reduced motion in Settings turns it all off.'],
@@ -56,7 +58,7 @@ export function createInfo({ flight, system, atlas, settings, accuracyOf }, { cl
     const look = accuracyOf(place);
     const units = settings.get('units');
     const km = distanceKm(place.position, atlas.get('sun').position);
-    const past = place.galactic && place.kind !== 'galaxy' ? lightFromHome(km / KM_PER_LIGHT_YEAR, system.date) : null;
+    const past = place.galactic && place.id !== 'milky-way' ? lightFromHome(km / KM_PER_LIGHT_YEAR, system.date) : null;
     const stamp = [place.id, both, nearestId, targetId, units, here.away, look.label, look.note].join('|');
     if (stamp === shown) return;
     const samePlace = shown.startsWith(`${place.id}|`);
@@ -79,7 +81,7 @@ export function createInfo({ flight, system, atlas, settings, accuracyOf }, { cl
         h('li', {}, truthMark(label), h('p', {}, isSky ? `The sky around you: ${note}` : isLook ? `How it looks: ${text}` : text)))),
       h('dl.numbers', {}, ...card.rows.map(([name, value]) => h('div', {}, h('dt', {}, name), h('dd', {}, value)))),
       ...(card.seen ? [h('h3', {}, card.seenTitle ?? 'What we have seen'), h('p', {}, card.seen)] : []),
-      ...(past ? [h('h3', {}, 'Light from home'), h('p', {}, `The light arriving there now left Earth ${past.ago}, ${past.when}. ${past.event}`)] : []),
+      ...(past ? [h('h3', {}, 'Light from home'), h('p', {}, `The light arriving there now left Earth ${past.ago}${past.when && `, ${past.when}`}. ${past.event}`)] : []),
       h('details', {}, h('summary', {}, 'About everything you see'), notesList()),
       h('p.dim.small', {}, card.rows.some(([name]) => name === 'Known moons') ? `Moon count from NASA’s JPL, ${MOON_COUNT_DATE}.` : ''),
     );

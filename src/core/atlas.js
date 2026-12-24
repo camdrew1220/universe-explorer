@@ -1,7 +1,7 @@
 // The atlas: every place the ship can go, near and far, behind one interface.
 //
 // The solar system's bodies come from solar-system.js. Everything beyond is described by
-// plain records in src/galaxy/places/ and becomes a body here, with the same fields, so
+// plain records in src/galaxy/places/ and src/universe/places/ and becomes a body here, with the same fields, so
 // flight, labels and music treat a nebula like a planet. The record format is in CLAUDE.md.
 
 import {
@@ -18,9 +18,12 @@ export const LEFT_HOME_KM = 3e11;
 export const PLACE_KINDS = Object.freeze(['star', 'planet', 'neutron-star', 'black-hole', 'cluster', 'nebula', 'region', 'galaxy']);
 export const TRUTH_LABELS = Object.freeze(['real', 'modeled', 'imagined']);
 
-/** A record's place in the galaxy, in light-years. */
-function galaxyPoint({ ra, dec, l, b, ly, x, y, z }) {
-  if (x !== undefined) return { x, y, z, frame: 'galaxy' };
+/** Beyond our galaxy: given in millions of light-years, or in the universe's own frame. */
+const isExtragalactic = ({ mly, frame }) => mly !== undefined || frame === 'universe';
+
+/** A record's place, in light-years from the center of our galaxy. */
+function galaxyPoint({ ra, dec, l, b, mly, ly = mly * 1e6, x, y, z, frame = 'galaxy' }) {
+  if (x !== undefined) return toFrame({ x, y, z, frame }, 'galaxy');
   const direction = ra !== undefined ? directionFromRaDec(ra, dec) : directionFromGalactic(l, b);
   const sun = toFrame({ x: 0, y: 0, z: 0, frame: 'solar' }, 'galaxy');
   return moveKm(sun, direction, ly * KM_PER_LIGHT_YEAR);
@@ -45,10 +48,11 @@ function buildPlace(record, days, found) {
     position: Object.freeze(position), radiusKm,
     solid: record.solid ?? !['nebula', 'cluster', 'region', 'galaxy'].includes(record.kind),
     galactic: true, // not in the solar system
+    extragalactic: at.near ? found.get(at.near).extragalactic ?? false : isExtragalactic(at),
   });
 }
 
-/** @param system from createSolarSystem, @param records the lists in src/galaxy/places/ */
+/** @param system from createSolarSystem, @param records the lists in src/galaxy/places/ and src/universe/places/ */
 export function createAtlas(system, records) {
   const days = daysSinceJ2000(system.date);
   const byId = new Map(system.bodies.map((body) => [body.id, body]));

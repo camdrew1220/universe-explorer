@@ -6,7 +6,7 @@ Fly a small ship through a true-to-scale solar system and out into the Milky Way
 
 ![The living tree-ship beside Earth, with South America in daylight](docs/earth.jpg)
 
-You can visit the Sun, all eight planets, Pluto, Ceres, our Moon and 21 other moons. Beyond them are real stars at their measured distances, and the whole galaxy to rise above. There are no goals and no enemies.
+You can visit the Sun, all eight planets, Pluto, Ceres, our Moon and 21 other moons. Beyond them are real stars at their measured distances, the whole galaxy to rise above, and hundreds of thousands of other galaxies where surveys measured them. There are no goals and no enemies.
 
 ![The whole Milky Way seen from above, with its bar and arms](docs/milky-way.jpg)
 
@@ -31,6 +31,10 @@ A Cruise of 30 seconds is a good way to reach any of them. `Home` brings you bac
 
 ![Inside the Cathedral, an Imagined place of dust pillars](docs/cathedral.jpg)
 
+## Beyond the galaxy
+
+The Universe tab leads out of the Milky Way. On the way, the ship looks back while our galaxy shrinks to one glow among thousands. The galaxies out there are real, at their measured places. Where no survey has looked, a Modeled cosmic web goes on. The first place to land your eyes on is the Andromeda Galaxy.
+
 ## Controls
 
 | Fly | |
@@ -38,7 +42,7 @@ A Cruise of 30 seconds is a good way to reach any of them. `Home` brings you bac
 | `Space` | Go or stop |
 | `W` `S` | Throttle up or down. Keep holding `S` to back up |
 | `B` | Flip between forward and reverse |
-| `1` to `9`, `0`, `-`, `=` | Pick a speed |
+| `1` to `9`, `0`, `-`, `=` | Pick a speed, from left to right |
 | `[` `]` | Slower or faster, including fine speeds |
 | `Shift` | Hold for fine control |
 | `X` | Full stop |
@@ -79,13 +83,15 @@ A Cruise of 30 seconds is a good way to reach any of them. `Home` brings you bac
 
 ## Speeds
 
-| Key | Speed |
+The speed bar shows the ones that make sense where you are, and the number keys follow it from left to right.
+
+| Speed | Good for |
 | --- | --- |
-| `1` | Orbital speed, 8 km/s (5 mi/s) |
-| `2` | Fastest spacecraft, 192 km/s (119 mi/s) |
-| `3` `4` `5` `6` | 1%, 10%, 50% and 100% of light speed |
-| `7` `8` `9` | 10, 100 and 1,000 times light speed. Impossible, but space is big. |
-| `0` `-` `=` | 1 million, 100 million and 10 billion times light speed, for the stars. Just as impossible. |
+| Orbital speed, 8 km/s (5 mi/s), and the fastest spacecraft, 192 km/s (119 mi/s) | Near a world |
+| 1%, 10%, 50% and 100% of light speed | Between worlds |
+| 10, 100 and 1,000 times light speed | Between worlds. Impossible, but space is big. |
+| 1 million, 100 million and 10 billion times light speed | Between stars. Just as impossible. |
+| 1 trillion and 1 quadrillion times light speed | Between galaxies. Even more so. |
 
 At light speed the ship covers exactly 299,792.458 km each second. Sunlight takes about 8 minutes to reach Earth, and so will you.
 

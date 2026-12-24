@@ -6,6 +6,7 @@
 
 import * as THREE from 'three';
 import { compile } from '../../engine/compile.js';
+import { blockRect } from '../../engine/block-rect.js';
 import { getQuality } from '../../engine/quality.js';
 import { SHOW, createRefiner, showUniforms, showVertex } from '../../engine/refine.js';
 import { MODEL_AXES, SHAPE, crowding, toModel } from './model.js';
@@ -17,6 +18,9 @@ const LEVELS = {
   2048: { map: 2048, rays: 0.4e6, steps: 48 },
   4096: { map: 4096, rays: 0.8e6, steps: 64 },
 };
+const BLOCK = { min: [-60, -60, -16], size: [120, 120, 32] }; // what can be seen of it, in thousands of light-years
+const SPOT_PX = [6, 14]; // radius on screen between which it turns into one more galaxy of the field (src/universe/)
+const RADIUS_KLY = 52;
 const STRIPS = 8; // the map is painted over this many frames
 
 const VERTEX = `
@@ -102,7 +106,7 @@ const march = (steps) => `${HEADER.replace('out vec4', 'layout(location = 0) out
     Ball halo = ball(uEye, ray, 13.0);
     const vec3 OLD = vec3(1.0, 0.74, 0.45);
     float summed = allTo(0.0, bulge, core);
-    c += vec3(0.95, 0.80, 0.66) * (upTo(halo, 1e4) - upTo(halo, 0.0)) * 0.0011;
+    c += vec3(0.95, 0.80, 0.66) * (upTo(halo, 1e7) - upTo(halo, 0.0)) * 0.0011;
     if (end > start) {
       float shake = fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * uJitter, vec2(0.06711056, 0.00583715))));
       float span = end - start;
@@ -156,7 +160,7 @@ const march = (steps) => `${HEADER.replace('out vec4', 'layout(location = 0) out
         clear *= left;
       }
     }
-    c += clear * OLD * (allTo(1e4, bulge, core) - summed);
+    c += clear * OLD * (allTo(1e7, bulge, core) - summed);
     // The eye adapts: dim from inside, bright from outside, and never quite white.
     c *= uExposure;
     float bright = max(dot(c, vec3(0.3, 0.5, 0.2)), 1e-6);
@@ -205,6 +209,7 @@ export function createVolume({ view, settings }, noise) {
   const toModelAxes = new THREE.Matrix3().set(...MODEL_AXES.flatMap(({ x, y, z }) => [x, y, z]));
 
   let exposure = 0;
+  let spot = 0;
   const rect = new THREE.Vector4();
   let painted = 0;
   function drawInto(output, material) {
@@ -220,6 +225,8 @@ export function createVolume({ view, settings }, noise) {
     target: map,
     /** Brightness for single things drawn in front of the glow. */
     get exposure() { return exposure; },
+    /** How much of it is drawn as a galaxy of the field instead, because it is so small. */
+    get spotShare() { return spot; },
     get ready() { return painted >= STRIPS; },
     async compile() {
       triangle.material = paint;
@@ -244,7 +251,12 @@ export function createVolume({ view, settings }, noise) {
      * @param once draw a finished picture now, for another direction than the ship's
      */
     update({ share, brightness, crowded = false, once = false }) {
-      overlay.visible = this.ready && share > 0;
+      const { width, height, pixelRatio } = view.size;
+      const [x, y, z] = toModel(view.cameraPosition());
+      const px = (RADIUS_KLY * 1000 * view.focalPx()) / Math.max(Math.hypot(x, y, z), 1);
+      const whole = once ? 1 : THREE.MathUtils.smoothstep(px, ...SPOT_PX);
+      spot = 1 - whole;
+      overlay.visible = this.ready && share * whole > 0;
       if (!once) {
         side?.dispose();
         side = null;
@@ -253,9 +265,7 @@ export function createVolume({ view, settings }, noise) {
         refiner.skip();
         return;
       }
-      const [x, y, z] = toModel(view.cameraPosition());
       const outside = THREE.MathUtils.smoothstep(Math.max(Math.abs(z) / 1000, Math.hypot(x, y) / 1000 - 45), 1, 14);
-      const { width, height, pixelRatio } = view.size;
       const { uEye, uTurn, uSpread, uExposure, uPixel, uFloor, uInside } = walk.uniforms;
       uEye.value.set(x, y, z).divideScalar(1000);
       const { orientation, fov } = view.camera;
@@ -270,10 +280,16 @@ export function createVolume({ view, settings }, noise) {
       uExposure.value = THREE.MathUtils.lerp((2.6 * heart) / Math.max(1, crowding(Math.hypot(x, y, z))), 1.05 + 0.9 * above, Math.min(1, outside * 2.5));
       uInside.value = 1 - outside;
       uFloor.value = 0.06 * (1 - outside); // from inside, the sky far from the band stays dark
-      over.uniforms.uBrightness.value = share * brightness * (1 + 0.6 * outside);
+      over.uniforms.uBrightness.value = share * whole * brightness * (1 + 0.6 * outside);
       exposure = over.uniforms.uBrightness.value * (0.35 + 0.65 * outside);
+      const part = blockRect({ eye: uEye.value.toArray(), turn: uTurn.value.elements, spread: uSpread.value.toArray(), ...BLOCK });
+      if (!part && !once) {
+        overlay.visible = false;
+        refiner.skip();
+        return;
+      }
       const job = {
-        material: walk, screen: [Math.floor(width * pixelRatio), Math.floor(height * pixelRatio)], rect: rect.set(-1, -1, 1, 1),
+        material: walk, screen: [Math.floor(width * pixelRatio), Math.floor(height * pixelRatio)], rect: rect.set(...(once ? [-1, -1, 1, 1] : part)),
         budget: rays * (crowded ? 0.5 : 1), atRest: rays, eye: uEye.value, turn: uTurn.value, spread: uSpread.value, near: 0.05, show: over.uniforms,
       };
       if (!once) {

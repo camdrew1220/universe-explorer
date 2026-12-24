@@ -22,7 +22,7 @@ export function formatTrueSpeed(kmPerSecond, units = 'mi') {
   if (times <= 1 + 1e-9) return splitUnit(formatShipSpeed(kmPerSecond, units));
   // Rounded up below 10x, so a speed just over 1x never reads as a legal "1.0×".
   if (times >= 999999.5) {
-    const [size, name] = times >= 999.995e6 ? [1e9, 'billion'] : [1e6, 'million'];
+    const [size, name] = [[1e15, 'quadrillion'], [1e12, 'trillion'], [1e9, 'billion'], [1e6, 'million']].find(([size]) => times >= size * 0.999995);
     return [`${trim(times / size, times / size < 100 ? 1 : 0)} ${name}×`, 'light speed'];
   }
   return [`${times < 10 ? (Math.ceil(times * 10 - 1e-6) / 10).toFixed(1) : trim(times, 0)}×`, 'light speed'];

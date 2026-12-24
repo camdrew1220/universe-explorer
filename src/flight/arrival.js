@@ -1,6 +1,6 @@
 // The most beautiful side to arrive on, for places beyond the solar system. Pure math.
 //
-// A record in src/galaxy/places/ can name its best side with `arriveFrom` and what should be
+// A record in src/galaxy/places/ or src/universe/places/ can name its best side with `arriveFrom` and what should be
 // up on screen with `arriveUp`. Where it doesn't, this picks a side: nebulae and clusters
 // the way we know them from Earth, stars with their companions in view and the Milky Way
 // behind them, planets on their day side.
@@ -17,10 +17,10 @@ const GALACTIC_CENTER = directionFromGalactic(0, 0);
 const CELESTIAL_NORTH = directionFromRaDec(0, 90);
 const TRIES = 240; // directions to compare, spread evenly
 
-/** Up on screen at a place: as astronomers print it for nebulae, level with the galaxy elsewhere. */
+/** Up on screen at a place: as astronomers print it for nebulae and galaxies, level with the galaxy elsewhere. */
 export function upAt(place) {
   if (!place.galactic) return undefined; // the ecliptic, as everywhere in the solar system
-  return place.arriveUp ? normalize(place.arriveUp) : place.kind === 'nebula' ? CELESTIAL_NORTH : GALACTIC_NORTH;
+  return place.arriveUp ? normalize(place.arriveUp) : place.kind === 'nebula' || place.extragalactic ? CELESTIAL_NORTH : GALACTIC_NORTH;
 }
 
 const angle = (a, b) => Math.acos(Math.max(-1, Math.min(1, dot(a, b)))) / DEG;
