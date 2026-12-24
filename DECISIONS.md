@@ -354,4 +354,7 @@ Choices made along the way, and why. Each area writes under its own heading.
 - **Dust beside the ship mixes round lumps with fibers.** Lumps alone looked molten, and fibers alone looked like fur.
 - **Orion's back glows in a few places where stars are being born.** It was a plain dark cloud. Such stars are really there, but where these stand is Modeled.
 - **The Still Sea has young stars hanging under it.** From below it was a flat dark sheet, and is now a ceiling of lit folds. Lines of sight across it take up to twice as many steps, because most of them skim along the waves, and with fewer its far towers broke up into grains.
+- **The finer block inside Orion, Carina, the Eagle and the Lantern no longer shows its outline.** It did not come apart toward its outside as the large one does, which left a faint straight frame around Orion's middle. Now it does, and each line of sight changes over at a place of its own.
+- **A quarter fewer lines of sight inside clouds stays, also on High**, because it cannot be seen. At the Cathedral and the Pillars, a turning picture differs from the settled one by 1.7 to 1.8% with either number.
+- **This round costs almost nothing in speed, except at the Still Sea.** Counted on the build machine without a graphics card, a frame there takes about 40% longer on arrival and 12% longer up close, and the Crab takes the same as before. The other places were not timed.
 - **The Helix is less even**, so it looks less like an eye: its rings bulge, thin out and brighten along their way.
