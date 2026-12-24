@@ -71,13 +71,11 @@ const GLOW = `
     if (gas.r + gas.g < 0.002) return vec3(0.0);
     float r = length(p.xy - vec2(0.9, -0.5));
     vec2 at = p.xy / (1.0 - p.z / 16.0); // lines of sight meet where the ship arrives, on Earth's side
-    vec3 seen = pictured(at, log2(max(t * uPixel * 1536.0 / MAP, 1.0)));
+    // Up close, the picture has nothing finer to show. It gives the color, and threads in the gas the detail.
+    vec3 seen = pictured(at, max(log2(max(t * uPixel * 1536.0 / MAP, 1.0)), 4.5 * closeHere));
     vec3 soft = gas.g > 0.002 ? pictured(at, 5.0) : vec3(0.0); // thin gas has no fine detail of the wall behind it
-    // Up close, the picture has nothing finer to show. Folds in the gas take over.
-    float close = smoothstep(9.0, 1.5, t), flow = 0.5;
-    if (close > 0.0) flow = noise(p * vec3(0.62, 0.62, 0.40) + 0.7 * noise(p * 0.23 + 0.3).rgb).b * 0.65 + n.b * 0.35;
-    vec3 c = seen * gas.r * mix(1.0, 0.22 + 2.0 * smoothstep(0.36, 0.68, flow), close) * 0.85 / (1.772 * thickness(r)) + soft * gas.g * mix(0.09, 0.035, close);
-    return max(mix(vec3(dot(c, vec3(0.35, 0.45, 0.2))), c, 1.0 + 0.7 * close), 0.0);
+    vec3 c = seen * gas.r * 0.85 / (1.772 * thickness(r)) + soft * gas.g * mix(0.09, 0.035, closeHere);
+    return max(mix(vec3(dot(c, vec3(0.35, 0.45, 0.2))), c, 1.0 + 0.8 * closeHere), 0.0);
   }`;
 
 const LOOK = `
@@ -112,6 +110,6 @@ export function create(ctx, place) {
       { at: [0, 0, 0], color: [1, 0.86, 0.78], power: 3.2, soft: 0.45, reach: 7, ionizing: 0.5 },
       { at: [...nu, 0.35], color: [0.9, 0.85, 1], power: 0.6, soft: 0.35, within: 2.2, share: 0.4 },
     ],
-    stars, brighten: 0.8, inside: 0.55,
+    stars, brighten: 0.8, inside: 0.42, near: 2.6, web: 3.6,
   });
 }

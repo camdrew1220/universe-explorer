@@ -105,7 +105,7 @@ export async function create(ctx, place) {
   return createCloud(ctx, place, {
     unitLy: 1, axes: levelAxes(CATHEDRAL_DEGREES),
     block: { min: [-36, -26, -60], size: [72, 76, 116], field: FIELD, rim: 0.04 },
-    detail: 1.45,
+    detail: 1.45, soot: 0,
     glsl: GLSL, glow: GLOW, look: LOOK, dust: 2.4, streaks: [1, 0.6, 1],
     lights: [
       { at: KEY, color: [1, 0.76, 0.48], power: 1150, soft: 8, reach: 52, ionizing: 150 },

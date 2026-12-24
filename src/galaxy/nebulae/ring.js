@@ -53,7 +53,7 @@ const GLSL = `
 const GLOW = `
   vec3 glow(vec3 p, vec3 gas, vec4 n, float t) {
     float far = length(mix(turned(p).xy, p.xy / (1.0 - p.z / 2.6), 0.6));
-    float seen = pictured(p, log2(max(t * uPixel * 960.0 / 1.7194, 1.0)));
+    float seen = pictured(p, max(log2(max(t * uPixel * 960.0 / 1.7194, 1.0)), 5.0 * closeHere));
     // Oxygen glows green nearest the star, then hydrogen gold, then nitrogen red.
     vec3 tone = mix(vec3(0.16, 0.78, 0.60), vec3(1.0, 0.66, 0.24), smoothstep(0.25, 0.36, far));
     tone = mix(tone, vec3(1.0, 0.22, 0.10), smoothstep(0.36, 0.50, far));

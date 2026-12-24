@@ -13,8 +13,12 @@
 //   lights    [{ at, color, power, soft, reach, ionizing, share, within, shafts }]; the first also shapes the relief.
 //             `shafts` breaks the light into beams, as clouds farther up would: how many, roughly
 //   detail    more or fewer voxels than usual (1)
+//   near      how far from the ship its finest detail reaches (0.14 of the block)
+//   web       size of the pattern that detail follows: its largest folds are about an eighth of it (0.2 of the block)
+//   soot      how much dark smoke lies between the threads (0.5)
 //   glow      GLSL for `vec3 glow(vec3 p, vec3 gas, vec4 n, float t)`: light from the gas, `t` units away.
-//             `lightHere` is the starlight at p, so gas can also show shafts of light, and `strideHere` the step's length
+//             `lightHere` is the starlight at p, so gas can also show shafts of light, `strideHere` the step's length,
+//             and `closeHere` how near it is (1 beside the ship): `gas` then has fine threads of its own, so a picture should go soft
 //   dye       optional GLSL for `vec3 dye(vec3 p, vec4 n, float t)`: colors the light from the dust
 //   streaks   [x, y, z]: below 1, the fine detail of the dust is drawn out that way
 //   look      GLSL constants, all optional; the defaults are in LOOK below
@@ -92,10 +96,13 @@ const fragment = (recipe, { steps, fine }, voxels) => `
   ${recipe.glsl ?? ''}
   vec4 lightHere;     // starlight at the point being drawn, for 'glow'
   float strideHere;   // and the length of the step it stands for
+  float closeHere;    // 1 beside the ship, 0 far away
   ${recipe.glow}
   ${recipe.dye ?? 'vec3 dye(vec3 p, vec4 n, float t) { return vec3(1.0); }'}
   const float STEPS = ${steps}.0;
   const float FINE = ${fine.toFixed(2)};
+  const float NEAR = ${(recipe.near ?? 0.14 * Math.max(...recipe.block.size)).toFixed(4)}, WEB = ${(recipe.web ?? 0.2 * Math.max(...recipe.block.size)).toFixed(4)};
+  const float CARVE = 0.92, SOOT = ${(recipe.soot ?? 0.5).toFixed(2)}, CRISP = 6.0;
   const float DUST = ${recipe.dust.toFixed(4)};
   const vec3 KEY = ${vec3(recipe.lights[0].at)};
   const vec3 MIN = ${vec3(recipe.block.min)}, SIZE = ${vec3(recipe.block.size)};
@@ -148,49 +155,87 @@ const fragment = (recipe, { steps, fine }, voxels) => `
           baked = textureLod(uCoreCloud, v, 0.0);
         } else` : ''} baked = textureLod(uCloud, u, 0.0);
         baked *= baked;
-        if (baked.r > 0.02) {
-          float fine = voxel * (0.55 + here / (voxel * 420.0)) * FINE;
-          if (careful == 0.0 && stride > fine * 1.5) { careful = fine; t -= stride; continue; } // back to where the dust began
-        } else careful = 0.0;
-        if (dot(baked, vec4(1.0)) < 0.0008) {
+        float some = dot(baked, vec4(1.0));
+        if (some < 0.0008) {
           // Nothing here: go straight to the next place that may hold something.
+          careful = 0.0;
           float far = ${recipe.core ? 'inner ? leap(uCoreRoom, v, ray, CORE_SIZE) : ' : ''}leap(uRoom, u, ray, SIZE);
           if (far > 0.0) t = max(t, here + far + voxel * 0.05);
           continue;
         }
+        // Beside the ship a second, finer pattern takes over, the same size everywhere in the cloud: sheets that fold
+        // into threads, with smaller and smaller ones on them, and open space between.
+        float x = here / NEAR, close = max(0.0, 1.05 / (1.0 + x * x) - 0.05);
+        vec4 w0, w1, w2 = vec4(0.45, 0.45, 0.5, 0.65), w3 = w2;
+        vec3 fold;
+        float web = 1.0, soot = 0.0, sharp = log2(max(here * uPixel * 64.0 / WEB, 1e-6)) - 0.4;
+        if (close > 0.0) {
+          vec3 q = p * STREAKS / WEB;
+          w0 = textureLod(uNoise, TURN_B * q + 0.17, sharp);
+          fold = TURN_C * (q + (w0.rgb - 0.5) * 0.20);
+          w1 = textureLod(uNoise, fold * 3.1 + 0.31, sharp + 1.6);
+          fold = TURN_A * fold * 9.7 + (w1.rgb - 0.5) * 0.35;
+          float in2 = smoothstep(2.6, 1.0, x), in3 = smoothstep(0.9, 0.3, x);
+          if (in2 > 0.0) w2 = mix(w2, textureLod(uNoise, fold + 0.73, sharp + 3.3), in2);
+          if (in3 > 0.0) w3 = mix(w3, textureLod(uNoise, TURN_B * fold * 3.3 + 0.11, sharp + 5.0), in3);
+          vec4 ridge = smoothstep(vec4(0.50, 0.48, 0.45, 0.40), vec4(0.95), vec4(w0.a, w1.a, w2.a, w3.a));
+          web = (0.10 + 1.9 * ridge.x * ridge.x) * (0.20 + 1.5 * ridge.y * ridge.y) * (0.26 + 1.3 * ridge.z * ridge.z) * (0.45 + 0.9 * ridge.w);
+          // Dark smoke lies between the threads.
+          soot = smoothstep(0.50, 0.66, w0.g * 0.40 + w1.r * 0.35 + w2.r * 0.25) * smoothstep(0.02, 0.30, some - baked.r) * smoothstep(0.05, 0.3, x) * SOOT * close;
+        }
+        float solid = 1.0 + (CRISP - 1.0) * close;
+        if (baked.r > 0.02) {
+          float fine = voxel * (0.55 + here / (voxel * 420.0)) * FINE;
+          if (close > 0.0) fine = min(fine, 0.004 * WEB + here * 0.012);
+          if (careful == 0.0 && stride > fine * 1.5) { careful = fine; t -= stride; continue; } // back to where the dust began
+        } else careful = 0.0;
         vec4 light = ${recipe.core ? 'inner ? textureLod(uCoreLight, v, 0.0) : ' : ''}textureLod(uLight, u, 0.0);
         float blur = log2(max(here * uPixel * 64.0 / (voxel * 11.0), 1e-3)) - 0.4; // which copy of the noise suits this distance
         // Dust flows: its lumps are bent and drawn out by a wider pattern, which also sets its color.
-        vec3 weave = STREAKS / (voxel * 11.0), knit = p * weave;
+        // Each size of detail is turned another way, or the repeats would line up into rays and grids.
+        vec3 weave = p * STREAKS / (voxel * 11.0), knit = TURN_A * weave;
         vec4 broad = vec4(0.5);
         if (baked.r > 0.06 && clear.g > 0.12) {
-          broad = textureLod(uNoise, p * weave * 0.21 + 0.17, 0.0);
+          broad = textureLod(uNoise, TURN_B * weave * 0.21 + 0.17, 0.0);
           knit += (broad.rgb - 0.5) * 0.5;
         }
         vec4 rough = textureLod(uNoise, knit, blur);
-        float fineness = smoothstep(90.0, 20.0, here / voxel);
-        vec4 fine = fineness > 0.0 && clear.g > 0.25 ? textureLod(uNoise, knit * 3.55 + 0.31, blur + 1.8) : vec4(0.45, 0.45, 0.5, 0.65);
+        float fineness = smoothstep(90.0, 20.0, here / voxel) * (1.0 - close);
+        vec4 fine = fineness > 0.0 && clear.g > 0.25 ? textureLod(uNoise, TURN_C * knit * 3.55 + 0.31, blur + 1.8) : vec4(0.45, 0.45, 0.5, 0.65);
         vec4 n = mix(rough, fine, 0.35 * fineness);
+        if (close > 0.0) n = mix(n, w1 * 0.4 + w2 * 0.4 + w3 * 0.2, close);
+        vec3 gas = baked.gba * max(vec3(0.0), 1.0 + GRAIN * vec3(3.2 * (n.b - 0.5) + 0.9 * (n.a - 0.62)));
+        gas = mix(gas, baked.gba * web, CARVE * close) * smoothstep(0.0, 0.12, x);
         float dust = baked.r;
-        float relief = 0.0;
+        float relief = 0.0, crease = 1.0;
         if (dust > 0.004) {
           // Worn away most where it is thin, so edges fray into threads.
           float wear = (1.0 - rough.r) * 0.55 + (1.0 - rough.g) * 0.25 + (0.45 - fine.r) * fineness;
+          if (close > 0.0) wear += close * (0.9 * (0.62 - w1.r) + 0.7 * (0.62 - w2.r) + 0.4 * (0.62 - w3.r) + 0.4 * (0.9 - w2.a));
           dust = clamp((dust - wear * WEAR * (1.0 - dust)) / (1.0 - 0.6 * wear * WEAR), 0.0, 1.0);
-          if (dust > 0.02 && clear.g > 0.25) relief = rough.r - textureLod(uNoise, knit + normalize(KEY - p) * voxel * 1.4 * weave, blur).r;
+          if (close > 0.0) dust = mix(dust, smoothstep(0.08, 0.40, dust), close) * smoothstep(0.02, 0.05, x - 0.30 * (w1.r - 0.40) - 0.14 * (w2.r - 0.40)); // crisp instead of a haze, with room for the ship
+          if (dust > 0.02 && clear.g > 0.25) {
+            vec3 toLight = normalize(KEY - p);
+            relief = rough.r - textureLod(uNoise, knit + TURN_A * (toLight * 1.4 / 11.0 * STREAKS), blur).r;
+            if (close > 0.0) {
+              crease = mix(1.0, 0.30 + 1.45 * smoothstep(0.30, 0.70, w1.r * 0.45 + w2.r * 0.35 + w3.r * 0.20), close); // folds hide from the light
+              vec3 up = TURN_A * (TURN_C * (toLight * STREAKS)) * 0.10;
+              relief = mix(relief, w2.r - textureLod(uNoise, fold + 0.73 + up, sharp + 3.3).r, 0.8 * close);
+            }
+          }
         }
-        vec3 gas = baked.gba * max(vec3(0.0), 1.0 + GRAIN * vec3(3.2 * (n.b - 0.5) + 0.9 * (n.a - 0.62)));
-        vec3 thick = dust * DUST * stride * vec3(0.80, 1.0, 1.26);
+        vec3 thick = (dust * solid + soot) * DUST * stride * vec3(0.80, 1.0, 1.26);
         vec3 left = exp(-thick);
         lightHere = light;
         strideHere = stride;
+        closeHere = close;
         vec3 lit = glow(p, gas, n, here);
         float toward = dot(ray, normalize(KEY - uEye));
         vec3 pale = mix(DUST_DARK, DUST_PALE, smoothstep(0.30, 0.68, mix(n.b, broad.b, 0.65)));
         vec3 dyed = dust > 0.004 ? dye(p, n, here) : vec3(1.0);
-        lit += dust * DUST * pale * dyed * (light.rgb * (SCATTER + 0.10 * phase(toward, FORWARD)) * clamp(1.0 + RELIEF * relief, 0.3, 2.2) + AMBIENT);
+        lit += dust * DUST * solid * pale * dyed * crease * (light.rgb * (SCATTER + 0.10 * phase(toward, FORWARD)) * clamp(1.0 + RELIEF * relief, 0.3, 2.2) + AMBIENT);
         float skin = smoothstep(0.02, 0.14, dust) * smoothstep(0.62, 0.16, dust);
-        lit += skin * light.a * SKIN * dyed * clamp(1.0 + 0.6 * RELIEF * relief, 0.3, 2.0);
+        lit += skin * light.a * SKIN * dyed * sqrt(solid) * clamp(1.0 + 0.6 * RELIEF * relief, 0.3, 2.0);
         vec3 add = clear * lit * stride * (1.0 + left) * 0.5;
         c += add;
         float w = dot(add, vec3(1.0)) + 0.02 * dot(clear, 1.0 - left);

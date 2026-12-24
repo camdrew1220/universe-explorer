@@ -39,7 +39,10 @@ const FIELD = `
     // Knots left behind, each with a tail that points away from the star
     vec3 ray = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6) * way * 1.9 + 0.09 * n;
     float knots = smoothstep(0.64, 0.80, noise(ray).g * 0.62 + noise(ray * 2.1).g * 0.48) * smoothstep(0.42, 0.50, f) * smoothstep(1.0, 0.52, f) * dusty * whole;
-    return vec4(max(skin * (0.55 + 0.6 * mid.b), 0.8 * knots), whole, hem, (0.35 + 0.9 * smoothstep(0.40, 0.70, mid.b * 0.6 + fine.b * 0.4)) * smoothstep(5.2, 4.2, s));
+    // At the heart, a thick torn ring of dust girdles the star
+    float along = dot(p, POLE), across = length(p - POLE * along);
+    float girdle = smoothstep(0.10, -0.12, length(vec2(across - 0.86 - 0.25 * (mid.b - 0.5), (along - 0.35 * (noise(p * 0.21 + 0.6).b - 0.5)) * 1.25)) - 0.20 - 0.55 * (fine.r - 0.45) - 0.35 * (noise(p * 0.8).r - 0.45));
+    return vec4(max(max(skin * (0.55 + 0.6 * mid.b), 0.8 * knots), girdle), whole, hem, (0.35 + 0.9 * smoothstep(0.40, 0.70, mid.b * 0.6 + fine.b * 0.4)) * smoothstep(5.2, 4.2, s));
   }`;
 const GLOW = `
   vec3 glow(vec3 p, vec3 gas, vec4 n, float t) {
@@ -52,6 +55,17 @@ const GLOW = `
     float thin = 0.030, wide = max(thin, 0.38 * strideHere / (STEP * r)); // never thinner than a step
     float sheet = bump(f, wide) * thin / wide;
     vec3 c = tone * sheet * (gas.r * (0.55 + 0.6 * n.a) + 2.4 * gas.g) * 1.15 / pow(1.0 + 0.4 * r, 0.8);
+    // The youngest breath: two thin bells of gas that open from the ring, pale gold outside and cool within
+    if (r < 3.4) {
+      vec3 bent = p + stir(p * 0.30 + 0.2) * 0.55 * smoothstep(0.1, 1.2, r);
+      float up = abs(dot(bent, POLE)), out_ = length(bent - POLE * dot(bent, POLE));
+      float bell = 0.16 + 0.95 * smoothstep(0.0, 1.9, up) * (1.0 - 0.75 * smoothstep(1.5, 2.9, up));
+      vec4 cloth = noise(TURN_B * bent * 0.75);
+      float ends = smoothstep(3.0, 1.9, up) * smoothstep(3.4, 2.6, r);
+      float skin = bump(out_ - bell, 0.045) + 0.35 * bump(out_ - bell * 0.62, 0.04);
+      c += mix(vec3(1.0, 0.80, 0.50), vec3(1.0, 0.45, 0.26), smoothstep(0.6, 2.6, up)) * skin * (0.12 + 1.5 * smoothstep(0.6, 0.97, cloth.a)) * ends * 1.0 / (0.6 + up);
+      c += vec3(0.20, 0.62, 0.72) * smoothstep(bell, bell * 0.3, out_) * ends * (0.25 + 1.1 * smoothstep(0.4, 0.75, cloth.b)) * 0.17 / (0.5 + up);
+    }
     // Thin gas between the shells shows every beam that gets out through a tear
     vec3 beam = lightHere.rgb * r * r / (r + 2.0);
     c += gas.b * beam * mix(vec3(1.0, 0.70, 0.40), vec3(0.42, 0.55, 0.95), smoothstep(3.0, 13.0, r)) * 0.0075;
@@ -74,8 +88,8 @@ export async function create(ctx, place) {
     block: { min: [-17, -20, -17], size: [34, 40, 34], field: FIELD, rim: 0.03 },
     core: { min: [-4.6, -5.4, -4.6], size: [9.2, 10.8, 9.2], field: FIELD, rim: 0.001 },
     detail: 1.15,
-    glsl: GLSL, glow: GLOW, look: LOOK, dust: 2.4,
-    lights: [{ at: [0, 0, 0], color: [1, 0.86, 0.66], power: 42, soft: 2.8, ionizing: 1 }],
+    glsl: GLSL, glow: GLOW, look: LOOK, dust: 4.2, near: 5, web: 7, soot: 0.25,
+    lights: [{ at: [0, 0, 0], color: [1, 0.86, 0.66], power: 46, soft: 2.0, ionizing: 1 }],
     stars: [
       { at: [0.05, 0, 0], color: [1, 0.86, 0.62], light: 12, size: 3.4, spikes: 1 },
       { at: [-0.22, 0.09, 0.05], color: [0.70, 0.84, 1], light: 6, size: 2, spikes: 0.7 },

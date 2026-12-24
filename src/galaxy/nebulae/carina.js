@@ -48,7 +48,7 @@ const FIELD = `
 const GLOW = `
   vec3 glow(vec3 p, vec3 gas, vec4 n, float t) {
     float away = min(length(p * vec3(1.0, 1.0, 0.8)), distance(p, vec3(18.6, 17.5, -2.0)) + 5.0);
-    vec3 seen = pictured(p, log2(max(t * uPixel * 1536.0 / ${MAP_LY}, 1.0)));
+    vec3 seen = pictured(p, max(log2(max(t * uPixel * 1536.0 / ${MAP_LY}, 1.0)), 5.0 * closeHere));
     float at = bump(p.z + 6.0, 15.0); // the picture belongs to the gas behind the stars, not to all of the depth
     float detail = mix(1.0, clamp(1.0 + (seen.b - 0.5) * 6.0, 0.10, 2.8) * mix(1.0, 0.45 + 1.1 * seen.r, seen.g), at);
     vec3 far = mix(vec3(0.85, 0.16, 0.20), vec3(0.42, 0.08, 0.16), smoothstep(30.0, 60.0, away));
@@ -85,6 +85,6 @@ export async function create(ctx, place) {
       ...scatterStars(random, 60, { at: [-2, -2, 0], spread: 8, brightest: 4, heat: [0.65, 1], power: 3, size: 1.1 }),
       ...scatterStars(random, 700, { at: [0, 0, -4], spread: [46, 40, 30], brightest: 2, heat: [0.1, 0.95], power: 6 }),
     ],
-    brighten: 1, inside: 0.75,
+    brighten: 1, inside: 0.75, near: 36, web: 30,
   });
 }
