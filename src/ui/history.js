@@ -134,7 +134,7 @@ export function formatYear(year, lightYears) {
   return `${word} ${before >= 10000 ? digits(before) : before} BC`;
 }
 
-const YEARS_ARE_COUNTED = 3e6; // for longer ago than this, a year BC tells nobody anything
+const YEARS_ARE_COUNTED = 1e6; // for longer ago than this, a year BC tells nobody anything
 const EARTH_BEGAN = 4.54e9;
 const SUN_BEGAN = 4.57e9;
 const GALAXY_BEGAN = 13.6e9; // its oldest stars

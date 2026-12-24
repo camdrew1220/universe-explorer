@@ -9,10 +9,9 @@ const CHANGE = 2.4; // seconds for the old chord to sink away when the place cha
 /** What each voice is made of: a waveform, how many times the note's pitch, and how loud. */
 const VOICES = {
   strings: [['sawtooth', 1, 0.5, -7.5], ['sawtooth', 1, 0.5, 7.5], ['sine', 1, 0.9, 0]],
-  organ: [['sine', 1, 1, -2], ['sine', 2, 0.55, 2], ['sine', 3, 0.3, 0], ['sine', 4, 0.2, 0], ['triangle', 0.5, 0.25, 0]],
+  organ: [['sine', 1, 1.2, -2], ['sine', 2, 0.7, 2], ['sine', 3, 0.4, 0], ['sine', 4, 0.25, 0], ['triangle', 0.5, 0.3, 0]],
   pure: [['sine', 1, 1, -3], ['sine', 1, 0.7, 3], ['sine', 2, 0.14, 0]],
 };
-const SPARSE_LEVEL = 0.085; // of a single note
 
 export function createMusic(context, destination, { random = Math.random, firstMove = null } = {}) {
   const score = createScore(random, firstMove);
@@ -131,7 +130,7 @@ export function createMusic(context, destination, { random = Math.random, firstM
       notes.forEach((note, i) => {
         const hz = frequency(note);
         const pan = i === 0 ? 0 : (i % 2 ? -1 : 1) * 0.16 * i;
-        const level = sparse ? SPARSE_LEVEL : [0.05, 0.062, 0.056, 0.05, 0.034][i];
+        const level = sparse ? sparse.level : [0.05, 0.062, 0.056, 0.05, 0.034][i];
         const chain = swell(at + starts[i], holds[i], level, 420 + 1500 * mood.brightness, sparse ? random() - 0.5 : pan, embers);
         play(chain, at, until, VOICES[mood.voice ?? 'strings'].map(([type, times, loudness, detune]) => (
           { type, frequency: hz * times, detune: detune * (0.8 + 0.4 * random()), level: loudness })));

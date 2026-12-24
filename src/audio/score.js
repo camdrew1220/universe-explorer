@@ -16,8 +16,8 @@ const PENTATONIC = [0, 2, 4, 7, 9, 12, 14]; // seven steps like the others; no t
  * 0 to 1), `slow` stretches the chords, and `bells` is how often one rings, where 1 is usual.
  * `beat` is how many times a second the drone throbs. `voice` is 'strings' (usual), 'organ' or
  * 'pure'. `embers` (0 to 1) lets each chord sink while it lasts. `voicing` picks other steps of
- * the scale. `sparse: { notes, silence }` plays no chords at all, only that many single notes
- * ([fewest, most]) and then that many seconds of nothing. `ease` is how slowly it takes over.
+ * the scale. `sparse: { notes, silence, level }` plays no chords at all, only that many single
+ * notes ([fewest, most]) and then that many seconds of nothing. `ease` is how slowly it takes over.
  */
 export const MOODS = Object.freeze({
   sun: { root: 40, scale: LYDIAN, brightness: 1 },
@@ -44,14 +44,14 @@ export const MOODS = Object.freeze({
   galaxy: { root: 36, scale: MAJOR, brightness: 0.55, glass: 0.5, depth: 0.4, slow: 1.5, bells: 0.7 },
   imagined: { root: 39, scale: LYDIAN, brightness: 0.5, glass: 1, slow: 1.4, bells: 1.2 },
   // Beyond our galaxy
-  void: { root: 38, scale: DORIAN, brightness: 0.2, voice: 'pure', bells: 0, sparse: { notes: [2, 3], silence: [5, 11] }, ease: 5 },
+  void: { root: 38, scale: DORIAN, brightness: 0.2, voice: 'pure', bells: 0, sparse: { notes: [2, 3], silence: [5, 11], level: 0.055 }, ease: 5 },
   tempest: { root: 35, scale: PHRYGIAN, brightness: 0.4, depth: 1, beat: 1.1, bells: 0.35, slow: 0.95 },
   duel: { root: 33, scale: PHRYGIAN, brightness: 0.3, depth: 1.25, beat: 1.9, bells: 0.15, slow: 0.95 },
-  hearth: { root: 36, scale: MAJOR, brightness: 0.24, voice: 'organ', embers: 0.7, depth: 0.25, bells: 0.12, slow: 1.5 },
+  hearth: { root: 36, scale: MAJOR, brightness: 0.3, voice: 'organ', embers: 0.6, depth: 0.25, bells: 0.12, slow: 1.5 },
   // Root, fifth, ninth, seventh and ninth: with no third, the chord never settles.
   drifter: { root: 41, scale: LYDIAN, brightness: 0.3, voice: 'pure', glass: 1.3, bells: 1.3, slow: 1.5, voicing: [0, 4, 8, 13, 15] },
   // The edge of everything we can see: one or two notes, then silence.
-  edge: { root: 38, scale: PENTATONIC, brightness: 0.16, voice: 'pure', bells: 0, sparse: { notes: [1, 2], silence: [9, 20] }, ease: 9 },
+  edge: { root: 38, scale: PENTATONIC, brightness: 0.16, voice: 'pure', bells: 0, sparse: { notes: [1, 2], silence: [9, 20], level: 0.04 }, ease: 9 },
 });
 
 /** Mood for the nearest planet, or 'deep' when it is over 200 radii away. */

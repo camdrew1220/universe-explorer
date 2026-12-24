@@ -395,6 +395,24 @@ Choices made along the way, and why. Each area writes under its own heading.
 - **1 trillion and 1 quadrillion times light speed.** The second crosses to Andromeda in a thirteenth of a second and the Virgo cluster in under two. The steps between speeds are wide out there because no place needs the ones between: a Cruise fills them.
 - **The speed bar shows what suits the place:** nine speeds near worlds, five between stars and five between galaxies, plus the one chosen and those that suit the target. The number keys count from the left, so `1` is always the slowest on offer.
 - **The expansion holds still**, as planets do. The info screen says so. Light from home uses the real history of the expansion: light from 32 billion light-years away has traveled for 13 billion years.
-- **Past 3 million years, Light from home gives no event of its own yet.** The interface thread writes those.
 - **The resolution now changes before a frame is worked out.** On Low and Medium it used to change halfway, so everything was drawn at the wrong size for one frame, which showed as a flicker.
 - **Known limits:** galaxies of the Modeled web repeat every 1.3 billion light-years, which only shows on a map. Beyond about 2 billion light-years nearly all are Modeled. Andromeda's depth, and where its single clusters are, are filled in.
+
+## Universe: flight, interface and sound
+
+- **The telescope is held, on Y.** Holding zooms and letting go returns, so nobody gets stuck looking through a straw. A button in the top bar keeps it on for people who cannot hold a key.
+- **It frames what is near the middle.** The place closest to the center is brought to the middle and enlarged until it fills about 60% of the view, up to 5,000 times. Without this the target would drift out of view, because a hand on a mouse is not steady at that power. In empty sky it stops at 12 times.
+- **It moves nothing.** The scale stays true; only the lens changes. It gathers more light as it zooms, as a real one does, so faint galaxies and stars come out. Planets get the exposure that suits the sunlight there, or Neptune would be black.
+- **Flying there from the telescope is a 30-second Cruise** when the exact speed would take more than half an hour.
+- **It sees places as they are today**, like the rest of the app, and not as old light would show them. The planets of other stars are left to their star when both would land on the same spot.
+- **Light from home goes back to the birth of Earth.** Each line holds for the whole time it covers, so it is true anywhere on the way and not only at the galaxies. At the distances in the records, light reaching Andromeda left 2.5 million years ago (early stone tools), the Antennae 69 million (the last few million years of the dinosaurs) and the Cartwheel 414 million (plants no taller than a finger, first small animals on land). A test compares these with the records.
+- **Farther than Earth is old, it says so:** no light from Earth has come that far yet. That is true at all three Imagined galaxies, and is a better fact than any event.
+- **The oldest stone tools are given as "early humans" from 2.8 million years ago.** Older finds exist, from 3.3 million, but nobody knows who made them, so they get their own words.
+- **The Cartwheel's first land animals** use the younger of two published ages for the oldest air-breathing fossil. Older, less certain finds are allowed for: the line covers 428 to 408 million years.
+- **The map now reaches from the nearest stars to all we can see.** The wide views show only measured galaxies, in a thin slice, or the threads would drown in what lies above and below. It opens on the closest view that shows both the ship and our galaxy.
+- **Small galaxies and viewpoints are listed beside their large neighbor**, as moons are beside planets.
+- **A viewpoint inside a nebula or galaxy counts as where you are** once the ship is close to it. Before, arriving at the Duel said "The Tempest", and at the Pillars "Eagle Nebula".
+- **The notice for Imagined places comes once per galaxy**, not again for each viewpoint inside.
+- **Music:** the Tempest has a low drone that beats, in a dark scale, and the Duel the same, lower and faster. The Hearth is an organ whose chords sink like embers. The Pale Drifter has high glass over a chord without a third, so it never settles. Real galaxies share the music of our own.
+- **Between galaxies there are no chords**, only two or three single notes and then silence. At the edge there are one or two, quieter, with up to 20 seconds of nothing. They are picked by chance and none of the last three comes again, so no tune forms.
+- **At the edge the display goes after six still seconds** and returns with the mouse, a key or a scroll. It stays while a panel is open.

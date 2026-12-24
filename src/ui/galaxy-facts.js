@@ -22,24 +22,24 @@ export const GALAXY_FACTS = Object.freeze({
   },
   'large-magellanic-cloud': {
     summary: 'A small, ragged galaxy next door to ours. Its Tarantula Nebula is the busiest nursery of stars anywhere near us. If that nebula were as close as the Orion Nebula, it would light up the night enough to cast shadows.',
-    rows: [['Weight', 'About a tenth of our galaxy, or more']],
+    rows: [['Weight', 'About a tenth of our galaxy']],
     seen: 'Easy to see without a telescope from the southern half of Earth. In 1987 a star exploded there, the nearest such blast in almost four centuries.',
     also: ['Tarantula Nebula', 'Magellanic Clouds'],
   },
   'small-magellanic-cloud': {
-    summary: 'A torn little galaxy, pulled out of shape by its larger neighbor. It is several times deeper than it is wide, and we happen to look at it nearly end on.',
+    summary: 'A torn little galaxy, pulled out of shape by its larger neighbor. It is much deeper than it looks, because we see it nearly end on.',
     seen: 'Visible without a telescope from the southern half of Earth. Here Henrietta Leavitt found the pulsing stars that became our first yardstick for the universe.',
     also: ['Magellanic Clouds'],
   },
   cigar: {
     summary: 'A galaxy in a hurry. A close pass by its neighbor M81 drove its gas inward, where it makes stars far faster than ours does. Their light and explosions blow red plumes of gas out above and below the disk.',
-    rows: [['New stars', 'About 10 times as fast as our galaxy']],
+    rows: [['New stars', 'Its middle makes them about 10 times as fast as our whole galaxy']],
     seen: 'Hubble photographed the red plumes, and Webb has looked through the dust at the young star clusters in the middle.',
     also: ['starburst galaxy'],
   },
   sombrero: {
     summary: 'A great, smooth glow of old stars around a thin disk, which we see almost from the side. Dust along the rim of the disk makes the dark brim of the hat.',
-    rows: [['Central black hole', 'Up to 1 billion Suns'], ['Star clusters', 'About 2,000']],
+    rows: [['Central black hole', 'About 1 billion Suns'], ['Star clusters', 'Up to 2,000']],
     seen: 'Photographed by Hubble in visible light and by Webb in infrared, where the glow fades and the ring of dust shines.',
     also: ['hat'],
   },
