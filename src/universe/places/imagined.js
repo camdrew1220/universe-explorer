@@ -17,7 +17,7 @@ export const IMAGINED_GALAXIES = [
   galaxy('pale-drifter', 'The Pale Drifter', DRIFTER_AT, DRIFTER_AXES, {
     radiusLy: 400000, viewingLy: 0.95e6, arriveFrom: along(DRIFTER_AXES, [1, 0.35, -0.3]),
     scene: () => import('../imagined/drifter.js'),
-    galaxy: { magnitude: -21.8, redness: 0.2, up: DRIFTER_AXES[2], luck: 0.4 },
+    galaxy: { magnitude: -21.8, redness: 0.3, up: DRIFTER_AXES[2], shapeless: true },
     note: 'Made up, inspired by the jellyfish galaxies that Hubble has seen. Nobody knows what is here.',
     also: ['jellyfish galaxy'],
     summary: 'A pale, silent bell of stars, drifting through the hot gas of a galaxy cluster. That gas blows against it like a wind and combs its own gas out into long strands, '
@@ -35,7 +35,7 @@ export const IMAGINED_GALAXIES = [
   galaxy('tempest', 'The Tempest', TEMPEST_AT, TEMPEST_AXES, {
     radiusLy: 250000, viewingLy: 560000, arriveFrom: along(TEMPEST_AXES, [0.7, -0.35, 0.62]),
     scene: () => import('../imagined/tempest.js'),
-    galaxy: { magnitude: -23, redness: 0.25, up: TEMPEST_AXES[2], luck: 0.6 },
+    galaxy: { magnitude: -23, redness: 0.4, up: TEMPEST_AXES[2], shapeless: true },
     note: 'Made up, inspired by colliding galaxies that Hubble and Webb have seen. Nobody knows what is here.',
     also: ['colliding galaxies', 'merger'],
     summary: 'Three galaxies tearing each other apart. Their pull has drawn out long tails of stars. Where their gas collides it glows red in walls taller than a galaxy, '
@@ -58,7 +58,7 @@ export const IMAGINED_GALAXIES = [
   galaxy('hearth', 'The Hearth', HEARTH_AT, HEARTH_AXES, {
     radiusLy: 330000, viewingLy: 780000, arriveFrom: along(HEARTH_AXES, [1, -0.3, 0.12]),
     scene: () => import('../imagined/hearth.js'),
-    galaxy: { magnitude: -23.8, redness: 0.95, up: HEARTH_AXES[2], luck: 0.8 },
+    galaxy: { magnitude: -23.8, redness: 0.95, up: HEARTH_AXES[2], shapeless: true },
     note: 'Made up, inspired by real old galaxies with shells around them. Nobody knows what is here.',
     also: ['elliptical galaxy', 'shell galaxy'],
     summary: 'An old giant that swallowed all of its neighbors and now stands alone. No star has been born here for billions of years, and its light is slowly turning red as the brighter stars burn out. '

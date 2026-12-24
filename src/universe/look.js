@@ -6,12 +6,13 @@
  * `galaxyLook(p, n, thin, red, luck, px)`: its light, where the middle of a bright one is about 1.
  * p: place on the sky from its center, in radii. n: the axis of its disk, turned to the camera.
  * thin: thickness of the disk, as a share of its radius. red: 0 a young spiral to 1 an old round galaxy.
- * luck: 0 to 1, for the turn and number of its arms. px: how many pixels its radius covers.
+ * luck: 0 to 1, for the turn and number of its arms, or -1 for one that is no disk and has none. px: how many pixels its radius covers.
  */
 export const GALAXY_LOOK = `
   const vec3 OLD_LIGHT = vec3(1.0, 0.76, 0.50), YOUNG_LIGHT = vec3(0.56, 0.74, 1.0);
   vec3 galaxyLook(vec2 p, vec3 n, float thin, float red, float luck, float px) {
-    float open = abs(n.z), aside = length(n.xy);
+    float shapeless = step(luck, -0.5);
+    float open = mix(abs(n.z), 1.0, shapeless), aside = length(n.xy) * (1.0 - shapeless);
     vec2 across = aside > 1e-3 ? n.xy / aside : vec2(0.0, 1.0); // the short side of the disk
     vec2 q = vec2(dot(p, vec2(across.y, -across.x)), dot(p, across));
     float round_ = smoothstep(0.62, 0.74, red); // no disk at all
@@ -33,7 +34,7 @@ export const GALAXY_LOOK = `
     float wound = log(r + 0.03) * (2.6 + 3.4 * fract(luck * 7.0)) + luck * 40.0;
     float arm = pow(0.5 + 0.5 * cos(arms * (angle - wound / arms * 2.0)), 2.2);
     float patchy = 0.72 + 0.28 * sin(angle * 5.0 + r * 21.0 + luck * 90.0) * sin(r * 34.0 - angle * 3.0 + luck * 50.0);
-    float strength = sharp * smoothstep(0.10, 0.30, r) * smoothstep(0.12, 0.45, open) * (1.0 - 0.7 * old);
+    float strength = sharp * smoothstep(0.10, 0.30, r) * smoothstep(0.12, 0.45, open) * (1.0 - 0.7 * old) * (1.0 - shapeless);
     float disk = exp(-3.4 * r) * smoothstep(1.15, 0.7, r) * mix(1.0, 0.42 + 1.75 * arm * mix(1.0, patchy, smoothstep(10.0, 30.0, px)), strength) * min(0.62 / width, 2.2);
     vec3 light = disk * mix(YOUNG_LIGHT, OLD_LIGHT, clamp(old * 0.8 + 0.55 * exp(-6.0 * r) - 0.12 * arm * strength, 0.0, 1.0)) * 0.85;
     // Its bulge of old stars, larger in redder ones.

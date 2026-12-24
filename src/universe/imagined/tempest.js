@@ -184,7 +184,7 @@ export async function create(ctx, place) {
     ],
     dots: bag.dots,
     // The eye gets used to the light inside it, and most of all beside the two black holes.
-    exposure: ({ eye }) => { const far = Math.hypot(...eye); return (0.015 + 0.685 * Math.min(1, far / 25) ** 0.8) + 0.3 * Math.min(1, far / 200); },
+    exposure: ({ eye }) => { const far = Math.hypot(...eye); return (0.003 + 0.697 * Math.min(1, far / 25) ** 1.1) + 0.3 * Math.min(1, far / 200); },
   });
   return { ...scene, dispose() { scene.dispose(); all.dispose(); heart.dispose(); } };
 }

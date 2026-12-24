@@ -203,7 +203,7 @@ const looks = new Map();
 /** The columns that field.js draws from, for a place in the atlas. */
 function lookOf(place) {
   if (!looks.has(place.id)) {
-    const { magnitude, redness, up, luck = 0.6 } = place.galaxy;
+    const { magnitude, redness, up, shapeless = false, luck = shapeless ? -1 : 0.6 } = place.galaxy;
     const axis = normalize(up);
     looks.set(place.id, {
       axis: [Math.round(axis.x * 127), Math.round(axis.y * 127), Math.round(axis.z * 127), Math.round(luck * 127)],
