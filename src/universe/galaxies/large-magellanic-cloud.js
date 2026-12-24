@@ -24,7 +24,7 @@ const MATTER = `
     // Old stars, in a thick and slightly lumpy sheet.
     vec4 wide = lumps(TURN * p * 0.23, blur * 0.23);
     float old = disk(p.xy + (wide.rg - 0.5) * 1.2, max(blur, 0.35)).b;
-    light += vec3(1.0, 0.82, 0.62) * pow(old, 2.0) * (exp(-h / 0.75) * 0.145 + exp(-h / 2.2) * 0.010) * (0.8 + 0.4 * wide.b);
+    light += vec3(1.0, 0.85, 0.69) * pow(old, 2.0) * (exp(-h / 0.75) * 0.115 + exp(-h / 2.2) * 0.008) * (0.8 + 0.4 * wide.b);
     if (h > 1.9) return;
     vec4 fine = lumps(p * TURN * 0.95 + wide.rgb * 0.25, blur * 0.95);
     vec4 wisp = lumps(TURN * p.zxy * 3.3 + fine.rgb * 0.25, blur * 3.3);
@@ -35,11 +35,15 @@ const MATTER = `
     float torn = smoothstep(0.34, 0.64, fine.b * 0.5 + wisp.b * 0.5);
     float veins = smoothstep(0.40, 0.62, fine.r * 0.4 + wisp.r * 0.3 + wisp.a * 0.3);
     light += vec3(0.42, 0.62, 1.0) * (seen.g * 0.55 + around.g * 0.9) * exp(-h / 0.30) * (0.12 + 1.6 * torn * torn) * 0.62;
-    // Gas that hot young stars make glow: brightest in the Tarantula.
-    float gas = seen.r * exp(-h / 0.26);
-    float hot = smoothstep(0.16, 0.75, seen.r) * (0.35 + around.g * 5.0);
-    light += (vec3(1.0, 0.13, 0.27) + vec3(0.0, 0.30, 0.42) * smoothstep(0.35, 0.9, seen.r)) * gas * hot * (0.3 + 1.8 * torn * wisp.a) * 2.6;
-    dust = gas * (0.15 + 2.0 * veins * (0.4 + fine.g)) * 4.0 * vec3(0.62, 1.0, 1.46);
+    // Gas that hot young stars make glow: brightest in the Tarantula. It hangs in thin, torn sheets and
+    // bubbles at different heights, or every cloud would look like a column from the side.
+    float level = (wide.g - 0.5) * 0.9 + (fine.b - 0.5) * 0.35;
+    float film = exp(-pow(abs(p.z - level) / 0.11, 1.5));
+    float threads = smoothstep(0.42, 0.70, fine.a * 0.35 + wisp.a * 0.35 + wisp.b * 0.30);
+    float gas = pow(seen.r, 1.25) * film;
+    float hot = smoothstep(0.10, 0.70, seen.r) * (0.35 + around.g * 5.0);
+    light += (vec3(1.0, 0.14, 0.27) + vec3(0.0, 0.34, 0.46) * smoothstep(0.45, 1.1, seen.r * (0.6 + 0.8 * threads))) * gas * hot * (0.12 + 2.6 * threads * (0.4 + torn)) * 2.1;
+    dust = seen.r * exp(-pow(abs(p.z - level * 0.6) / 0.17, 1.5)) * (0.10 + 2.3 * veins * (0.4 + fine.g)) * 3.6 * vec3(0.62, 1.0, 1.46);
   }`;
 
 export async function create(ctx, place) {
@@ -47,7 +51,9 @@ export async function create(ctx, place) {
   return createIsland(ctx, place, {
     unitLy: 1000,
     axes: LARGE_CLOUD.axes,
-    block: { min: [-19.5, -19.5, -6], size: [39, 39, 12] },
+    block: { min: [-19.5, -19.5, -13], size: [39, 39, 26] },
+    fade: 19.5,
+    leap: 'float leap(vec3 p) { return max(abs(p.z) - 6.5, 0.0); }', // above and below there is only the round glow
     layer: 0.55,
     glsl: MATTER,
     maps: { uDisk: file('large-magellanic-cloud.webp') },

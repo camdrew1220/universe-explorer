@@ -4,7 +4,7 @@
 // Usage: node tools/galaxies/portraits.mjs [id ...]   with ids, only those are taken anew
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { PORTRAITS } from '../../src/universe/portraits-order.js';
+import { PORTRAITS } from '../../src/universe/portraits.js';
 import { openApp } from '../browser.mjs';
 
 const TILE = 256;

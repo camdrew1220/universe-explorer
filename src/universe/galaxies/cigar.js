@@ -31,19 +31,26 @@ const MATTER = `
     float sheet = exp(-pow(h / (0.34 + 0.05 * r), 1.6)) * smoothstep(15.0, 5.0, r) * smoothstep(0.1, 1.2, r);
     // The disk of stars, thick and a little blue: it had a burst of them everywhere 100 million years ago.
     vec3 stars = mix(vec3(1.0, 0.86, 0.68), vec3(0.74, 0.84, 1.0), smoothstep(1.0, 8.0, r)) * bright * 0.40;
-    if (shell < 0.01 && sheet < 0.01) { light = stars; return; } // nothing fine here
+    float plane = smoothstep(1.6, 0.4, h) * smoothstep(20.0, 14.0, r);
+    if (shell < 0.01 && plane < 0.01) { light = stars; return; } // nothing fine here
     vec4 fine = lumps(p * TURN * 0.62 + wide.rgb * 0.25, blur * 0.62);
     vec4 wisp = lumps(TURN * p.zxy * 2.1 + fine.rgb * 0.2, blur * 2.1);
     float real = side();
-    light += stars * (0.62 + 0.62 * wide.b + 0.08 * fine.b);
+    // Patches of younger stars, drawn out by its turning, and thin dust that dims the far side.
+    float swirl = atan(p.y, p.x) * 2.0 - 1.2 * r;
+    float arm = 0.5 + 0.5 * cos(swirl + (wide.g - 0.5) * 7.0);
+    vec4 a = lumps(TURN * p.yzx * 0.21 + wide.gbr * 0.5, blur * 0.21), b = lumps(p.zxy * TURN * 0.47 + a.rgb * 0.45, blur * 0.47);
+    float patches = smoothstep(0.38, 0.64, a.b * 0.5 + b.b * 0.5);
+    light += stars * mix(0.95, 0.30 + 0.75 * arm * (0.4 + wide.b) + 0.75 * patches, plane * smoothstep(0.5, 3.0, r));
+    light += vec3(0.46, 0.66, 1.0) * bright * patches * patches * arm * exp(-h / 0.22) * smoothstep(1.5, 4.0, r) * 1.1;
     // The burst itself, a crowd of white-hot clusters.
     light += vec3(1.0, 0.90, 0.80) * exp(-r * r / 1.1 - h * h / 0.10) * smoothstep(0.40, 0.70, fine.b * 0.4 + wisp.b * 0.6) * 6.0;
 
     // The wind: two cones, brightest along their walls, combed outward into threads.
     float turn_ = atan(p.y, p.x);
-    vec3 comb = vec3(cos(turn_) * 2.3, sin(turn_) * 2.3, 0.16 * h / (0.7 + 0.12 * h)) + (fine.rgb - 0.5) * 0.22;
+    vec3 comb = vec3(cos(turn_) * 2.3, sin(turn_) * 2.3, 0.16 * h / (0.7 + 0.12 * h)) + (wide.rgb - 0.5) * 0.35 + (fine.rgb - 0.5) * 0.045;
     vec4 strand = lumps(TURN * comb * 0.62 + vec3(0.0, 0.0, step(0.0, p.z) * 0.37), max(blur * 0.8 / max(wall, 0.8), 0.02));
-    float threads = smoothstep(0.47, 0.72, strand.b * 0.55 + wisp.b * 0.2 + fine.b * 0.25);
+    float threads = smoothstep(0.47, 0.72, strand.b * 0.80 + wisp.b * 0.08 + fine.b * 0.12);
     float modeled = threads * threads * (0.35 + 1.4 * strand.a) * exp(-h / 2.9) * smoothstep(0.12, 0.7, h) * 1.7;
     vec3 map = seen(q + (fine.rg - 0.5) * 0.10, max(blur, 0.02));
     float gas = (exp(map.r * 5.71) - 1.0) * 0.0033; // the map keeps the logarithm
@@ -58,7 +65,8 @@ const MATTER = `
     float hidden = max(map.g * 1.5 - 0.06, 0.0);
     float infront = smoothstep(0.6, -1.6, p.y); // on our side of the middle
     float cloudy = mix((sheet * patchy * 1.0 + lifted * 1.1), hidden * infront * exp(-h / 1.5) * smoothstep(9.0, 2.0, -p.y) * (0.25 + 1.4 * patchy) * 0.75 + sheet * patchy * 0.22, real);
-    dust = cloudy * 2.5 * vec3(0.50, 1.0, 1.65);
+    float lanes = smoothstep(0.44, 0.66, a.r * 0.5 + b.r * 0.5) * exp(-pow(h / 0.30, 1.6)) * (1.0 - 0.6 * arm) * smoothstep(17.0, 6.0, r) * smoothstep(1.5, 4.0, r);
+    dust = (cloudy * 2.5 + lanes * 0.9) * vec3(0.50, 1.0, 1.65);
   }`;
 
 /** Its super star clusters: hundreds, each with up to a million suns, packed around the middle. */
@@ -83,7 +91,9 @@ function clusters() {
 export const create = (ctx, place) => createIsland(ctx, place, {
   unitLy: 1000,
   axes: CIGAR.axes,
-  block: { min: [-20.5, -20.5, -12.5], size: [41, 41, 25] },
+  block: { min: [-20.5, -20.5, -20.5], size: [41, 41, 41] },
+  fade: 20.5,
+  leap: 'float leap(vec3 p) { return max(abs(p.z) - 13.1, 0.0); }', // above and below there is only the round glow
   glsl: MATTER,
   maps: { uSky: file('cigar.webp') },
   balls: [{ size: 7.5, squash: [0.8, 0.8, 1.5], color: [0.86, 0.88, 1], light: 0.010 }],
