@@ -20,8 +20,21 @@ test('the report says what a person needs to paste', () => {
   const times = summarize([16, 17, 16]);
   const text = writeReport({
     date: 'today', browser: 'Safari 26', card: 'Apple GPU', quality: 'high', drawn: '3024x1720', window: '1512x860', limits: '',
-    places: [{ name: 'Saturn', turning: times, still: times, sharpSeconds: null, readySeconds: 0.4, codeMs: 2, size: '3024x1720', rays: '' }],
+    places: [{ name: 'Saturn', turning: times, still: times, sharpening: null, readySeconds: 0.4, codeMs: 2, size: '3024x1720', rays: '' }],
     stalls: [{ ms: 80.4, where: 'Saturn', cause: 'cloud' }], textures: { start: 1, most: 2, end: 1 },
   });
   for (const part of ['Safari 26', 'Quality: high', '3024x1720', 'Saturn ', '80 ms  Saturn: cloud', 'at most']) assert.ok(text.includes(part), part);
+});
+
+test('the report says how long clouds took, and whether the roots were drawn', () => {
+  const times = summarize([16, 17, 16]);
+  const place = (name, sharpening, roots) => ({ name, turning: times, still: times, sharpening, readySeconds: null, codeMs: 2, size: '1x1', rays: '', roots });
+  const write = (places) => writeReport({ date: '', browser: '', card: '', quality: '', drawn: '', window: '', limits: '', places, stalls: [], textures: {} });
+  const good = { seen: true, lost: 0 };
+  const text = write([place('Crab', { sharp: 1.52, finished: 4.4, gaveUp: 10 }, good), place('Orion', { sharp: 3, finished: null, gaveUp: 10 }, good)]);
+  assert.match(text, /Crab .*1\.5 s +4\.4 s/);
+  assert.match(text, /Orion .*3\.0 s +over 10 s/);
+  assert.match(text, /roots were drawn everywhere/);
+  assert.match(write([place('Crab', null, good), place('Orion', null, { seen: true, lost: 2 })]), /missing in 2 checks, first at Orion, and came back/);
+  assert.match(write([place('Crab', null, null)]), /not checked/);
 });

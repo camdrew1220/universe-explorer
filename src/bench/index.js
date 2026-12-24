@@ -8,7 +8,8 @@ import { h, setText } from '../ui/dom.js';
 import { causesOf, summarize, writeReport } from './report.js';
 
 const TURN_SECONDS = 3;
-const STILL_SECONDS = 3.5;
+const STILL_SECONDS = 2; // timed once every cloud is finished
+const SHARPEN_SECONDS = 10; // the longest wait for that
 const SETTLE_SECONDS = 1; // after arriving, before timing starts
 const PATIENCE_SECONDS = 20; // to wait for a place to be made
 const TURN_DEGREES = 8; // a second
@@ -52,7 +53,7 @@ export function createBench(ctx, { only = null, seconds = 1 } = {}) {
   const main = h('button.primary', { onclick: () => run() }, 'Start');
   const output = h('textarea', { hidden: true, readOnly: true, rows: 34, spellcheck: false, 'aria-label': 'Results' });
   const copy = h('button.primary', { hidden: true, onclick: copyAll }, 'Copy results');
-  const intro = h('p', {}, `This visits ${stops.length} places and flies two trips, which takes about ${Math.ceil((stops.length * 9) / 60)} minutes. Make the window as large as you usually fly with, keep it in front, and leave the mouse and keyboard alone until it is done.`);
+  const intro = h('p', {}, `This visits ${stops.length} places and flies two trips, which takes about ${Math.ceil((stops.length * 13) / 60)} minutes. Make the window as large as you usually fly with, keep it in front, and leave the mouse and keyboard alone until it is done.`);
   const levels = h('span.choices', {}, ...['low', 'medium', 'high'].map((level) => h('button', { onclick: () => settings.set('quality', level), 'data-level': level }, level[0].toUpperCase() + level.slice(1))));
   const panel = h('section.bench', { 'aria-label': 'Speed test' }, h('h2', {}, 'Speed test'), intro, levels, status, output, h('div.actions', {}, main, copy));
   document.getElementById('ui').append(panel);
@@ -86,6 +87,20 @@ export function createBench(ctx, { only = null, seconds = 1 } = {}) {
   }
   const isReady = () => !ctx.galaxy.waiting && !work.busy;
 
+  /** Waits for the clouds in view to finish. @returns seconds until they looked sharp and were finished, null for never, or null if there are none */
+  async function sharpen() {
+    if (!refinerReport().length) return null;
+    const after = { sharp: null, finished: null, gaveUp: SHARPEN_SECONDS };
+    let since = 0;
+    await during((ms) => {
+      since += ms / 1000;
+      const pictures = refinerReport();
+      for (const key of ['sharp', 'finished']) if (pictures.every((picture) => picture[key])) after[key] ??= since;
+      return after.finished !== null || since > SHARPEN_SECONDS;
+    });
+    return after;
+  }
+
   async function visit({ id, inside }) {
     const place = atlas.get(id);
     where = `${inside ? 'Inside ' : ''}${place.name}`;
@@ -107,18 +122,14 @@ export function createBench(ctx, { only = null, seconds = 1 } = {}) {
     const turning = await frames(TURN_SECONDS, ({ dt }) => {
       flight.state.orientation = quatMultiply(flight.state.orientation, quatFromAxisAngle({ x: 0, y: 1, z: 0 }, (TURN_DEGREES * dt * Math.PI) / 180));
     });
+    const rays = refinerReport().map((picture) => `${(picture.rays / 1e6).toFixed(2)}M`).join('+');
     where = where.replace(', turning', ', holding still');
-    let since = 0;
-    let sharpSeconds = null;
-    const still = await frames(STILL_SECONDS, ({ dt }) => {
-      since += dt;
-      const pictures = refinerReport();
-      if (sharpSeconds === null && pictures.length && pictures.every(({ finished }) => finished)) sharpSeconds = since;
-    });
+    const sharpening = await sharpen();
+    const still = await frames(STILL_SECONDS);
     const { width, height } = renderer.domElement;
     return {
-      name: where.replace(', holding still', ''), turning, still, sharpSeconds, readySeconds, codeMs: turning.codeMs,
-      size: `${width}x${height}`, rays: refinerReport().map(({ rays }) => `${(rays / 1e6).toFixed(2)}M`).join('+'),
+      name: where.replace(', holding still', ''), turning, still, sharpening, readySeconds, codeMs: turning.codeMs,
+      size: `${width}x${height}`, rays, roots: ctx.flight.ship.rootsReport,
     };
   }
 
@@ -130,7 +141,7 @@ export function createBench(ctx, { only = null, seconds = 1 } = {}) {
     const turning = await frames(TRIP_SECONDS / seconds);
     const still = await frames(STILL_SECONDS);
     const { width, height } = renderer.domElement;
-    return { name: where, turning, still, sharpSeconds: null, readySeconds: null, codeMs: turning.codeMs, size: `${width}x${height}`, rays: '' };
+    return { name: where, turning, still, sharpening: null, readySeconds: null, codeMs: turning.codeMs, size: `${width}x${height}`, rays: '', roots: ctx.flight.ship.rootsReport };
   }
 
   let started = 0;
