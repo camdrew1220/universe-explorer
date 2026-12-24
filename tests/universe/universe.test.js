@@ -38,7 +38,7 @@ test('every galaxy with a record of its own follows the format in CLAUDE.md', ()
     assert.match(place.id, /^[a-z0-9-]+$/);
     assert.ok(PLACE_KINDS.includes(place.kind) && TRUTH_LABELS.includes(place.label), place.id);
     assert.ok(place.name && place.note && ['galaxies', 'imagined', 'edge'].includes(place.group), place.id);
-    assert.ok(viewingDistanceKm(place) > place.radiusKm, `${place.id}: seen from inside`);
+    assert.ok(place.group === 'edge' || viewingDistanceKm(place) > place.radiusKm, `${place.id}: seen from inside`);
     if (place.group === 'imagined') assert.equal(place.label, 'imagined', place.id);
     if (place.kind !== 'galaxy') continue;
     const { magnitude, redness, up, luck } = place.galaxy; // how it looks from far away

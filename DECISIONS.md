@@ -428,3 +428,34 @@ Choices made along the way, and why. Each area writes under its own heading.
 - **The Drifter's bell is five nested veils of old stars.** Real jellyfish galaxies are disks with ragged tails. Its symmetry is the made-up, unsettling part, and its card says so. The tentacles fork the way the ship's roots do.
 - **Arrivals reveal by distance, not by time.** The Drifter's tentacles and the Hearth's shells come out as the ship nears, as they would for an eye getting used to the dark. A clock would have forced the picture to be drawn anew the whole time and kept it from getting sharp. Through the telescope, from far away, they show only their brightest parts.
 - **Known limits:** nothing moves, because none of it would in a lifetime. Dust inside the Tempest is soft right beside the ship.
+
+## Universe: real galaxies
+
+- **The maps come from telescopes, the depth from us.** Each galaxy is turned until we look straight down on it, using its measured tilt, and the picture is kept as a map of its dust, young stars and gas. The app then builds light and dust around that map in 3D. From Earth's side it matches the photograph, and from any other side it still has depth. Where one side can only be guessed, the note says so.
+- **Different light for different things.** Infrared (WISE, Webb) shows where dust is, ultraviolet (GALEX) and blue where young stars are. A plain color photograph mixes these up, and tilting it would only have given a flat, tilted photograph.
+- **The Magellanic Clouds are made of real stars.** 26,000 and 9,000 of their brightest, from Gaia, stand where they are on the sky. Only how far in front or behind each one is, is Modeled. The Small Cloud is long in depth, as its pulsing stars show.
+- **The Cigar has two pictures in one.** From Earth's side its red wind is Hubble's. As you fly around it, it turns into a Modeled wind along the same two cones, because a picture seen from the side would become streaks.
+- **The Sombrero and M87 are made from measured numbers.** They are so smooth that their profile says it all, and the ring of dust, the jet and thousands of star clusters are added.
+- **The Antennae are two tilted disks that cut into each other,** with one tail curving toward us and the other away, as in simulations. The tails are traced from a deep survey. They reach much farther than Hubble's picture, which is why the galaxy looks small at first.
+- **The Cartwheel's companions are drawn too,** in the plane of the wheel, because nobody knows how far in front or behind they are.
+- **Distances** are the newest measured ones, not always the ones in old press releases: the Antennae 69 million light-years, the Sombrero 31.1, the Cartwheel 420. The records are the only place that holds them.
+- **From home each galaxy has its own small portrait,** taken inside the app from Earth's direction (25 KB for all eight). Before, a general recipe drew a spiral with the right tilt, so the Cigar and the Antennae looked wrong. The full picture takes over through the telescope or on arrival, and the change can't be seen because both show the same thing.
+- **Nothing is drawn twice.** Gaia's map of the sky already holds both Magellanic Clouds, so near home they are left to the map, also through the telescope. All others are left out of the catalogs.
+- **Inside our galaxy no other galaxy is built in full,** except through the telescope or at the start of a trip there. So nothing that was built before gets slower.
+- **They are shown brighter than the eye would see,** and the notes say so. Our own galaxy's dust still hides them where it really does.
+
+## Universe: the ending and the way home
+
+- **The edge lies toward the Hubble Deep Field**, the small patch of sky in Ursa Major where Hubble found thousands of galaxies in 1995. It is as far as the oldest light we see has come from: about 45 billion light-years today. The way back also comes in high over the Milky Way's disk, so the whole of it is seen on the way home.
+- **On arrival it is an ordinary place.** A loose group of about 365 galaxies, much like the one we live in, with 15 large ones set by hand so there is something to look at on every side. Nothing stands in front of the way home. It is labeled Modeled; being there is Imagined, and the card says so.
+- **The threads of the web can be seen there, and only there and on the trips to and from it.** Each galaxy is joined to the nearest brighter one, which gives a river system: small streams run into larger ones, and the largest meet where clusters are. A first version drew the gas as fog, and it looked like a nebula. The real threads are far too thin and faint to see, so the card calls them Modeled.
+- **What is too far to shift is painted once** onto the six sides of a cube around the resting place, and costs almost nothing after that. The ship can sit there for hours without the fan starting.
+- **The oldest light is a dim red glow with ripples about a degree wide.** Real eyes would see nothing, because it is microwaves now, and the ripples differ by one part in 100,000. Both are made visible, just barely, and the card says so. It comes up slowly over the first 48 seconds, as eyes do in the dark.
+- **Home cannot be pointed out.** Turning around shows more galaxies and the same glow. A mark would break the quiet, and not finding it is the point.
+- **The ship drifts by itself when nobody steers,** at a pace that shifts the nearest galaxies over minutes, and turns once around in half an hour. The blossoms breathe about once in ten seconds. Its other light is turned down, so that the ship is not the brightest thing there is.
+- **It turns the right way up long before it arrives**, so that nothing moves at the end but the galaxies.
+- **"Go home" from there is a fall of 42 seconds along its own path** (`src/flight/fall.js`), and not a Cruise. The distance shrinks by the clock, so every second shows as much as the one before, whether it crosses a billion light-years or the orbit of the Moon. It is one curve from start to finish, with no cut and no change of scene.
+- **It ends with an eclipse and then a sunrise.** The ship comes in on Earth's night side with the Sun straight ahead, so Earth covers it first. The Sun then comes up over the morning side, with city lights below. The side is moved if the Moon is in the way. The ship stops about 2,000 miles up, nearer than autopilot does, so that the horizon fills the view.
+- **Skipping lands just before the sunrise**, because that is what the way home is for. Skipping again ends the trip.
+- **Only from beyond about 27 billion light-years.** From anywhere nearer, "Go home" is the 30-second Cruise as before.
+- **Known limits:** the threads around the ship on High take some seconds to paint; on a direct jump they fade in after the galaxies. Very near threads are left out, because up close they are only streaks. The simple ship has no light to dim, and is a dark shape there.
