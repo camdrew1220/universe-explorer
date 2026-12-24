@@ -17,14 +17,16 @@ const MATTER = `
   void matter(vec3 p, float t, float blur, out vec3 light, out vec3 dust) {
     light = vec3(0.0); dust = vec3(0.0);
     if (length(p.xy) > 10.4) return;
-    vec4 wide = lumps(TURN * p * 0.085, blur * 0.085), mid = lumps(p * TURN * 0.27, blur * 0.27);
     // Its middle runs aslant through the depth, and winds.
     float off = p.z - 0.75 * p.x - (textureLod(uNoise, vec3(p.xy * 0.045, 0.3), 1.0).r - 0.5) * 9.0;
+    if (abs(off) > 9.5) return;
+    vec4 wide = lumps(TURN * p * 0.085, blur * 0.085);
     float old = sky(p.xy, max(blur, 0.5)).b;
-    light += vec3(1.0, 0.86, 0.70) * pow(old, 1.8) * exp(-off * off / 26.0) * (0.35 + 1.3 * wide.r) * 0.017;
+    light += vec3(1.0, 0.86, 0.70) * pow(old, 1.8) * exp(-off * off / 22.0) * smoothstep(9.5, 6.0, abs(off)) * (0.35 + 1.3 * wide.r) * 0.017;
     // Young stars and clouds of gas, each somewhere along the line of sight.
     float near = exp(-off * off / 7.0);
     if (near < 0.02) return;
+    vec4 mid = lumps(p * TURN * 0.27, blur * 0.27);
     vec4 fine = lumps(TURN * p.zxy * 0.9 + mid.rgb * 0.3, blur * 0.9);
     vec2 q = p.xy + (mid.rg - 0.5) * 0.9 + (fine.rg - 0.5) * 0.35;
     // Each cloud of gas is somewhere of its own along the line of sight, and no deeper than it is wide.
@@ -43,6 +45,7 @@ export async function create(ctx, place) {
     axes: SMALL_CLOUD.axes,
     block: { min: [-10.4, -10.4, -19], size: [20.8, 20.8, 38] },
     glsl: MATTER,
+    leap: 'float leap(vec3 p) { return max(abs(p.z - 0.75 * p.x) - 12.5, 0.0) * 0.8; }', // it lies aslant in its block
     maps: { uSky: file('small-magellanic-cloud.webp') },
     dots,
     exposure: ({ radii }) => 1.3 + 0.5 * Math.min(1, radii / 3),

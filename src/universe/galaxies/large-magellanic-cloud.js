@@ -22,9 +22,10 @@ const MATTER = `
     p.z -= 0.004 * r * r * sin(atan(p.y, p.x) * 2.0 + 0.6) * smoothstep(6.0, 18.0, r); // it is warped
     float h = abs(p.z);
     // Old stars, in a thick and slightly lumpy sheet.
+    if (h > 5.0) return;
     vec4 wide = lumps(TURN * p * 0.23, blur * 0.23);
     float old = disk(p.xy + (wide.rg - 0.5) * 1.2, max(blur, 0.35)).b;
-    light += vec3(1.0, 0.85, 0.69) * pow(old, 2.0) * (exp(-h / 0.75) * 0.115 + exp(-h / 2.2) * 0.008) * (0.8 + 0.4 * wide.b);
+    light += vec3(1.0, 0.85, 0.69) * pow(old, 2.0) * (exp(-h / 0.75) * 0.115 + exp(-h / 1.8) * smoothstep(5.0, 3.0, h) * 0.010) * (0.8 + 0.4 * wide.b);
     if (h > 1.9) return;
     vec4 fine = lumps(p * TURN * 0.95 + wide.rgb * 0.25, blur * 0.95);
     vec4 wisp = lumps(TURN * p.zxy * 3.3 + fine.rgb * 0.25, blur * 3.3);
@@ -53,7 +54,7 @@ export async function create(ctx, place) {
     axes: LARGE_CLOUD.axes,
     block: { min: [-19.5, -19.5, -13], size: [39, 39, 26] },
     fade: 19.5,
-    leap: 'float leap(vec3 p) { return max(abs(p.z) - 6.5, 0.0); }', // above and below there is only the round glow
+    leap: 'float leap(vec3 p) { return max(abs(p.z) - 5.2, 0.0); }', // above and below there is only the round glow
     layer: 0.55,
     glsl: MATTER,
     maps: { uDisk: file('large-magellanic-cloud.webp') },

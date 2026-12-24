@@ -432,7 +432,7 @@ Choices made along the way, and why. Each area writes under its own heading.
 - **Inside our galaxy no other galaxy is built in full,** except through the telescope or at the start of a trip there. So nothing that was built before gets slower.
 - **Glows fade out before their block ends.** The Sombrero's halo and the Cartwheel's middle ended in straight lines at first. `fade` and `leap` in a recipe give a round glow all the room it needs, while the slow part of the drawing stays inside the disk.
 - **Clouds of glowing gas are thin, torn sheets at different heights,** in the Magellanic Clouds above all. As thick layers they turned into streaks when seen from the side.
-- **Known limits:** from the side the Cigar's wind looks plainer than from Earth, the tails of the Antennae leave the disks a little abruptly, and right beside the Cartwheel's rim its sheet of stars is a soft blue haze. None of it was timed on a real graphics card. In software, Andromeda, the Sombrero, M87 and the Antennae took a third of the Milky Way's time or less.
+- **Known limits:** from the side the Cigar's wind looks plainer than from Earth, the tails of the Antennae leave the disks a little abruptly, and right beside the Cartwheel's rim its sheet of stars is a soft blue haze. None of it was timed on a real graphics card. In software on Medium, the Magellanic Clouds and the Cigar take about as long as the Milky Way, and the others less.
 - **They are shown brighter than the eye would see,** and the notes say so. Our own galaxy's dust still hides them where it really does.
 
 ## Universe: the ending and the way home
