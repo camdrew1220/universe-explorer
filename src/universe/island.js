@@ -135,7 +135,10 @@ const march = (recipe, steps) => {
     }
     ${balls.map(({ color = [1, 0.76, 0.5], light = 1 }, i) => `c += clear * ${vec3(color.map((x) => x * light))} * (upTo(b${i}, 1e7) - s${i}) * kept;`).join('\n    ')}
     ${recipe.sheets ? `float far;
-    vec3 thin = clear * sheets(uEye, ray, far);
+    // Seen through a telescope the eye is so far away that a number has no digits left for a thin sheet. So start just before it.
+    float skip = max(0.0, -dot(uEye, ray) - ${Math.hypot(...(recipe.seen ?? recipe.block).size).toFixed(1)});
+    vec3 thin = clear * sheets(uEye + ray * skip, ray, far);
+    far += skip;
     c += thin;
     sumT += dot(thin, vec3(1.0)) * far;
     sumW += dot(thin, vec3(1.0));` : ''}
