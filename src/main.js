@@ -7,6 +7,7 @@ import { createEvents } from './engine/events.js';
 import { createSettings } from './engine/settings.js';
 import { createView } from './engine/view.js';
 import { createSunlight } from './engine/sunlight.js';
+import { createWork } from './engine/work.js';
 import { createLoop } from './engine/loop.js';
 import { createWorlds } from './worlds/index.js';
 import { createFlight } from './flight/index.js';
@@ -34,7 +35,7 @@ function start() {
   const atlas = createAtlas(system, PLACES);
   const sunlight = createSunlight(view, atlas);
 
-  const ctx = { params, events, settings, system, atlas, view, sunlight, input: { blocked: false } };
+  const ctx = { params, events, settings, system, atlas, view, sunlight, work: createWork(view.renderer.getContext()), input: { blocked: false } };
   ctx.flight = createFlight(ctx);
   ctx.worlds = createWorlds(ctx);
   ctx.sky = createSky(ctx);

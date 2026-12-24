@@ -1,20 +1,21 @@
 // The Milky Way in 3D: its light and dust, added up along every line of sight. Modeled.
 //
 // A map of the disk seen from above is painted once. Each frame, rays walk through the thin
-// slab that the map fills, at part of the screen's sharpness, and the result is laid behind
-// the stars. Nothing is drawn, and nothing is made, until the ship sets off from home.
+// slab that the map fills. Several frames together make it sharp (engine/refine.js), and the
+// result is laid behind the stars. Nothing is drawn, and nothing is made, until the ship sets off from home.
 
 import * as THREE from 'three';
 import { compile } from '../../engine/compile.js';
 import { getQuality } from '../../engine/quality.js';
+import { SHOW, createRefiner, showUniforms, showVertex } from '../../engine/refine.js';
 import { MODEL_AXES, SHAPE, crowding, toModel } from './model.js';
 import { MAP_WIDTH, PAINT } from './paint.js';
 
 const LEVELS = {
-  // `outside` is the sharpness once the whole galaxy is in view, and `most` caps the pixels in a big window.
-  1024: { map: 1024, scale: 0.4, outside: 0.6, most: 0.5e6, steps: 34 },
-  2048: { map: 2048, scale: 0.5, outside: 0.75, most: 1.1e6, steps: 56 },
-  4096: { map: 4096, scale: 0.7, outside: 1, most: 2.6e6, steps: 80 },
+  // `rays` is how many lines of sight are followed each frame, and half as many where a nebula is drawn too.
+  1024: { map: 1024, rays: 0.15e6, steps: 34 },
+  2048: { map: 2048, rays: 0.4e6, steps: 48 },
+  4096: { map: 4096, rays: 0.8e6, steps: 64 },
 };
 const STRIPS = 8; // the map is painted over this many frames
 
@@ -28,13 +29,15 @@ const HEADER = `
   in vec2 vUv;
   out vec4 outColor;`;
 
-const march = (steps) => `${HEADER}
+const march = (steps) => `${HEADER.replace('out vec4', 'layout(location = 0) out vec4')}
+  layout(location = 1) out vec4 outDepth;
   uniform sampler2D uMap;
   uniform sampler3D uNoise;
   uniform vec3 uEye; // model axes, thousands of light-years
   uniform mat3 uTurn; // camera to model axes
   uniform vec2 uSpread;
-  uniform float uBrightness, uExposure, uPixel, uFloor, uInside;
+  uniform vec4 uRect; // the part of the screen that is drawn, -1 to 1
+  uniform float uJitter, uExposure, uPixel, uFloor, uInside;
   const int STEPS = ${steps};
   const float HALF = 2.4; // half the thickness of the slab
   const float REACH = 58.0;
@@ -69,8 +72,9 @@ const march = (steps) => `${HEADER}
   }
 
   void main() {
-    vec3 ray = normalize(uTurn * vec3((vUv * 2.0 - 1.0) * uSpread, -1.0));
+    vec3 ray = normalize(uTurn * vec3(mix(uRect.xy, uRect.zw, vUv) * uSpread, -1.0));
     vec3 c = vec3(0.0), clear = vec3(1.0);
+    float sumT = 0.0, sumW = 1e-6;
     float rz = abs(ray.z) < 1e-5 ? 1e-5 : ray.z;
     float a = (-HALF - uEye.z) / rz, b = (HALF - uEye.z) / rz;
     float start = max(min(a, b), 0.0), end = max(a, b);
@@ -92,7 +96,7 @@ const march = (steps) => `${HEADER}
     float summed = allTo(0.0, bulge, core);
     c += vec3(0.95, 0.80, 0.66) * (upTo(halo, 1e4) - upTo(halo, 0.0)) * 0.0011;
     if (end > start) {
-      float shake = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+      float shake = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + 0.61803399 * uJitter);
       float span = end - start;
       // Steps grow with distance, so what is near keeps its shape. On rays that cross the
       // disk steeply they crowd around its middle instead, where all the dust is.
@@ -108,8 +112,7 @@ const march = (steps) => `${HEADER}
         float crowd = side > 0.0 ? middle + u * mix(0.12, 1.0, pow(abs(u) / side, 1.6)) : x;
         float next = mix((exp(grow * x) - 1.0) / whole, crowd, steep);
         float t = start + span * mix(before, next, 0.5);
-        // A little scatter hides the steps, but up close it would only add grain.
-        t += (shake - 0.5) * span * (next - before) * mix(0.6, 1.0, smoothstep(2.0, 20.0, t));
+        t += (shake - 0.5) * span * (next - before);
         float stride = span * (next - before);
         float after = start + span * next;
         before = next;
@@ -134,7 +137,11 @@ const march = (steps) => `${HEADER}
         float dust = m.a * 2.0 * exp(-pow(high / tall, 1.5)) * mix(7.0, 4.2, uInside) * mix(1.0, 0.06 + 2.6 * torn * torn * (0.5 + n.b * 0.7), close2 * 0.85 + 0.15);
         vec3 left = exp(-dust * stride * mix(vec3(0.68, 1.0, 1.40), vec3(0.84, 1.0, 1.17), uInside)); // dust reddens what it hides
         float sum = allTo(after, bulge, core);
-        c += clear * (light * stride + OLD * (sum - summed)) * mix(vec3(1.0), left, 0.5);
+        vec3 add = clear * (light * stride + OLD * (sum - summed)) * mix(vec3(1.0), left, 0.5);
+        c += add;
+        float w = dot(add, vec3(1.0)) + 0.02 * dot(clear, 1.0 - left);
+        sumT += w * t;
+        sumW += w;
         c += clear * (1.0 - left) * m.g * vec3(0.10, 0.12, 0.17); // starlight caught by the dust
         summed = sum;
         clear *= left;
@@ -146,41 +153,42 @@ const march = (steps) => `${HEADER}
     float bright = max(dot(c, vec3(0.3, 0.5, 0.2)), 1e-6);
     c *= bright / (bright + uFloor);
     c = c / (1.0 + max(c.r, max(c.g, c.b)) * 0.45);
-    outColor = vec4(c * uBrightness, 1.0);
+    outColor = vec4(c, 1.0);
+    outDepth = vec4(sumW > 1e-5 ? sumT / sumW : 50.0);
   }`;
 
 const OVER = `${HEADER}
-  uniform sampler2D image;
-  void main() {
-    // The steps are shuffled in a pattern that nine neighbors even out.
-    vec2 t = 1.0 / vec2(textureSize(image, 0));
-    vec4 sum = vec4(0.0);
-    for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) sum += texture(image, vUv + t * vec2(x, y));
-    outColor = sum / 9.0;
-  }`;
+  uniform float uBrightness;
+  ${SHOW}
+  void main() { outColor = vec4(picture(vUv).rgb * uBrightness, 1.0); }`;
+const FACE_LOOKS = 5; // frames added up for a picture that is drawn once
 
 export function createVolume({ view, settings }, noise) {
   const { renderer } = view;
-  const { map: mapSize, scale, outside: scaleOutside, most, steps } = LEVELS[getQuality(settings).textureSize] ?? LEVELS[2048];
+  const { map: mapSize, rays, steps } = LEVELS[getQuality(settings).textureSize] ?? LEVELS[2048];
   const makeMaterial = (fragmentShader, uniforms, extra) => new THREE.RawShaderMaterial({
     glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, vertexShader: VERTEX, fragmentShader, uniforms, ...extra,
   });
   const map = new THREE.WebGLRenderTarget(mapSize, mapSize, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
   map.texture.mipmapsAutoUpdate = false;
-  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
+  const refiner = createRefiner(renderer);
+  let side = null; // for pictures of other directions, while the black hole asks for them
   const paint = makeMaterial(PAINT, {});
   const walk = makeMaterial(march(steps), {
     uMap: { value: map.texture }, uNoise: { value: noise.texture }, uEye: { value: new THREE.Vector3() }, uTurn: { value: new THREE.Matrix3() },
-    uSpread: { value: new THREE.Vector2() }, uBrightness: { value: 0 }, uExposure: { value: 1 }, uPixel: { value: 1 }, uFloor: { value: 0 }, uInside: { value: 1 },
+    uSpread: { value: new THREE.Vector2() }, uRect: { value: new THREE.Vector4() }, uJitter: { value: 0 }, uExposure: { value: 1 }, uPixel: { value: 1 }, uFloor: { value: 0 }, uInside: { value: 1 },
   });
-  const over = makeMaterial(OVER, { image: { value: target.texture } }, { transparent: true, blending: THREE.AdditiveBlending });
+  const over = makeMaterial(OVER, { ...showUniforms(), uBrightness: { value: 0 } }, { vertexShader: showVertex, side: THREE.DoubleSide, transparent: true, blending: THREE.AdditiveBlending });
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
   const triangle = new THREE.Mesh(geometry, paint);
   triangle.frustumCulled = false;
   const scene = new THREE.Scene().add(triangle);
   const camera = new THREE.Camera();
-  const overlay = new THREE.Mesh(geometry, over);
+  const quad = new THREE.BufferGeometry();
+  quad.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0], 3));
+  quad.setIndex([0, 1, 2, 1, 3, 2]);
+  const overlay = new THREE.Mesh(quad, over);
   overlay.frustumCulled = false;
   overlay.renderOrder = 0.5; // over Gaia's map, behind the stars
   overlay.visible = false;
@@ -188,7 +196,7 @@ export function createVolume({ view, settings }, noise) {
   const toModelAxes = new THREE.Matrix3().set(...MODEL_AXES.flatMap(({ x, y, z }) => [x, y, z]));
 
   let exposure = 0;
-  let sharp = false; // drawn at the sharpness for outside
+  const rect = new THREE.Vector4();
   let painted = 0;
   function drawInto(output, material) {
     triangle.material = material;
@@ -207,8 +215,10 @@ export function createVolume({ view, settings }, noise) {
     async compile() {
       triangle.material = paint;
       await compile(renderer, scene, camera, map);
-      triangle.material = walk;
-      await compile(renderer, scene, camera, target);
+      refiner.triangle.material = walk;
+      await compile(renderer, refiner.scene, refiner.camera, refiner.raysTarget);
+      refiner.triangle.material = refiner.settle;
+      await compile(renderer, refiner.scene, refiner.camera, refiner.keptTarget);
     },
     /** Paint one more strip of the map. Call once a frame until `ready`. */
     step() {
@@ -222,38 +232,55 @@ export function createVolume({ view, settings }, noise) {
       drawInto(map, paint);
       renderer.setRenderTarget(before);
     },
-    /** @param share 0 to 1, how much of the galaxy's light is this model's */
-    update({ share, brightness }) {
+    /**
+     * @param share 0 to 1, how much of the galaxy's light is this model's
+     * @param crowded true if something else needs the graphics card as much
+     * @param once draw a finished picture now, for another direction than the ship's
+     */
+    update({ share, brightness, crowded = false, once = false }) {
       overlay.visible = this.ready && share > 0;
-      if (!overlay.visible) return;
+      if (!once) {
+        side?.dispose();
+        side = null;
+      }
+      if (!overlay.visible) {
+        refiner.skip();
+        return;
+      }
       const [x, y, z] = toModel(view.cameraPosition());
       const outside = THREE.MathUtils.smoothstep(Math.max(Math.abs(z) / 1000, Math.hypot(x, y) / 1000 - 45), 1, 14);
-      sharp = outside > (sharp ? 0.4 : 0.6);
       const { width, height, pixelRatio } = view.size;
-      const pixels = Math.min(pixelRatio * (sharp ? scaleOutside : scale), Math.sqrt(most / (width * height)));
-      target.setSize(Math.ceil(width * pixels), Math.ceil(height * pixels));
-      const { uEye, uTurn, uSpread, uBrightness, uExposure, uPixel, uFloor, uInside } = walk.uniforms;
+      const { uEye, uTurn, uSpread, uExposure, uPixel, uFloor, uInside } = walk.uniforms;
       uEye.value.set(x, y, z).divideScalar(1000);
       const { orientation, fov } = view.camera;
       const turn = new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion(orientation.x, orientation.y, orientation.z, orientation.w));
       uTurn.value.setFromMatrix4(turn).premultiply(toModelAxes);
       const high = Math.tan((fov * Math.PI) / 360);
       uSpread.value.set((high * width) / height, high);
-      uPixel.value = ((2 * high) / target.height) * (mapSize / MAP_WIDTH); // map pixels per drawn pixel, a thousand light-years away
+      uPixel.value = ((2 * high) / (height * pixelRatio)) * (mapSize / MAP_WIDTH); // map pixels per drawn pixel, a thousand light-years away
       // Like an eye, darker where stars crowd around the ship. Outside, the whole can shine.
       const heart = 0.14 + 0.86 * THREE.MathUtils.smoothstep(Math.hypot(x, y, z * 1.5), 0, 9000); // the middle is far more crowded still
       const above = THREE.MathUtils.smoothstep(Math.abs(z) / 1000, 8, 40);
       uExposure.value = THREE.MathUtils.lerp((2.6 * heart) / Math.max(1, crowding(Math.hypot(x, y, z))), 1.05 + 0.9 * above, Math.min(1, outside * 2.5));
       uInside.value = 1 - outside;
       uFloor.value = 0.06 * (1 - outside); // from inside, the sky far from the band stays dark
-      uBrightness.value = share * brightness * (1 + 0.6 * outside);
-      exposure = uBrightness.value * (0.35 + 0.65 * outside);
-      const before = renderer.getRenderTarget();
-      drawInto(target, walk);
-      renderer.setRenderTarget(before);
+      over.uniforms.uBrightness.value = share * brightness * (1 + 0.6 * outside);
+      exposure = over.uniforms.uBrightness.value * (0.35 + 0.65 * outside);
+      const job = {
+        material: walk, screen: [Math.floor(width * pixelRatio), Math.floor(height * pixelRatio)], rect: rect.set(-1, -1, 1, 1),
+        budget: rays * (crowded ? 0.5 : 1), eye: uEye.value, turn: uTurn.value, spread: uSpread.value, near: 0.05, show: over.uniforms,
+      };
+      if (!once) {
+        refiner.draw(job);
+        return;
+      }
+      side ??= createRefiner(renderer);
+      side.skip();
+      for (let i = 0; i < FACE_LOOKS; i++) side.draw(job);
     },
     dispose() {
-      for (const item of [map, target, paint, walk, over, geometry]) item.dispose();
+      for (const item of [map, refiner, paint, walk, over, geometry, quad]) item.dispose();
+      side?.dispose();
     },
   };
 }

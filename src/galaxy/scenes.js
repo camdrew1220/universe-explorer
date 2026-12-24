@@ -53,9 +53,10 @@ export function createScenes(ctx) {
     accuracyOf: (place) => live.get(place.id)?.scene?.accuracy ?? null,
     /** The live scene of a place, for tools, or null. */
     sceneOf: (id) => live.get(id)?.scene ?? null,
-    async whenReady() {
-      while ([...live.values()].some(({ loading }) => loading)) await Promise.all([...live.values()].map(({ loading }) => loading));
-    },
+    /** True while a scene that is wanted is not ready yet. */
+    get loading() { return [...live.values()].some(({ loading }) => loading); },
+    /** True while a scene is drawn that costs as much as the Milky Way itself. */
+    get crowded() { return [...live.values()].some(({ scene }) => scene?.heavy?.()); },
     /** Nothing here is drawn until the next update. */
     hide() { for (const { scene } of live.values()) if (scene?.object) scene.object.visible = false; },
     update(frame) {

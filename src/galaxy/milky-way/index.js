@@ -32,8 +32,8 @@ export function createMilkyWay(ctx, noise) {
   }
   build();
   /** @param share 0 to 1, how much of the galaxy's light is this model's */
-  function show(share) {
-    volume.update({ share, brightness: sky.dimming });
+  function show(share, how) {
+    volume.update({ share, brightness: sky.dimming, ...how });
     sparks.points.visible = volume.overlay.visible;
     if (sparks.points.visible) sparks.update({ exposure: volume.exposure });
   }
@@ -62,9 +62,10 @@ export function createMilkyWay(ctx, noise) {
       scene.children.find(({ name }) => name === 'milky-way').visible = false;
       show(1);
     },
-    hide() { volume.overlay.visible = false; sparks.points.visible = false; stars.points.visible = false; },
-    update(lyFromHome) {
-      show(1 - mapShare(lyFromHome));
+    hide() { volume.update({ share: 0 }); sparks.points.visible = false; stars.points.visible = false; },
+    /** @param how `crowded` and `once`, see volume.js */
+    update(lyFromHome, how) {
+      show(1 - mapShare(lyFromHome), how);
       stars.points.visible = lyFromHome > STARS_FROM_LY;
       if (stars.points.visible) stars.update({ brightness: 0.5 + 0.5 * sky.dimming });
     },
