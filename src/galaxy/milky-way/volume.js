@@ -12,7 +12,7 @@ import { MODEL_AXES, SHAPE, crowding, toModel } from './model.js';
 import { MAP_WIDTH, PAINT } from './paint.js';
 
 const LEVELS = {
-  // `rays` is how many lines of sight are followed each frame, and half as many where a nebula is drawn too.
+  // `rays` is how many lines of sight are followed each frame, and half as many while the ship moves among nebulae.
   1024: { map: 1024, rays: 0.15e6, steps: 34 },
   2048: { map: 2048, rays: 0.4e6, steps: 48 },
   4096: { map: 4096, rays: 0.8e6, steps: 64 },
@@ -274,7 +274,7 @@ export function createVolume({ view, settings }, noise) {
       exposure = over.uniforms.uBrightness.value * (0.35 + 0.65 * outside);
       const job = {
         material: walk, screen: [Math.floor(width * pixelRatio), Math.floor(height * pixelRatio)], rect: rect.set(-1, -1, 1, 1),
-        budget: rays * (crowded ? 0.5 : 1), eye: uEye.value, turn: uTurn.value, spread: uSpread.value, near: 0.05, show: over.uniforms,
+        budget: rays * (crowded ? 0.5 : 1), atRest: rays, eye: uEye.value, turn: uTurn.value, spread: uSpread.value, near: 0.05, show: over.uniforms,
       };
       if (!once) {
         refiner.draw(job);
@@ -282,7 +282,7 @@ export function createVolume({ view, settings }, noise) {
       }
       side ??= createRefiner(renderer);
       side.skip();
-      for (let i = 0; i < FACE_LOOKS; i++) side.draw(job);
+      for (let i = 0; i < FACE_LOOKS; i++) side.draw({ ...job, parts: 1 });
     },
     dispose() {
       for (const item of [map, refiner, paint, walk, over, geometry, quad]) item.dispose();

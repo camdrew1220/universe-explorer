@@ -5,7 +5,8 @@
 // large pixel every time, and adds what they find to a picture kept at the screen's full
 // sharpness. While the ship moves, the kept picture is moved along with it, by how far away
 // its light came from. While it stands still, every pixel collects rays of its own until it is
-// as sharp as if all of them had been followed at once. Then the work stops until something moves.
+// as sharp as if all of them had been followed at once: the middle of the screen first, then the
+// parts around it (refine-plan.js). Then the work stops until something moves.
 //
 // A material drawn this way writes its color (and in alpha how much shows through) to output
 // 0, and the distance its light came from to the red of output 1. It has these uniforms, which
@@ -14,7 +15,7 @@
 
 import * as THREE from 'three';
 import { compile } from './compile.js';
-import { createStillness, framesToFinish, shiftAt, smallSize, wholePixels } from './refine-plan.js';
+import { createSharpening, createStillness, shiftAt, smallSize, wholePixels } from './refine-plan.js';
 
 const FREE_AFTER = 120; // frames out of sight before its memory is let go
 const GROW = [0.25, 0.5, 0.75, 1]; // sizes the kept pictures come in, as shares of the screen
@@ -35,6 +36,7 @@ const SETTLE = `
   uniform vec2 uSpread, uLastSpread;
   uniform vec4 uRect, uLastRect;
   uniform vec2 uSmall, uFull, uKept, uShift; // sizes in pixels: this frame's rays, the picture, the picture before
+  uniform vec4 uPart; // the part of the picture that this frame's rays cover, in pixels: left, bottom, width, height
   uniform float uFresh, uStill, uMost;
 
   // The picture before, through a curve that keeps its crispness (Catmull and Rom's).
@@ -49,8 +51,15 @@ const SETTLE = `
   }
 
   void main() {
+    ivec2 pixel = ivec2(gl_FragCoord.xy);
+    vec2 inPart = (gl_FragCoord.xy - uPart.xy) / uPart.zw;
+    if (min(inPart.x, inPart.y) < 0.0 || max(inPart.x, inPart.y) > 1.0) {
+      outColor = texelFetch(history, pixel, 0);
+      outCount = texelFetch(count, pixel, 0);
+      return;
+    }
     // This frame's rays around this pixel, near ones counting far more.
-    vec2 at = vUv * uSmall - uShift, own = floor(at), off = own + 0.5 - at, zoom = uFull / uSmall;
+    vec2 at = inPart * uSmall - uShift, own = floor(at), off = own + 0.5 - at, zoom = uPart.zw / uSmall;
     ivec2 last = ivec2(uSmall) - 1;
     vec4 sharp = vec4(0.0), soft = vec4(0.0), mean = vec4(0.0), square = vec4(0.0);
     float sharps = 0.0, softs = 0.0;
@@ -78,7 +87,7 @@ const SETTLE = `
       moved = length((ndc - mix(uRect.xy, uRect.zw, vUv)) / (uRect.zw - uRect.xy) * uFull);
     }
     if (kept < 0.5) { outColor = now; outCount = vec4(weight); return; }
-    vec4 old = before(uv);
+    vec4 old = uStill > 0.5 ? texelFetch(history, pixel, 0) : before(uv);
     float have = textureLod(count, clamp(uv * uKept, vec2(0.5), uKept - 0.5) / vec2(textureSize(count, 0)), 0.0).r;
     if (uStill < 0.5) {
       // Moved: nothing may linger that this frame's rays do not agree with.
@@ -104,17 +113,25 @@ export const SHOW = `
   vec4 picture(vec2 uv) { return textureLod(image, clamp(uv * uUsed, vec2(0.5), uUsed - 0.5) / vec2(textureSize(image, 0)), 0.0); }`;
 export const showUniforms = () => ({ image: { value: null }, uUsed: { value: new THREE.Vector2(1, 1) }, uRect: { value: new THREE.Vector4(-1, -1, 1, 1) } });
 
-/** `rays`: the share of the usual rays to follow. Fewer take longer to become sharp, and are just as sharp then. */
-export const tuning = { rays: 1 };
+/**
+ * `rays`: the share of the usual rays to follow. Fewer take longer to become sharp, and are just
+ * as sharp then. `patience`: the same again, but only while the camera stands still.
+ */
+export const tuning = { rays: 1, patience: 1 };
 
 /** Every live one, for ?bench. */
 const all = new Set();
-/** What was drawn last: `{ rays, pixels, finished }` for each picture on screen. */
+/**
+ * What was drawn last, for each picture on screen: `{ rays, pixels, still, sharp, finished }`.
+ * `sharp` is when it looks finished, and `finished` when it is.
+ */
 export const refinerReport = () => [...all].filter(({ seen }) => seen).map(({ report }) => ({ ...report }));
+/** Is a picture on screen still becoming sharp, with the camera at rest? */
+export const isSharpening = () => [...all].some(({ seen, report }) => seen && report.still && !report.finished);
 
 /**
  * @param most how much a pixel may collect while the camera stands still; fewer lets a picture that changes keep up
- * @param rest once finished, draw only one frame in this many; 0 stops until the camera moves
+ * @param rest once finished, draw a part only in one frame of this many; 0 stops until the camera moves
  */
 export function createRefiner(renderer, { most = 64, rest = 0 } = {}) {
   const half = { type: THREE.HalfFloatType, depthBuffer: false };
@@ -133,7 +150,7 @@ export function createRefiner(renderer, { most = 64, rest = 0 } = {}) {
       uMoved: { value: new THREE.Vector3() }, uTurn: { value: new THREE.Matrix3() }, uLastTurn: { value: new THREE.Matrix3() },
       uSpread: { value: new THREE.Vector2(1, 1) }, uLastSpread: { value: new THREE.Vector2(1, 1) },
       uRect: { value: new THREE.Vector4() }, uLastRect: { value: new THREE.Vector4() },
-      uSmall: { value: new THREE.Vector2() }, uFull: { value: new THREE.Vector2() }, uKept: { value: new THREE.Vector2() }, uShift: { value: new THREE.Vector2() },
+      uSmall: { value: new THREE.Vector2() }, uFull: { value: new THREE.Vector2() }, uKept: { value: new THREE.Vector2() }, uShift: { value: new THREE.Vector2() }, uPart: { value: new THREE.Vector4() },
       uFresh: { value: 1 }, uStill: { value: 0 }, uMost: { value: most },
     },
   });
@@ -144,11 +161,12 @@ export function createRefiner(renderer, { most = 64, rest = 0 } = {}) {
   const scene = new THREE.Scene().add(triangle);
   const camera = new THREE.Camera();
   const stillness = createStillness();
+  const sharpening = createSharpening();
   const lastEye = new THREE.Vector3();
-  const self = { seen: false, report: { rays: 0, pixels: 0, finished: false } };
+  const self = { seen: false, report: { rays: 0, pixels: 0, still: false, sharp: false, finished: false } };
   all.add(self);
 
-  let turns = 0; // frames drawn
+  let turns = 0; // frames drawn on the move
   let idle = 0; // frames since it was finished
   let fresh = true;
   let unseen = 0;
@@ -200,49 +218,65 @@ export function createRefiner(renderer, { most = 64, rest = 0 } = {}) {
      * @param eye, turn, spread the camera: its place, its axes and the tangents of half its view, in the material's own units
      * @param near distance in those units of the nearest thing worth seeing
      * @param changed true if the picture changed for another reason than the camera, so that it has to settle again
+     * @param atRest the budget while the camera stands still, if it is another one
+     * @param parts how many parts may be drawn in one frame while the camera stands still
      * @param show uniforms from `showUniforms`, which are pointed at the result
      */
-    draw({ material, screen: [screenWidth, screenHeight], rect, budget, eye, turn, spread, near, changed = false, show }) {
+    draw({ material, screen: [screenWidth, screenHeight], rect, budget, eye, turn, spread, near, changed = false, atRest = budget, parts = 4, show }) {
       unseen = 0;
       self.seen = true;
       const [left, bottom, width, height] = wholePixels(rect.toArray(), screenWidth, screenHeight);
       rect.set((left / screenWidth) * 2 - 1, (bottom / screenHeight) * 2 - 1, ((left + width) / screenWidth) * 2 - 1, ((bottom + height) / screenHeight) * 2 - 1);
-      const [w, h] = smallSize(width, height, budget * tuning.rays);
       const u = settle.uniforms;
       const sameRect = u.uLastRect.value.equals(rect) && u.uKept.value.x === width && u.uKept.value.y === height;
       const still = stillness.add({ eye: eye.toArray(), turn: turn.elements, spread: spread.toArray(), height: screenHeight }, near) && sameRect && !fresh && !changed;
       if (!still && stillness.frames > 0) stillness.reset();
-      const finished = still && stillness.frames > framesToFinish(w * h, width * height);
-      Object.assign(self.report, { rays: w * h, pixels: width * height, finished });
-      idle = finished ? idle + 1 : 0;
-      if (finished && !(rest && idle % rest === 0)) return;
+      const { finished } = sharpening;
+      idle = still && finished ? idle + 1 : 0;
+      if (idle && !(rest && idle % rest === 0)) {
+        self.report.rays = 0;
+        return;
+      }
+      const usual = budget * tuning.rays;
+      let jobs;
+      if (still) {
+        jobs = sharpening.next(idle ? usual : atRest * tuning.rays * tuning.patience, idle ? 1 : parts);
+      } else {
+        sharpening.start(width, height, atRest * tuning.rays);
+        jobs = [{ rect: [0, 0, width, height], size: smallSize(width, height, usual), turn: turns }];
+        turns += 1;
+      }
+      Object.assign(self.report, { rays: jobs.reduce((sum, { size: [w, h] }) => sum + w * h, 0), pixels: width * height, still, sharp: still && sharpening.sharp, finished: still && sharpening.finished });
 
-      if (rays.width < w || rays.height < h || rays.width * rays.height > 3 * w * h) rays.setSize(Math.ceil(w * 1.1), Math.ceil(h * 1.1));
-      const earlier = current;
-      const next = pictures[current === pictures[0] ? 1 : 0];
-      fit(next, width, height, screenWidth, screenHeight);
-
-      const [dx, dy] = shiftAt(turns);
-      const slideX = (dx * (rect.z - rect.x)) / w;
-      const slideY = (dy * (rect.w - rect.y)) / h;
-      material.uniforms.uRect.value.set(rect.x + slideX, rect.y + slideY, rect.z + slideX, rect.w + slideY);
-      material.uniforms.uJitter.value = turns % 64;
-
-      u.history.value = earlier.textures[0];
-      u.count.value = earlier.textures[1];
       u.uMoved.value.copy(eye).sub(lastEye);
       u.uTurn.value.copy(turn);
       u.uSpread.value.copy(spread);
       u.uRect.value.copy(rect);
-      u.uSmall.value.set(w, h);
       u.uFull.value.set(width, height);
-      u.uShift.value.set(dx, dy);
       u.uFresh.value = fresh ? 1 : 0;
       u.uStill.value = still ? 1 : 0;
-
       const target = renderer.getRenderTarget();
-      pass(material, rays, w, h);
-      pass(settle, next, width, height);
+      for (const { rect: [x, y, across, up], size: [w, h], turn: nth } of jobs) {
+        if (rays.width < w || rays.height < h || rays.width * rays.height > 3 * w * h) rays.setSize(Math.ceil(w * 1.1), Math.ceil(h * 1.1));
+        const earlier = current;
+        const next = pictures[current === pictures[0] ? 1 : 0];
+        fit(next, width, height, screenWidth, screenHeight);
+
+        const [dx, dy] = shiftAt(nth);
+        const x0 = rect.x + ((rect.z - rect.x) * (x + (dx * across) / w)) / width;
+        const y0 = rect.y + ((rect.w - rect.y) * (y + (dy * up) / h)) / height;
+        material.uniforms.uRect.value.set(x0, y0, x0 + ((rect.z - rect.x) * across) / width, y0 + ((rect.w - rect.y) * up) / height);
+        material.uniforms.uJitter.value = nth % 64;
+
+        u.history.value = earlier.textures[0];
+        u.count.value = earlier.textures[1];
+        u.uSmall.value.set(w, h);
+        u.uShift.value.set(dx, dy);
+        u.uPart.value.set(x, y, across, up);
+        pass(material, rays, w, h);
+        pass(settle, next, width, height);
+        current = next;
+      }
       renderer.setRenderTarget(target);
 
       // At rest, movement is measured from the frame that came to rest.
@@ -253,10 +287,8 @@ export function createRefiner(renderer, { most = 64, rest = 0 } = {}) {
       }
       u.uLastRect.value.copy(rect);
       u.uKept.value.set(width, height);
-      current = next;
       fresh = false;
-      turns += 1;
-      show.image.value = next.textures[0];
+      show.image.value = current.textures[0];
       show.uUsed.value.set(width, height);
       show.uRect.value.copy(rect);
     },
@@ -265,6 +297,7 @@ export function createRefiner(renderer, { most = 64, rest = 0 } = {}) {
       self.seen = false;
       fresh = true;
       stillness.reset();
+      sharpening.stop();
       unseen += 1;
       if (unseen === FREE_AFTER) for (const target of [rays, ...pictures]) target.setSize(1, 1);
     },

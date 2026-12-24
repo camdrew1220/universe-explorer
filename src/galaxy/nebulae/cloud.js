@@ -52,7 +52,7 @@ const LEVELS = {
 };
 const FADE = { from: 55, to: 24 }; // radii from the center
 const FADE_SECONDS = 1.5;
-const INSIDE = 0.75; // share of the rays followed inside a cloud, where each one shows far more detail and costs more
+const INSIDE = 0.75; // share of the rays followed while moving inside a cloud, where each one shows far more detail and costs more
 
 const LOOK = `
   const float WEAR = 0.62;       // how much fine noise eats into the dust
@@ -392,7 +392,7 @@ export async function createCloud(ctx, place, recipe) {
     march.uniforms.uPixel.value = (2 * uSpread.value.y) / screen[1];
     march.uniforms.uTime.value = time;
     refiner.draw({
-      material: march, screen, rect, budget: rays * share, eye: uEye.value, turn: uTurn.value, spread: uSpread.value,
+      material: march, screen, rect, budget: rays * share, atRest: rays, eye: uEye.value, turn: uTurn.value, spread: uSpread.value,
       near: Math.max(outer.voxel, distanceToBlock()) * 0.5, show: over.uniforms,
     });
   }

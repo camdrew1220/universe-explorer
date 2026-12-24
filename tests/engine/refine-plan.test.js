@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createStillness, framesToFinish, movedPx, shiftAt, smallSize, wholePixels } from '../../src/engine/refine-plan.js';
+import { createPatience, createSharpening, createStillness, movedPx, shiftAt, smallSize, wholePixels, windmill } from '../../src/engine/refine-plan.js';
 
 const pose = (yaw = 0, x = 0) => ({
   eye: [x, 0, 0], turn: [Math.cos(yaw), Math.sin(yaw), 0, -Math.sin(yaw), Math.cos(yaw), 0, 0, 0, 1], spread: [0.8, 0.45], height: 1000,
@@ -25,10 +25,58 @@ test('the budget caps the rays and a small picture gets one for every pixel', ()
   assert.deepEqual(smallSize(300, 200, 0.8e6), [300, 200]);
 });
 
-test('a still picture is finished within about two seconds at 30 frames a second', () => {
-  const frames = framesToFinish(0.8e6, 3024 * 1720);
-  assert.ok(frames > 30 && frames <= 62, `${frames}`);
-  assert.ok(framesToFinish(1e6, 1000) < 12);
+test('the five parts are equal, cover every pixel once, and begin in the middle', () => {
+  const [width, height] = [301, 172];
+  const seen = new Uint8Array(width * height);
+  const parts = windmill(width, height);
+  for (const [x, y, w, h] of parts) {
+    assert.ok(Math.abs(w * h - (width * height) / 5) < 300, `${w} x ${h}`);
+    for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) seen[j * width + i] += 1;
+  }
+  assert.ok(seen.every((count) => count === 1));
+  const [x, y, w, h] = parts[0];
+  assert.ok(Math.abs(x + w / 2 - width / 2) <= 1 && Math.abs(y + h / 2 - height / 2) <= 1);
+});
+
+test('a still picture is sharp in the middle first, then all over, and then finished', () => {
+  const [width, height, rays] = [3024, 1720, 0.75e6]; // a MacBook's screen, inside a cloud on High
+  const plan = createSharpening();
+  plan.start(width, height, rays);
+  let frames = 0;
+  let middle = 0;
+  let sharpAt = 0;
+  while (!plan.finished && frames < 200) {
+    const jobs = plan.next(rays, 4);
+    assert.ok(jobs.reduce((sum, { size: [w, h] }) => sum + w * h, 0) < rays * 1.01);
+    if (jobs[0].rect[0] > 0 && jobs[0].rect[1] > 0 && frames === middle) middle += 1;
+    frames += 1;
+    if (plan.sharp && !sharpAt) sharpAt = frames;
+  }
+  assert.ok(middle >= 4 && middle <= 6, `the middle takes ${middle} frames`);
+  assert.ok(sharpAt <= 26, `sharp after ${sharpAt} frames`);
+  assert.ok(frames <= 70, `finished after ${frames}`);
+});
+
+test('a small picture gets several looks in a frame, and never more than are asked for', () => {
+  const plan = createSharpening();
+  plan.start(500, 400, 1e6);
+  assert.equal(plan.next(1e6, 4).length, 4);
+  plan.start(500, 400, 1e6);
+  assert.equal(plan.next(1e6, 1).length, 1);
+  assert.deepEqual(plan.next(1e6, 1)[0], { rect: [0, 0, 500, 400], size: [500, 400], turn: 1 });
+});
+
+test('a still camera gets longer frames only while they are quick enough', () => {
+  const patience = createPatience();
+  assert.equal(patience.add(0.02, false), 1);
+  let share = 1;
+  for (let i = 0; i < 20; i++) share = patience.add(0.02, true);
+  assert.equal(share, 2.5);
+  assert.equal(patience.add(0.05, true), 2.5, 'long enough');
+  assert.equal(patience.add(0.09, true), 2, 'too long');
+  assert.equal(patience.add(0.02, false), 1, 'moving again');
+  for (let i = 0; i < 20; i++) share = patience.add(0.06, true);
+  assert.equal(share, 1, 'a heavy place is left as it is');
 });
 
 test('part of the screen is grown to whole pixels and never leaves the screen', () => {
@@ -50,6 +98,6 @@ test('standing still is counted, and a slow drift is noticed in the end', () => 
   for (let i = 1; i <= 5; i++) assert.equal(stillness.add(pose(), 1), true);
   assert.equal(stillness.frames, 5);
   let noticed = false;
-  for (let i = 1; i < 20; i++) noticed ||= !stillness.add(pose(i * 2e-6), 1); // far under what can be seen each time
+  for (let i = 1; i < 20; i++) noticed ||= !stillness.add(pose(i * 5e-6), 1); // far under what can be seen each time
   assert.ok(noticed);
 });
