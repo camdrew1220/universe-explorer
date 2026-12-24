@@ -78,6 +78,7 @@ function start() {
   ctx.ui = createUI(ctx, document.getElementById('ui'));
 
   ctx.loop = createLoop((frame) => {
+    view.begin(frame);
     if (ctx.title.phase !== 'off') {
       ctx.title.update(frame); // the title sequence runs in place of the game
       ctx.audio.update(frame);

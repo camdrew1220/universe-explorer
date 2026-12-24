@@ -98,8 +98,13 @@ export function createView(canvas, settings, events, slowed = () => false) {
     events.emit('view:resized', { ...size });
   }
 
+  /** First in every frame, so that everything is updated for the size it is about to be drawn at. */
+  function begin(frame) {
+    if (!slowed()) pace.add(frame.dt);
+    resize();
+  }
+
   function render(frame, sharp = false) {
-    if (frame && !sharp && !slowed()) pace.add(frame.dt);
     resize(sharp);
     renderer.info.reset();
     stage?.prepare(target.width, target.height);
@@ -143,6 +148,7 @@ export function createView(canvas, settings, events, slowed = () => false) {
     camera,
     addLayer,
     getLayer,
+    begin,
 
     /**
      * Put the camera at `anchor + offset`. `anchor` is a solar-system position
