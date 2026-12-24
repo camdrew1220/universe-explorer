@@ -54,7 +54,7 @@ test('a still picture is sharp in the middle first, then all over, and then fini
   }
   assert.ok(middle >= 4 && middle <= 6, `the middle takes ${middle} frames`);
   assert.ok(sharpAt <= 26, `sharp after ${sharpAt} frames`);
-  assert.ok(frames <= 70, `finished after ${frames}`);
+  assert.ok(frames <= 95, `finished after ${frames}`);
 });
 
 test('a small picture gets several looks in a frame, and never more than are asked for', () => {

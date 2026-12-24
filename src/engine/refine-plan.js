@@ -2,7 +2,7 @@
 // rays it follows, and when a picture has settled. Pure, so Node can test it.
 
 const SHARP = 5; // clear looks at every pixel before a still picture looks sharp
-const ENOUGH = 14; // and before it is finished, when more would change nothing
+const ENOUGH = 20; // and before it is finished, when more would change nothing. At 14, bright edges kept a fine weave.
 const REACH = Math.PI / 2; // how much one ray adds to the pixels around it, all together (see SETTLE)
 const STILL_PX = 0.05; // less movement than this cannot be seen
 const PATTERN = 64;
