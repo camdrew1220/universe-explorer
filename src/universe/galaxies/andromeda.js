@@ -81,7 +81,9 @@ export async function create(ctx, place) {
   const island = await createIsland(ctx, place, {
     unitLy: 1000,
     axes: ANDROMEDA_AXES,
-    block: { min: [-88, -88, -14], size: [176, 176, 28] },
+    block: { min: [-88, -88, -36], size: [176, 176, 72] },
+    fade: 88,
+    leap: 'float leap(vec3 p) { return max(abs(p.z) - 14.1, 0.0); }', // above and below there is only the round glow
     layer: 0.7,
     glsl: MATTER,
     maps: { uDisk: file('andromeda.webp') },
@@ -89,7 +91,7 @@ export async function create(ctx, place) {
       { size: 0.55, squash: [1, 1.1, 1.25], color: [1, 0.80, 0.56], light: 1.6 },
       { size: 3.6, squash: [0.90, 1.05, 1.35], color: [1, 0.76, 0.5], light: 0.40 },
       { size: 11, squash: [0.94, 1.0, 1.3], color: [1, 0.77, 0.54], light: 0.040 },
-      { size: 34, color: [0.95, 0.8, 0.66], light: 0.0011 },
+      { size: 34, squash: [1, 1, 1.9], color: [0.95, 0.8, 0.66], light: 0.0011 },
     ],
     dots: bag.dots,
     exposure: ({ radii }) => 1.6 + 0.6 * Math.min(1, radii / 3),

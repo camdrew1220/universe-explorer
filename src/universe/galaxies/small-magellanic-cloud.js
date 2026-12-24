@@ -28,16 +28,16 @@ const MATTER = `
     vec4 fine = lumps(TURN * p.zxy * 0.9 + mid.rgb * 0.3, blur * 0.9);
     vec2 q = p.xy + (mid.rg - 0.5) * 0.9 + (fine.rg - 0.5) * 0.35;
     // Each cloud of gas is somewhere of its own along the line of sight, and no deeper than it is wide.
-    float at_ = off + (textureLod(uNoise, vec3(p.xy * 0.13, 0.7), 1.0).r - 0.5) * 9.0, thin = exp(-at_ * at_ / 0.5);
+    float at_ = off + (textureLod(uNoise, vec3(p.xy * 0.13, 0.7), 1.0).r - 0.5) * 3.0 + (fine.b - 0.5) * 2.2 + (mid.r - 0.5) * 2.5, thin = exp(-at_ * at_ / 0.13);
     vec3 seen = sky(q, max(blur, 0.05)), around = sky(q, 0.35);
     float torn = smoothstep(0.42, 0.66, mid.b * 0.55 + fine.b * 0.45);
-    light += vec3(0.42, 0.62, 1.0) * (seen.g * 0.5 + around.g * 0.8) * near * torn * torn * (0.4 + fine.a) * 0.30;
-    light += (vec3(1.0, 0.13, 0.27) + vec3(0.0, 0.25, 0.35) * seen.r) * seen.r * (0.2 + around.g * 3.0) * thin * (0.3 + torn) * fine.a * 2.6;
-    dust = vec3(0.62, 1.0, 1.46) * around.r * thin * torn * fine.g * 1.6;
+    light += vec3(0.42, 0.62, 1.0) * (seen.g * 0.5 + around.g * 0.8) * near * torn * torn * (0.4 + fine.a) * 0.24;
+    light += (vec3(1.0, 0.13, 0.27) + vec3(0.0, 0.25, 0.35) * seen.r) * seen.r * (0.2 + around.g * 3.0) * thin * (0.15 + 1.6 * torn * torn) * fine.a * 3.4;
+    dust = vec3(0.62, 1.0, 1.46) * around.r * thin * torn * fine.g * 2.8;
   }`;
 
 export async function create(ctx, place) {
-  const { dots } = await loadKnots(file('small-magellanic-cloud.bin'), 24, { light: 0.8 });
+  const { dots } = await loadKnots(file('small-magellanic-cloud.bin'), 24, { light: 1.3 });
   return createIsland(ctx, place, {
     unitLy: 1000,
     axes: SMALL_CLOUD.axes,

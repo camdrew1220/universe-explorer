@@ -8,6 +8,7 @@
 
 import { createIsland } from '../island.js';
 import { CARTWHEEL } from '../places/galaxies.js';
+import { loadKnots } from './knots.js';
 import { createCompanion } from './companion.js';
 import { file } from './file.js';
 
@@ -43,7 +44,7 @@ const MATTER = `
     // Old stars, golden and in a thicker sheet; near the middle they swell into a bulge.
     float thick = 0.9 + 1.7 * exp(-r * r / 90.0);
     vec3 gold = mix(vec3(0.92, 0.86, 0.84), vec3(1.0, 0.76, 0.48), beside ? 0.4 : smoothstep(34.0, 8.0, r));
-    light += gold * (seen.b * 0.55 + soft.b * 0.45) * exp(-h / thick) * 0.36;
+    light += gold * (seen.b * 0.55 + soft.b * 0.45) * exp(-h / thick) * smoothstep(6.0, 2.5, h) * 0.36;
     // The young ones, in the ring above all.
     light += mix(vec3(0.36, 0.58, 1.0), vec3(0.72, 0.86, 1.0), min(seen.g * 1.4, 1.0)) * (pow(seen.g, 1.4) * (0.45 + 1.1 * torn) + soft.g * soft.g * torn * 0.3) * exp(-h / 0.55) * 0.42 * (beside ? 1.0 : smoothstep(6.0, 24.0, r));
     // Clouds of gas that they make glow, and soot, which hides what is behind it.
@@ -52,10 +53,12 @@ const MATTER = `
   }`;
 
 export async function create(ctx, place) {
+  const { dots } = await loadKnots(file('cartwheel.bin'), 170);
   const island = await createIsland(ctx, place, {
     unitLy: 1000,
     axes: CARTWHEEL.axes,
-    block: { min: [-99, -181, -7], size: [198, 280, 14] },
+    block: { min: [-99, -181, -36], size: [198, 280, 72] },
+    leap: 'float leap(vec3 p) { return max(abs(p.z) - 6.1, 0.0); }', // above and below there is only the round glow
     layer: 0.8,
     glsl: MATTER,
     maps: { uDisk: file('cartwheel.webp'), uBeside: file('cartwheel-companion.webp') },
@@ -64,6 +67,7 @@ export async function create(ctx, place) {
       { size: 5, squash: [1, 1, 1.4], color: [1, 0.79, 0.54], light: 0.22 },
       { size: 60, squash: [1, 1, 9], color: [0.9, 0.86, 0.9], light: 0.0012 },
     ],
+    dots,
     fade: 98,
     exposure: ({ radii }) => 1.3 + 0.5 * Math.min(1, radii / 3),
   });
