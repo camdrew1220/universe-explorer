@@ -22,12 +22,12 @@ const WAY = [
   [8.6, 4600 * KM_PER_MPC], [11.6, 1350 * KM_PER_MPC], [14.6, 400 * KM_PER_MPC], [17.7, 30 * KM_PER_MPC], [20.6, 1.5 * KM_PER_MPC],
   [24.6, 1.45e5 * KM_PER_LIGHT_YEAR], [28, 2200 * KM_PER_LIGHT_YEAR], [31.2, 3 * KM_PER_LIGHT_YEAR], [33.2, 32 * AU_KM],
 ];
-const NEAR = [[35, 45], [36.4, 3.6], [FALL_SECONDS, 2.15]]; // the same, in Earth's radii
+const NEAR = [[35, 45], [36.4, 3.4], [FALL_SECONDS, 1.5]]; // the same, in Earth's radii
 const SET_OFF_SECONDS = 5; // to get under way
 const TURN_SECONDS = 7.5; // to turn around, while the place it leaves is still there to see
 const SWING = [10, 31]; // seconds during which it comes around to the night side
 /** How far the ship is around Earth, as a share of where the Sun touches Earth's edge: at 1 it does. */
-const SUN_CLIMBS = [[0, 0.72], [36, 0.76], [38.6, 1.0], [FALL_SECONDS, 1.17]];
+const SUN_CLIMBS = [[0, 0.72], [36, 0.76], [38.6, 1.0], [FALL_SECONDS, 1.12]];
 const ROLLS = [0, 25, -25, 50, -50, 80, -80, 120, -120, 160]; // degrees: which part of the edge the Sun rises over, tried in turn
 const ROOM = 4; // times the safety limit to keep from everything on the way
 const GALACTIC_NORTH = directionFromGalactic(0, 90);

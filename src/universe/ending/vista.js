@@ -17,6 +17,7 @@ import { COLUMNS, findThreads, largestThreads, threadsAround } from './threads.j
 /** Pixels along a side of the cube, how far the threads in it reach, and how many galaxies one must join to be drawn in flight. */
 const LEVELS = { low: { face: 768, reach: 190, least: 12 }, medium: { face: 1024, reach: 260, least: 8 }, high: { face: 2048, reach: 330, least: 4 } };
 const THREADS_AT_ONCE = 6000;
+const LEAST_AROUND = 1; // the smallest thread painted into the cube joins this many
 const BENDS = 10; // pieces in each thread
 const NEAR_MPC = [60, 8]; // from the resting place: where the threads begin to show, and show in full
 const WIDEST = 1.35; // radii that a galaxy's picture covers
@@ -56,11 +57,12 @@ const threadVertex = (inFlight) => `
   in vec4 start, end, on;
   uniform mat4 uSide;     // turns and projects a direction
   uniform float uFocal;   // pixels per radian
-  uniform float uFarthest, uShown;
+  uniform float uFarthest, uShown, uLeast;
   uniform vec3 uFrom;     // the eye, within the block
   out vec3 vColor;
   out vec4 vAt; // megaparsecs along, share across, luck, order
   out float vLod;
+  out float vEnds; // how far from where the smallest begin, in widths
   void main() {
     float t = position.x, luck = on.w;
     vec3 a = start.xyz, b = end.xyz, way = b - a;
@@ -85,8 +87,9 @@ const threadVertex = (inFlight) => `
     tint = mix(tint, vec3(1.0, 0.58, 0.34), 0.85 * smoothstep(5.0, 9.0, order));
     tint = mix(tint, vec3(0.62, 0.26, 0.26), 0.6 * smoothstep(110.0, 330.0, far));
     vColor = tint * uShown * meets * (0.0052 + 0.0014 * order * order) * (px / drawn) * smoothstep(0.03, 0.45, along)
-      * ${inFlight ? 'smoothstep(4.0, 45.0, far)' : 'smoothstep(35.0, 130.0, far)'} * smoothstep(uFarthest, uFarthest * 0.55, far) * (0.4 + 0.6 * exp(-far / 200.0));
+      * ${inFlight ? 'smoothstep(14.0, 95.0, far) * 1.15' : 'smoothstep(35.0, 130.0, far)'} * smoothstep(uFarthest, uFarthest * 0.55, far) * (0.4 + 0.6 * exp(-far / 200.0));
     if (vColor.r + vColor.b < 0.0002) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+    vEnds = t * len / wide + smoothstep(1.4, 3.0, start.w / uLeast);
     vAt = vec4(t * len, position.y, luck, order);
     vLod = max(0.0, log2(far * 13.0 / uFocal)); // how blurred the fibers in it are
   }`;
@@ -97,6 +100,7 @@ const THREAD_FRAGMENT = `
   in vec3 vColor;
   in vec4 vAt;
   in float vLod;
+  in float vEnds;
   out vec4 outColor;
   void main() {
     // Made of finer threads, that wind around each other and come apart at the sides.
@@ -105,8 +109,10 @@ const THREAD_FRAGMENT = `
     y += sway * 0.9;
     vec2 fine = textureLod(uNoise, vec3(vAt.x * 0.022, y * 0.42 + seed, 0.7), vLod).ab - 0.5;
     float fibers = exp(-abs(fine.x) * 15.0) * 1.5 + 0.38 + 1.3 * fine.y;
-    float d = y * y;
-    float light = (exp(-d * 34.0) * 0.55 + exp(-d * 7.0)) * max(fibers, 0.05) * smoothstep(1.0, 0.55, abs(vAt.y));
+    // The smallest begin softly, not cut off.
+    float over = max(1.0 - vEnds, 0.0);
+    float d = y * y + over * over * 0.7;
+    float light = (exp(-d * 34.0) * 0.55 + exp(-d * 7.0)) * max(fibers, 0.05) * smoothstep(1.0, 0.45, length(vec2(vAt.y, over)));
     outColor = vec4(vColor * light, 0.0);
   }`;
 
@@ -267,7 +273,7 @@ export async function create(ctx, place) {
   function* paint(threads) {
     const oldest = new THREE.Mesh(triangle, raw('in vec3 position; void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }', OLDEST_FRAGMENT, { uNoise: { value: ctx.noise }, uFromSide, uSize: { value: face } }));
     const { mesh: lines, from: startAt } = createRibbons(threads, false, {
-      uSide, uNoise: { value: ctx.noise }, uFocal: { value: face / 2 }, uFarthest: { value: reach }, uShown: { value: 1 }, uFrom: { value: new THREE.Vector3() },
+      uSide, uNoise: { value: ctx.noise }, uFocal: { value: face / 2 }, uFarthest: { value: reach }, uShown: { value: 1 }, uLeast: { value: LEAST_AROUND }, uFrom: { value: new THREE.Vector3() },
     });
     const scenes = [oldest, lines].map((mesh) => { mesh.frustumCulled = false; return new THREE.Scene().add(mesh); });
     const draw = (scene, i) => {
@@ -299,7 +305,7 @@ export async function create(ctx, place) {
     }
   }
   const inFlight = {
-    uSide: { value: new THREE.Matrix4() }, uNoise: { value: ctx.noise }, uFocal: { value: 1000 }, uFarthest: { value: WEB_BLOCK_MPC / 2 }, uShown: { value: 0 }, uFrom: { value: new THREE.Vector3() },
+    uSide: { value: new THREE.Matrix4() }, uNoise: { value: ctx.noise }, uFocal: { value: 1000 }, uFarthest: { value: WEB_BLOCK_MPC / 2 }, uShown: { value: 0 }, uLeast: { value: least }, uFrom: { value: new THREE.Vector3() },
   };
   let flying = null; // the threads drawn in place, once they are found
   let shownInFlight = 0;

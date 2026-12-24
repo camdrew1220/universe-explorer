@@ -30,7 +30,7 @@ test('the fall home starts where the ship is, never turns back and ends close to
     assert.ok(remainingKm >= 0 && speedKmS >= 0 && Number.isFinite(speedKmS));
     before = km;
   }
-  assert.ok(before > clearanceRadiusKm(earth) * 1.5 && before < earth.radiusKm * 3);
+  assert.ok(before > clearanceRadiusKm(earth) * 1.3 && before < earth.radiusKm * 2);
   assert.equal(fall.at(FALL_SECONDS).speedKmS, 0);
 });
 
