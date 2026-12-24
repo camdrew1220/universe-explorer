@@ -25,7 +25,7 @@ const KEPT_IN = 0.72; // of the way to the edge: a ship farther out than this pu
 
 /** The closest view that shows both the ship and our galaxy, for when the map opens. */
 export function viewFor(ship) {
-  const out = Math.hypot(ship.x, ship.y);
+  const out = Math.hypot(ship.x, ship.y, ship.above ?? 0);
   for (let i = WHOLE_GALAXY; i > 0; i--) if (out < MAP_VIEWS[i].halfLy * 0.9) return i;
   return 0;
 }

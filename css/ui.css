@@ -145,6 +145,7 @@
 #ui .unselect { min-height: 24px; min-width: 24px; margin-right: auto; padding: 0; font-size: 12px; }
 #ui :is(.unselect, .keep) { flex: none; }
 #ui .keep { min-height: 24px; padding: 1px 7px; font-size: 12px; }
+#ui .skip-trip { flex: 1; color: var(--dim); }
 #ui .stop-trip { flex: 1; border-color: var(--amber); color: var(--amber); }
 #ui .trip-style { display: flex; align-items: center; gap: 4px; margin-top: 4px; }
 #ui .trip-style button { flex: 1 1 auto; min-height: 26px; padding: 1px 5px; font-size: 12px; }

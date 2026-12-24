@@ -165,6 +165,7 @@ export function createUI(ctx, root) {
       if (menu.isOpen) return; // the dialog closes itself
       if (destinations.isOpen) toggleDestinations();
       else if (flight.state.telescope?.isOn) flight.setTelescope(false);
+      else if (flight.state.trip?.skippable) flight.skipTrip();
       else if (photo.isOpen) togglePhoto();
       else if (info.isOpen) toggleInfo();
       return;
@@ -189,6 +190,7 @@ export function createUI(ctx, root) {
   // Messages -------------------------------------------------------------
   const nameOf = (id) => atlas.get(id).name;
   events.on('flight:arrived', ({ targetId, totalSeconds }) => {
+    if (atlas.get(targetId).group === 'edge') return; // no words there
     say(`You have arrived at ${nameOf(targetId)}. The trip took ${totalSeconds < 1 ? 'less than a second' : formatDuration(totalSeconds)}.`);
   });
   events.on('flight:blocked', ({ bodyId, backward }) => {

@@ -21,6 +21,9 @@ const UNIVERSE_SECTIONS = [
   { title: 'Farther still', take: () => true },
 ];
 
+/** What moves with a place: planets, viewpoints, and small galaxies beside a large one. */
+const hostOf = ({ parent, galaxy }) => parent ?? galaxy?.within;
+
 /** @returns {{tab, title, imagined, groups: {body, moons}[]}[]} */
 export function pickerSections(atlas) {
   const { system } = atlas;
@@ -30,9 +33,9 @@ export function pickerSections(atlas) {
   const section = (tab, left) => ({ title, take, imagined = false }) => {
     const mine = left.filter(take);
     for (const body of mine) left.splice(left.indexOf(body), 1);
-    return { tab, title, imagined, groups: mine.map((body) => ({ body, moons: atlas.around(body.id).filter(({ drawn }) => drawn) })) };
+    return { tab, title, imagined, groups: mine.map((body) => ({ body, moons: atlas.places.filter((place) => place.drawn && hostOf(place) === body.id) })) };
   };
-  const places = (far) => atlas.places.filter(({ drawn, parent, extragalactic }) => drawn && !parent && extragalactic === far)
+  const places = (far) => atlas.places.filter((place) => place.drawn && !hostOf(place) && place.extragalactic === far)
     .sort((a, b) => distanceKm(a.position, sun) - distanceKm(b.position, sun));
   const galaxy = SECTIONS.map(section('galaxy', places(false)));
   const universe = UNIVERSE_SECTIONS.map(section('universe', places(true)));

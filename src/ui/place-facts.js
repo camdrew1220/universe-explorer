@@ -8,6 +8,8 @@
 // seen:    how well this place has been observed, or what an Imagined one is based on
 // also:    other names people may search for
 
+import { GALAXY_FACTS } from './galaxy-facts.js';
+
 const MEASURED = ['real', 'Its place, distance, size, color and brightness are measured.'];
 const ORBIT_ONLY = [['real', 'Its orbit is measured from the way it tugs on its star.'], ['modeled', 'Its size is an estimate from its mass. It has never been seen crossing its star.']];
 const TRANSIT = [['real', 'Its orbit and size are measured, because it passes in front of its star as seen from Earth.']];
@@ -16,6 +18,7 @@ const trappist = (summary, days, seen) => ({
 });
 
 export const PLACE_FACTS = Object.freeze({
+  ...GALAXY_FACTS,
   'milky-way': {
     summary: 'Our whole galaxy: hundreds of billions of stars in a thin, turning disk with a bar of older stars across the middle. The Sun is one of them, a little over halfway out. One turn at our distance takes over 200 million years.',
     rows: [['Stars', 'About 100 to 400 billion']],
