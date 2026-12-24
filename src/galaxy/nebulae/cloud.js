@@ -5,7 +5,7 @@
 //   unitLy    light-years in one unit
 //   axes      three directions in the app's axes; `skyAxes(place)` gives those of a photograph:
 //             x to the right (west), y up (north), z toward Earth
-//   block     { min, size, field, rim }: the box that holds it, and GLSL for what fills it (bake.js)
+//   block     { min, size, field, rim, fray }: the box that holds it, and GLSL for what fills it (bake.js)
 //   core      another such block inside the first, for a part that needs finer detail
 //   glsl      GLSL shared by the fields and the drawing
 //   maps      { name: url } pictures the GLSL can read as sampler2D
@@ -17,6 +17,7 @@
 //             `lightHere` is the starlight at p, so gas can also show shafts of light, and `strideHere` the step's length
 //   dye       optional GLSL for `vec3 dye(vec3 p, vec4 n, float t)`: colors the light from the dust
 //   streaks   [x, y, z]: below 1, the fine detail of the dust is drawn out that way
+//   halo      the wide, faint cloud around it, see halo.js. None if left out
 //   look      GLSL constants, all optional; the defaults are in LOOK below
 //   stars     [{ at, color, light, size, spikes }]
 //   brighten  how bright it is, and `inside` times that when the ship is in the middle of it, as an eye adapts
@@ -27,9 +28,10 @@ import { axesToward } from './sky-axes.js';
 import { KM_PER_LIGHT_YEAR, displacementKm } from '../../core/frames.js';
 import { add, cross, normalize, scale } from '../../core/vec3.js';
 import { loadPicture } from '../../engine/pictures.js';
-import { SHOW, createRefiner, showUniforms, showVertex } from '../../engine/refine.js';
+import { SHOW, createRefiner, showUniforms } from '../../engine/refine.js';
 import { HELPERS, TRIANGLE, createBake } from './bake.js';
 import { createCloudStars } from './cloud-stars.js';
+import { HALO, createHalo } from './halo.js';
 
 /** `rays` is how many lines of sight are followed each frame. The picture itself always has the screen's full sharpness (engine/refine.js). */
 const LEVELS = {
@@ -204,14 +206,25 @@ const fragment = (recipe, { steps, fine }, voxels) => `
     outDepth = vec4(sumW > 1e-5 ? sumT / sumW : max(end, 0.0), 0.0, 0.0, 1.0);
   }`;
 
-const LAY_OVER = `
+const wholeVertex = `
+  in vec3 position;
+  out vec2 vUv;
+  uniform vec4 uWhole;
+  void main() { vUv = position.xy; gl_Position = vec4(mix(uWhole.xy, uWhole.zw, position.xy), 0.0, 1.0); }`;
+const layOver = (halo) => `
   precision highp float;
   in vec2 vUv;
   out vec4 outColor;
+  uniform vec4 uRect, uWhole; // the part of the screen the cloud covers, and the part drawn here
   uniform float uShown, uBright;
   ${SHOW}
+  ${halo ? HALO : ''}
   void main() {
-    vec4 c = picture(vUv);
+    vec2 uv = (mix(uWhole.xy, uWhole.zw, vUv) - uRect.xy) / (uRect.zw - uRect.xy);
+    vec4 c = all(greaterThan(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0))) ? picture(uv) : vec4(0.0, 0.0, 0.0, 1.0);
+    ${halo ? `vec4 front, back;
+    halo(vUv, front, back);
+    c = vec4(front.rgb + front.a * (c.rgb + clamp(c.a, 0.0, 1.0) * back.rgb), front.a * c.a * back.a);` : ''}
     outColor = vec4(c.rgb * uBright * uShown, mix(1.0, clamp(c.a, 0.0, 1.0), uShown));
   }`;
 
@@ -228,6 +241,7 @@ export async function createCloud(ctx, place, recipe) {
   const bakes = [recipe.block, ...(recipe.core ? [recipe.core] : [])].map((block) => createBake(ctx, recipe, block, maps));
   const [outer, core] = bakes;
 
+  const halo = recipe.halo ? createHalo(ctx, recipe, outer.light) : null;
   const refiner = createRefiner(renderer);
   const raw = { glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, vertexShader: TRIANGLE };
   const uEye = { value: new THREE.Vector3() };
@@ -246,8 +260,8 @@ export async function createCloud(ctx, place, recipe) {
   quad.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0], 3));
   quad.setIndex([0, 1, 2, 1, 3, 2]);
   const over = new THREE.RawShaderMaterial({
-    ...raw, vertexShader: showVertex, fragmentShader: LAY_OVER, side: THREE.DoubleSide,
-    uniforms: { ...showUniforms(), uShown: { value: 0 }, uBright: { value: 1 } },
+    ...raw, vertexShader: wholeVertex, fragmentShader: layOver(halo), side: THREE.DoubleSide,
+    uniforms: { ...showUniforms(), ...halo?.uniforms, uWhole: { value: new THREE.Vector4(-1, -1, 1, 1) }, uShown: { value: 0 }, uBright: { value: 1 } },
     transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor,
   });
   const overlay = new THREE.Mesh(quad, over);
@@ -264,8 +278,8 @@ export async function createCloud(ctx, place, recipe) {
   const { min, size } = recipe.block;
   const rect = new THREE.Vector4();
 
-  /** The part of the screen the block covers, or null if none. */
-  function findRect(rect) {
+  /** Sets `rect` to the part of the screen that a box covers. @returns {boolean} false if none */
+  function findRect(rect, { min, size }) {
     const inside = uEye.value.toArray().every((x, i) => x > min[i] - 0.02 * size[i] && x < min[i] + 1.02 * size[i]);
     rect.set(-1, -1, 1, 1);
     if (inside) return true;
@@ -286,9 +300,10 @@ export async function createCloud(ctx, place, recipe) {
     return true;
   }
 
+  let refining = false; // true while the cloud itself is in sight
+  const screenSize = () => [view.size.width, view.size.height].map((side) => Math.floor(side * view.size.pixelRatio));
   function draw(time) {
-    const { width, height, pixelRatio } = view.size;
-    const screen = [width * pixelRatio, height * pixelRatio].map(Math.floor);
+    const screen = screenSize();
     march.uniforms.uPixel.value = (2 * uSpread.value.y) / screen[1];
     march.uniforms.uTime.value = time;
     refiner.draw({
@@ -300,6 +315,7 @@ export async function createCloud(ctx, place, recipe) {
 
   async function prepare() {
     await refiner.prepare(work, march);
+    await halo?.prepare();
     for (const bake of bakes) await bake.bake();
   }
 
@@ -309,7 +325,7 @@ export async function createCloud(ctx, place, recipe) {
     layer: 'galaxy',
     ready: prepare(),
     accuracy: null,
-    heavy: () => overlay.visible,
+    heavy: () => refining,
     update({ frame, radii, shownSeconds }) {
       const { x, y, z } = view.relativeKm(place.position);
       uEye.value.set(-x, -y, -z).divideScalar(unitKm).applyMatrix3(toRecipe);
@@ -325,9 +341,20 @@ export async function createCloud(ctx, place, recipe) {
       // What is farther is drawn first. There is no depth to sort these by.
       const order = 100 - Math.log10(1 + radii * place.radiusKm);
       overlay.renderOrder = order;
-      overlay.visible = shown > 0 && findRect(rect);
-      if (overlay.visible) draw(frame.time);
-      else refiner.skip();
+      const { uWhole, uRect } = over.uniforms;
+      refining = shown > 0 && findRect(rect, recipe.block);
+      if (refining) draw(frame.time);
+      else {
+        refiner.skip();
+        uRect.value.set(2, 2, 3, 3); // off the screen
+      }
+      if (halo) {
+        overlay.visible = shown > 0 && findRect(uWhole.value, halo);
+        if (overlay.visible) halo.draw({ eye: uEye.value, turn: uTurn.value, spread: uSpread.value }, uWhole.value, screenSize());
+      } else {
+        overlay.visible = refining;
+        uWhole.value.copy(uRect.value);
+      }
       if (stars) {
         stars.points.renderOrder = order + 0.001;
         stars.points.visible = shown > 0;
@@ -338,6 +365,7 @@ export async function createCloud(ctx, place, recipe) {
       for (const bake of bakes) bake.dispose();
       for (const { value } of Object.values(maps)) value.dispose();
       for (const item of [refiner, march, over, quad]) item.dispose();
+      halo?.dispose();
       stars?.dispose();
     },
   };

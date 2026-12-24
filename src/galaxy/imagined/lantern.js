@@ -71,7 +71,8 @@ export async function create(ctx, place) {
   const random = createRandom(140);
   return createCloud(ctx, place, {
     unitLy: 1, axes: levelAxes(LANTERN_DEGREES),
-    block: { min: [-17, -20, -17], size: [34, 40, 34], field: FIELD, rim: 0.03 },
+    block: { min: [-17, -20, -17], size: [34, 40, 34], field: FIELD, rim: 0.03, fray: { at: [0, 0, 0], size: [17, 20, 17], from: 0.72, to: 1 } },
+    halo: { at: [0, 0, 0], size: [16, 19, 16], tint: [0.55, 0.7, 1], glow: [0.006, 0.014, 0.030], dust: 0.25 },
     core: { min: [-4.6, -5.4, -4.6], size: [9.2, 10.8, 9.2], field: FIELD, rim: 0.001 },
     detail: 1.15,
     glsl: GLSL, glow: GLOW, look: LOOK, dust: 2.4,

@@ -62,8 +62,8 @@ const FIELD = `
     dust = max(dust, 0.09 * smoothstep(3.4, 0.0, d) * smoothstep(0.45, 0.85, fine.a * 0.6 + rough.a * 0.5));
     // Underneath, the cloud hangs in tatters. At the rim it thins into the dark.
     float rim = length((at.xz - vec2(0.0, -4.0)) / vec2(33.0, 54.0));
-    float hang = -17.0 + 9.0 * rim * rim + 15.0 * (cloudy(at * vec3(0.024, 0.010, 0.024) + 0.7) - 0.45) + 3.6 * (rough.r - 0.4);
-    float kept = smoothstep(-1.2, 3.2, at.y - hang) * smoothstep(1.12, 0.86, rim + 0.3 * (rough.b - 0.5));
+    float hang = -17.0 + 6.0 * rim * rim + 24.0 * (cloudy(at * vec3(0.024, 0.010, 0.024) + 0.7) - 0.45) + 3.6 * (rough.r - 0.4);
+    float kept = smoothstep(-1.2, 3.2, at.y - hang) * smoothstep(1.24, 0.94, rim + 0.3 * (rough.b - 0.5));
     dust *= kept;
     // Each newborn star has blown a hollow around itself, open toward the aisle.
     for (int i = 0; i < ${YOUNG.length}; i++) {
@@ -104,13 +104,15 @@ export async function create(ctx, place) {
   const pick = createRandom(29);
   return createCloud(ctx, place, {
     unitLy: 1, axes: levelAxes(CATHEDRAL_DEGREES),
-    block: { min: [-36, -26, -60], size: [72, 76, 116], field: FIELD, rim: 0.04 },
+    block: { min: [-36, -26, -60], size: [72, 76, 116], field: FIELD, rim: 0.04, fray: { at: [0, 25, -13], size: [42, 50, 72], from: 0.72, to: 1.12, sway: 0.8 } },
+    halo: { at: [0, 12, -2], size: [36, 38, 58], light: 0.8, tint: [0.78, 0.62, 0.58], dust: 1, glow: [0.004, 0.010, 0.020] },
     detail: 1.45,
     glsl: GLSL, glow: GLOW, look: LOOK, dust: 2.4, streaks: [1, 0.6, 1],
     lights: [
       { at: KEY, color: [1, 0.76, 0.48], power: 1150, soft: 8, reach: 52, ionizing: 150 },
       { at: HIGH, color: [0.80, 0.86, 1.0], power: 2400, soft: 12, reach: 70, ionizing: 30, share: 0.8, shafts: 1.6 },
       { at: [52, 34, 66], color: [1, 0.60, 0.44], power: 1500, soft: 14, reach: 90, ionizing: 16, share: 0.7 },
+      { at: [-34, -80, 40], color: [0.42, 0.52, 1], power: 1300, soft: 20, reach: 120, share: 0.4 }, // so its underside has a shape
       ...young.map(({ at, color, power }) => ({ at, color, power: power * 7, soft: 1.0, within: 11, share: 0.2, ionizing: power * 1.2 })),
     ],
     stars: [
