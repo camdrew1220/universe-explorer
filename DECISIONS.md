@@ -316,3 +316,14 @@ Choices made along the way, and why. Each area writes under its own heading.
 - **At a nebula, the black hole or an Imagined region, only names that belong there show, and your target.** At stars and star clusters the other names stay, because they help you find your way.
 - **The target panel is hidden while the destinations are open.** They have the same trip buttons. On wide screens the list uses the space.
 - **The display fades after 4 seconds without input, and comes back at once** on any movement, click, scroll or key. The accuracy label and messages stay. It does not fade while something is open to read, while a key or button is held, or while you move through the buttons with Tab. A setting turns it off.
+
+## Clouds and the Milky Way from far away
+
+- **Every nebula and region has a wide, faint cloud around it.** Before, each one ended where its 3D block ended, so from outside it looked cut out. The faint cloud starts at its edge and reaches about two and a half times as far, in long uneven wisps. It is lit by the light that really leaves the cloud, so shadows and shafts carry on into space. In the real nebulae it is Modeled, like the rest of their depth: such clouds do lie in larger, fainter ones.
+- **It is drawn as a small picture, smoothed when it is laid over the screen**, because it is far too soft to need more. It is drawn again only when the camera moves. By the number of steps it adds about a tenth to the work of the cloud itself. That has not been measured on a real graphics card.
+- **Clouds come apart toward their outside.** Dust breaks into thinner and thinner wisps, more on one side than another, and glowing gas lasts longer than dust. The views on arrival were compared before and after, so that no tower or light seen from there was lost.
+- **Dark sides are no longer black.** Weak starlight from behind or below gives the back of Orion, Carina and the Eagle, and the undersides of the Cathedral and the Still Sea, some shape.
+- **The Ring narrows toward its ends**, which are torn. From the side it used to be a tube, because the picture was carried straight through it.
+- **Brackets ignore the faint cloud**, and fit the nebula itself.
+- **The streaks in the Milky Way came from its map.** The galaxy is painted from above, and every spot of it stood up as a curtain of light. Clouds now wander sideways as they rise, so no curtain forms. Clouds within a few thousand light-years also have finer detail and more contrast.
+- **Pink clouds come in families:** one great cloud with small bright knots strewn along the arm, or a small one alone. Some stretches of an arm blaze and others are nearly bare. Scattered evenly, they looked like beads on a string.

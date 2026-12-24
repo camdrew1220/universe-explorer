@@ -13,7 +13,7 @@ A true-to-scale 3D space explorer: the solar system and the Milky Way. Plain HTM
 - `node tools/jitter.mjs` — measures jitter at four planets and two far stars
 - `node tools/journey.mjs [quality=low] [place ...]` — flies from Earth to a place in the galaxy and back, or on a tour such as `earth/proxima/orion-nebula/earth`, and fails on any visible cut
 - `node tools/nebula.mjs <place> [quality=low] [view ...]` — one nebula or region from any side: `40,10,2` (degrees around, above, radii), `x,y,z>x,y,z@fov` in its own units, or `ship`
-- `node tools/galaxy.mjs [view ...]` — pictures from anywhere in the galaxy: `vega`, `vega*4*50@30` (4 radii away, turned 50 degrees, 30 degree lens, no ship), or a free camera such as `0,90,60000>center@60`
+- `node tools/galaxy.mjs [view ...]` — pictures from anywhere in the galaxy: `vega`, `vega*4*50@30` (4 radii away, turned 50 degrees, 30 degree lens, no ship), or a free camera such as `0,90,60000>center@60`; `frames=14` for the sharpness it has at rest
 - `node tools/refine.mjs <place> [quality=high]` — how sharp a cloud is while turning and at rest, and whether moving again makes it pop
 - `node tools/bench.mjs [place,place]` — checks that the `?bench` page works (the numbers need a real graphics card)
 - `node tools/motion.mjs` — checks that Reverse, Keep in view and Cruise do not shake at eight planets, even with uneven frames
@@ -106,7 +106,7 @@ Each area exports one `create…(ctx)` from its `index.js` and returns an object
 
 **Scenes.** `src/galaxy/scenes.js` loads a scene module when the ship comes near or it is the target, and drops it when the ship leaves. The module exports `create(ctx, place)`, which returns `{ object, layer, ready, accuracy, heavy?(), update({ frame, km, radii, shownSeconds }), dispose() }`. `object` is placed at the center for you, in `layer`: `'galaxy'` (default, units are light-years, for anything large) or `'space'` (km, for solid things). `ready` is an optional promise; `accuracy` an optional `{ label, note }` that wins over the record's. A scene must fade itself in from nothing as it nears, must not stall a frame (use `view.compile`, bake in slices), and is rebuilt when the quality changes. `update` runs only while it is near. Suns, the star field and the Milky Way are always on instead, so they are not scenes.
 
-**Clouds.** Nebulae and Imagined regions share one engine, `src/galaxy/nebulae/cloud.js`: a scene gives `createCloud` a recipe (its comment lists the fields), whose `field` GLSL says where dust and three gases are and whose `glow` GLSL colors them. `bake.js` keeps the result and the starlight as 3D textures. `heavy()` says a scene is as costly as the Milky Way, which then follows fewer rays. The black hole is `src/galaxy/black-hole/`; `lens.js` there is pure math.
+**Clouds.** Nebulae and Imagined regions share one engine, `src/galaxy/nebulae/cloud.js`: a scene gives `createCloud` a recipe (its comment lists the fields), whose `field` GLSL says where dust and three gases are and whose `glow` GLSL colors them. `bake.js` keeps the result and the starlight as 3D textures. `heavy()` says a scene is as costly as the Milky Way, which then follows fewer rays. **No cloud may end at its block:** give it a `halo` (the faint wide cloud around it, `halo.js`) and its block a `fray` (how it comes apart toward the outside, `bake.js`), then look at it from every side with `tools/nebula.mjs`. Never read the noise along a block's own axes, or its repeats line up into a grid; turn the point first. The black hole is `src/galaxy/black-hole/`; `lens.js` there is pure math.
 
 **Sharp clouds.** `src/engine/refine.js` draws slow pictures over several frames; its top comment is the contract, and `refine-plan.js` is its math. A material writes color to output 0 and the distance its light came from to output 1, for one ray per large pixel. The refiner turns that into a full-size picture and stops when it is finished. So never blur, dither against or store a cloud's picture yourself, and keep brightness and fading in the overlay: a uniform that changes the marched picture is only seen after the next move (or pass `changed: true`). Use `uJitter` for any random offset. `room` from `bake.js` lets rays leap over empty space, so a shape that reaches outside its baked cloud is cut off. `LEVELS` in each file sets `rays` a frame and `steps` a ray.
 
@@ -114,8 +114,8 @@ Each area exports one `create…(ctx)` from its `index.js` and returns an object
 
 | Up close and inside | From far away |
 | --- | --- |
-| `cloud.js`: `fragment()` (the walk through the cloud), `LOOK`, `LEVELS`; `cloud-stars.js` | `cloud.js`: `LAY_OVER`, `findRect()`, `FADE`, and the `update()` that fades and dims |
-| `bake.js`: resolution, light and noise detail | `bake.js`: only what `rim` does (how a block's edge ends) |
+| `cloud.js`: `fragment()` (the walk through the cloud), `LOOK`, `LEVELS`; `cloud-stars.js` | `halo.js`; `cloud.js`: `layOver`, `findRect()`, `FADE`, and the `update()` that fades and dims |
+| `bake.js`: resolution, light and noise detail | `bake.js`: only `rim` and `fray` (how a block's edge ends) |
 | `crab.js`, `eagle.js`, `pulsar.js`, `imagined/` | `orion.js`, `carina.js`, `ring.js`, `helix.js`, `hollow.js`, `milky-way/`, `black-hole/` |
 
 `src/engine/refine.js`, `refine-plan.js`, `work.js` and `pictures.js` belong to neither: agree on a change first.
