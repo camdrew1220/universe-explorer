@@ -71,9 +71,9 @@ const FIELD = `
 const GLOW = `
   vec3 glow(vec3 p, vec3 gas, vec4 n, float t) {
     float away = distance(p, vec3(${STAR.join(', ')}));
-    vec3 inner = mix(vec3(0.05, 0.38, 0.56), vec3(0.70, 0.16, 0.12), smoothstep(5.0, 19.0, away + 6.0 * (n.b - 0.5)));
-    vec3 c = gas.r * vec3(1.0, 0.20, 0.13) * 0.017 * (0.25 + 1.6 * exp(-away / 16.0));
-    c += gas.g * inner * 0.0055 * (0.35 + 1.9 * exp(-away / 9.0));
+    vec3 inner = mix(vec3(0.02, 0.40, 0.62), vec3(0.72, 0.18, 0.13), smoothstep(8.0, 21.0, away + 6.0 * (n.b - 0.5)));
+    vec3 c = gas.r * mix(vec3(0.72, 0.46, 0.24), vec3(1.0, 0.24, 0.15), smoothstep(7.0, 17.0, away)) * 0.026 * (0.25 + 1.6 * exp(-away / 16.0));
+    c += gas.g * inner * 0.0125 * (0.35 + 1.9 * exp(-away / 9.0));
     return c + gas.b * vec3(0.30, 0.78, 0.92) * 0.22 * exp(-away / 7.0);
   }`;
 // On their near side the pillars carry the light and shade that Webb measured.
@@ -116,6 +116,6 @@ export async function create(ctx, place) {
       { at: [-1, 6, 3], color: [0.45, 0.75, 1], power: 9, soft: 3, reach: 30, share: 0.5 },
       { at: [-30, -40, -60], color: [1, 0.62, 0.45], power: 700, soft: 15, share: 0.5 }, // starlight on its far side
     ],
-    stars, brighten: 1,
+    stars, brighten: 0.66, vivid: 1.35, punch: 0.45, threads: 0.7, bentGas: true,
   });
 }

@@ -89,6 +89,6 @@ export async function create(ctx, place) {
       { at: EMBER, color: [1, 0.60, 0.36], light: 4, size: 2, spikes: 0.6 },
       ...scatterStars(random, 320, { at: [0, 40, -60], spread: [80, 20, 60], brightest: 1.6, heat: [0.2, 1], power: 9 }),
     ],
-    brighten: 1.1,
+    brighten: 1.35, vivid: 1.2, punch: 0.35,
   });
 }

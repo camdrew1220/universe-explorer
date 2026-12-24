@@ -18,7 +18,7 @@ const GLSL = `
     vec3 e = textureLod(uMap, uv, max(lod, min(past * 6.0, 7.0))).rgb;
     // The middle is hundreds of times brighter than the edges. Hold it back, but keep the fine contrast.
     float broad = dot(textureLod(uMap, uv, 6.5).rgb, vec3(0.34));
-    vec3 c = pow(e / (broad + 0.02), vec3(2.6)) * pow(broad, 1.75) * 0.85;
+    vec3 c = pow(e / (broad + 0.02), vec3(3.1)) * pow(broad, 1.75) * 0.85 / (1.0 + 1.1 * broad * broad);
     // Red hydrogen, blue-green oxygen and starlight sent on by dust, in calmer tones than the raw picture.
     c = vec3(dot(c, vec3(1.02, 0.10, 0.05)), dot(c, vec3(0.16, 0.78, 0.12)), dot(c, vec3(0.16, 0.30, 0.68)));
     return c * exp(-past * 0.55);
@@ -62,7 +62,7 @@ const FIELD = `
     // The bright skin of the wall, and thin gas that streams out of the hollow toward us.
     float w = thickness(r);
     float skin = bump(d - w, w);
-    float mist = smoothstep(0.0, 0.5, d) * exp(-max(d, 0.0) / (0.9 + 0.12 * r)) * smoothstep(7.5, 4.0, p.z) * smoothstep(0.35, 0.75, mid.a * 0.5 + big.b * 0.6);
+    float mist = mix(1.0, strands(p * 0.34 + 0.2), 0.75) * smoothstep(0.0, 0.5, d) * exp(-max(d, 0.0) / (0.9 + 0.12 * r)) * smoothstep(7.5, 4.0, p.z) * smoothstep(0.35, 0.75, mid.a * 0.5 + big.b * 0.6);
     float rim = smoothstep(11.0, 6.0, r);
     return vec4(dust * 0.9, skin * rim, mist * rim, 0.0);
   }`;
@@ -73,7 +73,7 @@ const GLOW = `
     float r = length(p.xy - vec2(0.9, -0.5));
     vec2 at = p.xy / (1.0 - p.z / 16.0); // lines of sight meet where the ship arrives, on Earth's side
     // Up close, the picture has nothing finer to show. It gives the color, and threads in the gas the detail.
-    vec3 seen = pictured(at, max(log2(max(t * uPixel * 1536.0 / MAP, 1.0)), 4.5 * closeHere));
+    vec3 seen = pictured(at, max(log2(max(t * uPixel * 1536.0 / MAP, 1.0)), 4.5 * max(closeHere, 0.8 * asideHere)));
     vec3 soft = gas.g > 0.002 ? pictured(at, 5.0) : vec3(0.0); // thin gas has no fine detail of the wall behind it
     vec3 c = seen * gas.r * 0.85 / (1.772 * thickness(r)) + soft * gas.g * mix(0.09, 0.022, closeHere);
     return max(mix(vec3(dot(c, vec3(0.35, 0.45, 0.2))), c, 1.0 + 1.1 * closeHere), 0.0);
@@ -85,6 +85,8 @@ const LOOK = `
   const float SCATTER = 0.16, FORWARD = 0.35, RELIEF = 2.6;
   const vec3 SKIN = vec3(0.9, 0.34, 0.26);
   const vec3 AMBIENT = vec3(0.020, 0.018, 0.026);`;
+
+const EMBERS = [[2.4, 1.6, -3.4], [-2.6, -1.2, -3.1], [-0.6, 3.4, -3.6], [4.4, -2.6, -3.2], [0.4, -4.2, -3.0]];
 
 export function create(ctx, place) {
   const random = createRandom(42);
@@ -111,8 +113,10 @@ export function create(ctx, place) {
     lights: [
       { at: [0, 0, 0], color: [1, 0.86, 0.78], power: 3.2, soft: 0.45, reach: 7, ionizing: 0.5 },
       { at: [...nu, 0.35], color: [0.9, 0.85, 1], power: 0.6, soft: 0.35, within: 2.2, share: 0.4 },
-      { at: [-9, 12, -22], color: [1, 0.62, 0.5], power: 52, soft: 6, share: 0.5 }, // starlight on its far side
+      { at: [-9, 12, -22], color: [1, 0.62, 0.5], power: 110, soft: 6, share: 0.5 }, // starlight on its far side
+      // Stars being born in the dark cloud, which glow through its back
+      ...EMBERS.map((at) => ({ at, color: [1, 0.42, 0.20], power: 1.3, soft: 0.5, within: 3.4, share: 0.25 })),
     ],
-    stars, brighten: 0.8, inside: 0.36, near: 2.6, web: 3.6, bentGas: true,
+    stars, brighten: 0.8, inside: 0.36, vivid: 1.1, punch: 0.25, near: 2.6, web: 3.6, bentGas: true,
   });
 }

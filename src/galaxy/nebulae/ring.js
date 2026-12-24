@@ -14,7 +14,8 @@ const FIELD = `
     vec3 q = turned(p);
     float around = atan(q.y, q.x), r = length(q.xy);
     vec3 way = normalize(q + 1e-5);
-    vec4 big = noise(p * 0.8 + 0.2), mid = noise(p * 2.6 + 0.5), fine = noise(p * 7.0 + 0.1);
+    vec3 loose = TURN_A * p; // or the grid inside the noise would line up with the view from Earth
+    vec4 big = noise(loose * 0.8 + 0.2), mid = noise(loose * 2.6 + 0.5), fine = noise(loose * 7.0 + 0.1);
     float bend = 0.05 * (big.b - 0.5) + 0.018 * sin(around * 3.0 + 0.8);
     float waist = 0.335 * sqrt(max(1.0 - pow(abs(q.z) / 0.78, 2.4), 0.0)) + bend;
     float d = r - waist;
@@ -26,8 +27,13 @@ const FIELD = `
     float knots = smoothstep(0.42, 0.72, fine.r * 0.6 + mid.r * 0.45);
     float strands = 0.10 + 1.5 * smoothstep(0.45, 0.78, fine.a * 0.5 + mid.a * 0.5);
     float red = 0.5 * wall * strands;
-    // The barrel as Webb sees it end-on; how it is spread along its length is Modeled.
-    float green = bump(q.z, 0.33 - 0.30 * r * r + 0.10 * (mid.b - 0.5)) * smoothstep(0.74, 0.30, reach) * smoothstep(0.72, 0.58, r) * (0.35 + 1.1 * knots + 0.3 * strands);
+    // What Webb sees lies on the skin of the barrel, crumpled, on its near or its far side; which one is
+    // Modeled. A thin skin keeps the picture sharp from other places than the one it was taken from.
+    vec2 e = oval(p.xy);
+    float in_ = max(1.0 - dot(e, e), 0.0), deep = 0.40 * sqrt(in_) * (0.75 + 0.6 * big.r) + 0.10 * (mid.b - 0.5);
+    float side = smoothstep(0.42, 0.58, noise(TURN_B * vec3(p.xy * 1.3, 0.4)).b);
+    float skin = max(bump(p.z - deep, 0.040) * side, bump(p.z + deep, 0.040) * (1.0 - side));
+    float green = 0.85 * skin * smoothstep(-0.55, 0.05, 1.0 - dot(e, e)) + 0.10 * bump(p.z, 0.10 + 0.5 * deep) * smoothstep(1.5, 0.9, dot(e, e)) * (0.35 + 1.1 * knots);
     float blue = smoothstep(0.03, -0.20, d) * smoothstep(0.80, 0.34, reach) * (0.55 + 0.9 * (mid.b - 0.3));
     // Rays that point straight away from the star, and two generations of faint arcs
     vec3 ray = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6) * way * 1.9;
@@ -49,9 +55,11 @@ const GLSL = `
   // Lines of sight meet where the ship arrives, 2.6 light-years away on Earth's side.
   // The barrel narrows toward its ends, or from the side it would be a tube cut from the picture.
   float pictured(vec3 p, float lod) {
-    float narrow = 1.0 - 0.8 * max(abs(p.z) - 0.12, 0.0);
+    float narrow = 1.0 - 0.8 * max(abs(p.z) - 0.42, 0.0);
     return textureLod(uMap, p.xy / (1.0 - p.z / 2.6) / max(narrow, 0.4) / 1.7194 + 0.5, lod).r;
   }
+  // Inside the bright ring as Webb sees it: below 1. It is about 1.06 by 0.84 light-years, and leans.
+  vec2 oval(vec2 p) { return vec2(dot(p, vec2(0.906, -0.423)), dot(p, vec2(0.423, 0.906))) / vec2(0.54, 0.42); }
   vec3 turned(vec3 p) {
     const float A = 0.52, B = 1.05; // lean, and which way
     p.xy = mat2(cos(B), -sin(B), sin(B), cos(B)) * p.xy;
@@ -60,12 +68,15 @@ const GLSL = `
   }`;
 const GLOW = `
   vec3 glow(vec3 p, vec3 gas, vec4 n, float t) {
-    float far = length(mix(turned(p).xy, p.xy / (1.0 - p.z / 2.6), 0.6));
-    float seen = pictured(p, max(log2(max(t * uPixel * 960.0 / 1.7194, 1.0)), 5.0 * closeHere));
+    float far = 0.46 * length(oval(p.xy / (1.0 - p.z / 2.6))) + 0.05 * (n.b - 0.5);
+    float lod = max(log2(max(t * uPixel * 960.0 / 1.7194, 1.0)), max(5.0 * closeHere, 4.5 * asideHere));
+    float seen = pictured(p, lod);
+    seen *= mix(1.0, 0.25 + 1.6 * smoothstep(0.45, 0.9, noise(TURN_C * p * 2.1).a), asideHere);
+    seen *= clamp(pow((seen + 0.01) / (pictured(p, lod + 3.5) + 0.01), 1.3), 0.0, 2.5); // its net of knots, clearer
     // Oxygen glows green nearest the star, then hydrogen gold, then nitrogen red.
     vec3 tone = mix(vec3(0.16, 0.78, 0.60), vec3(1.0, 0.66, 0.24), smoothstep(0.25, 0.36, far));
     tone = mix(tone, vec3(1.0, 0.22, 0.10), smoothstep(0.36, 0.50, far));
-    vec3 c = gas.g * tone * pow(seen, 1.8) * mix(2.7, 1.5, closeHere);
+    vec3 c = gas.g * tone * pow(seen, 1.5) * mix(16.0, 6.0, closeHere);
     if (closeHere > 0.03 && gas.g + gas.r > 0.004) {
       vec3 bent = p + (textureLod(uNoise, p * 1.4 + 0.2, 1.5).rgb - 0.5) * 0.03;
       vec3 bead = knots(bent, 14.0, 0.24, 0.24) + 0.8 * knots(bent.yzx, 27.0, 0.22, 0.30);
@@ -94,6 +105,6 @@ export async function create(ctx, place) {
       { at: [0, 0, 0], color: [0.72, 0.84, 1], light: 2.6, size: 1.7, spikes: 0.5 }, // the white dwarf it all came from
       ...scatterStars(random, 14, { at: [0, 0, 0], spread: 1.6, brightest: 0.5, heat: [0.1, 0.6] }),
     ],
-    brighten: 1, inside: 0.6, near: 0.42, web: 0.5, beads: [0.003, 0.5],
+    brighten: 1, inside: 0.55, vivid: 1.3, punch: 0.3, near: 0.42, web: 0.5, beads: [0.003, 0.5],
   });
 }

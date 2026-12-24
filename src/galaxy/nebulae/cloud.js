@@ -19,13 +19,17 @@
 //   soot      how much dark smoke lies between the threads (0.5)
 //   glow      GLSL for `vec3 glow(vec3 p, vec3 gas, vec4 n, float t)`: light from the gas, `t` units away.
 //             `lightHere` is the starlight at p, so gas can also show shafts of light, `strideHere` the step's length,
-//             and `closeHere` how near it is (1 beside the ship): `gas` then has fine threads of its own, so a picture should go soft
+//             and `closeHere` how near it is (1 beside the ship): `gas` then has fine threads of its own, so a picture should go soft.
+//             `asideHere` is 1 for a line of sight across the one from Earth (z), along which a telescope picture would smear
 //   dye       optional GLSL for `vec3 dye(vec3 p, vec4 n, float t)`: colors the light from the dust
 //   streaks   [x, y, z]: below 1, the fine detail of the dust is drawn out that way
+//   threads   how far the gas is gathered into fine threads at any distance (0), from 0 to 1
 //   bentGas   true bends the fine grain of thin gas as well as of dust, for gas seen as a thin sheet, where its repeats would show
 //   halo      the wide, faint cloud around it, see halo.js. None if left out
 //   look      GLSL constants, all optional; the defaults are in LOOK below
 //   stars     [{ at, color, light, size, spikes }]
+//   vivid     how strong its colors are in the finished picture (1). Gases of different colors along one line of sight add up to gray
+//   punch     its contrast: 0 leaves the picture as it is, 0.4 lets faint gas sink into the dark and bright gas shine
 //   brighten  how bright it is, and `inside` times that when the ship is in the middle of it, as an eye adapts
 //             (`atHeart` times that beside whatever is at the exact center, which is far brighter)
 
@@ -102,6 +106,7 @@ const fragment = (recipe, { steps, fine }, voxels) => `
   vec4 lightHere;     // starlight at the point being drawn, for 'glow'
   float strideHere;   // and the length of the step it stands for
   float closeHere;    // 1 beside the ship, 0 far away
+  float asideHere;    // 0 along the line of sight from Earth, 1 across it
   ${recipe.glow}
   ${recipe.dye ?? 'vec3 dye(vec3 p, vec4 n, float t) { return vec3(1.0); }'}
   const float STEPS = ${Math.round(steps * (recipe.beads ? 1.25 : 1))}.0;
@@ -128,6 +133,7 @@ const fragment = (recipe, { steps, fine }, voxels) => `
 
   void main() {
     vec3 ray = normalize(uTurn * vec3(mix(uRect.xy, uRect.zw, vUv) * uSpread, -1.0));
+    asideHere = smoothstep(0.86, 0.40, abs(ray.z));
     vec3 a = (MIN - uEye) / ray, b = (MIN + SIZE - uEye) / ray;
     vec3 lo = min(a, b), hi = max(a, b);
     float start = max(max(lo.x, max(lo.y, lo.z)), 0.0);
@@ -220,7 +226,11 @@ const fragment = (recipe, { steps, fine }, voxels) => `
         vec4 n = mix(rough, fine, 0.35 * fineness);
         if (close > 0.0) n = mix(n, w1 * 0.4 + w2 * 0.4 + w3 * 0.2, close);
         vec3 gas = baked.gba * max(vec3(0.0), 1.0 + GRAIN * vec3(3.2 * (n.b - 0.5) + 0.9 * (n.a - 0.62)));
-        gas = mix(gas, baked.gba * web, CARVE * close) * smoothstep(0.0, 0.12, x);
+        ${recipe.threads ? `if (close < 1.0) {
+          float thread = smoothstep(0.42, 0.95, rough.a), finer = smoothstep(0.40, 0.95, fine.a);
+          gas *= mix(1.0, 0.22 + 3.1 * thread * thread * (0.35 + 1.5 * finer), ${recipe.threads.toFixed(2)});
+        }
+        ` : ''}gas = mix(gas, baked.gba * web, CARVE * close) * smoothstep(0.0, 0.12, x);
         float dust = baked.r;
         float relief = 0.0, crease = 1.0;
         if (dust > 0.004) {
@@ -276,7 +286,7 @@ const wholeVertex = `
   out vec2 vUv;
   uniform vec4 uWhole;
   void main() { vUv = position.xy; gl_Position = vec4(mix(uWhole.xy, uWhole.zw, position.xy), 0.0, 1.0); }`;
-const layOver = (halo) => `
+const layOver = ({ halo, vivid = 1, punch = 0 }) => `
   precision highp float;
   in vec2 vUv;
   out vec4 outColor;
@@ -284,15 +294,21 @@ const layOver = (halo) => `
   uniform float uShown, uBright, uHalo; // the last is 0 to see the cloud without its halo
   ${SHOW}
   ${halo ? HALO : ''}
+  vec3 graded(vec3 c) {
+    float light = dot(c, vec3(0.3, 0.5, 0.2));
+    c = max(mix(vec3(light), c, ${vivid.toFixed(3)}), 0.0);
+    return ${punch ? `c * pow(clamp(light / 0.25, 0.01, 4.0), ${punch.toFixed(3)})` : 'c'};
+  }
   void main() {
     vec2 uv = (mix(uWhole.xy, uWhole.zw, vUv) - uRect.xy) / (uRect.zw - uRect.xy);
     vec4 c = all(greaterThan(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0))) ? picture(uv) : vec4(0.0, 0.0, 0.0, 1.0);
+    c.rgb = graded(c.rgb * uBright);
     ${halo ? `vec4 front, back;
     halo(vUv, front, back);
     front = mix(vec4(0.0, 0.0, 0.0, 1.0), front, uHalo);
     back = mix(vec4(0.0, 0.0, 0.0, 1.0), back, uHalo);
-    c = vec4(front.rgb + front.a * (c.rgb + clamp(c.a, 0.0, 1.0) * back.rgb), front.a * c.a * back.a);` : ''}
-    outColor = vec4(c.rgb * uBright * uShown, mix(1.0, clamp(c.a, 0.0, 1.0), uShown));
+    c = vec4(front.rgb * uBright + front.a * (c.rgb + clamp(c.a, 0.0, 1.0) * back.rgb * uBright), front.a * c.a * back.a);` : ''}
+    outColor = vec4(c.rgb * uShown, mix(1.0, clamp(c.a, 0.0, 1.0), uShown));
   }`;
 
 /** @returns a scene for src/galaxy/scenes.js. `scene.update` may be wrapped to add more. */
@@ -327,7 +343,7 @@ export async function createCloud(ctx, place, recipe) {
   quad.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0], 3));
   quad.setIndex([0, 1, 2, 1, 3, 2]);
   const over = new THREE.RawShaderMaterial({
-    ...raw, vertexShader: wholeVertex, fragmentShader: layOver(halo), side: THREE.DoubleSide,
+    ...raw, vertexShader: wholeVertex, fragmentShader: layOver(recipe), side: THREE.DoubleSide,
     uniforms: { ...showUniforms(), ...halo?.uniforms, uWhole: { value: new THREE.Vector4(-1, -1, 1, 1) }, uShown: { value: 0 }, uHalo: { value: 1 }, uBright: { value: 1 } },
     transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor,
   });

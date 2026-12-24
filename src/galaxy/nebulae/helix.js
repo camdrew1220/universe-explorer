@@ -16,11 +16,12 @@ const GLSL = `
   }`;
 const FIELD = `
   vec4 field(vec3 p) {
-    vec4 big = noise(p * 0.55 + 0.2), mid = noise(p * 1.7 + 0.5), fine = noise(p * 5.3 + 0.1);
+    vec3 loose = TURN_A * p;
+    vec4 big = noise(loose * 0.55 + 0.2), mid = noise(loose * 1.7 + 0.5), fine = noise(loose * 5.3 + 0.1);
     vec3 way = normalize(p + 1e-5);
     float far = length(p);
     // Streaks along each line from the star: the same all the way out, drifting slowly.
-    vec3 ray = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6) * way * 2.3 + far * 0.10;
+    vec3 ray = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6) * way * 2.3 + far * 0.55;
     vec4 thin = noise(ray), thinner = noise(ray * 3.1 + 0.3);
     float streak = smoothstep(0.36, 0.74, thin.b * 0.5 + thinner.a * 0.32 + thinner.b * 0.25);
     vec3 a = leaning(p, 0.42, 0.5), b = leaning(p, 0.95, 2.3);
@@ -33,7 +34,7 @@ const FIELD = `
     float veil = bump(far - 1.28 - 0.3 * (big.r - 0.45), 0.16) * smoothstep(0.42, 0.75, streak * 0.4 + mid.a * 0.6) * smoothstep(0.0, 0.5, dot(way, normalize(vec3(-0.6, 0.7, 0.2))));
     // The gas itself is clumped, so the rings are cloud first and streaks second.
     float clumps = smoothstep(0.30, 0.68, mid.b * 0.6 + fine.b * 0.4);
-    float red = (inner * 0.95 + body * 0.24 + outer * 1.25) * (0.22 + 0.70 * clumps + 0.25 * streak * streak) + 0.25 * veil;
+    float red = (inner * 0.95 + body * 0.24 + outer * 1.25) * (0.22 + 0.70 * clumps + 0.25 * streak * streak) * mix(1.0, strands(p * 2.3 + 0.4), 0.80) + 0.25 * veil;
     // Comet knots: heads facing the star, where the disk begins
     float start = 0.50 + 0.22 * noise(way * 3.1 + 0.7).b;
     float comet = smoothstep(start - 0.05, start + 0.06, far) * exp(-max(far - start, 0.0) * 5.5) * bump(a.z, 0.30);
@@ -46,7 +47,7 @@ const GLOW = `
     // Comet knots and streaks: fine, and the same all along each line from the star
     vec3 ray = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6) * p / far;
     float sharp = log2(max(t * uPixel * 64.0 * 9.0 / far, 1.0)); // which copy of the noise suits this distance
-    vec4 thin = textureLod(uNoise, ray * 3.0 + far * 0.10, sharp - 1.5), knot = textureLod(uNoise, ray * 1.9 + far * 0.16, sharp - 2.0);
+    vec4 thin = textureLod(uNoise, ray * 3.0 + far * 0.60, sharp - 1.5), knot = textureLod(uNoise, ray * 1.9 + far * 0.55, sharp - 2.0);
     float comb = smoothstep(0.42, 0.80, thin.a * 0.55 + thin.b * 0.55);
     // Up close the streaks come apart into single knots, each with its own tail.
     float close = min(closeHere * 1.5, 1.0);
@@ -55,7 +56,7 @@ const GLOW = `
       vec3 bent = p + (textureLod(uNoise, p * 0.7 + 0.2, 1.5).rgb - 0.5) * 0.055;
       bead = knots(bent, 15.0, 0.46, 0.34) + 0.8 * knots(bent.yzx, 31.0, 0.44, 0.42);
     }
-    gas.r *= mix(0.62 + 0.75 * comb * comb, 0.55, close);
+    gas.r *= mix(0.80 + 0.45 * comb * comb, 0.55, close);
     gas.g *= mix(2.6 * smoothstep(0.50, 0.72, knot.g) + 0.08 * comb, 0.06, close);
     vec3 red = mix(vec3(1.0, 0.44, 0.16), vec3(0.90, 0.10, 0.10), smoothstep(0.55, 1.15, far));
     vec3 c = gas.r * red * 0.34 + gas.g * vec3(1.0, 0.58, 0.32) * 0.9;
@@ -82,6 +83,6 @@ export async function create(ctx, place) {
       { at: [0, 0, 0], color: [0.70, 0.83, 1], light: 3, size: 1.8, spikes: 0.5 },
       ...scatterStars(random, 24, { at: [0, 0, 0], spread: 2.2, brightest: 0.6, heat: [0.1, 0.6] }),
     ],
-    brighten: 1, inside: 0.7, near: 0.8, web: 0.75, beads: [0.004, 0.9],
+    brighten: 1, inside: 0.7, vivid: 1.15, punch: 0.25, near: 0.8, web: 0.75, beads: [0.004, 0.9],
   });
 }
