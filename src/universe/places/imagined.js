@@ -16,6 +16,7 @@ const viewpoint = (id, name, near, axes, place, extra) => ({
 export const IMAGINED_GALAXIES = [
   galaxy('pale-drifter', 'The Pale Drifter', DRIFTER_AT, DRIFTER_AXES, {
     radiusLy: 400000, viewingLy: 1.05e6, arriveFrom: along(DRIFTER_AXES, [1, 0.35, -0.3]),
+    scene: () => import('../imagined/drifter.js'),
     galaxy: { magnitude: -21.8, redness: 0.2, up: DRIFTER_AXES[2], luck: 0.4 },
     note: 'Made up, inspired by the jellyfish galaxies that Hubble has seen. Nobody knows what is here.',
     also: ['jellyfish galaxy'],
@@ -55,6 +56,7 @@ export const IMAGINED_GALAXIES = [
 
   galaxy('hearth', 'The Hearth', HEARTH_AT, HEARTH_AXES, {
     radiusLy: 330000, viewingLy: 780000, arriveFrom: along(HEARTH_AXES, [1, -0.3, 0.12]),
+    scene: () => import('../imagined/hearth.js'),
     galaxy: { magnitude: -23.8, redness: 0.95, up: HEARTH_AXES[2], luck: 0.8 },
     note: 'Made up, inspired by real old galaxies with shells around them. Nobody knows what is here.',
     also: ['elliptical galaxy', 'shell galaxy'],

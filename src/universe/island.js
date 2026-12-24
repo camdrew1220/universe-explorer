@@ -6,6 +6,7 @@
 //   unitLy    light-years in one of its units. 1000 suits a disk
 //   axes      [X, Y, Z]: unit vectors in the app's axes. Z is the axis of the disk (`diskAxes` in tilt.js)
 //   block     { min, size }: a box around everything there is to see, in units
+//   seen      { min, size }, optional: a larger box, if `sheets` or `balls` reach out of the block
 //   layer     half the thickness of the thin sheet with the finest detail, around z = 0; 0 if it has none
 //   glsl      must define `void matter(vec3 p, float t, float blur, out vec3 light, out vec3 dust)`: how much red,
 //             green and blue light a unit of length gives at p, and how much dust takes away. t is the distance
@@ -14,7 +15,11 @@
 //               fromEarth(p)       where p is seen from Earth: units east and north of the center
 //               the maps, and uniforms of its own
 //   leap      GLSL, optional: `float leap(vec3 p)`, how far there is nothing at all around p. For shapes with much empty space
-//   balls     [{ size, squash: [x, y, z], color, light }], at most four: round glows of old stars with an exact sum
+//   balls     [{ size, squash: [x, y, z], color, light, at }], at most four: round glows of old stars with an exact sum,
+//             around the middle or `at`. `light` is how bright the middle looks, whatever the size (times 4/3)
+//   sheets    GLSL, optional: `vec3 sheets(vec3 eye, vec3 ray, out float far)`: light from thin surfaces, such as shells of
+//             stars, worked out exactly where the ray meets them, so they are sharp from anywhere. `far` is about how far
+//             away it comes from. It lies behind all of the dust
 //   maps      { uName: URL } pictures, or a texture
 //   uniforms  { uName: { value } }
 //   dots      { positions, colors, sizes, lights } single bright things, in units; see `makeDots`
@@ -66,6 +71,7 @@ const march = (recipe, steps) => {
   vec4 lumps(vec3 p, float blur) { return textureLod(uNoise, p, max(log2(blur * 64.0), 0.0)); }
   vec2 fromEarth(vec3 p) { return vec2(dot(p, uEast), dot(p, uNorth)); }
   ${recipe.glsl}
+  ${recipe.sheets ?? ''}
   ${recipe.leap ?? 'float leap(vec3 p) { return 0.0; }'}
 
   // Round glows of old stars, whose light along a ray has an exact sum (Plummer's law).
@@ -88,7 +94,7 @@ const march = (recipe, steps) => {
     vec3 a = (${vec3(min)} - uEye) / safe, b = (${vec3(min.map((x, i) => x + size[i]))} - uEye) / safe;
     vec3 low = min(a, b), high = max(a, b);
     float start = max(max(low.x, low.y), max(low.z, 0.0)), end = min(high.x, min(high.y, high.z));
-    ${balls.map(({ size: wide, squash = [1, 1, 1] }, i) => `Ball b${i} = ball(uEye * ${vec3(squash)}, ray * ${vec3(squash)}, ${wide.toFixed(4)});
+    ${balls.map(({ size: wide, squash = [1, 1, 1], at = [0, 0, 0] }, i) => `Ball b${i} = ball((uEye - ${vec3(at)}) * ${vec3(squash)}, ray * ${vec3(squash)}, ${wide.toFixed(4)});
     float s${i} = upTo(b${i}, 0.0);`).join('\n    ')}
     float slope = max(abs(ray.z), 0.02);
     float shake = fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * uJitter, vec2(0.06711056, 0.00583715))));
@@ -126,6 +132,11 @@ const march = (recipe, steps) => {
       }
     }
     ${balls.map(({ color = [1, 0.76, 0.5], light = 1 }, i) => `c += clear * ${vec3(color.map((x) => x * light))} * (upTo(b${i}, 1e7) - s${i});`).join('\n    ')}
+    ${recipe.sheets ? `float far;
+    vec3 thin = clear * sheets(uEye, ray, far);
+    c += thin;
+    sumT += dot(thin, vec3(1.0)) * far;
+    sumW += dot(thin, vec3(1.0));` : ''}
     c *= uExposure;
     c = c / (1.0 + max(c.r, max(c.g, c.b)) * 0.45); // the brightest parts keep their color
     outColor = vec4(c, dot(clear, vec3(0.3, 0.4, 0.3)));
@@ -252,7 +263,7 @@ export async function createIsland(ctx, place, recipe) {
       const eye = uEye.value.toArray();
       uExposure.value = typeof recipe.exposure === 'function' ? recipe.exposure({ radii, above: Math.abs(eye[2]), eye }) : recipe.exposure ?? 1;
       recipe.tick?.(walk.uniforms, frame);
-      const part = share > 0 ? blockRect({ eye, turn: uTurn.value.elements, spread: uSpread.value.toArray(), ...recipe.block }) : null;
+      const part = share > 0 ? blockRect({ eye, turn: uTurn.value.elements, spread: uSpread.value.toArray(), ...(recipe.seen ?? recipe.block) }) : null;
       drawing = Boolean(part);
       overlay.visible = drawing;
       if (drawing) {
