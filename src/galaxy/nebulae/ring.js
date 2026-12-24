@@ -76,7 +76,7 @@ const GLOW = `
     // Oxygen glows green nearest the star, then hydrogen gold, then nitrogen red.
     vec3 tone = mix(vec3(0.16, 0.78, 0.60), vec3(1.0, 0.66, 0.24), smoothstep(0.25, 0.36, far));
     tone = mix(tone, vec3(1.0, 0.22, 0.10), smoothstep(0.36, 0.50, far));
-    vec3 c = gas.g * tone * pow(seen, 1.5) * mix(16.0, 2.4, max(closeHere, asideHere * smoothstep(1.2, 0.5, length(uEye))));
+    vec3 c = gas.g * tone * pow(seen, 1.5) * mix(13.0, 2.4, max(closeHere, asideHere));
     if (closeHere > 0.03 && gas.g + gas.r > 0.004) {
       vec3 bent = p + (textureLod(uNoise, p * 1.4 + 0.2, 1.5).rgb - 0.5) * 0.03;
       vec3 bead = knots(bent, 14.0, 0.24, 0.24) + 0.8 * knots(bent.yzx, 27.0, 0.22, 0.30);
