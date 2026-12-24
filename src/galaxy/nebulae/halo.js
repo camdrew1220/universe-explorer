@@ -87,7 +87,7 @@ const fragment = ({ halo, block, lights }, steps, fine = false) => {
       vec4 e1 = textureLod(uNoise, bent * 5.9 + 0.4, max(close + 2.6, 0.0));
       vec4 e2 = textureLod(uNoise, TURN_A * (bent + (e1.rgb - 0.5) * 0.02) * 15.0 + 0.7, max(close + 3.9, 0.0));
       vec3 thread = smoothstep(vec3(0.48, 0.46, 0.44), vec3(0.94), vec3(c.a, e1.a, e2.a));
-      thick *= mix(1.0, (0.03 + 3.2 * thread.x * thread.x) * (0.25 + 2.2 * thread.y * thread.y) * (0.5 + 1.0 * thread.z), ${wisps.toFixed(3)});` : `if (t < middle) thick *= ${before.toFixed(3)};`}
+      thick *= mix(1.0, (0.03 + 1.9 * thread.x * thread.x) * (0.25 + 2.2 * thread.y * thread.y) * (0.5 + 1.0 * thread.z), ${wisps.toFixed(3)});` : `if (t < middle) thick *= ${before.toFixed(3)};`}
       // Starlight, as it leaves the cloud on the way here
       vec3 from = AT + SIZE * e * min(1.0, 0.86 / length(e));
       vec3 key = from - KEY, here = p - KEY;
