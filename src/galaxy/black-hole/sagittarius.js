@@ -64,7 +64,7 @@ const DISK = (steps) => `${HEADER.replace('out vec4', 'layout(location = 0) out 
     float h2 = dot(h, h);
     vec3 c = vec3(0.0);
     float clear = 1.0;
-    float shake = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + 0.61803399 * uJitter);
+    float shake = fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * uJitter, vec2(0.06711056, 0.00583715))));
     for (int i = 0; i < ${steps}; i++) {
       float r2 = dot(p, p), r = sqrt(r2);
       if (r < 1.02) { clear = 0.0; break; }

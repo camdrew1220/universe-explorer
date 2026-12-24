@@ -60,7 +60,7 @@ const fragment = ({ halo, block, lights }, steps, fine = false) => {
     if (room <= 0.0) return;
     float half_ = sqrt(room / dd), start = max(middle${fine ? '' : ' - half_'}, 0.0), end = middle + half_;
     if (end <= start) return;
-    float shake = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))${fine ? ' + 0.61803399 * uJitter' : ''});
+    float shake = fract(52.9829189 * fract(dot(gl_FragCoord.xy${fine ? ' + 5.588238 * uJitter' : ''}, vec2(0.06711056, 0.00583715))));
     float stride = (end - start) / ${steps}.0;
     ${fine ? 'float far = 0.0, sum = 1e-6;' : ''}
     vec4 side[2] = vec4[2](vec4(0.0, 0.0, 0.0, 1.0), vec4(0.0, 0.0, 0.0, 1.0));

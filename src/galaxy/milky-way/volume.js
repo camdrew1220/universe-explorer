@@ -104,7 +104,7 @@ const march = (steps) => `${HEADER.replace('out vec4', 'layout(location = 0) out
     float summed = allTo(0.0, bulge, core);
     c += vec3(0.95, 0.80, 0.66) * (upTo(halo, 1e4) - upTo(halo, 0.0)) * 0.0011;
     if (end > start) {
-      float shake = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + 0.61803399 * uJitter);
+      float shake = fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * uJitter, vec2(0.06711056, 0.00583715))));
       float span = end - start;
       // Steps grow with distance, so what is near keeps its shape. On rays that cross the
       // disk steeply they crowd around its middle instead, where all the dust is.

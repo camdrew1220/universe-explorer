@@ -58,7 +58,7 @@ const dust = (steps) => `${HEADER.replace('out vec4', 'layout(location = 0) out 
       float half_ = sqrt(RADIUS * RADIUS - miss2);
       float start = max(middle - half_, 0.0), end = middle + half_;
       if (end > start) {
-        float shake = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + 0.61803399 * uJitter);
+        float shake = fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * uJitter, vec2(0.06711056, 0.00583715))));
         float stride = (end - start) / ${steps.toFixed(1)};
         float clear = 1.0;
         for (int i = 0; i < ${steps}; i++) {

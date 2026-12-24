@@ -160,7 +160,7 @@ const fragment = (recipe, { steps, fine }, voxels) => `
     vec3 c = vec3(0.0), clear = vec3(1.0);
     float sumT = 0.0, sumW = 1e-6;
     if (end > start) {
-      float shake = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + 0.61803399 * uJitter);
+      float shake = fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * uJitter, vec2(0.06711056, 0.00583715))));
       ${recipe.core ? 'seam = 0.10 * fract(shake * 7.0 + 0.31);' : ''}
       // Steps grow with distance, by as much as it takes to get through in time.
       float grow = 0.011, first = VOXEL * ${recipe.core ? '0.3' : '0.5'};

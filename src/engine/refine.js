@@ -11,7 +11,8 @@
 // A material drawn this way writes its color (and in alpha how much shows through) to output
 // 0, and the distance its light came from to the red of output 1. It has these uniforms, which
 // are set here: `uRect`, the part of the screen it covers (-1 to 1), and `uJitter`, a frame
-// count for shuffling its steps.
+// count for shuffling its steps. Shuffle by moving the pattern sideways (`gl_FragCoord.xy + 5.588238 *
+// uJitter`): a pattern that stays in place lines up with where the rays look, and shows as a weave.
 
 import * as THREE from 'three';
 import { compile } from './compile.js';
