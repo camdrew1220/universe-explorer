@@ -180,8 +180,10 @@ const fragment = (recipe, { steps, fine }, voxels) => `
           w0 = textureLod(uNoise, TURN_B * q + 0.17, sharp);
           fold = TURN_C * (q + (w0.rgb - 0.5) * 0.20);
           w1 = textureLod(uNoise, fold * 3.1 + 0.31, sharp + 1.6);
-          fold = TURN_A * fold * 9.7 + (w1.rgb - 0.5) * 0.35;
-          float in2 = smoothstep(2.6, 1.0, x), in3 = smoothstep(0.9, 0.3, x);
+          fold = TURN_A * fold * 9.7 + (w1.rgb - 0.5) * 0.2;
+          // The smallest ones only where there is enough to show them.
+          float much = max(smoothstep(0.004, 0.02, baked.r), smoothstep(0.05, 0.12, some));
+          float in2 = smoothstep(2.2, 0.9, x) * much, in3 = smoothstep(0.8, 0.3, x) * much;
           if (in2 > 0.0) w2 = mix(w2, textureLod(uNoise, fold + 0.73, sharp + 3.3), in2);
           if (in3 > 0.0) w3 = mix(w3, textureLod(uNoise, TURN_B * fold * 3.3 + 0.11, sharp + 5.0), in3);
           vec4 ridge = smoothstep(vec4(0.50, 0.48, 0.45, 0.40), vec4(0.95), vec4(w0.a, w1.a, w2.a, w3.a));
@@ -206,7 +208,7 @@ const fragment = (recipe, { steps, fine }, voxels) => `
           knit += (broad.rgb - 0.5) * 0.5;
         }
         vec4 rough = baked.r < 0.004 && close > 0.9 ? w1 : textureLod(uNoise, knit, blur);
-        float fineness = smoothstep(90.0, 20.0, here / voxel) * (1.0 - close);
+        float fineness = smoothstep(90.0, 20.0, here / voxel) * smoothstep(0.7, 0.3, close);
         vec4 fine = fineness > 0.0 && clear.g > 0.25 ? textureLod(uNoise, TURN_C * knit * 3.55 + 0.31, blur + 1.8) : vec4(0.45, 0.45, 0.5, 0.65);
         vec4 n = mix(rough, fine, 0.35 * fineness);
         if (close > 0.0) n = mix(n, w1 * 0.4 + w2 * 0.4 + w3 * 0.2, close);
@@ -217,14 +219,21 @@ const fragment = (recipe, { steps, fine }, voxels) => `
         if (dust > 0.004) {
           // Worn away most where it is thin, so edges fray into threads.
           float wear = (1.0 - rough.r) * 0.55 + (1.0 - rough.g) * 0.25 + (0.45 - fine.r) * fineness;
-          if (close > 0.0) wear += close * (0.9 * (0.62 - w1.r) + 0.7 * (0.62 - w2.r) + 0.4 * (0.62 - w3.r) + 0.4 * (0.9 - w2.a));
+          if (close > 0.0) wear += close * (0.9 * (0.62 - w1.r) + 0.9 * (0.62 - w2.r) + 0.6 * (0.62 - w3.r) + 0.4 * (0.9 - w2.a));
           dust = clamp((dust - wear * WEAR * (1.0 - dust)) / (1.0 - 0.6 * wear * WEAR), 0.0, 1.0);
-          if (close > 0.0) dust = mix(dust, smoothstep(0.08, 0.40, dust), close) * smoothstep(0.02, 0.05, x - 0.30 * (w1.r - 0.40) - 0.14 * (w2.r - 0.40)); // crisp instead of a haze, with room for the ship
+          if (close > 0.0) {
+            // Crisp instead of a haze: thin dust gathers into threads. And there is room for the ship.
+            float gather = mix(smoothstep(0.60, 0.76, 0.3 * (w1.a + w2.a) + 0.4 * w1.r), 1.0, smoothstep(0.10, 0.34, baked.r));
+            dust = mix(dust, smoothstep(0.12, 0.40, dust) * gather, close) * smoothstep(0.008, 0.025, x - 0.14 * (w1.r - 0.40) - 0.12 * (w2.r - 0.40));
+          }
+          // A surface beside the ship is met in steps short enough to see its folds.
+          float thin = 0.45 / (dust * DUST * solid + 1e-6);
+          if (close > 0.15 && dust > 0.05 && stride > 2.0 * thin && clear.g > 0.3 && i < 0.7 * STEPS) { careful = thin; t -= stride; continue; }
           if (dust > 0.02 && clear.g > 0.25) {
             vec3 toLight = normalize(KEY - p);
             relief = rough.r - textureLod(uNoise, knit + TURN_A * (toLight * 1.4 / 11.0 * STREAKS), blur).r;
             if (close > 0.0) {
-              crease = mix(1.0, 0.30 + 1.45 * smoothstep(0.30, 0.70, w1.r * 0.45 + w2.r * 0.35 + w3.r * 0.20), close); // folds hide from the light
+              crease = mix(1.0, 0.22 + 1.60 * smoothstep(0.34, 0.66, w1.r * 0.35 + w2.r * 0.40 + w3.r * 0.25), close); // folds hide from the light
               vec3 up = TURN_A * (TURN_C * (toLight * STREAKS)) * 0.10;
               relief = mix(relief, w2.r - textureLod(uNoise, fold + 0.73 + up, sharp + 3.3).r, 0.8 * close);
             }

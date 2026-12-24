@@ -69,8 +69,9 @@ const GLOW = `
     if (gas.b > 0.003) {
       vec3 bent = p + sway * 1.5;
       float fineness = log2(max(t * uPixel * 64.0, 1e-4));
-      vec4 long_ = textureLod(uNoise, TURN_A * bent * vec3(0.30, 0.13, 0.30), fineness - 1.7), fiber = textureLod(uNoise, TURN_C * bent * 0.52 + 0.4, fineness - 0.9);
-      float comb = pow(smoothstep(0.50, 0.98, long_.a), 2.0) * (0.35 + 1.5 * smoothstep(0.55, 0.97, fiber.a));
+      vec4 long_ = textureLod(uNoise, TURN_A * bent * vec3(0.30, 0.13, 0.30), fineness - 1.7);
+      float fiber = closeHere > 0.5 ? n.a : textureLod(uNoise, TURN_C * bent * 0.52 + 0.4, fineness - 0.9).a; // beside the ship the gas has threads already
+      float comb = pow(smoothstep(0.50, 0.98, long_.a), 2.0) * (0.35 + 1.5 * smoothstep(0.55, 0.97, fiber));
       vec3 blue = mix(vec3(0.40, 0.68, 1.0), vec3(0.05, 0.20, 0.90), smoothstep(0.85, 0.2, fog));
       c += gas.b * pow(fog, 2.5) * (blue * mix(0.5, 0.12, within) + mix(blue, vec3(0.62, 0.84, 1.0), 0.6) * comb * mix(1.0, 0.75, within)) * 0.125;
     }
