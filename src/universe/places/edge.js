@@ -14,10 +14,11 @@ const right = normalize(cross(outward, directionFromRaDec(0, 90)));
 /** The place's own axes: to the right of the arriving ship, up, and back the way it came. */
 export const EDGE_AXES = Object.freeze({ right, up: cross(right, outward), back: scale(outward, -1) });
 
+// It is made as soon as the ship is more than halfway there, and let go half again as far away: just before home.
 export const EDGE = [
   {
     id: 'edge', name: 'Edge of What We Can See', kind: 'region', group: 'edge',
-    at: { ...DEEP_FIELD, mly: OLDEST_LIGHT_LY / 1e6 }, radiusLy: 1e7, viewingLy: 3e5, loadLy: 4e8,
+    at: { ...DEEP_FIELD, mly: OLDEST_LIGHT_LY / 1e6 }, radiusLy: 1e7, viewingLy: 3e5, loadLy: 3e10,
     arriveUp: EDGE_AXES.up, clearing: 1,
     label: 'modeled', drawn: true,
     scene: () => import('../ending/vista.js'),

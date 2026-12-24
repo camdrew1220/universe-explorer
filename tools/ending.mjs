@@ -51,7 +51,10 @@ for (const [n, spec] of (views.length ? views : ['ship']).entries()) {
       const at = Number(spec.slice(5));
       flight.ship.root.visible = true;
       if (falling === null) flight.goHome();
-      for (let t = falling ?? 0; t < at - 1e-6; t += 0.05) loop.step(0.05);
+      // Straight to a second before, and from there as usual, so that everything has come to rest.
+      let t = falling ?? 0;
+      if (at - t > 2.1) { loop.step(at - t - 1); t = at - 1; }
+      for (; t < at - 1e-6; t += 0.05) loop.step(0.05);
       await universe.whenReady();
       await worlds.whenReady();
       loop.step(0);

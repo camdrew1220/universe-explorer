@@ -8,15 +8,17 @@ import { getSpeed, speedEffort, speedsFor } from '../core/speeds.js';
 import { LEFT_HOME_KM, directionTo } from '../core/atlas.js';
 import { clearanceRadiusKm, distanceToSphere } from '../core/collision.js';
 import { CRUISE_SECONDS, createCruise } from '../core/cruise.js';
-import { KM_PER_LIGHT_YEAR, directionFromGalactic, displacementKm, distanceKm } from '../core/frames.js';
+import { KM_PER_LIGHT_YEAR, directionFromGalactic, displacementKm, distanceKm, moveKm } from '../core/frames.js';
 import { cruiseEnds, currentPlace, galacticPlace, nearestBody, realmAt, sunlitPoint, viewingDistanceKm, wayTo } from '../core/navigation.js';
 import { starlightAt } from '../core/starlight.js';
+import { OLDEST_LIGHT_LY } from '../core/cosmology.js';
 import { LIGHT_SPEED_KM_S } from '../core/units.js';
 import { add, dot, normalize, quatLookAlong, rotate, scale, vec } from '../core/vec3.js';
 import { bestSpot, upAt } from './arrival.js';
 import { createCameras, inCockpitView } from './cameras.js';
 import { createControls } from './controls.js';
 import { createDust } from './dust.js';
+import { SUNRISE_SECONDS, createFall } from './fall.js';
 import { approach, createHandling, headingOf, moveShip, sunVisibility } from './handling.js';
 import { arrivalSpot, planRoute } from './route.js';
 import { createThrottle } from './throttle.js';
@@ -33,6 +35,9 @@ const LOOK_BACK_LY = 1500; // rising out of the galaxy, turn to see it from this
 const WATCH_HOME = Object.freeze({ aboveLy: 500, toLy: 8e6, share: 0.55, untilLeft: 0.3 }); // `share` of the way, and of the time that must be left
 const EMPTY_LY = [40000, 150000]; // from the center: where the drifting dust thins out
 const GO_HOME_SECONDS = 30; // unless another Cruise is chosen
+const FALL_FROM_LY = OLDEST_LIGHT_LY * 0.6; // from farther than this, the way home is the fall (fall.js)
+// At the edge of everything, with nobody steering, the ship drifts in a slow circle: half an hour for one turn around.
+const DRIFT = Object.freeze({ kmS: 1.2e16, turn: 0.0032, sway: 0.0011 });
 const SKIM_LIMIT_KM_S = 192; // faster than this, touching the safety limit always stops the ship
 const MIN_CRUISE_S = 5; // never squeeze the rest of a trip into less than this
 const STACKED_WIDTH = 1060; // pixels; matches css/ui.css, where the speed controls move above the rest
@@ -43,7 +48,8 @@ const SUN_COLOR_INDEX = 0.65;
 const GALACTIC_NORTH = directionFromGalactic(0, 90);
 const GALACTIC_CENTER = Object.freeze({ x: 0, y: 0, z: 0, frame: 'galaxy' });
 
-export function createFlight({ view, system, atlas, settings, events, input, params }) {
+export function createFlight(ctx) {
+  const { view, system, atlas, settings, events, input, params } = ctx;
   const { bodies } = atlas; // everything solid, near and far
   const sun = atlas.get('sun');
   const startBody = atlas.get(atlas.has(params.get('at')) ? params.get('at') : 'earth');
@@ -60,6 +66,7 @@ export function createFlight({ view, system, atlas, settings, events, input, par
     targetId: null,
     speeds: [], // the ids of the speeds worth offering here, slowest first (core/speeds.js)
     trip: null, // see CLAUDE.md
+    drifting: false, // adrift at the ending, see src/universe/ending/
     looking: false, // free look is turned away from the usual view
     keepInViewId: null, // the world the camera is locked on
     freeCam: false, // free look stays where it is left
@@ -130,6 +137,7 @@ export function createFlight({ view, system, atlas, settings, events, input, par
       aroundIds: route.aroundIds,
       cruise,
       topSpeedKmS: leg.topSpeedKmS,
+      skippable: Boolean(plan.fall),
     };
   }
 
@@ -231,8 +239,21 @@ export function createFlight({ view, system, atlas, settings, events, input, par
     },
     /** Back to Earth from anywhere, always as a Cruise, because an exact speed could take years. */
     goHome() {
+      if (plan?.fall) return false;
       commands.setTarget('earth');
+      if (atlas.lyFromHome(state.position) > FALL_FROM_LY) return fallHome();
       return commands.engageAutopilot({ seconds: cruiseLength() || GO_HOME_SECONDS });
+    },
+    /** On the fall home: go straight to the sunrise at its end, or if it has begun, to when it is over. */
+    skipTrip() {
+      if (!plan?.fall) return;
+      const goneBy = clock - plan.leg.startedAt;
+      plan.leg.startedAt = clock - (goneBy < SUNRISE_SECONDS ? SUNRISE_SECONDS : plan.leg.seconds);
+      const here = plan.fall.at(clock - plan.leg.startedAt);
+      setPosition(here.position);
+      state.orientation = here.orientation;
+      handling.reset();
+      cameras.snap();
     },
     cancelAutopilot() {
       if (!plan) return;
@@ -274,6 +295,42 @@ export function createFlight({ view, system, atlas, settings, events, input, par
       events.emit('flight:camera', { cameraMode: mode, keepingId });
     },
   };
+
+  /** Home from the far end of everything, in one unbroken fall. */
+  function fallHome() {
+    const earth = atlas.get('earth');
+    const fall = createFall({ position: state.position, orientation: state.orientation, earth, sun, bodies: atlas.solidsIn('solar') });
+    commands.keepInView(null);
+    cameras.recenter();
+    const { seconds, topSpeedKmS, distanceKm: wayKm } = fall;
+    const at = (elapsed) => {
+      const { remainingKm, speedKmS } = fall.at(elapsed);
+      return { traveledKm: wayKm - remainingKm, remainingKm, speedKmS };
+    };
+    plan = {
+      targetId: earth.id, fall, cruise: true, ownSeconds: seconds, route: { distanceKm: wayKm, aroundIds: [] },
+      leg: { startedAt: clock, startKm: 0, earlierSeconds: 0, seconds, topSpeedKmS, at },
+    };
+    blockedBy = null;
+    state.mode = 'autopilot';
+    throttle.reset();
+    showThrottle();
+    reportTrip(at(0), 0);
+    events.emit('flight:departed', { ...state.trip });
+    return true;
+  }
+
+  function flyFall(axes, dt) {
+    const legSeconds = Math.max(0, clock - plan.leg.startedAt);
+    const here = plan.fall.at(legSeconds);
+    setPosition(here.position);
+    reportTrip(plan.leg.at(legSeconds), legSeconds);
+    plan.direction = here.direction;
+    goal = here.orientation;
+    state.orientation = handling.step(state.orientation, dt, { goal });
+    cameras.look(axes.lookYaw + axes.dragYaw, axes.lookPitch + axes.dragPitch, axes.dragging);
+    if (legSeconds >= plan.leg.seconds) endTrip('flight:arrived');
+  }
 
   /** The usual sunlit viewpoint, moved around the body if a moon is in the way. */
   function safeSunlitPoint(target) {
@@ -369,6 +426,7 @@ export function createFlight({ view, system, atlas, settings, events, input, par
   }
 
   function flyAutopilot(axes, dt) {
+    if (plan.fall) { flyFall(axes, dt); return; }
     const { route, leg, targetId } = plan;
     const legSeconds = Math.max(0, clock - leg.startedAt);
     const arrived = legSeconds >= leg.seconds;
@@ -405,18 +463,32 @@ export function createFlight({ view, system, atlas, settings, events, input, par
     }
   }
 
+  /** Turns of the ship at the ending while nobody steers: slowly to the right, with a sway like a boat's. */
+  function driftTurn(calm) {
+    const share = calm * (settings.get('reducedMotion') ? 0.4 : 1);
+    return vec(share * DRIFT.sway * Math.sin(clock * 0.083), -share * DRIFT.turn, share * DRIFT.sway * Math.sin(clock * 0.061 + 1));
+  }
+
   function flyManually(axes, dt) {
-    if (axes.pitch || axes.yaw || axes.roll || axes.dragYaw || axes.dragPitch) goal = null;
+    const steering = axes.pitch || axes.yaw || axes.roll || axes.dragYaw || axes.dragPitch;
+    const calm = ctx.universe?.ending.calm ?? 0;
+    state.drifting = calm > 0 && !axes.throttle && throttle.value === 0;
+    if (steering || state.drifting) goal = null;
     cameras.look(axes.lookYaw, axes.lookPitch, axes.looking);
     const ease = axes.fine ? FINE_TURN : 1;
     state.orientation = handling.step(state.orientation, dt, {
       goal,
-      wanted: vec(axes.pitch * TURN.pitch * ease, axes.yaw * TURN.yaw * ease, axes.roll * TURN.roll * ease),
+      wanted: state.drifting && !steering ? driftTurn(calm) : vec(axes.pitch * TURN.pitch * ease, axes.yaw * TURN.yaw * ease, axes.roll * TURN.roll * ease),
       dragTurn: vec(axes.dragPitch * ease, axes.dragYaw * ease, 0),
     });
     throttle.update(axes.throttle, dt);
     showThrottle();
 
+    if (state.drifting) {
+      state.speedKmS = DRIFT.kmS * calm;
+      setPosition(moveKm(state.position, headingOf(state.orientation), state.speedKmS * dt));
+      return;
+    }
     const share = state.throttle * (axes.fine ? FINE_FACTOR : 1); // negative in reverse
     state.speedKmS = getSpeed(state.speedId).kmPerSecond * Math.abs(share);
     if (state.speedKmS === 0 || dt === 0) return;
@@ -482,7 +554,7 @@ export function createFlight({ view, system, atlas, settings, events, input, par
   });
   events.on('title:done', () => { standing = 'last'; });
   events.on('settings:changed', ({ key }) => {
-    if (key !== 'cruiseSeconds' || !plan) return;
+    if (key !== 'cruiseSeconds' || !plan || plan.fall) return;
     plan.ownSeconds = null;
     startLeg();
   });
@@ -501,6 +573,7 @@ export function createFlight({ view, system, atlas, settings, events, input, par
       clock = time;
       const axes = controls.read();
       cameras.zoom(axes.wheel);
+      state.drifting = false;
       if (state.mode === 'autopilot') flyAutopilot(axes, dt);
       else flyManually(axes, dt);
 
@@ -509,10 +582,11 @@ export function createFlight({ view, system, atlas, settings, events, input, par
       state.altitudeKm = nearest.altitudeKm;
       offerSpeeds();
 
-      const effort = speedEffort(state.speedKmS);
+      const calm = ctx.universe?.ending.calm ?? 0;
+      const effort = state.drifting ? 0 : speedEffort(state.speedKmS); // adrift, nothing works
       const selected = getSpeed(state.speedId).kmPerSecond;
       // Faster settings burn brighter. A cruise has no setting, so it follows the real speed.
-      const power = plan?.cruise
+      const power = state.drifting ? 0 : plan?.cruise
         ? Math.min(1, effort * 3) * (0.35 + 0.65 * effort)
         : Math.min(1, state.speedKmS / selected) * (0.35 + 0.65 * speedEffort(selected));
       const reducedMotion = settings.get('reducedMotion');
@@ -543,7 +617,7 @@ export function createFlight({ view, system, atlas, settings, events, input, par
       view.place(ship.root, state.position);
       ship.root.quaternion.copy(state.orientation);
       ship.update({
-        dt, time, power, effort, ftl: state.speedKmS > LIGHT_SPEED_KM_S,
+        dt, time, power, effort, calm, ftl: state.speedKmS > LIGHT_SPEED_KM_S && !state.drifting,
         speedKmS: state.speedKmS, throttle: state.throttle, reverse: backing, reducedMotion,
         inCockpit: state.cameraMode === 'cockpit', light,
       });

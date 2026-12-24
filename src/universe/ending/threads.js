@@ -55,37 +55,69 @@ export function* joinUp({ count, x, y, z, bright }, slice = 1500) {
 export const COLUMNS = 12;
 
 /**
- * Every thread that can be seen from `eye`, whichever copies of the block they lie in, in megaparsecs from the eye.
+ * Every thread of the block, in megaparsecs. It may start on one side and end past the other.
  * @param web columns `x, y, z` in megaparsecs, `bright` (0 to 255)
- * @param reach `[nearest, farthest]` middle of a thread
  * @returns a generator that returns a Float32Array, `COLUMNS` numbers for each thread
  */
-export function* findThreads(web, eye, [nearest, farthest], slice = 1500) {
+export function* findThreads(web, slice = 1500) {
   const joined = yield* joinUp(web, slice);
   const { count, x, y, z, bright } = web;
   // From the faintest up, each hands on what it carries.
   const carried = new Float32Array(count).fill(1);
-  const byBrightness = Uint32Array.from({ length: count }, (_, i) => i).sort((a, b) => bright[a] - bright[b] || a - b);
+  const byBrightness = Uint32Array.from({ length: count }, (_, i) => bright[i] * count + i).sort().map((key) => key % count);
   yield;
   for (const i of byBrightness) if (joined[i] >= 0) carried[joined[i]] += carried[i];
   yield;
   const found = [];
-  const copies = Math.ceil(farthest / BLOCK_MPC + 0.5);
   for (let i = 0; i < count; i++) {
-    if (i % slice === slice - 1) yield;
+    if (i % (slice * 8) === 0) yield;
     const j = joined[i];
     if (j < 0 || carried[i] < SMALLEST) continue;
     const way = [short(x[j] - x[i]), short(y[j] - y[i]), short(z[j] - z[i])];
     const k = joined[j];
     const on = k < 0 ? way : [short(x[k] - x[j]), short(y[k] - y[j]), short(z[k] - z[j])];
-    const [length, onLength] = [way, on].map((v) => Math.hypot(...v) || 1);
-    const from = [short(x[i] - eye[0]), short(y[i] - eye[1]), short(z[i] - eye[2])];
-    for (let c = -copies; c <= copies; c++) for (let b = -copies; b <= copies; b++) for (let a = -copies; a <= copies; a++) {
-      const start = [from[0] + a * BLOCK_MPC, from[1] + b * BLOCK_MPC, from[2] + c * BLOCK_MPC];
-      const far = Math.hypot(...start.map((value, n) => value + way[n] / 2));
-      if (far < nearest || far > farthest) continue;
-      found.push(...start, carried[i], ...start.map((value, n) => value + way[n]), k < 0 ? 0 : carried[j], ...on.map((value) => (value / onLength) * length), luck(i, 61));
-    }
+    const share = Math.hypot(...way) / (Math.hypot(...on) || 1);
+    found.push(x[i], y[i], z[i], carried[i], x[i] + way[0], y[i] + way[1], z[i] + way[2], k < 0 ? 0 : carried[j], on[0] * share, on[1] * share, on[2] * share, luck(i, 61));
   }
   return new Float32Array(found);
+}
+
+/** The largest of them, with at least `least` galaxies upstream, for drawing in every frame. */
+export function largestThreads(threads, least) {
+  const kept = [];
+  for (let at = 0; at < threads.length; at += COLUMNS) if (threads[at + 3] >= least) kept.push(threads.subarray(at, at + COLUMNS));
+  const all = new Float32Array(kept.length * COLUMNS);
+  kept.forEach((one, i) => all.set(one, i * COLUMNS));
+  return all;
+}
+
+/**
+ * Those that can be seen from `eye`, in all copies of the block, measured from the eye.
+ * @param reach `[nearest, farthest]` start of a thread
+ */
+export function* threadsAround(threads, eye, [nearest, farthest], slice = 3000) {
+  const copies = Math.ceil(farthest / BLOCK_MPC + 0.5);
+  let all = new Float32Array(threads.length * 2);
+  let count = 0;
+  for (let at = 0; at < threads.length; at += COLUMNS) {
+    if (at % (slice * COLUMNS) === 0) yield;
+    const from = [0, 1, 2].map((k) => short(threads[at + k] - eye[k]));
+    for (let c = -copies; c <= copies; c++) for (let b = -copies; b <= copies; b++) for (let a = -copies; a <= copies; a++) {
+      const start = [from[0] + a * BLOCK_MPC, from[1] + b * BLOCK_MPC, from[2] + c * BLOCK_MPC];
+      const far = Math.hypot(...start);
+      if (far < nearest || far > farthest) continue;
+      if (count + COLUMNS > all.length) {
+        const larger = new Float32Array(all.length * 2);
+        larger.set(all);
+        all = larger;
+      }
+      for (let k = 0; k < COLUMNS; k++) all[count + k] = threads[at + k];
+      for (let k = 0; k < 3; k++) {
+        all[count + 4 + k] += start[k] - all[count + k];
+        all[count + k] = start[k];
+      }
+      count += COLUMNS;
+    }
+  }
+  return all.subarray(0, count);
 }

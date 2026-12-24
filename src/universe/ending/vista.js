@@ -3,18 +3,19 @@
 //
 // The threads and the glow are too far away to shift as the ship drifts, so they are drawn once, slowly
 // and finely, into the six sides of a cube around the resting place. After that they cost almost nothing.
-// They come out one after the other, as they would for an eye getting used to the dark.
+// On the way there, and on the fall home, the nearer threads are drawn in place, so the ship flies through them.
 
 import * as THREE from 'three';
-import { displacementKm, toFrame, KM_PER_MPC } from '../../core/frames.js';
+import { displacementKm, toFrame, KM_PER_LIGHT_YEAR, KM_PER_MPC } from '../../core/frames.js';
 import { dot } from '../../core/vec3.js';
 import { EDGE_AXES } from '../places/edge.js';
 import { neighbors } from './neighbors.js';
 import { PORTRAIT } from './portrait.js';
 import { WEB_BLOCK_MPC } from '../catalog.js';
-import { COLUMNS, findThreads } from './threads.js';
+import { COLUMNS, findThreads, largestThreads, threadsAround } from './threads.js';
 
-const LEVELS = { low: { face: 768, reach: 190 }, medium: { face: 1024, reach: 260 }, high: { face: 2048, reach: 330 } };
+/** Pixels along a side of the cube, how far the threads in it reach, and how many galaxies one must join to be drawn in flight. */
+const LEVELS = { low: { face: 768, reach: 190, least: 12 }, medium: { face: 1024, reach: 260, least: 8 }, high: { face: 2048, reach: 330, least: 4 } };
 const THREADS_AT_ONCE = 6000;
 const BENDS = 10; // pieces in each thread
 const NEAR_MPC = [60, 8]; // from the resting place: where the threads begin to show, and show in full
@@ -23,6 +24,11 @@ const WIDEST = 1.35; // radii that a galaxy's picture covers
 const THREADS_SECONDS = [2, 24];
 const OLDEST_SECONDS = [10, 48];
 const LATE_SECONDS = 6; // if they were not painted yet when the ship came, they fade in this slowly
+
+// The threads in flight: they give way to measured galaxies this near to home, and at speeds where they would only flicker
+const MEASURED_MPC = [230, 480];
+const TOO_FAST = [900, 3200]; // megaparsecs a second
+const COME_SECONDS = 1.6;
 
 const smooth = (from, to, x) => THREE.MathUtils.smoothstep((x - from) / (to - from), 0, 1);
 
@@ -44,17 +50,21 @@ const SIDES = [
 
 // Each thread is a ribbon that always turns its flat side to the eye. It leaves straight toward the
 // galaxy it joins, and arrives there running along with the larger stream.
-const THREAD_VERTEX = `
+const threadVertex = (inFlight) => `
+  precision highp float;
   in vec2 position; // along, and to which side
   in vec4 start, end, on;
-  uniform mat4 uSide;
-  uniform float uSize, uFarthest;
+  uniform mat4 uSide;     // turns and projects a direction
+  uniform float uFocal;   // pixels per radian
+  uniform float uFarthest, uShown;
+  uniform vec3 uFrom;     // the eye, within the block
   out vec3 vColor;
   out vec4 vAt; // megaparsecs along, share across, luck, order
   out float vLod;
   void main() {
     float t = position.x, luck = on.w;
     vec3 a = start.xyz, b = end.xyz, way = b - a;
+    ${inFlight ? `a -= uFrom; a -= ${WEB_BLOCK_MPC.toFixed(1)} * floor(a / ${WEB_BLOCK_MPC.toFixed(1)} + 0.5); b = a + way;` : ''}
     vec3 at = a * (2.0 * t * t * t - 3.0 * t * t + 1.0) + b * (3.0 * t * t - 2.0 * t * t * t) + way * (t * t * t - 2.0 * t * t + t) + on.xyz * (t * t * t - t * t);
     vec3 run = (a - b) * 6.0 * (t * t - t) + way * (3.0 * t * t - 4.0 * t + 1.0) + on.xyz * (3.0 * t * t - 2.0 * t);
     float len = length(way);
@@ -67,18 +77,18 @@ const THREAD_VERTEX = `
     float order = mix(log(start.w), log(end.w > 0.0 ? end.w : start.w), t * t) / log(2.0);
     float meets = end.w > 0.0 ? 1.0 : 1.0 - smoothstep(0.35, 1.0, t);
     float wide = 0.55 + 0.30 * order;      // megaparsecs, to the edge of its glow
-    float px = wide / far * uSize * 0.5, drawn = max(px, 2.2);
+    float px = wide / far * uFocal, drawn = max(px, 2.2);
     vec3 side = normalize(cross(run, at));
-    vec4 p = uSide * vec4(at, 1.0);
-    gl_Position = p + vec4((uSide * vec4(side * drawn * far / (uSize * 0.5), 0.0)).xyz, 0.0) * position.y;
+    gl_Position = uSide * vec4(at / far * 10.0 + side * position.y * drawn / uFocal * 10.0, 1.0);
     float along = length(cross(normalize(run), at / far)); // seen from its end it would be a bright dot
     vec3 tint = mix(vec3(0.15, 0.32, 0.85), vec3(0.46, 0.30, 0.66), smoothstep(2.0, 6.5, order));
     tint = mix(tint, vec3(1.0, 0.58, 0.34), 0.85 * smoothstep(5.0, 9.0, order));
     tint = mix(tint, vec3(0.62, 0.26, 0.26), 0.6 * smoothstep(110.0, 330.0, far));
-    vColor = tint * meets * (0.0052 + 0.0014 * order * order) * (px / drawn) * smoothstep(0.03, 0.45, along)
-      * smoothstep(35.0, 130.0, far) * smoothstep(uFarthest, uFarthest * 0.55, far) * (0.4 + 0.6 * exp(-far / 200.0));
+    vColor = tint * uShown * meets * (0.0052 + 0.0014 * order * order) * (px / drawn) * smoothstep(0.03, 0.45, along)
+      * ${inFlight ? 'smoothstep(4.0, 45.0, far)' : 'smoothstep(35.0, 130.0, far)'} * smoothstep(uFarthest, uFarthest * 0.55, far) * (0.4 + 0.6 * exp(-far / 200.0));
+    if (vColor.r + vColor.b < 0.0002) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     vAt = vec4(t * len, position.y, luck, order);
-    vLod = max(0.0, log2(far * 26.0 / uSize)); // how blurred the fibers in it are
+    vLod = max(0.0, log2(far * 13.0 / uFocal)); // how blurred the fibers in it are
   }`;
 const THREAD_FRAGMENT = `
   precision highp float;
@@ -134,6 +144,26 @@ const BACKDROP = {
 };
 
 const blending = { depthTest: false, depthWrite: false, transparent: true, blending: THREE.AdditiveBlending };
+const raw = (vertexShader, fragmentShader, uniforms, options = {}) => new THREE.RawShaderMaterial({
+  glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, vertexShader, fragmentShader, uniforms, ...options,
+});
+
+/** Threads ready to draw. `from(first)` starts at another one. */
+function createRibbons(threads, inFlight, uniforms) {
+  const geometry = new THREE.InstancedBufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: (BENDS + 1) * 2 }, (_, i) => [Math.floor(i / 2) / BENDS, (i % 2) * 2 - 1]).flat(), 2));
+  geometry.setIndex(Array.from({ length: BENDS }, (_, i) => [0, 1, 2, 1, 3, 2].map((n) => i * 2 + n)).flat());
+  geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Infinity);
+  const columns = new THREE.InstancedInterleavedBuffer(threads, COLUMNS);
+  const from = (first) => ['start', 'end', 'on'].forEach((name, i) => geometry.setAttribute(name, new THREE.InterleavedBufferAttribute(columns, 4, i * 4 + first * COLUMNS)));
+  from(0);
+  geometry.instanceCount = threads.length / COLUMNS;
+  const mesh = new THREE.Mesh(geometry, raw(threadVertex(inFlight), THREAD_FRAGMENT, uniforms, {
+    side: THREE.DoubleSide, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+  }));
+  mesh.frustumCulled = false;
+  return { mesh, from };
+}
 
 function createGroup(ctx, toView) {
   const list = neighbors();
@@ -210,7 +240,7 @@ function createGroup(ctx, toView) {
 export async function create(ctx, place) {
   const { view, settings, work } = ctx;
   const { renderer } = view;
-  const { face, reach } = LEVELS[settings.get('quality')] ?? LEVELS.medium;
+  const { face, reach, least } = LEVELS[settings.get('quality')] ?? LEVELS.medium;
   while (!ctx.galaxy.milkyWay.ready) await new Promise((resolve) => { setTimeout(resolve, 50); }); // the noise is made just before it
   let gone = false;
 
@@ -225,9 +255,6 @@ export async function create(ctx, place) {
   const triangle = new THREE.BufferGeometry();
   triangle.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
   const camera = new THREE.Camera();
-  const raw = (vertexShader, fragmentShader, uniforms, options = {}) => new THREE.RawShaderMaterial({
-    glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, vertexShader, fragmentShader, uniforms: { uSize: { value: face }, ...uniforms }, ...options,
-  });
   const uSide = { value: new THREE.Matrix4() };
   const uFromSide = { value: new THREE.Matrix4() };
   const lookTo = (i) => {
@@ -238,17 +265,10 @@ export async function create(ctx, place) {
   };
 
   function* paint(threads) {
-    const oldest = new THREE.Mesh(triangle, raw('in vec3 position; void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }', OLDEST_FRAGMENT, { uNoise: { value: ctx.noise }, uFromSide }));
-    const ribbon = new THREE.InstancedBufferGeometry();
-    ribbon.setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: (BENDS + 1) * 2 }, (_, i) => [Math.floor(i / 2) / BENDS, (i % 2) * 2 - 1]).flat(), 2));
-    ribbon.setIndex(Array.from({ length: BENDS }, (_, i) => [0, 1, 2, 1, 3, 2].map((n) => i * 2 + n)).flat());
-    const columns = new THREE.InstancedInterleavedBuffer(threads, COLUMNS);
-    const startAt = (first) => ['start', 'end', 'on'].forEach((name, i) => ribbon.setAttribute(name, new THREE.InterleavedBufferAttribute(columns, 4, i * 4 + first * COLUMNS)));
-    startAt(0);
-    ribbon.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Infinity);
-    const lines = new THREE.Mesh(ribbon, raw(THREAD_VERTEX, THREAD_FRAGMENT, { uSide, uNoise: { value: ctx.noise }, uFarthest: { value: reach } }, {
-      side: THREE.DoubleSide, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
-    }));
+    const oldest = new THREE.Mesh(triangle, raw('in vec3 position; void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }', OLDEST_FRAGMENT, { uNoise: { value: ctx.noise }, uFromSide, uSize: { value: face } }));
+    const { mesh: lines, from: startAt } = createRibbons(threads, false, {
+      uSide, uNoise: { value: ctx.noise }, uFocal: { value: face / 2 }, uFarthest: { value: reach }, uShown: { value: 1 }, uFrom: { value: new THREE.Vector3() },
+    });
     const scenes = [oldest, lines].map((mesh) => { mesh.frustumCulled = false; return new THREE.Scene().add(mesh); });
     const draw = (scene, i) => {
       const before = renderer.getRenderTarget();
@@ -263,7 +283,7 @@ export async function create(ctx, place) {
       yield face * face * 4;
       for (let from = 0; from < total && !gone; from += THREADS_AT_ONCE) {
         startAt(from);
-        ribbon.instanceCount = Math.min(THREADS_AT_ONCE, total - from);
+        lines.geometry.instanceCount = Math.min(THREADS_AT_ONCE, total - from);
         draw(scenes[1], i);
         yield 9e6;
       }
@@ -278,13 +298,27 @@ export async function create(ctx, place) {
       yield 9e6;
     }
   }
+  const inFlight = {
+    uSide: { value: new THREE.Matrix4() }, uNoise: { value: ctx.noise }, uFocal: { value: 1000 }, uFarthest: { value: WEB_BLOCK_MPC / 2 }, uShown: { value: 0 }, uFrom: { value: new THREE.Vector3() },
+  };
+  let flying = null; // the threads drawn in place, once they are found
+  let shownInFlight = 0;
+  let met = 0; // how much of the threads was seen on the way in
+  const object = new THREE.Group();
   let paintedFor = -1; // seconds, or below zero until the cube is painted
   const painted = (async () => {
     const web = await fetchWeb();
     const { x, y, z } = toFrame(place.position, 'universe');
     let threads = null;
-    await work.add('threads', lay(findThreads(web, [x, y, z], [10, reach]), (found) => { threads = found; }));
-    if (threads) await work.add('threads', paint(threads));
+    await work.add('threads', lay(findThreads(web), (found) => { threads = found; }));
+    if (gone) return;
+    flying = createRibbons(largestThreads(threads, least), true, inFlight);
+    flying.mesh.visible = false;
+    flying.mesh.renderOrder = -1;
+    object.add(flying.mesh);
+    await view.compile(view.getLayer('universe'));
+    await work.add('threads', lay(threadsAround(threads, [x, y, z], [10, reach]), (found) => { threads = found; }));
+    if (!gone) await work.add('threads', paint(threads));
     if (!gone) paintedFor = 0;
   })().catch((error) => console.error('The threads behind the ending are missing.', error));
 
@@ -295,7 +329,29 @@ export async function create(ctx, place) {
   backdrop.frustumCulled = false;
   backdrop.renderOrder = -1;
   const group = createGroup(ctx, toView);
-  const object = new THREE.Group().add(backdrop, group.mesh);
+  object.add(backdrop, group.mesh);
+
+  /** The threads the ship flies through, on the way here and on the fall home. */
+  function showInFlight({ dt }, near) {
+    const { trip, speedKmS } = ctx.flight.state;
+    const { lyFromHome } = ctx.atlas;
+    const wanted = trip?.targetId === place.id || trip?.skippable ? 1 : 0;
+    shownInFlight += Math.min(1, dt / COME_SECONDS) * (wanted - shownInFlight);
+    if (trip?.targetId === place.id) met = Math.max(met, shownInFlight * near);
+    else if (near === 0) met = 0;
+    const share = shownInFlight * (1 - near) * smooth(...MEASURED_MPC, (lyFromHome(view.cameraPosition()) * KM_PER_LIGHT_YEAR) / KM_PER_MPC)
+      * smooth(TOO_FAST[1], TOO_FAST[0], speedKmS / KM_PER_MPC);
+    if (!flying) return;
+    flying.mesh.visible = share > 0.004;
+    if (!flying.mesh.visible) return;
+    inFlight.uShown.value = share;
+    inFlight.uFocal.value = view.focalPx();
+    const { width, height } = view.size;
+    const wide = Math.tan((view.camera.fov * Math.PI) / 360);
+    inFlight.uSide.value.set(height / width / wide, 0, 0, 0, 0, 1 / wide, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0).multiply(turn.clone().transpose());
+    const at = toFrame(view.cameraPosition(), 'universe');
+    inFlight.uFrom.value.set(...[at.x, at.y, at.z].map((value) => value % WEB_BLOCK_MPC));
+  }
 
   return {
     object, layer: 'universe',
@@ -314,9 +370,10 @@ export async function create(ctx, place) {
       const { uniforms } = backdrop.material;
       const tall = Math.tan((view.camera.fov * Math.PI) / 360);
       uniforms.uLens.value.set((tall * width) / height, tall);
-      uniforms.uThreadsShown.value = near * smooth(...THREADS_SECONDS, ending.seconds);
+      uniforms.uThreadsShown.value = near * Math.max(met, smooth(...THREADS_SECONDS, ending.seconds));
       uniforms.uOldestShown.value = near * smooth(...OLDEST_SECONDS, ending.seconds) * OLDEST;
-      backdrop.visible = near > 0 && ending.seconds > THREADS_SECONDS[0];
+      backdrop.visible = near > 0;
+      showInFlight(frame, near);
 
       const away = displacementKm(place.position, view.cameraPosition());
       const eye = group.uniforms.uEye.value;
@@ -327,6 +384,8 @@ export async function create(ctx, place) {
     },
     dispose() {
       gone = true;
+      flying?.mesh.geometry.dispose();
+      flying?.mesh.material.dispose();
       for (const item of [cube, triangle, backdrop.material, group.mesh.geometry, group.mesh.material]) item.dispose();
     },
   };
