@@ -377,3 +377,24 @@ Choices made along the way, and why. Each area writes under its own heading.
 - **The Cathedral's haze is made of fine threads.** Around the other clouds the haze is a small, smoothed picture. Here what lies behind the pillars is drawn as sharp as the pillars, with threads bent by larger threads. It is about as bright as before. What lies in front of them was halved, because it only blurred them. This adds about 4 ms a frame there.
 - **The Still Sea's underside is torn instead of hanging in points.** The points came from one regular pattern. Wide bays and small tears of different sizes now decide where it ends, and it thins out before it does.
 - **No brackets around a target you are inside, or one that fills more than 85% of the screen.** Their corners would only hang at the edges. The name stays.
+
+## Universe: foundation
+
+- **The galaxies come from DESI's first data release** (CC BY 4.0), whose group catalog also holds the redshifts of earlier surveys, plus the NGC and IC catalogs for the bright ones over the whole sky. 347,614 and 9,950 are kept: all that would be brighter than magnitude 16.5 (11.7 where DESI did not look). More would only add points too faint to see.
+- **Redshifts are turned into present-day distances** with Planck's 2018 numbers. Near galaxies have distances measured by other means, because their own motions hide the expansion. Galaxies in groups and clusters get the group's distance and a little depth, or each cluster would look like a finger that points at Earth.
+- **Where surveys have not looked, a Modeled web goes on.** It comes from a small gravity simulation of a block 1.3 billion light-years wide, which repeats. Its galaxies have the counts and brightness that surveys find, and crowd together about as much as real ones (1.2 to 1.4 times too strongly, depending on the distance). The title's web was not reused: it is a picture made for one path, and this has to be right from everywhere.
+- **No Modeled galaxy stands where a survey would have seen one.** Each part of the sky has its own limit, so the real and the Modeled parts meet without a seam.
+- **The universe is a layer of its own behind the stars**, in light-years, without depth. The map of the Milky Way is now added on top of it instead of covering it.
+- **Which galaxies to draw is worked out for a region around the ship, not for each frame.** The list holds for some millions of light-years, and the next one is ready before it ends. Both show the same galaxies where they overlap, so nothing pops.
+- **The eye adapts.** Near a bright galaxy the others are faint points, and in between they come out by the thousands. This makes the space between galaxies feel dark and huge, and leaving ours feel like opening your eyes.
+- **One galaxy is drawn in full at a time.** Each costs as much as the Milky Way. The rest are cards with a shape, tilt, color and dust, and one melts into the other in under a second.
+- **Andromeda is the worked example.** It is in this chapter anyway, and only a real case shows whether the format works. Matching it to telescope pictures, and its companions, come next.
+- **On the way out the ship turns to watch the Milky Way.** It turns back when a third of the time is left. Without this the best moment of the trip would happen behind you.
+- **A Cruise spends more time where our galaxy shrinks.** On a 30-second trip to Andromeda that part takes about 8 seconds.
+- **The drifting dust thins out to a trace between the galaxies.** Streaks everywhere made the emptiest place there is look busy. It also streams the right way now when the ship flies backward on a trip.
+- **1 trillion and 1 quadrillion times light speed.** The second crosses to Andromeda in a thirteenth of a second and the Virgo cluster in under two. The steps between speeds are wide out there because no place needs the ones between: a Cruise fills them.
+- **The speed bar shows what suits the place:** nine speeds near worlds, five between stars and five between galaxies, plus the one chosen and those that suit the target. The number keys count from the left, so `1` is always the slowest on offer.
+- **The expansion holds still**, as planets do. The info screen says so. Light from home uses the real history of the expansion: light from 32 billion light-years away has traveled for 13 billion years.
+- **Past 3 million years, Light from home gives no event of its own yet.** The interface thread writes those.
+- **The resolution now changes before a frame is worked out.** On Low and Medium it used to change halfway, so everything was drawn at the wrong size for one frame, which showed as a flicker.
+- **Known limits:** galaxies of the Modeled web repeat every 1.3 billion light-years, which only shows on a map. Beyond about 2 billion light-years nearly all are Modeled. Andromeda's depth, and where its single clusters are, are filled in.

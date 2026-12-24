@@ -124,3 +124,14 @@ Simple versions used until something better is available.
 - **The faces of other stars, and the planets of Proxima and TRAPPIST-1,** are generated. The stars have the right size and color. Nobody has seen the planets.
 - **The dust in the Pleiades, and the depth and fainter stars of Omega Centauri,** are filled in.
 - **The Sun's surface, corona and loops, and the jets of Enceladus,** are generated.
+
+## Universe
+
+- **Galaxies and their distances:** the Dark Energy Spectroscopic Instrument (DESI), Data Release 1, and its extended halo-based group catalog, which includes redshifts from earlier surveys. License: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Changed here: thinned to the brighter galaxies, redshifts turned into distances, members of groups given a common distance. DESI Collaboration (2025), https://arxiv.org/abs/2503.14745. Data: https://data.desi.lbl.gov/doc/releases/dr1/
+- **NGC and IC galaxies, their sizes, tilts and colors:** OpenNGC by Mattia Verga, read from the Python package pyongc. License: CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/. `assets/universe/catalog.bin` is adapted from it and is shared under the same license. https://github.com/mattiaverga/OpenNGC
+- **Distances of near galaxies:** the Extragalactic Distance Database, and I. Karachentsev and others (2013), from general reference knowledge.
+- **Dust of our own galaxy:** D. Schlegel, D. Finkbeiner and M. Davis (1998), read in a small version from the Python package gdpyc.
+- **History of the expansion:** the numbers of the Planck Collaboration (2018), https://arxiv.org/abs/1807.06209
+- **How many galaxies there are of each brightness:** M. Blanton and others (2003), https://arxiv.org/abs/astro-ph/0210215
+- **The Modeled cosmic web** was grown for this app by `tools/universe/grow-web.py`, with the starting ripples after D. Eisenstein and W. Hu (1998).
+- **Andromeda:** size, tilt, rings and dust follow published measurements, from general reference knowledge. The picture is generated; no image was copied.
