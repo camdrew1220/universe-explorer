@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPatience, createSharpening, createStillness, movedPx, shiftAt, smallSize, wholePixels, windmill } from '../../src/engine/refine-plan.js';
+import { createHaste, createPatience, createSharpening, createStillness, movedPx, shiftAt, smallSize, wholePixels, windmill } from '../../src/engine/refine-plan.js';
 
 const pose = (yaw = 0, x = 0) => ({
   eye: [x, 0, 0], turn: [Math.cos(yaw), Math.sin(yaw), 0, -Math.sin(yaw), Math.cos(yaw), 0, 0, 0, 1], spread: [0.8, 0.45], height: 1000,
@@ -100,4 +100,14 @@ test('standing still is counted, and a slow drift is noticed in the end', () => 
   let noticed = false;
   for (let i = 1; i < 20; i++) noticed ||= !stillness.add(pose(i * 5e-6), 1); // far under what can be seen each time
   assert.ok(noticed);
+});
+
+test('very slow frames follow fewer rays while the view moves, but never too few', () => {
+  const haste = createHaste();
+  const run = (count, dt, moving = true) => { let share; for (let i = 0; i < count; i++) share = haste.add(dt, moving); return share; };
+  assert.equal(run(100, 0.033), 1, '30 a second is even, so nothing changes');
+  assert.equal(run(80, 0.06), 0.6);
+  assert.equal(run(80, 0.033), 0.6, 'and it stays there, or it would go back and forth');
+  assert.equal(run(80, 0.06, false), 0.6);
+  assert.equal(run(80, 0.016), 1);
 });

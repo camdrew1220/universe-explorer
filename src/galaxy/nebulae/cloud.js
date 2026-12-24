@@ -130,6 +130,24 @@ const fragment = (recipe, { steps, fine }, voxels) => `
     vec3 far = (edge - u) * size / ray;
     return max(min(far.x, min(far.y, far.z)), 0.0);
   }
+  const float VOXEL = ${voxels.outer.toFixed(6)};
+  float voxel; // of the finest block at the point looked at last
+  vec3 u;      // that point inside the block, 0 to 1
+  ${recipe.core ? `vec3 v; // and inside the core
+  bool inner;
+  float seam; // each ray changes over to the finer block at a place of its own, so its outline never shows` : ''}
+  vec4 bakedAt(vec3 p) {
+    u = (p - MIN) / SIZE;
+    voxel = VOXEL;
+    vec4 baked;
+    ${recipe.core ? `v = (p - CORE_MIN) / CORE_SIZE;
+    inner = all(greaterThan(v, vec3(seam))) && all(lessThan(v, vec3(1.0 - seam)));
+    if (inner) {
+      voxel = ${voxels.core.toFixed(6)};
+      baked = textureLod(uCoreCloud, v, 0.0);
+    } else ` : ''}baked = textureLod(uCloud, u, 0.0);
+    return baked * baked;
+  }
   float phase(float c, float g) { return (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * c, 1.5); }
 
   void main() {
@@ -143,34 +161,39 @@ const fragment = (recipe, { steps, fine }, voxels) => `
     float sumT = 0.0, sumW = 1e-6;
     if (end > start) {
       float shake = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + 0.61803399 * uJitter);
-      ${recipe.core ? 'float seam = 0.10 * fract(shake * 7.0 + 0.31); // each ray changes over to the finer block at a place of its own, so its outline never shows' : ''}
+      ${recipe.core ? 'seam = 0.10 * fract(shake * 7.0 + 0.31);' : ''}
       // Steps grow with distance, by as much as it takes to get through in time.
-      const float VOXEL = ${voxels.outer.toFixed(6)};
       float grow = 0.011, first = VOXEL * ${recipe.core ? '0.3' : '0.5'};
       float pace = max(log((first + grow * end) / (first + grow * start)) / (grow * STEPS * 0.62), 0.45);
-      float t = start, careful = 0.0;
+      float t = start, careful = 0.0, found = 1.0; // the last is how much the step before hid
       for (float i = 0.0; i < STEPS; i++) {
         if (t >= end) break;
         float stride = min((first + grow * t) * pace * (2.0 - clear.g), end - t);
         ${recipe.beads ? `if (t < ${recipe.beads[1].toFixed(4)}) stride = min(stride, ${recipe.beads[0].toFixed(5)} + 0.03 * t);` : ''}
         // Dust has edges worth seeing, so it is crossed in small steps.
-        if (careful > 0.0) { stride = min(stride, careful); careful = max(careful * (1.10 - 0.06 * clear.g), 1e-9); }
+        // Most thin dust is worn away to nothing below, so where none was found the steps soon grow again.
+        if (careful > 0.0) { stride = min(stride, careful); careful = max(careful * (1.10 - 0.06 * clear.g + 0.25 * smoothstep(0.03, 0.0, found)), 1e-9); }
         if (i > 0.8 * STEPS) stride = max(stride, min((end - t) / (STEPS - i), end - t)); // always gets to the end
         float here = t + stride * shake;
         t += stride;
         vec3 p = uEye + ray * here;
-        vec3 u = (p - MIN) / SIZE;
-        vec4 baked;
-        float voxel = VOXEL;
-        ${recipe.core ? `
-        vec3 v = (p - CORE_MIN) / CORE_SIZE;
-        bool inner = all(greaterThan(v, vec3(seam))) && all(lessThan(v, vec3(1.0 - seam)));
-        if (inner) {
-          voxel = ${voxels.core.toFixed(6)};
-          baked = textureLod(uCoreCloud, v, 0.0);
-        } else` : ''} baked = textureLod(uCloud, u, 0.0);
-        baked *= baked;
+        vec4 baked = bakedAt(p);
         float some = dot(baked, vec4(1.0));
+        if (baked.r > 0.02) {
+          float fine = voxel * (0.55 + here / (voxel * 420.0)) * FINE;
+          if (here < 3.16 * NEAR && clear.g > 0.04) fine = min(fine, 0.005 * WEB + here * 0.015);
+          if (careful == 0.0 && stride > fine * 1.5 && baked.r * DUST * stride * clear.g > 0.05 && i < 0.8 * STEPS) {
+            // Back to where the dust began, in the same turn: a turn of the loop costs far more than this look.
+            careful = fine;
+            t -= stride;
+            stride = min(fine, end - t);
+            here = t + stride * shake;
+            t += stride;
+            p = uEye + ray * here;
+            baked = bakedAt(p);
+            some = dot(baked, vec4(1.0));
+          }
+        } else careful = 0.0;
         if (some < 0.0008) {
           // Nothing here: go straight to the next place that may hold something.
           careful = 0.0;
@@ -207,11 +230,6 @@ const fragment = (recipe, { steps, fine }, voxels) => `
           soot = smoothstep(0.50, 0.66, w0.g * 0.40 + w1.r * 0.35 + w2.r * 0.25) * smoothstep(0.02, 0.30, some - baked.r) * smoothstep(0.05, 0.3, x) * SOOT * close;
         }
         float solid = 1.0 + (CRISP - 1.0) * close;
-        if (baked.r > 0.02) {
-          float fine = voxel * (0.55 + here / (voxel * 420.0)) * FINE;
-          if (close > 0.0) fine = min(fine, 0.005 * WEB + here * 0.015);
-          if (careful == 0.0 && stride > fine * 1.5 && i < 0.8 * STEPS) { careful = fine; t -= stride; continue; } // back to where the dust began
-        } else careful = 0.0;
         vec4 light = ${recipe.core ? 'inner ? textureLod(uCoreLight, v, 0.0) : ' : ''}textureLod(uLight, u, 0.0);
         float blur = log2(max(here * uPixel * 64.0 / (voxel * 11.0), 1e-3)) - 0.4; // which copy of the noise suits this distance
         // Dust flows: its lumps are bent and drawn out by a wider pattern, which also sets its color.
@@ -260,6 +278,7 @@ const fragment = (recipe, { steps, fine }, voxels) => `
         }
         vec3 thick = (dust * solid + soot) * DUST * stride * vec3(0.80, 1.0, 1.26);
         vec3 left = exp(-thick);
+        found = thick.g * clear.g;
         lightHere = light;
         strideHere = stride;
         closeHere = close;

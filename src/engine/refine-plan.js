@@ -98,6 +98,35 @@ export function createPatience() {
   };
 }
 
+const LATE_S = 0.036; // longer frames than this cannot even keep to 30 a second
+const EARLY_S = 0.028;
+const FEWEST = 0.6; // with fewer, turning would start to look softer
+const LOOK_AT = 8; // frames
+
+/**
+ * While the view moves, the kept picture gathers rays from many frames. So where frames take very
+ * long, following fewer in each and drawing more frames looks as sharp, and moves more evenly.
+ */
+export function createHaste() {
+  let share = 1;
+  let sum = 0;
+  let count = 0;
+  return {
+    /** @param dt seconds since the last frame, @returns {number} the share of the usual rays to follow in the next one */
+    add(dt, moving) {
+      if (!moving || !(dt > 0) || dt > 0.25) return share;
+      sum += dt;
+      count += 1;
+      if (count < LOOK_AT) return share;
+      const mean = sum / count;
+      sum = count = 0;
+      if (mean > LATE_S) share = Math.max(FEWEST, share * 0.85);
+      else if (mean < EARLY_S) share = Math.min(1, share * 1.1);
+      return share;
+    },
+  };
+}
+
 /** The part of the screen `rect` (-1 to 1: left, bottom, right, top) grown to whole pixels. @returns {[x, y, width, height]} */
 export function wholePixels([x0, y0, x1, y1], width, height) {
   const down = (v, size) => Math.max(0, Math.floor(((v + 1) / 2) * size + 1e-6));

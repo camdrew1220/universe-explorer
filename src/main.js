@@ -11,8 +11,8 @@ import { createWork } from './engine/work.js';
 import { createLoop } from './engine/loop.js';
 import { createSteady, frameLimit } from './engine/frame-limit.js';
 import { getQuality } from './engine/quality.js';
-import { isSharpening, refinerReport, tuning } from './engine/refine.js';
-import { createPatience } from './engine/refine-plan.js';
+import { isRefiningMotion, isSharpening, refinerReport, tuning } from './engine/refine.js';
+import { createHaste, createPatience } from './engine/refine-plan.js';
 import { createWorlds } from './worlds/index.js';
 import { createFlight } from './flight/index.js';
 import { PLACES } from './galaxy/places/index.js';
@@ -52,6 +52,7 @@ function start() {
   // Clouds cost far less once they are sharp, so moving and resting are judged apart.
   const steady = { moving: createSteady(), resting: createSteady() };
   const patience = createPatience();
+  const haste = createHaste();
   const pacer = () => steady[refinerReport().every(({ finished }) => finished) ? 'resting' : 'moving'];
   const chosenLimit = () => frameLimit({
     chosen: settings.get('frameLimit'), cooler: settings.get('cooler'), menu: ctx.ui?.isBehindMenu, away: isAway(),
@@ -82,6 +83,7 @@ function start() {
     }
     const sharpening = isSharpening(); // its frames are longer on purpose
     if (chosenLimit() >= 60 && !ctx.loop.unlimited && !sharpening) pacer().add(frame.dt);
+    tuning.haste = haste.add(frame.dt, isRefiningMotion() && chosenLimit() >= 60);
     tuning.patience = patience.add(frame.dt, sharpening && chosenLimit() >= 60);
     ctx.flight.update(frame); // moves the ship, then calls view.setCamera
     sunlight.update();

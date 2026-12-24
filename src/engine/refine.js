@@ -115,9 +115,10 @@ export const showUniforms = () => ({ image: { value: null }, uUsed: { value: new
 
 /**
  * `rays`: the share of the usual rays to follow. Fewer take longer to become sharp, and are just
- * as sharp then. `patience`: the same again, but only while the camera stands still.
+ * as sharp then. `haste` and `patience` are the same again, but only while the camera moves, and
+ * only while it stands still (refine-plan.js).
  */
-export const tuning = { rays: 1, patience: 1 };
+export const tuning = { rays: 1, haste: 1, patience: 1 };
 
 /** Every live one, for ?bench. */
 const all = new Set();
@@ -126,6 +127,8 @@ const all = new Set();
  * `sharp` is when it looks finished, and `finished` when it is.
  */
 export const refinerReport = () => [...all].filter(({ seen }) => seen).map(({ report }) => ({ ...report }));
+/** Is a picture on screen being drawn while the camera moves? */
+export const isRefiningMotion = () => [...all].some(({ seen, report }) => seen && !report.still);
 /** Is a picture on screen still becoming sharp, with the camera at rest? */
 export const isSharpening = () => [...all].some(({ seen, report }) => seen && report.still && !report.finished);
 
@@ -243,7 +246,7 @@ export function createRefiner(renderer, { most = 64, rest = 0 } = {}) {
         jobs = sharpening.next(idle ? usual : atRest * tuning.rays * tuning.patience, idle ? 1 : parts);
       } else {
         sharpening.start(width, height, atRest * tuning.rays);
-        jobs = [{ rect: [0, 0, width, height], size: smallSize(width, height, usual), turn: turns }];
+        jobs = [{ rect: [0, 0, width, height], size: smallSize(width, height, usual * tuning.haste), turn: turns }];
         turns += 1;
       }
       Object.assign(self.report, { rays: jobs.reduce((sum, { size: [w, h] }) => sum + w * h, 0), pixels: width * height, still, sharp: still && sharpening.sharp, finished: still && sharpening.finished });
