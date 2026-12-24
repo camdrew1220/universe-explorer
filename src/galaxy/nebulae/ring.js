@@ -18,15 +18,17 @@ const FIELD = `
     float bend = 0.05 * (big.b - 0.5) + 0.018 * sin(around * 3.0 + 0.8);
     float waist = 0.335 * sqrt(max(1.0 - pow(abs(q.z) / 0.78, 2.4), 0.0)) + bend;
     float d = r - waist;
-    float ends = smoothstep(0.62, 0.30, abs(q.z)), cap = smoothstep(0.74, 0.60, abs(q.z));
+    // Its two ends are open and torn, some strands reaching farther than others
+    float reach = abs(q.z) + 0.55 * (big.b - 0.5) + 0.35 * (mid.b - 0.5) + 0.16 * (fine.a - 0.6) + 0.05 * sin(around * 2.0 + q.z * 3.0);
+    float ends = smoothstep(0.62, 0.22, reach), cap = smoothstep(0.80, 0.46, reach);
     // The wall of the barrel: thickest at the waist, torn into strands and knots
     float wall = (bump(d - 0.035, 0.050) + 0.38 * smoothstep(0.17, 0.02, d) * smoothstep(-0.03, 0.03, d)) * (0.10 + 0.90 * ends) * cap;
     float knots = smoothstep(0.42, 0.72, fine.r * 0.6 + mid.r * 0.45);
     float strands = 0.10 + 1.5 * smoothstep(0.45, 0.78, fine.a * 0.5 + mid.a * 0.5);
     float red = 0.5 * wall * strands;
     // The barrel as Webb sees it end-on; how it is spread along its length is Modeled.
-    float green = bump(q.z, 0.27 + 0.10 * (mid.b - 0.5)) * smoothstep(0.72, 0.58, r) * (0.35 + 1.1 * knots + 0.3 * strands);
-    float blue = smoothstep(0.03, -0.20, d) * smoothstep(0.80, 0.45, abs(q.z)) * (0.55 + 0.9 * (mid.b - 0.3));
+    float green = bump(q.z, 0.33 - 0.30 * r * r + 0.10 * (mid.b - 0.5)) * smoothstep(0.74, 0.30, reach) * smoothstep(0.72, 0.58, r) * (0.35 + 1.1 * knots + 0.3 * strands);
+    float blue = smoothstep(0.03, -0.20, d) * smoothstep(0.80, 0.34, reach) * (0.55 + 0.9 * (mid.b - 0.3));
     // Rays that point straight away from the star, and two generations of faint arcs
     vec3 ray = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6) * way * 1.9;
     float rays = smoothstep(0.50, 0.86, noise(ray + 0.3).a * 0.6 + noise(ray * 2.7).b * 0.55);
@@ -45,7 +47,11 @@ const GLSL = `
   ${KNOTS}
   uniform sampler2D uMap; // Webb: light of soot at 3.35 microns, 2.3 arcminutes across
   // Lines of sight meet where the ship arrives, 2.6 light-years away on Earth's side.
-  float pictured(vec3 p, float lod) { return textureLod(uMap, p.xy / (1.0 - p.z / 2.6) / 1.7194 + 0.5, lod).r; }
+  // The barrel narrows toward its ends, or from the side it would be a tube cut from the picture.
+  float pictured(vec3 p, float lod) {
+    float narrow = 1.0 - 0.8 * max(abs(p.z) - 0.12, 0.0);
+    return textureLod(uMap, p.xy / (1.0 - p.z / 2.6) / max(narrow, 0.4) / 1.7194 + 0.5, lod).r;
+  }
   vec3 turned(vec3 p) {
     const float A = 0.52, B = 1.05; // lean, and which way
     p.xy = mat2(cos(B), -sin(B), sin(B), cos(B)) * p.xy;
@@ -80,6 +86,7 @@ export async function create(ctx, place) {
   return createCloud(ctx, place, {
     unitLy: 1, axes: skyAxes(place),
     block: { min: [-1.1, -1.1, -1.1], size: [2.2, 2.2, 2.2], field: FIELD, rim: 0.05 },
+    halo: { at: [0, 0, 0], size: [0.85, 0.85, 0.85], reach: 2.2, tint: [0.9, 0.3, 0.2], glow: [0.022, 0.003, 0.003], dust: 0 },
     maps: { uMap: new URL('../../../assets/nebulae/ring.webp', import.meta.url) },
     glsl: GLSL, glow: GLOW, look: LOOK, dust: 9,
     lights: [{ at: [0, 0, 0], color: [0.8, 0.9, 1], power: 0.10, soft: 0.12, ionizing: 0.02 }],

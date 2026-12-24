@@ -40,6 +40,7 @@ export const HELPERS = `
   vec4 noise(vec3 p) { return textureLod(uNoise, p, 0.0); }
   float cloudy(vec3 p) { return noise(p).b * 0.55 + noise(p * 2.13 + 0.37).b * 0.29 + noise(p * 4.41 + 0.71).b * 0.16; }
   vec3 stir(vec3 p) { return vec3(noise(p + 0.13).b, noise(p + 0.47).b, noise(p + 0.81).b) - 0.5; }
+  vec3 swirl(vec3 p) { return noise(p).rgb - 0.5; } // much the same, for a third of the price
   float smin(float a, float b, float k) { float h = max(k - abs(a - b), 0.0) / k; return min(a, b) - h * h * k * 0.25; }
   float bump(float x, float width) { x /= width; return exp(-x * x); }
   /** A tapering column from a (radius ra) to b (radius rb): below zero inside. */
@@ -119,7 +120,27 @@ const ROOM = `
   }`;
 
 /**
- * @param recipe see cloud.js, @param block `{ min, size, field }`, @param uniforms the recipe's own
+ * Lets a cloud come apart toward its outside instead of ending there. `fray` is an egg-shaped
+ * space: `at` its middle, `size` its reach each way, and `from` and `to` the shares of that between
+ * which it goes from whole, through ever thinner wisps, to nothing. `sway` is how lopsided that is.
+ * Gas lasts longer than dust, so a cloud's colors reach out past its dark walls.
+ */
+const frayed = (fray) => (fray ? `
+  vec4 frayed(vec4 c, vec3 p) {
+    vec3 s = (p - ${vec3(fray.at)}) / ${Math.cbrt(fray.size[0] * fray.size[1] * fray.size[2]).toFixed(5)};
+    float far = length((p - ${vec3(fray.at)}) / ${vec3(fray.size)});
+    far = (far * (1.0 + ${(fray.sway ?? 1.7).toFixed(3)} * (noise(s * 0.36 + 0.3).b - 0.5)) - ${(fray.from ?? 0.6).toFixed(3)}) / ${((fray.to ?? 1) - (fray.from ?? 0.6)).toFixed(3)};
+    if (far <= 0.0) return c;
+    float gas = 1.0 - smoothstep(0.45, 1.15, far);
+    far = smoothstep(0.0, 1.0, far);
+    vec3 q = s + stir(s * 0.42 + 0.2) * 0.7 + stir(s * 1.3 + 0.5) * 0.2;
+    float torn = noise(q * 0.8 + 0.1).b * 0.46 + noise(q * 1.9 + 0.3).b * 0.30 + noise(q * 4.3 + 0.6).b * 0.24;
+    float left = smoothstep(far * 0.52 + 0.16, far * 0.52 + 0.34, torn);
+    return c * vec4(left * exp(-2.5 * far), vec3(mix(left, 1.0, gas) * gas));
+  }` : 'vec4 frayed(vec4 c, vec3 p) { return c; }');
+
+/**
+ * @param recipe see cloud.js, @param block `{ min, size, field, rim, fray }`, @param uniforms the recipe's own
  * @returns {{ cloud, light, room, cells, voxel, bake(), dispose() }} `bake` settles when all three textures are done
  */
 export function createBake(ctx, recipe, block, uniforms) {
@@ -164,10 +185,12 @@ export function createBake(ctx, recipe, block, uniforms) {
     {
       target: cloud, cost: FIELD_COST,
       material: makeMaterial(`${HELPERS}${recipe.glsl ?? ''}${block.field}
+        ${frayed(block.fray)}
         void main() {
-          vec3 u = vec3(vUv, uLayer);
-          vec3 edge = smoothstep(vec3(0.0), vec3(${(block.rim ?? 0.04).toFixed(3)}), min(u, 1.0 - u)); // never a box
-          outColor = sqrt(clamp(field(uMin + u * uSize), 0.0, 1.0) * edge.x * edge.y * edge.z);
+          vec3 u = vec3(vUv, uLayer), p = uMin + u * uSize, side = min(u, 1.0 - u);
+          // Never a box: the edge wavers, and only the last hair of it is straight.
+          vec3 edge = smoothstep(vec3(0.0), vec3(${(block.rim ?? 0.04).toFixed(3)}), side * (1.0 + 1.6 * (noise(u * 1.7 + 0.3).b - 0.5)));
+          outColor = sqrt(frayed(clamp(field(p), 0.0, 1.0), p) * edge.x * edge.y * edge.z);
         }`),
     },
     { target: light, cost: lightCost, material: makeMaterial(`${DEPTH}${lightShader(recipe.lights, steps)}`, { uCloud: { value: cloud.texture } }) },

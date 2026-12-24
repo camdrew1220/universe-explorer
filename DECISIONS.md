@@ -303,3 +303,27 @@ Choices made along the way, and why. Each area writes under its own heading.
 - **Cooler and quieter draws 30 frames a second and follows fewer lines through clouds.** They take longer to become sharp, and end up just as sharp. It is off at first.
 - **Behind the menu or the destinations the view runs at 30, and at 20 while another window is in use.** It does not stop, because it may still be in sight. Moving the mouse over it is enough to wake it.
 - **`?bench` measures the real app** instead of a special scene: every major place, turning and at rest, and two trips. It lifts the frame limit while it runs. Safari shows at most 60, whatever we do.
+
+## Stars and interface
+
+- **A star's glare has the star's own color, worked out from its temperature, and is as bright as before.** The Sun's glare is unchanged. Hot stars look the same as they did. Cool stars were nearly all golden, so their color is now one and a half times as strong.
+- **Betelgeuse's glare is a deep orange-red, deeper than its temperature alone would give.** Only its glare changed; its white-hot middle and its surface up close did not.
+- **Very bright light is limited by its brightness, not separately in red, green and blue.** The old way turned the glow of every bright star toward white or yellow.
+- **Saturn's shadow on its rings has a trace of light in it, about 3% of white.** The shadow falls exactly where it did. In reality it is lit only by the planet's dim night side and looks black, which read as a missing piece. The note for Saturn says so.
+- **Brackets and names go around what can be seen, not around a circle from the catalog.** A few times a second each nearby nebula or region is drawn once more, very small, and the box around its light and dark dust is measured. So they still fit if a cloud's look changes. About 1% on each side is left out, so one faint wisp does not stretch them.
+- **From inside a cloud, or if part of it is out of view, the last whole view is kept.** Brackets larger than the screen are not drawn.
+- **The black hole's brackets fit its shadow**, which is 2.6 times wider than the hole because its gravity bends light. Saturn's and the Milky Way's fit the rings and the disk. The Pleiades and Omega Centauri have a second, smaller size for this (`seenLy`), because their outer stars are too few to see as part of them.
+- **At a nebula, the black hole or an Imagined region, only names that belong there show, and your target.** At stars and star clusters the other names stay, because they help you find your way.
+- **The target panel is hidden while the destinations are open.** They have the same trip buttons. On wide screens the list uses the space.
+- **The display fades after 4 seconds without input, and comes back at once** on any movement, click, scroll or key. The accuracy label and messages stay. It does not fade while something is open to read, while a key or button is held, or while you move through the buttons with Tab. A setting turns it off.
+
+## Clouds and the Milky Way from far away
+
+- **Every nebula and region has a wide, faint cloud around it.** Before, each one ended where its 3D block ended, so from outside it looked cut out. The faint cloud starts at its edge and reaches about two and a half times as far, in long uneven wisps. It is lit by the light that really leaves the cloud, so shadows and shafts carry on into space. In the real nebulae it is Modeled, like the rest of their depth: such clouds do lie in larger, fainter ones.
+- **It is drawn as a small picture, smoothed when it is laid over the screen**, because it is far too soft to need more. It is drawn again only when the camera moves. By the number of steps it adds about a tenth to the work of the cloud itself. That has not been measured on a real graphics card.
+- **Clouds come apart toward their outside.** Dust breaks into thinner and thinner wisps, more on one side than another, and glowing gas lasts longer than dust. The views on arrival were compared before and after, so that no tower or light seen from there was lost.
+- **Dark sides are no longer black.** Weak starlight from behind or below gives the back of Orion, Carina and the Eagle, and the undersides of the Cathedral and the Still Sea, some shape.
+- **The Ring narrows toward its ends**, which are torn. From the side it used to be a tube, because the picture was carried straight through it.
+- **Brackets ignore the faint cloud**, and fit the nebula itself.
+- **The streaks in the Milky Way came from its map.** The galaxy is painted from above, and every spot of it stood up as a curtain of light. Clouds now wander sideways as they rise, so no curtain forms. Clouds within a few thousand light-years also have finer detail and more contrast.
+- **Pink clouds come in families:** one great cloud with small bright knots strewn along the arm, or a small one alone. Some stretches of an arm blaze and others are nearly bare. Scattered evenly, they looked like beads on a string.

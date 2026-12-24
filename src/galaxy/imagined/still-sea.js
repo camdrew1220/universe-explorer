@@ -38,7 +38,7 @@ const FIELD = `
     float worn = (rough.r - 0.42) * 1.3 + (fine.r - 0.42) * 1.1 + (fine.a - 0.6) * 0.9;
     float dust = clamp((worn - d) * 0.75 + 0.05, 0.0, 1.0);
     // Below, the cloud ends in long curtains
-    float hang = -9.0 + 6.5 * (noise(at * vec3(0.03, 0.006, 0.03) + 0.4).b - 0.35) * 2.0 + 9.0 * far * far;
+    float hang = -9.0 + 6.5 * (noise(at * vec3(0.03, 0.006, 0.03) + 0.4).b - 0.35) * 2.5 + 6.0 * far * far;
     dust *= smoothstep(-1.5, 2.5, at.y - hang) * smoothstep(1.05, 0.72, far + 0.35 * (noise(at * 0.017 + 0.1).b - 0.5));
     // Spray torn off the crests, and mist lying in the troughs
     float spray = s.y * smoothstep(3.6, 0.0, abs(d - 0.8)) * smoothstep(0.50, 0.85, fine.a * 0.7 + rough.a * 0.4);
@@ -73,12 +73,14 @@ export async function create(ctx, place) {
   const random = createRandom(1868);
   return createCloud(ctx, place, {
     unitLy: 1, axes: levelAxes(SEA_DEGREES),
-    block: { min: [-58, -13, -62], size: [116, 52, 124], field: FIELD, rim: 0.05 },
+    block: { min: [-58, -13, -62], size: [116, 52, 124], field: FIELD, rim: 0.05, fray: { at: [2, 6, -12], size: [60, 44, 70], from: 0.55, to: 1, sway: 1.1 } },
+    halo: { at: [0, 6, -2], size: [58, 26, 62], light: 0.7, tint: [0.42, 0.68, 1], dust: 0.8, glow: [0.002, 0.007, 0.016], streaks: [0.5, 1, 1] },
     detail: 1.6, streaks: [0.55, 1, 1],
     glsl: '', glow: GLOW, look: LOOK, dust: 1.7,
     lights: [
       { at: MOON, color: [0.66, 0.84, 1], power: 2600, soft: 40, reach: 140, ionizing: 230 },
       { at: [-20, 60, 25], color: [0.16, 0.26, 0.62], power: 170, soft: 10, share: 0.5 },
+      { at: [40, -80, 30], color: [0.55, 0.68, 1], power: 1100, soft: 20, reach: 140, share: 0.4 }, // so its underside has a shape
       { at: EMBER, color: [1, 0.46, 0.24], power: 46, soft: 1.8, within: 26, ionizing: 0, share: 0.6 },
     ],
     stars: [

@@ -77,8 +77,11 @@ const FRAGMENT = `
     if (vRing > 1.5) glow = pow(1.0 + d * 1.6, -1.7) - 0.0131; // a crowded middle and a wide thin halo
     else if (vRing > 0.5) {
       // A torn cloud with a bright heart, not a soft ball.
-      vec4 n = texture(uNoise, vec3(p * 0.075, vLuck * 7.0));
-      glow = exp(-d * mix(0.25, 1.5, n.r)) * smoothstep(0.30, 0.68, n.b + 0.22 * exp(-d)) * 1.5;
+      float turn = vLuck * 91.0;
+      vec2 q = mat2(cos(turn), -sin(turn), sin(turn), cos(turn)) * p * vec2(1.0, 1.0 + 1.3 * fract(vLuck * 13.0));
+      d = dot(q, q);
+      vec4 n = texture(uNoise, vec3(q * 0.095, vLuck * 17.0));
+      glow = smoothstep(12.25, 6.0, dot(p, p)) * exp(-d * mix(0.22, 1.7, n.r)) * smoothstep(0.30, 0.68, n.b + 0.22 * exp(-d)) * 1.5;
     }
     gl_FragColor = vec4(vColor * max(glow, 0.0), 1.0);
   }`;
@@ -94,18 +97,40 @@ export function createSparks({ view, settings, noise }, map) {
   const kind = [];
   const color = [];
   const count = COUNTS[getQuality(settings).starCount] ?? COUNTS[41000];
+  /**
+   * Glowing gas comes in families: one great cloud with a few small bright knots strewn along
+   * the arm beside it, or a small one all alone. Evenly scattered ones look like beads on a string.
+   */
+  let nest = { left: 0 };
+  function addGas() {
+    const first = nest.left === 0;
+    if (first) {
+      const radius = -DISK_SCALE * Math.log(1 - random() * 0.97) * 0.62 + 6 * random();
+      nest = { radius, angle: 2 * Math.PI * random(), left: 1 + Math.floor(16 * random() ** 2.6), luck: random(), wide: 0.06 + 0.42 * random() ** 1.5, hue: random() };
+    }
+    nest.left -= 1;
+    const off = first ? 0 : nest.wide;
+    const radius = nest.radius + bell() * off * 0.6;
+    const angle = nest.angle + (bell() * off * 1.7) / nest.radius;
+    const great = first ? Math.min(20, (1 - random()) ** -0.8) : 0.12 + 0.7 * random() ** 3;
+    position.push(radius * Math.cos(angle), radius * Math.sin(angle), bell() * 0.04);
+    kind.push(GAS, nest.luck * 0.86 + 0.14 * random(), 0.034 * great ** 0.55, (first ? 0.36 : 0.62) * great ** 0.25);
+    const pale = first ? 0.05 : 0.22 * random(); // the knots are hotter
+    color.push(1, 0.17 + 0.14 * nest.hue + pale, 0.30 + 0.20 * nest.hue + pale);
+  }
   for (let i = 0; i < count; i++) {
+    if (i % 10 === 4 || i % 10 === 5) {
+      addGas();
+      continue;
+    }
     const radius = -DISK_SCALE * Math.log(1 - random() * 0.97) * 0.62 + 6 * random();
     const angle = 2 * Math.PI * random();
-    const what = i % 10 < 4 ? CLUSTER : i % 10 < 6 ? GAS : GIANT;
+    const what = i % 10 < 4 ? CLUSTER : GIANT;
     const great = Math.min(14, (1 - random()) ** -0.65); // a few are far greater than the rest
     position.push(radius * Math.cos(angle), radius * Math.sin(angle), bell() * (what === GIANT ? 0.09 : 0.045));
     if (what === CLUSTER) {
       kind.push(what, random(), 0.013 * great ** 0.5, 0.20 * great ** 0.45);
       color.push(0.50 + 0.2 * random(), 0.70 + 0.1 * random(), 1);
-    } else if (what === GAS) {
-      kind.push(what, random(), 0.034 * great ** 0.6, 0.44 * great ** 0.35);
-      color.push(1, 0.20 + 0.14 * random(), 0.34 + 0.18 * random());
     } else {
       kind.push(what, random(), 0.0015, 16 * great ** 0.9);
       color.push(...(random() < 0.6 ? [0.68, 0.82, 1] : [1, 0.72 + 0.1 * random(), 0.42 + 0.2 * random()]));

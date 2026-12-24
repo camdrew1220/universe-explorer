@@ -57,7 +57,7 @@ const GLOW = `
     vec3 c = tone * sheet * (gas.r * (0.55 + 0.6 * n.a) + 2.4 * gas.g) * 1.15 / pow(1.0 + 0.4 * r, 0.8);
     // The youngest breath: two thin bells of gas that open from the ring, pale gold outside and cool within
     if (r < 3.4) {
-      vec3 bent = p + stir(p * 0.30 + 0.2) * 0.55 * smoothstep(0.1, 1.2, r);
+      vec3 bent = p + swirl(p * 0.30 + 0.2) * 0.60 * smoothstep(0.1, 1.2, r);
       float up = abs(dot(bent, POLE)), out_ = length(bent - POLE * dot(bent, POLE));
       float bell = 0.16 + 0.95 * smoothstep(0.0, 1.9, up) * (1.0 - 0.75 * smoothstep(1.5, 2.9, up));
       vec4 cloth = noise(TURN_B * bent * 0.75);
@@ -85,7 +85,8 @@ export async function create(ctx, place) {
   const random = createRandom(140);
   return createCloud(ctx, place, {
     unitLy: 1, axes: levelAxes(LANTERN_DEGREES),
-    block: { min: [-17, -20, -17], size: [34, 40, 34], field: FIELD, rim: 0.03 },
+    block: { min: [-17, -20, -17], size: [34, 40, 34], field: FIELD, rim: 0.03, fray: { at: [0, 0, 0], size: [17, 20, 17], from: 0.72, to: 1 } },
+    halo: { at: [0, 0, 0], size: [16, 19, 16], tint: [0.55, 0.7, 1], glow: [0.006, 0.014, 0.030], dust: 0.25 },
     core: { min: [-4.6, -5.4, -4.6], size: [9.2, 10.8, 9.2], field: FIELD, rim: 0.001 },
     detail: 1.15,
     glsl: GLSL, glow: GLOW, look: LOOK, dust: 4.2, near: 5, web: 7, soot: 0.25,

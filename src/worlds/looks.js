@@ -44,7 +44,7 @@ export const LOOKS = Object.freeze({
   },
   saturn: {
     surface: 'cloud', albedo: 0.499, mean: 0.584, map: 4096, detail: 0.6, edge: [0.12, 0.18, 0.30], label: MODELED,
-    note: 'Band colors come from spacecraft photos. Fine bands are filled in. The six-sided jet stream at the north pole is real, and drawn from Cassini measurements. Ring edges and gaps are measured; the finest ringlets are filled in.',
+    note: 'Band colors come from spacecraft photos. Fine bands are filled in. The six-sided jet stream at the north pole is real, and drawn from Cassini measurements. Ring edges and gaps are measured; the finest ringlets are filled in. The planet’s shadow on the rings is where it really falls, with a trace of light added so that you can see the rings go on inside it.',
   },
   uranus: {
     surface: 'cloud', albedo: 0.488, mean: 0.636, contrast: 1.8, map: 2048, detail: 0.35, edge: [0.30, 0.18, 0.14], label: MODELED,

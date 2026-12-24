@@ -39,7 +39,7 @@ for (const spec of views.length ? views : ['0,0,2']) {
     const ship = spec === 'ship';
     ui.style.visibility = ship ? '' : 'hidden';
     flight.ship.root.visible = ship;
-    const step = { index: 0, time: 0, dt: 0.6 };
+    const step = { index: 0, time: 0, dt: 2 }; // long enough to have faded in
     if (ship) {
       flight.jumpTo(id);
       for (let i = 0; i < frames; i++) { loop.step(0.2); view.canvas.toDataURL('image/jpeg', 0.1); }
