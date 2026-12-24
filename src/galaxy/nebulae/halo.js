@@ -87,7 +87,7 @@ const fragment = ({ halo, block, lights }, steps, fine = false) => {
       vec4 e1 = textureLod(uNoise, bent * 5.9 + 0.4, max(close + 2.6, 0.0));
       vec4 e2 = textureLod(uNoise, TURN_A * (bent + (e1.rgb - 0.5) * 0.02) * 15.0 + 0.7, max(close + 3.9, 0.0));
       vec3 thread = smoothstep(vec3(0.48, 0.46, 0.44), vec3(0.94), vec3(c.a, e1.a, e2.a));
-      thick *= mix(1.0, (0.06 + 5.0 * thread.x * thread.x) * (0.25 + 2.2 * thread.y * thread.y) * (0.5 + 1.0 * thread.z), ${wisps.toFixed(3)});` : `if (t < middle) thick *= ${before.toFixed(3)};`}
+      thick *= mix(1.0, (0.03 + 3.2 * thread.x * thread.x) * (0.25 + 2.2 * thread.y * thread.y) * (0.5 + 1.0 * thread.z), ${wisps.toFixed(3)});` : `if (t < middle) thick *= ${before.toFixed(3)};`}
       // Starlight, as it leaves the cloud on the way here
       vec3 from = AT + SIZE * e * min(1.0, 0.86 / length(e));
       vec3 key = from - KEY, here = p - KEY;
@@ -169,7 +169,7 @@ export function createHalo({ view, settings, noise, work }, recipe, light) {
       if (refiner) {
         // The whole-pixel part of the screen this makes of `rect` is the one to draw both of them in.
         wisps.uniforms.uPixel.value = (2 * spread.y) / screenHeight;
-        refiner.draw({ material: wisps, screen: [screenWidth, screenHeight], rect, budget: rays, eye, turn, spread, near: Math.cbrt(size[0] * size[1] * size[2]) * 0.4, show });
+        refiner.draw({ material: wisps, screen: [screenWidth, screenHeight], rect, budget: rays, atRest: 2.5 * rays, eye, turn, spread, near: Math.cbrt(size[0] * size[1] * size[2]) * 0.4, show });
       }
       const pose = [...eye.toArray(), ...turn.elements, ...spread.toArray(), ...rect.toArray(), screenWidth, screenHeight];
       if (last?.every((x, i) => x === pose[i])) return;
