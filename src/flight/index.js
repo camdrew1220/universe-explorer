@@ -191,6 +191,14 @@ export function createFlight({ view, system, atlas, settings, events, input, par
       state.targetId = id;
       events.emit('flight:target', { targetId: id });
     },
+    /** Done with a place: nothing is marked, nothing holds the camera, and a trip to it ends here. */
+    unselect() {
+      if (!state.targetId) return;
+      const wasGoingThere = plan?.targetId === state.targetId;
+      commands.keepInView(null);
+      commands.setTarget(null);
+      if (wasGoingThere) commands.cancelAutopilot();
+    },
     /** @param seconds a Cruise of this length for one trip, whatever the setting says */
     engageAutopilot({ seconds = null } = {}) {
       if (!state.targetId || plan?.targetId === state.targetId) return false;
@@ -299,6 +307,7 @@ export function createFlight({ view, system, atlas, settings, events, input, par
     else if (code === 'BracketLeft') stepSpeed(-1);
     else if (code === 'BracketRight') stepSpeed(1);
     else if (code === 'KeyT') stepTarget(shiftKey ? -1 : 1);
+    else if (code === 'KeyU') commands.unselect();
     else if (code === 'KeyG') {
       if (plan && (!state.targetId || plan.targetId === state.targetId)) commands.cancelAutopilot();
       else commands.engageAutopilot();

@@ -92,6 +92,7 @@ export function createHud({ flight, system, atlas, settings, accuracyOf }, actio
   // It takes the place of "Fly there", so the second half of a double-click must not end the trip.
   const endTrip = h('button.stop-trip', { hidden: true, onclick: (event) => event.detail < 2 && flight.cancelAutopilot() }, 'Stop', key('X'));
   const tripStyle = createTripStyle(() => settings.get('cruiseSeconds'), (seconds) => settings.set('cruiseSeconds', seconds));
+  const unselectButton = h('button.unselect', { title: 'Unselect, and fly freely  U', 'aria-label': 'Unselect', onclick: () => flight.unselect() }, '✕');
   const keepText = h('span', {}, 'Keep in view');
   const keepButton = h('button.keep', {
     title: 'Lock the camera on this world while you fly any direction  V',
@@ -105,7 +106,7 @@ export function createHud({ flight, system, atlas, settings, accuracyOf }, actio
   const progress = h('div.progress', { role: 'progressbar', 'aria-label': 'Trip progress', hidden: true }, progressFill);
   const clock = h('p.clock.dim', { title: 'Trip time as measured from Earth' });
   const targetBlock = h('section.target', { 'aria-label': 'Target' },
-    h('div.target-head', {}, targetName, keepButton), numbers, tripStyle.node, progress, clock,
+    h('div.target-head', {}, targetName, unselectButton, keepButton), numbers, tripStyle.node, progress, clock,
     h('div.actions', {}, flyButton, endTrip, jumpButton, pickButton));
 
   const bottom = h('div.dash', {}, speedBlock, selector, targetBlock);
@@ -164,8 +165,9 @@ export function createHud({ flight, system, atlas, settings, accuracyOf }, actio
   function drawTarget(units) {
     const target = state.targetId ? atlas.get(state.targetId) : null;
     setHidden(numbers, !target);
-    setHidden(pickButton, Boolean(target));
-    setText(targetName, target ? target.name : 'No target yet');
+    setHidden(pickButton, Boolean(target) || Boolean(state.trip));
+    setHidden(unselectButton, !target);
+    setText(targetName, target ? target.name : 'No target');
     const { trip } = state;
     const elsewhere = Boolean(trip) && trip.targetId !== state.targetId; // marked a new world on the way
     const cruiseSeconds = settings.get('cruiseSeconds');

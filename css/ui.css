@@ -133,7 +133,7 @@
 #ui .target { justify-self: end; width: 100%; max-width: 290px; }
 #ui .target-name {
   justify-content: flex-start; min-height: 0; padding: 0; background: none; border: 0;
-  font: 500 22px/1.15 Jost, system-ui, sans-serif;
+  font: 500 22px/1.15 Jost, system-ui, sans-serif; white-space: normal; text-align: left; /* long names take two lines */
 }
 #ui .target-name:hover { color: var(--amber); }
 #ui .numbers > div { display: flex; justify-content: space-between; gap: 14px; }
@@ -142,6 +142,8 @@
 #ui .target .numbers { line-height: 1.35; }
 #ui .target .actions { margin-top: 7px; }
 #ui .target-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#ui .unselect { min-height: 24px; min-width: 24px; margin-right: auto; padding: 0; font-size: 12px; }
+#ui :is(.unselect, .keep) { flex: none; }
 #ui .keep { min-height: 24px; padding: 1px 7px; font-size: 12px; }
 #ui .stop-trip { flex: 1; border-color: var(--amber); color: var(--amber); }
 #ui .trip-style { display: flex; align-items: center; gap: 4px; margin-top: 4px; }
@@ -309,14 +311,6 @@
 
 /* The destinations have trip buttons of their own */
 #ui.has-destinations .target { visibility: hidden; }
-
-/* Nothing touched for a while: only the accuracy label, and messages, stay */
-#ui > :is(.labels, .dash, .map), #ui .top > :not(.frame-rate), #ui .place > :not(.truth-button), #ui .truth-button .more { transition: opacity .2s; }
-#ui .truth-button { transition: background-color .2s, border-color .2s; }
-#ui.is-idle > :is(.labels, .dash, .map), #ui.is-idle .top > :not(.frame-rate), #ui.is-idle .place > :not(.truth-button), #ui.is-idle .truth-button .more {
-  opacity: 0; visibility: hidden; transition: opacity 1.2s, visibility 0s 1.2s;
-}
-#ui.is-idle .truth-button { background-color: transparent; border-color: transparent; text-shadow: 0 0 6px #000, 0 1px 2px #000; transition: background-color 1.2s, border-color 1.2s; }
 
 /* Photo mode */
 #ui .photo-bar { display: none; }
