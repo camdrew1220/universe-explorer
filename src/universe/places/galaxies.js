@@ -87,6 +87,7 @@ export const GALAXIES = [
   },
   {
     id: 'm87', name: 'M87', kind: 'galaxy', group: 'galaxies', at: M87.at, radiusLy: 66000,
+    viewingLy: 105000,
     label: 'modeled', drawn: true,
     galaxy: { magnitude: -23.0, redness: 1, up: M87.axes[2], luck: 0.9 },
     scene: () => import('../galaxies/m87.js'),
@@ -95,7 +96,7 @@ export const GALAXIES = [
   },
   {
     id: 'antennae', name: 'Antennae Galaxies', kind: 'galaxy', group: 'galaxies', at: ANTENNAE.at, radiusLy: 170000,
-    viewingLy: 420000,
+    viewingLy: 380000,
     label: 'modeled', drawn: true,
     galaxy: { magnitude: -22.3, redness: 0.2, up: ANTENNAE.axes[2], luck: 0.8 },
     scene: () => import('../galaxies/antennae.js'),
@@ -104,6 +105,7 @@ export const GALAXIES = [
   },
   {
     id: 'cartwheel', name: 'Cartwheel Galaxy', kind: 'galaxy', group: 'galaxies', at: CARTWHEEL.at, radiusLy: 75000,
+    viewingLy: 235000,
     label: 'modeled', drawn: true,
     galaxy: { magnitude: -21.6, redness: 0.15, up: CARTWHEEL.axes[2], luck: 0.4 },
     scene: () => import('../galaxies/cartwheel.js'),
