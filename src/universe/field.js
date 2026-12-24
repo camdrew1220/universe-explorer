@@ -64,7 +64,7 @@ const FRAGMENT = `
   vec3 lightAt(vec2 p) {
     float d = dot(p, p) / (vDrawn * vDrawn), red = vShape.x;
     vec3 tint = mix(vec3(0.74, 0.84, 1.0), vec3(1.0, 0.80, 0.58), smoothstep(0.05, 0.65, red));
-    vec3 light = tint * (exp(-0.5 * d) + 0.10 * exp(-0.14 * d)) * smoothstep(19.0, 10.0, d);
+    vec3 light = tint * (exp(-0.5 * d) + 0.10 * exp(-0.14 * d)) * smoothstep(19.0, 10.0, d) * mix(1.0, 0.45, smoothstep(0.5, 1.2, vSpot));
     float open = smoothstep(2.5, 5.5, vShape.w);
     if (open > 0.0) light = mix(light, galaxyLook(p / vShape.w, vNormal, vShape.z, red, vShape.y, vShape.w) * 0.42, open);
     return light * vColor;

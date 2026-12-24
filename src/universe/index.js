@@ -5,7 +5,7 @@
 // show, faintly. As the Milky Way shrinks behind the ship the eye adapts, and the rest come out.
 
 import * as THREE from 'three';
-import { KM_PER_MPC, displacementKm, toFrame } from '../core/frames.js';
+import { KM_PER_LIGHT_YEAR, KM_PER_MPC, displacementKm, toFrame } from '../core/frames.js';
 import { LEFT_GALAXY_LY } from '../core/navigation.js';
 import { mpcToLy } from '../core/cosmology.js';
 import { getQuality } from '../engine/quality.js';
@@ -52,7 +52,7 @@ const MAPPED_MPC = 700; // measured galaxies grow sparse beyond this
 
 export function createUniverse(ctx) {
   const { view, atlas, flight, settings, events, work, galaxy } = ctx;
-  const layer = view.addLayer({ name: 'universe', order: -10, near: 0.1, far: 1000, kmPerUnit: 1, flat: true });
+  const layer = view.addLayer({ name: 'universe', order: -10, near: 0.1, far: 1000, kmPerUnit: KM_PER_LIGHT_YEAR, flat: true });
   const veil = createVeil(ctx, () => galaxy.milkyWay.map);
   const field = createField(ctx, veil);
   const islands = createIslands(ctx, layer, veil);
