@@ -17,6 +17,7 @@ export const VIEWPOINTS = [
     id: 'milky-way', name: 'The Milky Way', kind: 'galaxy', group: 'galaxy', at: { x: 0, y: 0, z: 0 }, radiusLy: 52000, solid: false,
     viewingLy: 82000, arriveFrom: above(52, 70), arriveUp: NORTH,
     label: 'modeled', drawn: true,
+    galaxy: { magnitude: -21.9, redness: 0.42, up: NORTH, luck: 0.21 }, // how it looks from other galaxies
     note: 'Nobody has ever seen our galaxy from outside, because no spacecraft has gone anywhere near this far. Its size, bar and arms follow what we have measured from inside. Where each cloud and cluster lies is filled in.',
   },
 ];
