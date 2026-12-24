@@ -7,6 +7,7 @@ const AXES = {
   KeyQ: ['roll', 1], KeyE: ['roll', -1],
   KeyW: ['throttle', 1], KeyS: ['throttle', -1],
 };
+const TELESCOPE = 'KeyY'; // held
 const RADIANS_PER_PIXEL = 0.0025;
 
 const isTyping = (target) => target instanceof Element && target.closest('input, select, textarea, [contenteditable]');
@@ -23,24 +24,27 @@ export function createControls(canvas, input, settings, onKey, looksFirst = () =
   const pointer = { id: null, look: false, x: 0, y: 0 };
   const moved = { x: 0, y: 0, lookX: 0, lookY: 0, wheel: 0 };
   let shift = false;
+  let telescope = false;
 
   addEventListener('keydown', (event) => {
     shift = event.shiftKey;
     if (input.blocked || isTyping(event.target) || event.metaKey || event.ctrlKey || event.altKey) return;
     if (pressesControl(event)) return;
     if (AXES[event.code]) held.add(event.code);
+    if (event.code === TELESCOPE) telescope = true;
     if (AXES[event.code] || event.code === 'Space') event.preventDefault(); // no page scrolling
     if (!event.repeat) onKey(event);
   });
   addEventListener('keyup', (event) => {
     shift = event.shiftKey;
     held.delete(event.code);
+    if (event.code === TELESCOPE) telescope = false;
     // macOS sends no keyup for keys released while Command is down.
-    if (event.key === 'Meta') held.clear();
+    if (event.key === 'Meta') { held.clear(); telescope = false; }
   });
   addEventListener('blur', () => {
     held.clear();
-    shift = false;
+    shift = telescope = false;
   });
 
   canvas.addEventListener('pointerdown', (event) => {
@@ -74,7 +78,7 @@ export function createControls(canvas, input, settings, onKey, looksFirst = () =
   return {
     /** Held keys as -1..1 axes, and mouse movement in radians since the last read. */
     read() {
-      if (input.blocked) held.clear(); // a key released inside a panel must not stick
+      if (input.blocked) { held.clear(); telescope = false; } // a key released inside a panel must not stick
       const axes = { pitch: 0, yaw: 0, roll: 0, throttle: 0 };
       for (const code of held) axes[AXES[code][0]] += AXES[code][1];
       for (const name of Object.keys(axes)) axes[name] = Math.max(-1, Math.min(1, axes[name]));
@@ -89,6 +93,8 @@ export function createControls(canvas, input, settings, onKey, looksFirst = () =
         looking: pointer.id !== null && pointer.look && !input.blocked,
         dragging: pointer.id !== null && !input.blocked,
         wheel: moved.wheel,
+        pixelsX: moved.x + moved.lookX, pixelsY: moved.y + moved.lookY, // any drag at all, for the telescope
+        telescope,
       };
       Object.assign(moved, { x: 0, y: 0, lookX: 0, lookY: 0, wheel: 0 });
       return result;

@@ -27,12 +27,15 @@ export function createSunlight(view, atlas) {
     light,
     /** The star that lights the camera's surroundings: `{ star, direction, km, light, strength, lead }`. */
     get source() { return source; },
-    /** Call after view.setCamera and before anything reads irradiance. */
-    update() {
+    /**
+     * Call after view.setCamera and before anything reads irradiance.
+     * @param sunKm how far from the star the eye is adapted to, if not to where the camera is: through the telescope
+     */
+    update(sunKm = null) {
       source = starlightAt(view.cameraPosition(), atlas.stars);
       const { star } = source;
       view.place(light, star.position);
-      cameraKm = Math.max(star.radiusKm, length(view.relativeKm(star.position)));
+      cameraKm = Math.max(star.radiusKm, sunKm ?? length(view.relativeKm(star.position)));
       light.intensity = Math.PI * SUNLIT_WHITE * cameraKm ** 2;
     },
     /** Exposed irradiance at a position near the same star, for custom shaders. Multiply by albedo / PI. */

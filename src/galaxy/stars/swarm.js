@@ -28,7 +28,7 @@ export function* layOut(stars, count, onDone) {
   onDone(createSwarm({ position, absolute, color }));
 }
 
-/** Set `share` (0 to 1) each frame to fade it, and `pixelRatio`. */
+/** Set `share` (0 to 1) each frame to fade it, `pixelRatio`, and through a telescope its `power`. */
 function createSwarm({ position, absolute, color }) {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
@@ -46,7 +46,8 @@ function createSwarm({ position, absolute, color }) {
   points.renderOrder = 2;
   return {
     points,
-    set({ share, pixelRatio }) {
+    set({ share, pixelRatio, power = 1 }) {
+      material.uniforms.gathered.value = 5 * Math.log10(power); // as if the ship were that much nearer
       material.uniforms.brightness.value = share;
       material.uniforms.pixelRatio.value = pixelRatio;
     },

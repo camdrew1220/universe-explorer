@@ -138,7 +138,8 @@ export function createStars({ view, atlas, settings, events }) {
     /** Settles when the stars are on screen, and `distancesReady` when each is in its place in space. */
     ready,
     distancesReady,
-    update(dimming, pixelRatio) {
+    update(dimming, pixelRatio, power = 1) {
+      material.uniforms.gathered.value = 1.3 * Math.log10(power); // a hint of it: any more would turn them all white
       material.uniforms.brightness.value = dimming;
       material.uniforms.pixelRatio.value = pixelRatio;
       material.uniforms.focal.value = view.focalPx();

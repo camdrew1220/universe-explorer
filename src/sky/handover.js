@@ -13,6 +13,12 @@ export function mapShare(lyFromHome) {
 }
 
 /**
+ * How much of the Milky Way's glow is left through a telescope of this power. The glow is the light of
+ * stars too close together to tell apart; a strong lens parts them, and what is between them is dark.
+ */
+export const glowThrough = (power) => 1 - 0.93 * smooth(Math.log(4), Math.log(90), Math.log(power));
+
+/**
  * Inside the solar system the Sun is drawn by src/worlds/. Between these distances, in
  * astronomical units, it becomes one more star in the star field.
  */

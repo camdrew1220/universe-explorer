@@ -19,6 +19,7 @@ import { createControls } from './controls.js';
 import { createDust } from './dust.js';
 import { approach, createHandling, headingOf, moveShip, sunVisibility } from './handling.js';
 import { arrivalSpot, planRoute } from './route.js';
+import { createTelescope } from './telescope.js';
 import { createThrottle } from './throttle.js';
 import { createShips } from '../ship/index.js';
 import { starColor } from '../sky/star-catalog.js';
@@ -33,12 +34,15 @@ const LOOK_BACK_LY = 1500; // rising out of the galaxy, turn to see it from this
 const WATCH_HOME = Object.freeze({ aboveLy: 500, toLy: 8e6, share: 0.55, untilLeft: 0.3 }); // `share` of the way, and of the time that must be left
 const EMPTY_LY = [40000, 150000]; // from the center: where the drifting dust thins out
 const GO_HOME_SECONDS = 30; // unless another Cruise is chosen
+const LONG_WAIT_S = 1800; // a place picked through the telescope is reached by Cruise if the chosen speed would take longer
+const NO_AIM = Object.freeze({ pitch: 0, yaw: 0, dragYaw: 0, dragPitch: 0, lookYaw: 0, lookPitch: 0, looking: false, dragging: false, wheel: 0 });
 const SKIM_LIMIT_KM_S = 192; // faster than this, touching the safety limit always stops the ship
 const MIN_CRUISE_S = 5; // never squeeze the rest of a trip into less than this
 const STACKED_WIDTH = 1060; // pixels; matches css/ui.css, where the speed controls move above the rest
 // The number row, left to right: one key for each speed that is offered here, except the fine ones.
 const SPEED_KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal'];
 const DEEP_SPACE_LIGHT = 0.2; // on the ship between the stars, as a share of daylight near one
+const RISE = 1.3; // half lengths of the ship that the camera rises for the telescope
 const SUN_COLOR_INDEX = 0.65;
 const GALACTIC_NORTH = directionFromGalactic(0, 90);
 const GALACTIC_CENTER = Object.freeze({ x: 0, y: 0, z: 0, frame: 'galaxy' });
@@ -63,6 +67,7 @@ export function createFlight({ view, system, atlas, settings, events, input, par
     looking: false, // free look is turned away from the usual view
     keepInViewId: null, // the world the camera is locked on
     freeCam: false, // free look stays where it is left
+    telescope: null, // or { placeId, power, isOn }: what it is aimed at, and how many times larger things look
     nearestId: startBody.id,
     altitudeKm: 0,
   };
@@ -78,6 +83,8 @@ export function createFlight({ view, system, atlas, settings, events, input, par
   const throttle = createThrottle();
   const handling = createHandling();
   const cameras = createCameras(DEFAULT_FOV);
+  const telescope = createTelescope({ atlas, view });
+  let telescopeKept = false; // on without holding its key
   const ship = createShips(view.renderer, settings);
   let backing = 0; // 0 forward to 1 reverse, eased for the ship's look
   const dust = createDust();
@@ -229,6 +236,16 @@ export function createFlight({ view, system, atlas, settings, events, input, par
       events.emit('flight:departed', { ...state.trip });
       return true;
     },
+    /** Look through the telescope until told otherwise, as if its key were held. */
+    setTelescope(on) { telescopeKept = on; },
+    /** Mark a place and set off at once. A Cruise takes over where the chosen speed would take very long. */
+    flyTo(id) {
+      commands.setTelescope(false);
+      telescopeSpent = true;
+      if (id !== state.targetId) commands.setTarget(id);
+      const wait = wayTo(state.position, atlas.get(id)).remainingKm / getSpeed(state.speedId).kmPerSecond;
+      return commands.engageAutopilot({ seconds: cruiseLength() || (wait > LONG_WAIT_S ? GO_HOME_SECONDS : null) });
+    },
     /** Back to Earth from anywhere, always as a Cruise, because an exact speed could take years. */
     goHome() {
       commands.setTarget('earth');
@@ -320,8 +337,17 @@ export function createFlight({ view, system, atlas, settings, events, input, par
   };
   const toggleKeepInView = () => commands.keepInView(
     state.keepInViewId ? null : state.targetId ?? currentPlace(state, atlas).body.id);
+  let telescopeSpent = false; // its key is still down after setting off, and has to be let go first
+  const seenPlace = () => (telescope.isOn ? telescope.state.placeId : null);
   const controls = createControls(view.canvas, input, settings, ({ code, shiftKey }) => {
-    if (SPEED_KEYS.includes(code)) {
+    if (code === 'KeyY') { telescopeKept = false; telescopeSpent = false; }
+    else if (code === 'KeyG' && seenPlace()) commands.flyTo(seenPlace());
+    else if (code === 'KeyJ' && seenPlace()) {
+      const id = seenPlace();
+      commands.setTelescope(false);
+      telescopeSpent = true;
+      commands.jumpTo(id);
+    } else if (SPEED_KEYS.includes(code)) {
       const id = mainSpeeds()[SPEED_KEYS.indexOf(code)];
       if (id) commands.selectSpeed(id);
     }
@@ -476,6 +502,7 @@ export function createFlight({ view, system, atlas, settings, events, input, par
 
   events.on('title:started', () => {
     standing = 'now';
+    commands.setTelescope(false);
     if (!state.freeCam) return;
     commands.setFreeCam(false);
     cameras.snap(); // the title lands on the usual view
@@ -499,7 +526,13 @@ export function createFlight({ view, system, atlas, settings, events, input, par
       if (standing && plan) plan.leg.startedAt += time - dt - clock;
       if (standing === 'last') standing = null;
       clock = time;
-      const axes = controls.read();
+      let axes = controls.read();
+      if (!axes.telescope) telescopeSpent = false;
+      telescope.set((axes.telescope && !telescopeSpent) || telescopeKept);
+      if (telescope.isOn) {
+        telescope.steer(axes, dt);
+        axes = { ...axes, ...NO_AIM }; // the ship and its camera stay as they are
+      }
       cameras.zoom(axes.wheel);
       if (state.mode === 'autopilot') flyAutopilot(axes, dt);
       else flyManually(axes, dt);
@@ -526,18 +559,20 @@ export function createFlight({ view, system, atlas, settings, events, input, par
         }
       }
       const backward = state.reverse && state.speedKmS > 0;
-      const cameraView = cameras.update(dt, state.orientation, {
+      const usualView = cameras.update(dt, state.orientation, {
         mode: state.cameraMode, framing: ship.framing, power, effort, backward, time, lookDirection, reducedMotion,
         aspect: view.size.width / view.size.height, stacked: view.size.width <= STACKED_WIDTH,
       });
       state.looking = cameras.isLooking;
+      const cameraView = telescope.apply(dt, usualView, ship.framing.hull.halfLength * RISE);
+      state.telescope = telescope.state;
       view.setCamera({ anchor: state.position, ...cameraView });
       const light = shipLight();
       view.place(dust.object, state.position);
       const heading = headingOf(state.orientation);
       const along = state.trip && plan.direction ? dot(heading, plan.direction) : backward ? -1 : 1;
       dust.update({
-        dt, effort, heading, along, share: dustShare(), cameraOffset: cameraView.offset,
+        dt, effort, heading, along, share: dustShare() / (state.telescope?.power ?? 1) ** 3, cameraOffset: cameraView.offset,
         hull: ship.framing.hull, sunlit: light.sunlit, enabled: !reducedMotion,
       });
       view.place(ship.root, state.position);

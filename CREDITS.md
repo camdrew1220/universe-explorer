@@ -135,3 +135,9 @@ Simple versions used until something better is available.
 - **How many galaxies there are of each brightness:** M. Blanton and others (2003), https://arxiv.org/abs/astro-ph/0210215
 - **The Modeled cosmic web** was grown for this app by `tools/universe/grow-web.py`, with the starting ripples after D. Eisenstein and W. Hu (1998).
 - **Andromeda:** size, tilt, rings and dust follow published measurements, from general reference knowledge. The picture is generated; no image was copied.
+
+## Universe: interface
+
+- **Fact cards of the real galaxies:** general reference knowledge, checked against Wikipedia (CC BY-SA 4.0): Andromeda, Messier 82, Messier 87, the Sombrero, the Antennae, the Cartwheel and both Magellanic Clouds.
+- **What was happening on Earth, for Light from home:** general reference knowledge, with dates checked against Wikipedia's Timeline of the evolutionary history of life, Oldowan and Pneumodesmus (CC BY-SA 4.0), D. Edwards and others on the first land plants (https://pmc.ncbi.nlm.nih.gov/articles/PMC4360123), and T. Holtz, University of Maryland, on the last dinosaurs (https://www.geol.umd.edu/~tholtz/G104/10439kt4.htm).
+- **The wide views of the map** show the galaxies of the DESI, NGC and IC catalogs credited above.

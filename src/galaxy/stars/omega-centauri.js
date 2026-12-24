@@ -87,14 +87,14 @@ export async function create({ view, settings, work }, place) {
 
   return {
     object: new THREE.Group().add(glow, swarm.points),
-    update({ km, shownSeconds }) {
-      const lightYears = km / KM_PER_LIGHT_YEAR;
+    update({ km, nearKm, shownSeconds }) {
+      const lightYears = nearKm / KM_PER_LIGHT_YEAR;
       const share = Math.min(1, shownSeconds / 2) * (1 - THREE.MathUtils.smoothstep(lightYears, 2000, 4000));
       const eye = displacementKm(place.position, view.cameraPosition());
       uniforms.uEye.value.copy(eye).divideScalar(KM_PER_LIGHT_YEAR);
       uniforms.uShare.value = share;
       uniforms.uDim.value = 0.22 + 0.78 * THREE.MathUtils.smoothstep(lightYears, 10, 150); // the eye adapts inside
-      swarm.set({ share: share * 0.72, pixelRatio: view.size.pixelRatio });
+      swarm.set({ share: share * 0.72, pixelRatio: view.size.pixelRatio, power: km / nearKm });
     },
     dispose() {
       swarm.dispose();

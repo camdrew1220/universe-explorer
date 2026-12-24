@@ -69,8 +69,11 @@ export function createScenes(ctx) {
         const km = distanceKm(position, place.position);
         // Of the galaxies beyond our own, only one is drawn in full (src/universe/islands.js).
         const isIsland = place.extragalactic && place.kind === 'galaxy';
+        // Through the telescope a place is as good as near, and is made and shown the way it looks from there.
+        const { telescope } = flight.state;
+        const inLens = !isIsland && telescope?.placeId === place.id;
         const reach = isIsland ? (ctx.universe?.islands.wants(place) ? Infinity : 0) : reachKm(place);
-        const headed = trip?.targetId === place.id || (targetId === place.id && chosen.seconds > CHOSEN_SECONDS);
+        const headed = trip?.targetId === place.id || (targetId === place.id && chosen.seconds > CHOSEN_SECONDS) || inLens;
         const entry = live.get(place.id);
         if (!entry) {
           if (headed || (km < reach && (isIsland || speedKmS * PASSING_SECONDS < reach))) open(place);
@@ -85,7 +88,8 @@ export function createScenes(ctx) {
           view.place(scene.object, place.position, layer.name);
         }
         const cameraKm = distanceKm(view.cameraPosition(), place.position);
-        scene.update({ frame, km: cameraKm, radii: cameraKm / place.radiusKm, shownSeconds: entry.sinceSeconds, share: isIsland ? ctx.universe.islands.shareOf(place) : 1 });
+        const nearKm = cameraKm / (telescope?.power ?? 1); // how near it seems
+        scene.update({ frame, km: cameraKm, nearKm, radii: nearKm / place.radiusKm, shownSeconds: entry.sinceSeconds, share: isIsland ? ctx.universe.islands.shareOf(place) : 1 });
       }
     },
   };

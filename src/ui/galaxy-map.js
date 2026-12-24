@@ -1,21 +1,25 @@
-// The galaxy map: a small map from above with a "You are here" marker. It can be turned
-// off, and closes in from the whole galaxy to the nearest stars.
+// The map: small, from above, with a "You are here" marker. It can be turned off, and goes from
+// everything we can see, through the measured galaxies and our own, to the nearest stars.
 
+import { OLDEST_LIGHT_LY, lyToMpc } from '../core/cosmology.js';
 import { KM_PER_LIGHT_YEAR, distanceKm } from '../core/frames.js';
+import { MODEL_AXES } from '../galaxy/milky-way/model.js';
 import { galacticPlace } from '../core/navigation.js';
-import { rotate, vec } from '../core/vec3.js';
-import { formatDistance, formatQuantity } from '../core/units.js';
-import { h, key, setHidden, setText, truthMark } from './dom.js';
+import { rotate, scale, vec } from '../core/vec3.js';
+import { formatDistance } from '../core/units.js';
+import { h, key, setHidden, setText, setTruth, truthMark } from './dom.js';
 import { placeLabels } from './label-layout.js';
-import { MAP_VIEWS, mapLight, mapMiddle, onMap, toPixels } from './map-math.js';
+import { MAP_VIEWS, chartGalaxies, mapLight, mapMiddle, onMap, shortLy, toPixels, viewFor } from './map-math.js';
 
 const SIZE = 288; // CSS pixels, square
 const PAINT = 384; // pixels of the painted galaxy
 const PAINT_HALF_LY = 62000;
 const EASE_SECONDS = 0.22;
+const CHART_REACH = 1.8; // a chart of the galaxies goes this much past its view, for when the ship pulls the map along
+const MILKY_WAY_FROM_LY = 200000; // in views wider than this our galaxy is a point on the map
 const CROWDED = 0.035; // of the view: a place closer to home than this would sit on top of it
-const RANK = { region: 5, 'black-hole': 6, nebula: 4, cluster: 3, star: 2 };
-const COLORS = { nebula: '#ff9fb0', region: '#eaa8f5', cluster: '#a5cbff', 'black-hole': '#ffd08a', star: '#f3eee3' };
+const RANK = { galaxy: 5, region: 5, 'black-hole': 6, nebula: 4, cluster: 3, star: 2 };
+const COLORS = { galaxy: '#ffdfae', nebula: '#ff9fb0', region: '#eaa8f5', cluster: '#a5cbff', 'black-hole': '#ffd08a', star: '#f3eee3' };
 
 /** The galaxy itself, painted once. */
 function paintGalaxy() {
@@ -37,10 +41,34 @@ function paintGalaxy() {
   return canvas;
 }
 
-export function createGalaxyMap({ flight, atlas, settings }, { close }) {
+/** The measured galaxies around ours, each a speck of light. */
+function paintChart(herds, halfLy) {
+  const sparse = halfLy < 2e8; // so few that each needs a larger speck to be seen
+  const side = sparse ? PAINT : PAINT * 2;
+  const canvas = Object.assign(document.createElement('canvas'), { width: side, height: side });
+  const pen = canvas.getContext('2d');
+  const image = pen.createImageData(canvas.width, canvas.height);
+  const [sunward, along, north] = MODEL_AXES;
+  const { light, warmth } = chartGalaxies(herds, [scale(along, -1), sunward, north], lyToMpc(halfLy), canvas.width);
+  // However many there are, a crowded spot is bright and a lone galaxy still shows.
+  const lit = light.filter((value) => value > 0).sort();
+  const strong = lit[Math.floor(lit.length * 0.97)] || 1;
+  for (let i = 0, p = 0; i < light.length; i++, p += 4) {
+    const glow = light[i] ? Math.min(1, (sparse ? 0.5 : 0.2) + 0.8 * (light[i] / strong) ** 0.6) : 0;
+    const warm = light[i] ? warmth[i] / light[i] : 0;
+    image.data[p] = 255 * (0.62 + 0.38 * warm);
+    image.data[p + 1] = 255 * (0.72 + 0.12 * warm);
+    image.data[p + 2] = 255 * (1 - 0.35 * warm);
+    image.data[p + 3] = 235 * glow;
+  }
+  pen.putImageData(image, 0, 0);
+  return canvas;
+}
+
+export function createGalaxyMap({ flight, atlas, settings, universe }, { close }) {
   const { state } = flight;
   const sun = atlas.get('sun');
-  const places = atlas.places.filter(({ id, drawn, parent, extragalactic }) => drawn && !parent && !extragalactic && id !== 'milky-way').map((place) => ({
+  const places = atlas.places.filter(({ id, drawn, parent }) => drawn && !parent && id !== 'milky-way').map((place) => ({
     place, map: onMap(place.position), ly: distanceKm(place.position, sun.position) / KM_PER_LIGHT_YEAR,
     node: h('button.map-name', { hidden: true, title: `Set ${place.name} as your target`, onclick: () => flight.setTarget(place.id) }, place.name),
     width: 0,
@@ -49,14 +77,15 @@ export function createGalaxyMap({ flight, atlas, settings }, { close }) {
 
   const canvas = h('canvas', { width: SIZE, height: SIZE, 'aria-hidden': 'true' });
   const you = h('span.map-you', {}, 'You are here');
-  const homeName = h('span.map-home', {}, 'Home');
+  const homeName = h('span.map-home', {});
+  const truth = truthMark('modeled');
   const sheet = h('div.map-sheet', {}, canvas, ...places.map(({ node }) => node), homeName, you);
   const viewName = h('span', {});
   const caption = h('p.dim.small', {});
   const wider = h('button', { 'aria-label': 'Show more', title: 'Show more', onclick: () => step(-1) }, '−');
   const closer = h('button', { 'aria-label': 'Close in', title: 'Close in', onclick: () => step(1) }, '+');
-  const panel = h('section.panel.map', { hidden: true, 'aria-label': 'Galaxy map' },
-    sheet, h('h2', {}, 'Galaxy map'), h('button.close', { onclick: close, 'aria-label': 'Close' }, key('K')), h('div.map-foot', {}, truthMark('modeled'), viewName, h('span.map-zoom', {}, wider, closer)), caption);
+  const panel = h('section.panel.map', { hidden: true, 'aria-label': 'Map' },
+    sheet, h('h2', {}, 'Map'), h('button.close', { onclick: close, 'aria-label': 'Close' }, key('K')), h('div.map-foot', {}, truth, viewName, h('span.map-zoom', {}, wider, closer)), caption);
   sheet.addEventListener('wheel', (event) => {
     event.preventDefault();
     if (Math.abs(event.deltaY) < 4 || performance.now() < wheelAfter) return;
@@ -65,6 +94,7 @@ export function createGalaxyMap({ flight, atlas, settings }, { close }) {
   }, { passive: false });
 
   let painted = null;
+  const charts = new Map(); // by view, painted when first seen
   let view = 0;
   let halfLy = MAP_VIEWS[0].halfLy;
   let wheelAfter = 0;
@@ -88,11 +118,23 @@ export function createGalaxyMap({ flight, atlas, settings }, { close }) {
     pen.setTransform(ratio, 0, 0, ratio, 0, 0);
     pen.fillStyle = '#080910';
     pen.fillRect(0, 0, SIZE, SIZE);
-    const wide = (PAINT_HALF_LY / halfLy) * SIZE;
+    const lay = (picture, reachLy, alpha) => {
+      const wide = (reachLy / halfLy) * SIZE;
+      pen.globalAlpha = alpha;
+      pen.drawImage(picture, SIZE / 2 - (middle.x / halfLy) * (SIZE / 2) - wide / 2, SIZE / 2 - (middle.y / halfLy) * (SIZE / 2) - wide / 2, wide, wide);
+      pen.globalAlpha = 1;
+    };
+    const isVast = halfLy > MILKY_WAY_FROM_LY;
+    for (const [index, { vast, halfLy: chartLy }] of MAP_VIEWS.entries()) {
+      const near = 1 - Math.abs(Math.log(halfLy / chartLy)) / 1.3; // one chart melts into the next
+      if (!vast || near <= 0) continue;
+      const herds = universe.measured;
+      if (!charts.has(index) && herds) charts.set(index, paintChart(herds, chartLy * CHART_REACH));
+      if (charts.has(index)) lay(charts.get(index), chartLy * CHART_REACH, near);
+    }
+    if (halfLy > 2e9) drawEdge(pen, middle);
     // Close in, the arms are far wider than the map, so only a hint of them is left.
-    pen.globalAlpha = Math.min(0.92, 0.3 + 0.62 * (halfLy / 9000));
-    pen.drawImage(painted, SIZE / 2 - (middle.x / halfLy) * (SIZE / 2) - wide / 2, SIZE / 2 - (middle.y / halfLy) * (SIZE / 2) - wide / 2, wide, wide);
-    pen.globalAlpha = 1;
+    if (halfLy < 1.5e6) lay(painted, PAINT_HALF_LY, Math.min(0.92, 0.3 + 0.62 * (halfLy / 9000)));
 
     const here = spot(ship);
     // Rings around home, at round distances.
@@ -102,7 +144,7 @@ export function createGalaxyMap({ flight, atlas, settings }, { close }) {
     pen.font = '10px B612, sans-serif';
     for (const times of [1, 2, 5, 10]) {
       const radius = ((ringLy * times) / halfLy) * (SIZE / 2);
-      if (radius < 36 || radius > SIZE) continue;
+      if (radius < 36 || radius > SIZE || ringLy * times > OLDEST_LIGHT_LY) continue;
       pen.strokeStyle = 'rgb(243 238 227 / .13)';
       pen.beginPath();
       pen.arc(homeSpot.x, homeSpot.y, radius, 0, 2 * Math.PI);
@@ -111,7 +153,7 @@ export function createGalaxyMap({ flight, atlas, settings }, { close }) {
       if (homeSpot.y + radius < SIZE - 6 && isClear) {
         pen.fillStyle = 'rgb(243 238 227 / .5)';
         pen.textAlign = 'center';
-        pen.fillText(`${formatQuantity(ringLy * times).replace(/\.0+$/, '')} ly`, homeSpot.x, homeSpot.y + radius - 4);
+        pen.fillText(shortLy(ringLy * times), homeSpot.x, homeSpot.y + radius - 4);
       }
     }
 
@@ -158,7 +200,9 @@ export function createGalaxyMap({ flight, atlas, settings }, { close }) {
     pen.beginPath();
     pen.arc(homeSpot.x, homeSpot.y, 2, 0, 2 * Math.PI);
     pen.fill();
-    setText(you, atlas.lyFromHome(state.position) < 0.05 ? 'You are here, at home' : 'You are here');
+    const homeLy = atlas.lyFromHome(state.position);
+    setText(homeName, isVast ? 'Milky Way' : 'Home');
+    setText(you, homeLy < 0.05 ? 'You are here, at home' : 'You are here');
     // Your own marker goes first, so its words are never crowded out.
     const own = { you: true, x: here.x, y: here.y, radiusPx: 9, width: you.offsetWidth, height: you.offsetHeight, slot: youSlot, priority: 1000 };
     const homeItem = { home: true, x: homeSpot.x, y: homeSpot.y, radiusPx: 3, width: homeName.offsetWidth, height: homeName.offsetHeight, priority: 500 };
@@ -181,11 +225,31 @@ export function createGalaxyMap({ flight, atlas, settings }, { close }) {
     }
 
     setText(viewName, MAP_VIEWS[view].name);
+    setTruth(truth, MAP_VIEWS[view].label);
     wider.disabled = view === 0;
     closer.disabled = view === MAP_VIEWS.length - 1;
-    const { centerLy, aboveLy } = galacticPlace(state.position);
+    const { centerLy, aboveLy, isBeyond } = galacticPlace(state.position);
+    if (isBeyond || isVast) {
+      setText(caption, isBeyond ? `${formatDistance(homeLy * KM_PER_LIGHT_YEAR)} from home`
+        : view === 0 ? 'The ring is where the oldest light set out.' : 'Each speck is a galaxy in its measured place.');
+      return;
+    }
     const height = Math.abs(aboveLy) < 100 ? '' : `, ${formatDistance(Math.round(Math.abs(aboveLy) / 100) * 100 * KM_PER_LIGHT_YEAR)} ${aboveLy > 0 ? 'above' : 'below'} the disk`;
     setText(caption, `${formatDistance(centerLy * KM_PER_LIGHT_YEAR, settings.get('units'))} from the center${height}`);
+  }
+
+  /** The edge of all we can see from Earth: a circle around home, and only darkness on the map past it. */
+  function drawEdge(pen, middle) {
+    const [x, y] = [home.x - middle.x, home.y - middle.y].map((value) => SIZE / 2 + (value / halfLy) * (SIZE / 2));
+    const radius = (OLDEST_LIGHT_LY / halfLy) * (SIZE / 2);
+    const glow = pen.createRadialGradient(x, y, 0, x, y, radius);
+    glow.addColorStop(0, 'rgb(120 130 170 / .05)');
+    glow.addColorStop(0.8, 'rgb(130 120 150 / .12)');
+    glow.addColorStop(1, 'rgb(226 160 110 / .34)');
+    pen.fillStyle = glow;
+    pen.beginPath();
+    pen.arc(x, y, radius, 0, 2 * Math.PI);
+    pen.fill();
   }
 
   let youSlot = 0;
@@ -199,8 +263,8 @@ export function createGalaxyMap({ flight, atlas, settings }, { close }) {
     panel,
     draw,
     open() {
-      view = 0;
-      halfLy = MAP_VIEWS[0].halfLy;
+      view = viewFor(onMap(state.position));
+      halfLy = MAP_VIEWS[view].halfLy;
       setHidden(panel, false);
     },
     close: () => setHidden(panel, true),

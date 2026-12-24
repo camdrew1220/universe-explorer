@@ -116,6 +116,7 @@ export function createHud({ flight, system, atlas, settings, accuracyOf }, actio
   const flyButton = h('button.primary', { onclick: () => flight.engageAutopilot() });
   // It takes the place of "Fly there", so the second half of a double-click must not end the trip.
   const endTrip = h('button.stop-trip', { hidden: true, onclick: (event) => event.detail < 2 && flight.cancelAutopilot() }, 'Stop', key('X'));
+  const skipButton = h('button.skip-trip', { hidden: true, onclick: (event) => event.detail < 2 && flight.skipTrip() }, 'Skip', key('Esc'));
   const tripStyle = createTripStyle(() => settings.get('cruiseSeconds'), (seconds) => settings.set('cruiseSeconds', seconds));
   const unselectButton = h('button.unselect', { title: 'Unselect, and fly freely  U', 'aria-label': 'Unselect', onclick: () => flight.unselect() }, '✕');
   const keepText = h('span', {}, 'Keep in view');
@@ -132,7 +133,7 @@ export function createHud({ flight, system, atlas, settings, accuracyOf }, actio
   const clock = h('p.clock.dim', { title: 'Trip time as measured from Earth' });
   const targetBlock = h('section.target', { 'aria-label': 'Target' },
     h('div.target-head', {}, targetName, unselectButton, keepButton), numbers, tripStyle.node, progress, clock,
-    h('div.actions', {}, flyButton, endTrip, jumpButton, pickButton));
+    h('div.actions', {}, flyButton, skipButton, endTrip, jumpButton, pickButton));
 
   const bottom = h('div.dash', {}, speedBlock, selector, targetBlock);
 
@@ -148,10 +149,9 @@ export function createHud({ flight, system, atlas, settings, accuracyOf }, actio
     const lightYears = atlas.lyFromHome(state.position);
     setHidden(homeLight, lightYears < LIGHT_FROM_LY || !settings.get('lightFromHome'));
     if (!homeLight.hidden) {
-      const { ago, when, event } = lightFromHome(lightYears, system.date);
-      setText(lightWhen, `Light from home left Earth ${ago}${when && `, ${when}`}.`);
+      const { ago, when, event, fromEarth } = lightFromHome(lightYears, system.date);
+      setText(lightWhen, fromEarth ? `Light from home left Earth ${ago}${when && `, ${when}`}.` : 'No light from Earth has come this far yet.');
       setText(lightEvent, event);
-      setHidden(lightEvent, !event);
     }
     if (state.keepInViewId) setText(keptText, `Keeping ${atlas.get(state.keepInViewId).name} in view`);
   }
@@ -173,6 +173,7 @@ export function createHud({ flight, system, atlas, settings, accuracyOf }, actio
     const around = trip?.aroundIds?.length ? atlas.get(trip.aroundIds[0]).name : null;
     let status;
     if (trip) status = cruising ? `Cruise, ${pace}` : `Autopilot${around ? `, steering around ${around}` : `, ${pace}`}`;
+    else if (state.drifting) status = 'Drifting';
     else if (state.speedKmS === 0) status = `Stopped, set to ${pace}`;
     else status = `${Math.round(Math.abs(state.throttle) * 100)}% throttle, ${isFtl ? pace : `set to ${pace}`}`;
     setText(speedStatus, status);
@@ -201,6 +202,7 @@ export function createHud({ flight, system, atlas, settings, accuracyOf }, actio
     setHidden(progress, !trip);
     setHidden(clock, !trip);
     setHidden(endTrip, !trip);
+    setHidden(skipButton, !trip?.skippable);
     setHidden(tripStyle.node, !target || Boolean(trip));
     setHidden(keepButton, !target);
     setHidden(flyButton, !target || (Boolean(trip) && !elsewhere));
