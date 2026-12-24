@@ -85,6 +85,6 @@ export async function create(ctx, place) {
       { at: [0, 0, 0], color: [0.70, 0.83, 1], light: 3, size: 1.8, spikes: 0.5 },
       ...scatterStars(random, 24, { at: [0, 0, 0], spread: 2.2, brightest: 0.6, heat: [0.1, 0.6] }),
     ],
-    brighten: 0.9, inside: 0.7, vivid: 1.15, punch: 0.3, near: 0.8, web: 0.75, beads: [0.004, 0.9],
+    brighten: 0.9, inside: 0.7, vivid: 1.15, punch: 0.3, near: 0.8, web: 0.75, steps: 1.25, beads: [0.004, 0.9],
   });
 }

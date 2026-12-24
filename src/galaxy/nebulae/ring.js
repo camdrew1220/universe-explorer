@@ -105,6 +105,6 @@ export async function create(ctx, place) {
       { at: [0, 0, 0], color: [0.72, 0.84, 1], light: 2.6, size: 1.7, spikes: 0.5 }, // the white dwarf it all came from
       ...scatterStars(random, 14, { at: [0, 0, 0], spread: 1.6, brightest: 0.5, heat: [0.1, 0.6] }),
     ],
-    brighten: 1, inside: 0.55, vivid: 1.3, punch: 0.3, near: 0.42, web: 0.5, beads: [0.003, 0.5],
+    brighten: 1, inside: 0.55, vivid: 1.3, punch: 0.3, near: 0.42, web: 0.5, steps: 1.25, beads: [0.003, 0.5],
   });
 }

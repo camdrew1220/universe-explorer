@@ -20,7 +20,7 @@ export const HOLLOW = `
     dust *= 0.30 + 0.70 * smoothstep(0.34, 0.62, mid.b * 0.55 + big.r * 0.55);
     float wall = bump(d + 0.05, 0.10) * (1.0 - 0.8 * gone);
     // The gas is not a fog. It hangs in threads and torn sheets, and thin dark dust drifts before it.
-    float threads = strands(s * 1.15 + seed);
+    float threads = strands(s * 0.85 + seed);
     wall *= mix(1.0, threads, 0.85);
     float shade = smoothstep(0.66, 0.92, noise(TURN_C * (s * 0.95 + stir(s * 0.7) * 0.3) + seed).a) * smoothstep(-0.55, -0.15, d) * smoothstep(0.10, -0.05, d);
     dust = max(dust, 0.30 * shade * (1.0 - 0.7 * gone));

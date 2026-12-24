@@ -23,6 +23,7 @@
 //             `asideHere` is 1 for a line of sight across the one from Earth (z), along which a telescope picture would smear
 //   dye       optional GLSL for `vec3 dye(vec3 p, vec4 n, float t)`: colors the light from the dust
 //   streaks   [x, y, z]: below 1, the fine detail of the dust is drawn out that way
+//   steps     1.5 follows each line of sight in up to half again as many steps, for a view that skims along a cloud (1)
 //   threads   how far the gas is gathered into fine threads at any distance (0), from 0 to 1
 //   bentGas   true bends the fine grain of thin gas as well as of dust, for gas seen as a thin sheet, where its repeats would show
 //   halo      the wide, faint cloud around it, see halo.js. None if left out
@@ -109,7 +110,7 @@ const fragment = (recipe, { steps, fine }, voxels) => `
   float asideHere;    // 0 along the line of sight from Earth, 1 across it
   ${recipe.glow}
   ${recipe.dye ?? 'vec3 dye(vec3 p, vec4 n, float t) { return vec3(1.0); }'}
-  const float STEPS = ${Math.round(steps * (recipe.beads ? 1.25 : 1))}.0;
+  const float STEPS = ${Math.round(steps * (recipe.steps ?? 1))}.0;
   const float FINE = ${fine.toFixed(2)};
   const float NEAR = ${(recipe.near ?? 0.14 * Math.max(...recipe.block.size)).toFixed(4)}, WEB = ${(recipe.web ?? 0.2 * Math.max(...recipe.block.size)).toFixed(4)};
   const float CARVE = 0.92, SOOT = ${(recipe.soot ?? 0.5).toFixed(2)}, CRISP = 6.0;
