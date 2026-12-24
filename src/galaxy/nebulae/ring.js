@@ -33,7 +33,7 @@ const FIELD = `
     float in_ = max(1.0 - dot(e, e), 0.0), deep = 0.40 * sqrt(in_) * (0.75 + 0.6 * big.r) + 0.10 * (mid.b - 0.5);
     float side = smoothstep(0.42, 0.58, noise(TURN_B * vec3(p.xy * 1.3, 0.4)).b);
     float skin = max(bump(p.z - deep, 0.040) * side, bump(p.z + deep, 0.040) * (1.0 - side));
-    float green = 0.85 * skin * smoothstep(-0.55, 0.05, 1.0 - dot(e, e)) + 0.10 * bump(p.z, 0.10 + 0.5 * deep) * smoothstep(1.5, 0.9, dot(e, e)) * (0.35 + 1.1 * knots);
+    float green = 0.85 * skin * smoothstep(-0.55, 0.05, 1.0 - dot(e, e)) + 0.16 * bump(p.z, 0.10 + 0.6 * deep) * smoothstep(1.5, 0.9, dot(e, e)) * (0.35 + 1.1 * knots);
     float blue = smoothstep(0.03, -0.20, d) * smoothstep(0.80, 0.34, reach) * (0.55 + 0.9 * (mid.b - 0.3));
     // Rays that point straight away from the star, and two generations of faint arcs
     vec3 ray = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6) * way * 1.9;
@@ -76,11 +76,11 @@ const GLOW = `
     // Oxygen glows green nearest the star, then hydrogen gold, then nitrogen red.
     vec3 tone = mix(vec3(0.16, 0.78, 0.60), vec3(1.0, 0.66, 0.24), smoothstep(0.25, 0.36, far));
     tone = mix(tone, vec3(1.0, 0.22, 0.10), smoothstep(0.36, 0.50, far));
-    vec3 c = gas.g * tone * pow(seen, 1.5) * mix(16.0, 6.0, closeHere);
+    vec3 c = gas.g * tone * pow(seen, 1.5) * mix(16.0, 2.4, max(closeHere, asideHere * smoothstep(1.2, 0.5, length(uEye))));
     if (closeHere > 0.03 && gas.g + gas.r > 0.004) {
       vec3 bent = p + (textureLod(uNoise, p * 1.4 + 0.2, 1.5).rgb - 0.5) * 0.03;
       vec3 bead = knots(bent, 14.0, 0.24, 0.24) + 0.8 * knots(bent.yzx, 27.0, 0.22, 0.30);
-      c += min(closeHere * 1.5, 1.0) * smoothstep(0.0, 0.2, gas.g + gas.r) * tone * (bead.x * 130.0 + bead.y * (0.25 + 1.5 * smoothstep(0.35, 0.65, n.b)) * 24.0);
+      c += min(closeHere * 1.5, 1.0) * smoothstep(0.0, 0.05, gas.g + gas.r) * tone * (bead.x * 130.0 + bead.y * (0.25 + 1.5 * smoothstep(0.35, 0.65, n.b)) * 24.0);
     }
     c += gas.r * mix(vec3(1.0, 0.34, 0.12), vec3(0.85, 0.10, 0.13), smoothstep(0.35, 0.60, far)) * 0.55;
     return c + gas.b * vec3(0.02, 0.20, 0.60) * 0.34;

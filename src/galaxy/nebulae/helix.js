@@ -30,7 +30,7 @@ const FIELD = `
     vec4 wide = noise(TURN_B * p * 0.42 + 0.35);
     float sway = 0.42 * (wide.b - 0.5) + 0.22 * (big.b - 0.5) + 0.08 * (mid.b - 0.5), uneven = 0.25 + 1.9 * smoothstep(0.34, 0.68, wide.b * 0.55 + big.r * 0.5);
     // An inner disk with a thick rim, and an outer ring at an angle to it
-    float inner = bump(ra - 0.66 - sway, 0.13) * bump(a.z - sway, 0.20);
+    float inner = bump(ra - 0.66 - sway, 0.10 + 0.10 * wide.r) * bump(a.z - sway, 0.20);
     float body = smoothstep(0.50, 0.78, ra + sway) * exp(-max(ra - 0.78, 0.0) * 3.4) * bump(a.z, 0.08 + 0.17 * ra);
     float outer = bump(rb - 1.06 - sway * 1.5, 0.15) * bump(b.z + sway, 0.15);
     float veil = bump(far - 1.28 - 0.3 * (big.r - 0.45), 0.16) * smoothstep(0.42, 0.75, streak * 0.4 + mid.a * 0.6) * smoothstep(0.0, 0.5, dot(way, normalize(vec3(-0.6, 0.7, 0.2))));
@@ -60,10 +60,13 @@ const GLOW = `
     }
     gas.r *= mix(0.80 + 0.45 * comb * comb, 0.55, close);
     gas.g *= mix(2.6 * smoothstep(0.50, 0.72, knot.g) + 0.08 * comb, 0.06, close);
-    vec3 red = mix(vec3(1.0, 0.44, 0.16), vec3(0.90, 0.10, 0.10), smoothstep(0.55, 1.15, far));
+    // Colors change with distance from the star, but not in even circles.
+    float drift = textureLod(uNoise, TURN_B * p * 0.42 + 0.35, 0.0).b + 0.6 * textureLod(uNoise, TURN_A * p * 1.3 + 0.2, 0.0).b - 0.8;
+    float out_ = far + 1.1 * drift;
+    vec3 red = mix(mix(vec3(1.0, 0.62, 0.34), vec3(1.0, 0.34, 0.13), smoothstep(0.45, 0.80, out_)), vec3(0.86, 0.09, 0.11), smoothstep(0.70, 1.15, out_));
     vec3 c = gas.r * red * 0.34 + gas.g * vec3(1.0, 0.58, 0.32) * 0.9;
     c += close * (bead.x * vec3(1.0, 0.80, 0.56) * 110.0 + (0.25 + 1.5 * smoothstep(0.35, 0.65, n.b)) * bead.y * mix(vec3(1.0, 0.40, 0.20), vec3(0.95, 0.62, 0.42), smoothstep(0.8, 0.5, far)) * 22.0);
-    vec3 heart = mix(vec3(0.05, 0.22, 0.75), vec3(0.10, 0.72, 0.80), smoothstep(0.15, 0.6, far));
+    vec3 heart = mix(vec3(0.05, 0.22, 0.75), vec3(0.10, 0.72, 0.80), smoothstep(0.15, 0.6, out_));
     return c + gas.b * heart * 0.20;
   }`;
 const LOOK = `

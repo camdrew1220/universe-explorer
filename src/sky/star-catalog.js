@@ -108,13 +108,12 @@ export function blackbodyColor(kelvin) {
 
 const SUN_KELVIN = 5772;
 const luminance = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
-const DEEPER = { cool: 1.5, hot: 1 }; // the glow of a cool star would look golden at its true strength of color
 
 /**
  * What a star's glare is multiplied by: its color next to the Sun's, whose glare is left as it is.
- * @param deepen how strong the color is. It never changes how bright the glare looks.
+ * @param deepen how strong the color is: 1 is true. It never changes how bright the glare looks.
  */
-export function glareTint(kelvin, deepen = kelvin < SUN_KELVIN ? DEEPER.cool : DEEPER.hot) {
+export function glareTint(kelvin, deepen = 1) {
   const sun = blackbodyColor(SUN_KELVIN);
   const tint = blackbodyColor(kelvin).map((channel, i) => channel / sun[i]);
   const deep = tint.map((channel) => channel ** deepen);

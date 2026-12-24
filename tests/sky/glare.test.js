@@ -21,3 +21,8 @@ test('Betelgeuse is a deep orange-red', () => {
   const [r, g, b] = glareTint(3600, SUN_LOOKS.betelgeuse.glare);
   assert.ok(g / r < 0.3 && b / r < 0.05);
 });
+
+test('only Betelgeuse has a color deeper than its temperature gives', () => {
+  for (const [id, look] of Object.entries(SUN_LOOKS)) assert.ok(id === 'betelgeuse' || (look.glare ?? 1) === 1, id);
+  assert.deepEqual(glareTint(3000), glareTint(3000, 1));
+});

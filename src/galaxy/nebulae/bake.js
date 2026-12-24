@@ -191,7 +191,7 @@ export function createBake(ctx, recipe, block, uniforms) {
     {
       target: cloud, cost: FIELD_COST,
       material: makeMaterial(`${HELPERS}${recipe.glsl ?? ''}${block.field}
-        ${frayed(block.fray)}
+        ${frayed(block.fray ?? recipe.block.fray)}
         void main() {
           vec3 u = vec3(vUv, uLayer), p = uMin + u * uSize, side = min(u, 1.0 - u);
           // Never a box: the edge wavers, and only the last hair of it is straight.

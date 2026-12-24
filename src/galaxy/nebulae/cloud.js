@@ -6,7 +6,7 @@
 //   axes      three directions in the app's axes; `skyAxes(place)` gives those of a photograph:
 //             x to the right (west), y up (north), z toward Earth
 //   block     { min, size, field, rim, fray }: the box that holds it, and GLSL for what fills it (bake.js)
-//   core      another such block inside the first, for a part that needs finer detail
+//   core      another such block inside the first, for a part that needs finer detail. It frays as the first does
 //   glsl      GLSL shared by the fields and the drawing
 //   maps      { name: url } pictures the GLSL can read as sampler2D
 //   dust      how much full dust hides: 1 unit of it dims light by e to this power
@@ -143,6 +143,7 @@ const fragment = (recipe, { steps, fine }, voxels) => `
     float sumT = 0.0, sumW = 1e-6;
     if (end > start) {
       float shake = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + 0.61803399 * uJitter);
+      ${recipe.core ? 'float seam = 0.10 * fract(shake * 7.0 + 0.31); // each ray changes over to the finer block at a place of its own, so its outline never shows' : ''}
       // Steps grow with distance, by as much as it takes to get through in time.
       const float VOXEL = ${voxels.outer.toFixed(6)};
       float grow = 0.011, first = VOXEL * ${recipe.core ? '0.3' : '0.5'};
@@ -163,7 +164,7 @@ const fragment = (recipe, { steps, fine }, voxels) => `
         float voxel = VOXEL;
         ${recipe.core ? `
         vec3 v = (p - CORE_MIN) / CORE_SIZE;
-        bool inner = all(greaterThan(v, vec3(0.0))) && all(lessThan(v, vec3(1.0)));
+        bool inner = all(greaterThan(v, vec3(seam))) && all(lessThan(v, vec3(1.0 - seam)));
         if (inner) {
           voxel = ${voxels.core.toFixed(6)};
           baked = textureLod(uCoreCloud, v, 0.0);

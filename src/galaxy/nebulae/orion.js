@@ -95,7 +95,7 @@ export function create(ctx, place) {
     const share = Math.min(1, light / 12000);
     return {
       at: [x, y, -0.45 + 1.7 * random() ** 1.6 + 0.045 * (x * x + y * y) * random()], color: heatColor(Math.min(1, 0.04 + 0.5 * random() ** 1.5 + 0.8 * share ** 0.6)),
-      light: 0.05 + 0.10 * random() + 5 * share ** 0.75, size: 0.5 + 0.7 * random() ** 3 + 2.4 * share ** 0.6, spikes: share > 0.1 ? 0.3 + 0.4 * share : 0,
+      light: 0.14 + 0.34 * random() ** 2 + 5 * share ** 0.75, size: 0.5 + 0.7 * random() ** 3 + 2.4 * share ** 0.6, spikes: share > 0.1 ? 0.3 + 0.4 * share : 0,
     };
   });
   // The four stars of the Trapezium, which light the whole nebula.
@@ -105,7 +105,7 @@ export function create(ctx, place) {
   return createCloud(ctx, place, {
     unitLy: 1, axes: skyAxes(place),
     block: { min: [-11, -11, -6], size: [22, 22, 14], field: FIELD, rim: 0.05, fray: { at: [0.9, -0.5, -1], size: [11, 11, 8], from: 0.3, to: 0.96 } },
-    halo: { at: [0.5, -0.3, -1], size: [9, 9, 6], tint: [0.8, 0.45, 0.45], dust: 1.2, light: 2, glow: [0.090, 0.036, 0.062] },
+    halo: { at: [0.5, -0.3, -1], size: [9, 9, 6], tint: [0.8, 0.45, 0.45], dust: 1.2, light: 2, glow: [0.050, 0.020, 0.040] },
     core: { min: [-2.7, -2.4, -2.2], size: [4.8, 4.8, 3.6], field: FIELD, rim: 0.001 },
     glsl: GLSL, glow: GLOW, look: LOOK,
     maps: { uMap: new URL('../../../assets/nebulae/orion.webp', import.meta.url) },
@@ -117,6 +117,6 @@ export function create(ctx, place) {
       // Stars being born in the dark cloud, which glow through its back
       ...EMBERS.map((at) => ({ at, color: [1, 0.42, 0.20], power: 1.3, soft: 0.5, within: 3.4, share: 0.25 })),
     ],
-    stars, brighten: 0.8, inside: 0.36, vivid: 1.1, punch: 0.25, near: 2.6, web: 3.6, bentGas: true,
+    stars, brighten: 0.95, inside: 0.27, vivid: 1.1, punch: 0.25, near: 2.6, web: 3.6, bentGas: true,
   });
 }
