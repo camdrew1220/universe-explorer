@@ -5,6 +5,7 @@
 
 import { createCloud, skyAxes } from './cloud.js';
 import { createRandom, scatterStars } from './cloud-stars.js';
+import { KNOTS } from './knots.js';
 
 // 1 unit is a light-year. The bright ring is about 0.9 by 0.7 light-years across.
 const FIELD = `
@@ -41,6 +42,7 @@ const FIELD = `
     return vec4(dust, red, green, blue);
   }`;
 const GLSL = `
+  ${KNOTS}
   uniform sampler2D uMap; // Webb: light of soot at 3.35 microns, 2.3 arcminutes across
   // Lines of sight meet where the ship arrives, 2.6 light-years away on Earth's side.
   float pictured(vec3 p, float lod) { return textureLod(uMap, p.xy / (1.0 - p.z / 2.6) / 1.7194 + 0.5, lod).r; }
@@ -57,7 +59,12 @@ const GLOW = `
     // Oxygen glows green nearest the star, then hydrogen gold, then nitrogen red.
     vec3 tone = mix(vec3(0.16, 0.78, 0.60), vec3(1.0, 0.66, 0.24), smoothstep(0.25, 0.36, far));
     tone = mix(tone, vec3(1.0, 0.22, 0.10), smoothstep(0.36, 0.50, far));
-    vec3 c = gas.g * tone * pow(seen, 1.8) * 2.7;
+    vec3 c = gas.g * tone * pow(seen, 1.8) * mix(2.7, 1.5, closeHere);
+    if (closeHere > 0.03 && gas.g + gas.r > 0.004) {
+      vec3 bent = p + (textureLod(uNoise, p * 0.9 + 0.2, 2.5).rgb - 0.5) * 0.04;
+      vec3 bead = knots(bent, 14.0, 0.24, 0.24) + 0.8 * knots(bent.yzx, 27.0, 0.22, 0.30);
+      c += min(closeHere * 1.5, 1.0) * smoothstep(0.0, 0.2, gas.g + gas.r) * tone * (bead.x * 170.0 + bead.y * 26.0);
+    }
     c += gas.r * mix(vec3(1.0, 0.34, 0.12), vec3(0.85, 0.10, 0.13), smoothstep(0.35, 0.60, far)) * 0.55;
     return c + gas.b * vec3(0.02, 0.20, 0.60) * 0.34;
   }`;
@@ -80,6 +87,6 @@ export async function create(ctx, place) {
       { at: [0, 0, 0], color: [0.72, 0.84, 1], light: 2.6, size: 1.7, spikes: 0.5 }, // the white dwarf it all came from
       ...scatterStars(random, 14, { at: [0, 0, 0], spread: 1.6, brightest: 0.5, heat: [0.1, 0.6] }),
     ],
-    brighten: 1, inside: 0.7,
+    brighten: 1, inside: 0.6, near: 0.42, web: 0.5, beads: [0.002, 0.5],
   });
 }

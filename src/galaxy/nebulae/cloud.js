@@ -15,6 +15,7 @@
 //   detail    more or fewer voxels than usual (1)
 //   near      how far from the ship its finest detail reaches (0.14 of the block)
 //   web       size of the pattern that detail follows: its largest folds are about an eighth of it (0.2 of the block)
+//   beads     [size, reach]: near the ship, no step is longer than `size` plus a fiftieth of the distance, so small things are not missed
 //   soot      how much dark smoke lies between the threads (0.5)
 //   glow      GLSL for `vec3 glow(vec3 p, vec3 gas, vec4 n, float t)`: light from the gas, `t` units away.
 //             `lightHere` is the starlight at p, so gas can also show shafts of light, `strideHere` the step's length,
@@ -99,7 +100,7 @@ const fragment = (recipe, { steps, fine }, voxels) => `
   float closeHere;    // 1 beside the ship, 0 far away
   ${recipe.glow}
   ${recipe.dye ?? 'vec3 dye(vec3 p, vec4 n, float t) { return vec3(1.0); }'}
-  const float STEPS = ${steps}.0;
+  const float STEPS = ${Math.round(steps * (recipe.beads ? 1.5 : 1))}.0;
   const float FINE = ${fine.toFixed(2)};
   const float NEAR = ${(recipe.near ?? 0.14 * Math.max(...recipe.block.size)).toFixed(4)}, WEB = ${(recipe.web ?? 0.2 * Math.max(...recipe.block.size)).toFixed(4)};
   const float CARVE = 0.92, SOOT = ${(recipe.soot ?? 0.5).toFixed(2)}, CRISP = 6.0;
@@ -139,8 +140,10 @@ const fragment = (recipe, { steps, fine }, voxels) => `
       for (float i = 0.0; i < STEPS; i++) {
         if (t >= end) break;
         float stride = min((first + grow * t) * pace * (2.0 - clear.g), end - t);
+        ${recipe.beads ? `if (t < ${recipe.beads[1].toFixed(4)}) stride = min(stride, ${recipe.beads[0].toFixed(5)} + 0.02 * t);` : ''}
         // Dust has edges worth seeing, so it is crossed in small steps.
         if (careful > 0.0) { stride = min(stride, careful); careful = max(careful * (1.10 - 0.06 * clear.g), 1e-9); }
+        if (i > 0.8 * STEPS) stride = max(stride, min((end - t) / (STEPS - i), end - t)); // always gets to the end
         float here = t + stride * shake;
         t += stride;
         vec3 p = uEye + ray * here;
@@ -187,7 +190,7 @@ const fragment = (recipe, { steps, fine }, voxels) => `
         if (baked.r > 0.02) {
           float fine = voxel * (0.55 + here / (voxel * 420.0)) * FINE;
           if (close > 0.0) fine = min(fine, 0.004 * WEB + here * 0.012);
-          if (careful == 0.0 && stride > fine * 1.5) { careful = fine; t -= stride; continue; } // back to where the dust began
+          if (careful == 0.0 && stride > fine * 1.5 && i < 0.8 * STEPS) { careful = fine; t -= stride; continue; } // back to where the dust began
         } else careful = 0.0;
         vec4 light = ${recipe.core ? 'inner ? textureLod(uCoreLight, v, 0.0) : ' : ''}textureLod(uLight, u, 0.0);
         float blur = log2(max(here * uPixel * 64.0 / (voxel * 11.0), 1e-3)) - 0.4; // which copy of the noise suits this distance

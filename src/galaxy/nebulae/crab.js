@@ -58,12 +58,21 @@ const GLOW = `
   vec3 glow(vec3 p, vec3 gas, vec4 n, float t) {
     float lod = max(log2(max(t * uPixel * 960.0 / 13.61, 1.0)), 4.5 * closeHere); // up close the threads have detail of their own
     vec3 tone = mix(vec3(1.0, 0.24, 0.07), mix(vec3(1.0, 0.66, 0.26), vec3(0.40, 0.80, 0.55), smoothstep(0.52, 0.66, n.b)), smoothstep(0.42, 0.56, n.b));
-    vec3 c = gas.r * tone * mix(0.6, 1.5, closeHere);
+    // From inside, the eye gets used to the fog, and the cage around it stands out.
+    float within = smoothstep(7.5, 3.0, length(uEye));
+    vec3 c = gas.r * tone * mix(0.6, 1.7, within) * (1.0 + 2.2 * closeHere);
     float thread = gas.g > 0.003 ? pictured(p, lod).r : 0.0;
-    c += gas.g * pow(thread, 1.25) * mix(vec3(1.0, 0.30, 0.10), vec3(1.0, 0.78, 0.46), smoothstep(0.2, 0.8, thread)) * 4.0 * (0.4 + 0.9 * n.a);
+    c += gas.g * pow(thread, 1.25) * mix(vec3(1.0, 0.30, 0.10), vec3(1.0, 0.78, 0.46), smoothstep(0.2, 0.8, thread)) * mix(4.0, 7.0, within) * (0.4 + 0.9 * n.a);
     // Fibers are combed by magnetism and lie at many depths, so nudge the picture along the way.
     float fog = pictured(p + stir(p * 0.3) * 0.22 * min(abs(p.z), 1.5), lod).g;
-    c += gas.b * pow(fog, 2.5) * mix(vec3(0.55, 0.78, 1.0), vec3(0.06, 0.24, 0.90), smoothstep(0.85, 0.2, fog)) * 0.125;
+    if (gas.b > 0.003) {
+      vec3 bent = p + stir(p * 0.21 + 0.3) * 1.5;
+      float fineness = log2(max(t * uPixel * 64.0, 1e-4));
+      vec4 long_ = textureLod(uNoise, TURN_A * bent * vec3(0.30, 0.13, 0.30), fineness - 1.7), fiber = textureLod(uNoise, TURN_C * bent * 0.52 + 0.4, fineness - 0.9);
+      float comb = pow(smoothstep(0.50, 0.98, long_.a), 2.0) * (0.35 + 1.5 * smoothstep(0.55, 0.97, fiber.a));
+      vec3 blue = mix(vec3(0.40, 0.68, 1.0), vec3(0.05, 0.20, 0.90), smoothstep(0.85, 0.2, fog));
+      c += gas.b * pow(fog, 2.5) * (blue * mix(0.5, 0.12, within) + mix(blue, vec3(0.62, 0.84, 1.0), 0.6) * comb * mix(1.0, 0.75, within)) * 0.125;
+    }
     float r = length(p);
     if (r < 1.6) {
       float along = dot(p, SPIN), across = length(p - SPIN * along);
