@@ -16,7 +16,7 @@ const VERTEX = `
     vec3 away = uToCamera * (position - uEye);
     gl_Position = projectionMatrix * vec4(away * uUnit, 1.0);
     // Nearer stars look a little larger, as in a photograph.
-    float close = clamp(uSize.x * 0.45 / max(length(away), uSize.x * 0.02), 0.45, 2.2);
+    float close = clamp(uSize.x * 0.45 / max(length(away), uSize.x * 0.02), 0.4, 3.0);
     float wanted = kind.y * sqrt(close) * uHeight / 1080.0;
     float pixels = max(wanted, 1.5);
     gl_PointSize = pixels * mix(5.0, 15.0, step(0.01, kind.z));
@@ -72,21 +72,25 @@ export function createRandom(seed) {
 
 /** Star colors from cool amber to hot blue. `heat` runs from 0 to 1. */
 export function heatColor(heat) {
-  const stops = [[1, 0.62, 0.36], [1, 0.94, 0.86], [0.62, 0.77, 1]];
+  const stops = [[1, 0.48, 0.20], [1, 0.90, 0.76], [0.50, 0.69, 1]];
   const at = heat < 0.5 ? 0 : 1;
   const t = heat * 2 - at;
   return stops[at].map((x, i) => x + (stops[at + 1][i] - x) * t);
 }
 
-/** `count` stars scattered around a point, most of them faint. */
+/** `count` stars scattered around a point: many faint ones, a few bright, each with its own size and color. */
 export function scatterStars(random, count, { at, spread, brightest = 3, heat = [0.3, 1], power = 5, size = 1 }) {
   const round = () => (random() + random() + random() - 1.5) / 0.75;
   return Array.from({ length: count }, () => {
     const light = random() ** power;
+    const where = at.map((x, i) => x + round() * (spread[i] ?? spread));
+    // Colors lean to both ends, and one in nine is an old, cool giant.
+    const giant = random() < 0.11;
+    const warmth = giant ? 0.12 * random() : heat[0] + (heat[1] - heat[0]) * (0.5 - 0.5 * Math.cos(Math.PI * random()));
+    const strength = (giant ? 0.5 : 0.07) + 0.5 * random() ** 3 + brightest * light;
     return {
-      at: at.map((x, i) => x + round() * (spread[i] ?? spread)),
-      color: heatColor(heat[0] + (heat[1] - heat[0]) * random()),
-      light: 0.16 + brightest * light, size: size * (0.9 + 1.5 * light), spikes: light > 0.75 ? 0.5 : 0,
+      at: where, color: heatColor(warmth), light: strength,
+      size: size * (0.62 + 0.8 * random() ** 2 + 2.2 * light + (giant ? 0.5 : 0)), spikes: strength > 1.1 ? 0.25 + 0.45 * random() : 0,
     };
   });
 }

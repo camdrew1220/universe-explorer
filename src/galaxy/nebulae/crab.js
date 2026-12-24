@@ -56,21 +56,36 @@ const FIELD = `
 // Close to the pulsar: a bright ring where its wind slows down, ripples outside it, and two jets.
 const GLOW = `
   vec3 glow(vec3 p, vec3 gas, vec4 n, float t) {
-    float lod = log2(max(t * uPixel * 960.0 / 13.61, 1.0));
+    float lod = max(log2(max(t * uPixel * 960.0 / 13.61, 1.0)), 4.5 * closeHere); // up close the threads have detail of their own
     vec3 tone = mix(vec3(1.0, 0.24, 0.07), mix(vec3(1.0, 0.66, 0.26), vec3(0.40, 0.80, 0.55), smoothstep(0.52, 0.66, n.b)), smoothstep(0.42, 0.56, n.b));
-    vec3 c = gas.r * tone * 0.6;
+    // From inside, the eye gets used to the fog, and the cage around it stands out.
+    float within = smoothstep(7.5, 3.0, length(uEye));
+    vec3 c = gas.r * tone * mix(0.6, 1.7, within) * (1.0 + 2.2 * closeHere);
     float thread = gas.g > 0.003 ? pictured(p, lod).r : 0.0;
-    c += gas.g * pow(thread, 1.25) * mix(vec3(1.0, 0.30, 0.10), vec3(1.0, 0.78, 0.46), smoothstep(0.2, 0.8, thread)) * 4.0 * (0.4 + 0.9 * n.a);
+    c += gas.g * pow(thread, 1.25) * mix(vec3(1.0, 0.30, 0.10), vec3(1.0, 0.78, 0.46), smoothstep(0.2, 0.8, thread)) * mix(4.0, 7.0, within) * (0.4 + 0.9 * n.a);
     // Fibers are combed by magnetism and lie at many depths, so nudge the picture along the way.
-    float fog = pictured(p + stir(p * 0.3) * 0.22 * min(abs(p.z), 1.5), lod).g;
-    c += gas.b * pow(fog, 2.5) * mix(vec3(0.55, 0.78, 1.0), vec3(0.06, 0.24, 0.90), smoothstep(0.85, 0.2, fog)) * 0.125;
+    vec3 sway = gas.b > 0.003 || length(p) < 1.6 ? swirl(p * 0.23 + 0.3) : vec3(0.0);
+    float fog = gas.b > 0.003 ? pictured(p + sway * 0.25 * min(abs(p.z), 1.5), lod).g : 0.0;
+    if (gas.b > 0.003) {
+      vec3 bent = p + sway * 1.5;
+      float fineness = log2(max(t * uPixel * 64.0, 1e-4));
+      vec4 long_ = textureLod(uNoise, TURN_A * bent * vec3(0.30, 0.13, 0.30), fineness - 1.7);
+      float fiber = closeHere > 0.5 ? n.a : textureLod(uNoise, TURN_C * bent * 0.52 + 0.4, fineness - 0.9).a; // beside the ship the gas has threads already
+      float comb = pow(smoothstep(0.50, 0.98, long_.a), 2.0) * (0.35 + 1.5 * smoothstep(0.55, 0.97, fiber));
+      vec3 blue = mix(vec3(0.40, 0.68, 1.0), vec3(0.05, 0.20, 0.90), smoothstep(0.85, 0.2, fog));
+      c += gas.b * pow(fog, 2.5) * (blue * mix(0.5, 0.12, within) + mix(blue, vec3(0.62, 0.84, 1.0), 0.6) * comb * mix(1.0, 0.75, within)) * 0.125;
+    }
     float r = length(p);
     if (r < 1.6) {
       float along = dot(p, SPIN), across = length(p - SPIN * along);
-      float flat_ = exp(-along * along / (0.0016 + 0.012 * across * across));
-      float ring = bump(across - 0.36, 0.045) * 1.5 + 0.55 * bump(across - 0.62 - 0.02 * sin(uTime * 0.05), 0.05) + 0.30 * bump(across - 0.88, 0.06) + 0.35 * smoothstep(1.2, 0.2, across);
-      float jet = exp(-across * across / (0.0012 + 0.006 * abs(along))) * smoothstep(1.35, 0.2, abs(along)) * (along > 0.0 ? 1.0 : 0.6);
-      c += vec3(0.62, 0.80, 1.0) * (ring * flat_ * 1.1 + jet * 0.6) * smoothstep(1.6, 1.1, r) * (0.5 + n.a * 0.7);
+      // Its wind lights a thick, torn disk; the gas itself is bent into wisps, never into even rings.
+      vec3 bent = p + swirl(p * 0.55 + 0.1) * 0.55 + sway * 0.3;
+      vec4 torn = noise(TURN_A * bent * 0.62), shred = noise(TURN_B * bent * 1.9 + 0.4);
+      float wisp = smoothstep(0.62, 0.97, torn.a) * (0.25 + 1.4 * smoothstep(0.55, 0.96, shred.a));
+      float disk = exp(-along * along / (0.010 + 0.10 * across * across)) * exp(-across * 2.3) * smoothstep(0.03, 0.22, across);
+      float off = length(p - SPIN * along - 0.10 * swirl(vec3(along * 0.7, 0.2, 0.6)) * abs(along));
+      float jet = exp(-off * off / (0.0010 + 0.010 * abs(along))) * smoothstep(1.35, 0.1, abs(along)) * (along > 0.0 ? 1.0 : 0.5);
+      c += vec3(0.50, 0.74, 1.0) * (disk * (0.10 + 1.6 * wisp) * 1.3 + jet * (0.2 + 0.9 * wisp) * 0.55) * smoothstep(1.6, 0.9, r);
     }
     return c;
   }`;
@@ -94,6 +109,6 @@ export async function create(ctx, place) {
       { at: [0, 0, 0], color: [0.74, 0.86, 1], light: 3.4, size: 1.6, spikes: 0.5 }, // the pulsar
       ...scatterStars(random, 40, { at: [0, 0, 0], spread: 7, brightest: 0.8, heat: [0.1, 0.7] }),
     ],
-    brighten: 1, inside: 0.5, atHeart: 0.22,
+    brighten: 1, inside: 0.62, near: 2.4, web: 3.2, atHeart: 0.22,
   });
 }

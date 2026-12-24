@@ -33,9 +33,14 @@ const HEADER = `
 /** What every recipe may use. */
 export const HELPERS = `
   uniform sampler3D uNoise; // round lumps, small lumps, cloud, wisps; repeats every unit
+  // Three arbitrary turns. Noise repeats along its axes, so layers of it that lie the same way add up into rays and grids.
+  const mat3 TURN_A = mat3(0.32551, 0.76786, 0.55175, -0.47404, -0.37237, 0.79789, 0.81812, -0.52127, 0.24279);
+  const mat3 TURN_B = mat3(-0.28940, 0.76594, -0.57410, -0.55765, 0.35256, 0.75148, 0.77799, 0.53762, 0.32510);
+  const mat3 TURN_C = mat3(-0.83104, 0.49350, 0.25657, 0.31506, 0.79781, -0.51404, -0.45837, -0.34636, -0.81849);
   vec4 noise(vec3 p) { return textureLod(uNoise, p, 0.0); }
   float cloudy(vec3 p) { return noise(p).b * 0.55 + noise(p * 2.13 + 0.37).b * 0.29 + noise(p * 4.41 + 0.71).b * 0.16; }
   vec3 stir(vec3 p) { return vec3(noise(p + 0.13).b, noise(p + 0.47).b, noise(p + 0.81).b) - 0.5; }
+  vec3 swirl(vec3 p) { return noise(p).rgb - 0.5; } // much the same, for a third of the price
   float smin(float a, float b, float k) { float h = max(k - abs(a - b), 0.0) / k; return min(a, b) - h * h * k * 0.25; }
   float bump(float x, float width) { x /= width; return exp(-x * x); }
   /** A tapering column from a (radius ra) to b (radius rb): below zero inside. */

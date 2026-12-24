@@ -327,3 +327,16 @@ Choices made along the way, and why. Each area writes under its own heading.
 - **Brackets ignore the faint cloud**, and fit the nebula itself.
 - **The streaks in the Milky Way came from its map.** The galaxy is painted from above, and every spot of it stood up as a curtain of light. Clouds now wander sideways as they rise, so no curtain forms. Clouds within a few thousand light-years also have finer detail and more contrast.
 - **Pink clouds come in families:** one great cloud with small bright knots strewn along the arm, or a small one alone. Some stretches of an arm blaze and others are nearly bare. Scattered evenly, they looked like beads on a string.
+
+## Clouds up close and inside
+
+- **A second, finer pattern takes over beside the ship.** A cloud is kept as a 3D block, and up close its smallest pieces were many times larger than a pixel, so everything turned into fog. Now four layers of detail follow, from folds a few light-years long to threads a hundredth of that. The finest come in last, as the ship gets near. They are worked out for each picture, so they need no memory.
+- **Gas gathers into sheets and threads, with open space and a little dark smoke between.** Even fog adds up to a flat, pale color however fine its grain is. Only gaps give it shape.
+- **Dust has a surface up close.** It is thicker there than from far away, creases are dark, and lines of sight slow down where they meet it. Pillars show folds instead of a blur. The ship keeps a small clearing around itself.
+- **Telescope pictures only give the color up close.** They have nothing finer to show, and stretching them made streaks. The detail beside the ship is Modeled, as the labels say.
+- **Layers of noise are turned in different directions.** They used to repeat along the same lines, which caused the straight rays in the Crab and the Ring and the fine grid in Orion.
+- **The Crab's bright rings are gone from its blue center.** Chandra does see such rings around the pulsar in X-rays, but as even ellipses they looked like a mistake. The pulsar's wind is now a torn disk and two thin jets, and the blue fog has fibers.
+- **The Helix and the Ring come apart into comet-shaped knots.** Hubble found thousands in each, with tails that point away from the star. Their number and size follow those pictures, and where each one is is Modeled.
+- **The Lantern has a heart:** a thick torn ring of dust around its two stars, and two bells of thin gas that open from it. Its shells hold back more light, so their outer sides are dark and the tears glow.
+- **Stars inside clouds differ more in size, brightness and color**, and one in nine is a cool orange giant. In Orion the brightness of each star is still Hubble's, and its color is Modeled.
+- **This costs speed inside clouds.** On the build machine, which has no graphics card, a frame inside takes 1.4 times as long as before in Orion and about twice as long in the Crab, the Cathedral, the Helix and the Ring. It has not been measured on a real graphics card. To stay near 30 frames a second, a quarter fewer lines of sight are followed there. While the ship rests the picture becomes just as sharp, in about two seconds, and then costs nothing. If it is too slow, lower `near` in a recipe: the fine detail then starts closer to the ship.
