@@ -64,7 +64,7 @@ const GLOW = `
     vec3 tone = mix(vec3(1.0, 0.24, 0.07), mix(vec3(1.0, 0.66, 0.26), vec3(0.40, 0.80, 0.55), smoothstep(0.52, 0.66, n.b)), smoothstep(0.42, 0.56, n.b));
     // From inside, the eye gets used to the fog, and the cage around it stands out.
     float within = smoothstep(7.5, 3.0, length(uEye));
-    vec3 c = gas.r * tone * mix(0.6, 1.7, within) * (1.0 + 2.2 * closeHere);
+    vec3 c = gas.r * tone * mix(0.6, 1.2, within) * mix(vec3(1.0), vec3(1.5, 1.05, 1.0), closeHere);
     float thread = gas.g > 0.003 ? pictured(p, lod).r : 0.0;
     c += gas.g * pow(thread, 1.25) * mix(vec3(1.0, 0.30, 0.10), vec3(1.0, 0.78, 0.46), smoothstep(0.2, 0.8, thread)) * mix(4.0, 7.0, within) * (0.4 + 0.9 * n.a);
     // Fibers are combed by magnetism and lie at many depths, so nudge the picture along the way.

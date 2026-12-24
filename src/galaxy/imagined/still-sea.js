@@ -79,7 +79,7 @@ export async function create(ctx, place) {
     glsl: '', glow: GLOW, look: LOOK, dust: 1.7,
     lights: [
       { at: MOON, color: [0.66, 0.84, 1], power: 2600, soft: 40, reach: 140, ionizing: 230 },
-      { at: [-20, 60, 25], color: [0.16, 0.26, 0.62], power: 170, soft: 10, share: 0.5 },
+      { at: [-20, 60, 25], color: [0.18, 0.32, 0.72], power: 520, soft: 10, share: 0.5 },
       { at: [40, -80, 30], color: [0.55, 0.68, 1], power: 1100, soft: 20, reach: 140, share: 0.4 }, // so its underside has a shape
       { at: EMBER, color: [1, 0.46, 0.24], power: 46, soft: 1.8, within: 26, ionizing: 0, share: 0.6 },
     ],

@@ -26,7 +26,9 @@ const FIELD = `
     float streak = smoothstep(0.36, 0.74, thin.b * 0.5 + thinner.a * 0.32 + thinner.b * 0.25);
     vec3 a = leaning(p, 0.42, 0.5), b = leaning(p, 0.95, 2.3);
     float ra = length(a.xy * vec2(1.0, 0.93)), rb = length(b.xy * vec2(1.0, 0.95));
-    float sway = 0.12 * (big.b - 0.5) + 0.05 * (mid.b - 0.5);
+    // Neither round nor even: the rings bulge, thin out and brighten along their way.
+    vec4 wide = noise(TURN_B * p * 0.42 + 0.35);
+    float sway = 0.42 * (wide.b - 0.5) + 0.22 * (big.b - 0.5) + 0.08 * (mid.b - 0.5), uneven = 0.25 + 1.9 * smoothstep(0.34, 0.68, wide.b * 0.55 + big.r * 0.5);
     // An inner disk with a thick rim, and an outer ring at an angle to it
     float inner = bump(ra - 0.66 - sway, 0.13) * bump(a.z - sway, 0.20);
     float body = smoothstep(0.50, 0.78, ra + sway) * exp(-max(ra - 0.78, 0.0) * 3.4) * bump(a.z, 0.08 + 0.17 * ra);
@@ -34,9 +36,9 @@ const FIELD = `
     float veil = bump(far - 1.28 - 0.3 * (big.r - 0.45), 0.16) * smoothstep(0.42, 0.75, streak * 0.4 + mid.a * 0.6) * smoothstep(0.0, 0.5, dot(way, normalize(vec3(-0.6, 0.7, 0.2))));
     // The gas itself is clumped, so the rings are cloud first and streaks second.
     float clumps = smoothstep(0.30, 0.68, mid.b * 0.6 + fine.b * 0.4);
-    float red = (inner * 0.95 + body * 0.24 + outer * 1.25) * (0.22 + 0.70 * clumps + 0.25 * streak * streak) * mix(1.0, strands(p * 2.3 + 0.4), 0.80) + 0.25 * veil;
+    float red = (inner * 0.95 + body * 0.24 + outer * 1.25) * (0.22 + 0.70 * clumps + 0.25 * streak * streak) * mix(1.0, strands(p * 1.9 + 0.4), 0.8) * uneven + 0.25 * veil;
     // Comet knots: heads facing the star, where the disk begins
-    float start = 0.50 + 0.22 * noise(way * 3.1 + 0.7).b;
+    float start = 0.44 + 0.34 * noise(way * 3.1 + 0.7).b;
     float comet = smoothstep(start - 0.05, start + 0.06, far) * exp(-max(far - start, 0.0) * 5.5) * bump(a.z, 0.30);
     float heart = smoothstep(0.92, 0.25, length(p * vec3(1.0, 1.0, 0.75)) + sway) * (0.30 + 1.6 * max(mid.b - 0.3, 0.0) + 0.5 * (big.b - 0.4));
     return vec4(0.0, clamp(red, 0.0, 1.0), clamp(comet, 0.0, 1.0), heart);
@@ -83,6 +85,6 @@ export async function create(ctx, place) {
       { at: [0, 0, 0], color: [0.70, 0.83, 1], light: 3, size: 1.8, spikes: 0.5 },
       ...scatterStars(random, 24, { at: [0, 0, 0], spread: 2.2, brightest: 0.6, heat: [0.1, 0.6] }),
     ],
-    brighten: 1, inside: 0.7, vivid: 1.15, punch: 0.25, near: 0.8, web: 0.75, beads: [0.004, 0.9],
+    brighten: 0.9, inside: 0.7, vivid: 1.15, punch: 0.3, near: 0.8, web: 0.75, beads: [0.004, 0.9],
   });
 }

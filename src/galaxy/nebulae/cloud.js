@@ -191,9 +191,9 @@ const fragment = (recipe, { steps, fine }, voxels) => `
         if (close > 0.0) {
           vec3 q = p * STREAKS / WEB;
           w0 = textureLod(uNoise, TURN_B * q + 0.17, sharp);
-          fold = TURN_C * (q + (w0.rgb - 0.5) * 0.20);
+          fold = TURN_C * (q + (w0.rgb - 0.5) * 0.09); // more would curl it up like marble
           w1 = textureLod(uNoise, fold * 3.1 + 0.31, sharp + 1.6);
-          fold = TURN_A * fold * 9.7 + (w1.rgb - 0.5) * 0.2;
+          fold = TURN_A * fold * 9.7 + (w1.rgb - 0.5) * 0.25;
           // The smallest ones only where there is enough to show them.
           float much = max(smoothstep(0.004, 0.02, baked.r), smoothstep(0.05, 0.12, some));
           float in2 = smoothstep(2.2, 0.9, x) * much, in3 = smoothstep(0.8, 0.3, x) * much;
@@ -236,7 +236,7 @@ const fragment = (recipe, { steps, fine }, voxels) => `
         if (dust > 0.004) {
           // Worn away most where it is thin, so edges fray into threads.
           float wear = (1.0 - rough.r) * 0.55 + (1.0 - rough.g) * 0.25 + (0.45 - fine.r) * fineness;
-          if (close > 0.0) wear += close * (0.9 * (0.62 - w1.r) + 0.9 * (0.62 - w2.r) + 0.6 * (0.62 - w3.r) + 0.4 * (0.9 - w2.a));
+          if (close > 0.0) wear += close * (0.8 * (0.62 - w1.r) + 0.3 * (0.72 - w1.a) + 0.45 * (0.62 - w2.r) + 0.5 * (0.76 - w2.a) + 0.8 * (0.62 - w3.r)); // lumps alone look molten, and fibers alone like fur
           dust = clamp((dust - wear * WEAR * (1.0 - dust)) / (1.0 - 0.6 * wear * WEAR), 0.0, 1.0);
           if (close > 0.0) {
             // Crisp instead of a haze: thin dust gathers into threads. And there is room for the ship.
@@ -250,9 +250,9 @@ const fragment = (recipe, { steps, fine }, voxels) => `
             vec3 toLight = normalize(KEY - p);
             relief = rough.r - textureLod(uNoise, knit + TURN_A * (toLight * 1.4 / 11.0 * STREAKS), blur).r;
             if (close > 0.0) {
-              crease = mix(1.0, 0.22 + 1.60 * smoothstep(0.34, 0.66, w1.r * 0.35 + w2.r * 0.40 + w3.r * 0.25), close); // folds hide from the light
+              crease = mix(1.0, 0.22 + 1.60 * smoothstep(0.34, 0.66, w1.r * 0.27 + w2.r * 0.20 + w2.a * 0.15 + w3.r * 0.33), close); // folds hide from the light
               vec3 up = TURN_A * (TURN_C * (toLight * STREAKS)) * 0.10;
-              relief = mix(relief, w2.r - textureLod(uNoise, fold + 0.73 + up, sharp + 3.3).r, 0.8 * close);
+              relief = mix(relief, dot(w2.ra - textureLod(uNoise, fold + 0.73 + up, sharp + 3.3).ra, vec2(0.8, 0.25)), 0.8 * close);
             }
           }
         }
@@ -268,7 +268,7 @@ const fragment = (recipe, { steps, fine }, voxels) => `
         lit += dust * DUST * solid * pale * dyed * crease * (light.rgb * (SCATTER + 0.10 * phase(toward, FORWARD)) * clamp(1.0 + RELIEF * relief, 0.3, 2.2) + AMBIENT);
         float skin = smoothstep(0.02, 0.14, dust) * smoothstep(0.62, 0.16, dust);
         lit += skin * light.a * SKIN * dyed * sqrt(solid) * clamp(1.0 + 0.6 * RELIEF * relief, 0.3, 2.0);
-        vec3 add = clear * lit * stride * (1.0 + left) * 0.5;
+        vec3 add = clear * lit * stride * (1.0 - left + 1e-4) / (thick + 1e-4); // exact however thick the dust in this step is, or long steps would sparkle
         c += add;
         float w = dot(add, vec3(1.0)) + 0.02 * dot(clear, 1.0 - left);
         sumT += w * here;
