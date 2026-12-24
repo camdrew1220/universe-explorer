@@ -28,7 +28,8 @@ const TURN_SECONDS = 7.5; // to turn around, while the place it leaves is still 
 const SWING = [10, 31]; // seconds during which it comes around to the night side
 /** How far the ship is around Earth, as a share of where the Sun touches Earth's edge: at 1 it does. */
 const SUN_CLIMBS = [[0, 0.72], [36, 0.76], [38.6, 1.0], [FALL_SECONDS, 1.12]];
-const ROLLS = [0, 25, -25, 50, -50, 80, -80, 120, -120, 160]; // degrees: which part of the edge the Sun rises over, tried in turn
+/** Degrees from north toward the east, where it is morning: which part of the edge the Sun rises over, tried in turn. */
+const ROLLS = [55, 70, 40, 85, 25, 100, 5, -25, 130, -55, 160, -85, -120];
 const ROOM = 4; // times the safety limit to keep from everything on the way
 const GALACTIC_NORTH = directionFromGalactic(0, 90);
 const ECLIPTIC_NORTH = vec(0, 0, 1);
