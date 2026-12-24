@@ -162,6 +162,10 @@ export function createHalo({ view, settings, noise, work }, recipe, light) {
     },
     /** Draws it for a camera, unless that camera's picture is still there. @param rect the part of the screen, -1 to 1 */
     draw({ eye, turn, spread }, rect, [screenWidth, screenHeight]) {
+      const u = material.uniforms;
+      u.uEye.value.copy(eye);
+      u.uTurn.value.copy(turn);
+      u.uSpread.value.copy(spread);
       if (refiner) {
         // The whole-pixel part of the screen this makes of `rect` is the one to draw both of them in.
         wisps.uniforms.uPixel.value = (2 * spread.y) / screenHeight;
@@ -175,10 +179,6 @@ export function createHalo({ view, settings, noise, work }, recipe, light) {
       const share = Math.min(1, Math.sqrt(pixels / (across * high)));
       const [width, height] = [across, high].map((x) => Math.max(2, Math.ceil(x * share)));
       if (target.width < width || target.height < height) target.setSize(Math.max(target.width, width), Math.max(target.height, height));
-      const u = material.uniforms;
-      u.uEye.value.copy(eye);
-      u.uTurn.value.copy(turn);
-      u.uSpread.value.copy(spread);
       u.uRect.value.copy(rect);
       u.uPixel.value = ((rect.w - rect.y) * spread.y) / height;
       uniforms.uHaloSize.value.set(width, height);
