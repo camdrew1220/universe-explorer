@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { createMaterial } from './shading.js';
-import { ROOT_STEPS } from './root-motion.js';
+import { END_FLOATS, ROOT_STEPS, rootEnds } from './root-motion.js';
 
 const float = (array, size) => new THREE.Float32BufferAttribute(array, size);
 const instanced = (array, size) => new THREE.InstancedBufferAttribute(new Float32Array(array), size);
@@ -109,48 +109,52 @@ export function createWood(material, { data, index }, lights) {
   return mesh(geometry, material);
 }
 
-/** Roots bend on the GPU around center lines read from a small table. */
-export function createRoots(shared, bark, roots, table) {
-  const position = []; // x: turn around the root, y: step, z: which root
-  const extra = []; // thickness, tangent direction (cos, sin of the root's angle), phase
-  const index = [];
+/**
+ * Roots bend on the GPU around center lines worked out in root-motion.js. Every step of every
+ * root is one copy of a short tube, whose two ends arrive as plain vertex data. (They used to be
+ * read from a texture that was replaced in every frame, and in Safari the roots could vanish.)
+ */
+export function createRoots(shared, bark, roots) {
   const sides = 8;
-  roots.forEach((root, row) => {
-    const first = position.length / 3;
-    for (let i = 0; i <= ROOT_STEPS; i++) {
-      for (let j = 0; j <= sides; j++) {
-        position.push((j / sides) * Math.PI * 2, i, row);
-        extra.push(root.thickness, Math.cos(root.angle), Math.sin(root.angle), root.phase / 6.2832);
-        if (i && j) {
-          const a = first + (i - 1) * (sides + 1) + j - 1;
-          const b = a + sides + 1;
-          index.push(a, a + 1, b, a + 1, b + 1, b);
-        }
-      }
+  const position = []; // x: turn around the root, y: which end
+  const index = [];
+  for (const end of [0, 1]) for (let j = 0; j <= sides; j++) position.push((j / sides) * Math.PI * 2, end, 0);
+  for (let j = 0; j < sides; j++) index.push(j, j + 1, j + sides + 1, j + 1, j + sides + 2, j + sides + 1);
+  const extra = []; // thickness, tangent direction (cos, sin of the root's angle), phase
+  const step = [];
+  for (const root of roots) {
+    for (let i = 0; i < ROOT_STEPS; i++) {
+      extra.push(root.thickness, Math.cos(root.angle), Math.sin(root.angle), root.phase / 6.2832);
+      step.push(i);
     }
-  });
-  const geometry = new THREE.BufferGeometry();
+  }
+  const geometry = new THREE.InstancedBufferGeometry();
   geometry.setAttribute('position', float(position, 3));
-  geometry.setAttribute('extra', float(extra, 4));
   geometry.setIndex(index);
+  geometry.setAttribute('extra', instanced(extra, 4));
+  geometry.setAttribute('step_', instanced(step, 1));
+  const ends = new THREE.InstancedInterleavedBuffer(new Float32Array(step.length * END_FLOATS), END_FLOATS).setUsage(THREE.DynamicDrawUsage);
+  geometry.setAttribute('here0', new THREE.InterleavedBufferAttribute(ends, 4, 0)); // place, and progress along the root
+  geometry.setAttribute('here1', new THREE.InterleavedBufferAttribute(ends, 4, 4));
+  geometry.setAttribute('way0', new THREE.InterleavedBufferAttribute(ends, 3, 8)); // direction
+  geometry.setAttribute('way1', new THREE.InterleavedBufferAttribute(ends, 3, 11));
+  geometry.instanceCount = step.length;
   const material = createMaterial(shared, {
     defines: { ROOT: 1 },
-    uniforms: { uBark: { value: bark.surface }, uRelief: { value: bark.relief }, uTable: { value: table } },
+    uniforms: { uBark: { value: bark.surface }, uRelief: { value: bark.relief } },
     vertex: `
-      uniform highp sampler2D uTable;
-      attribute vec4 extra;
+      attribute vec4 extra; attribute float step_;
+      attribute vec4 here0; attribute vec4 here1; attribute vec3 way0; attribute vec3 way1;
       varying vec3 vP; varying vec3 vN; varying vec3 vAlong; varying vec2 vUv; varying vec3 vShade; varying vec2 vTip;
       void main() {
-        int i = int(position.y + 0.5), row = int(position.z + 0.5);
-        vec4 here = texelFetch(uTable, ivec2(i, row), 0);
-        vec3 before = texelFetch(uTable, ivec2(max(i - 1, 0), row), 0).xyz;
-        vec3 after = texelFetch(uTable, ivec2(min(i + 1, ${ROOT_STEPS}), row), 0).xyz;
-        vec3 tangent = normalize(after - before);
+        bool far = position.y > 0.5;
+        vec4 here = far ? here1 : here0;
+        vec3 tangent = far ? way1 : way0;
         vec3 side = vec3(-extra.z, extra.y, 0.0);
         side = normalize(side - tangent * dot(side, tangent));
         vec3 up = cross(tangent, side);
-        float t = position.y / ${ROOT_STEPS}.0;
-        float radius = extra.x * (pow(1.0 - t, 0.75) * (0.92 + 0.16 * sin(t * 23.0 + extra.w * 40.0)) + 0.05)
+        float t = (step_ + (far ? 1.0 : 0.0)) / ${ROOT_STEPS}.0;
+        float radius = extra.x * (pow(max(1.0 - t, 0.0), 0.75) * (0.92 + 0.16 * sin(t * 23.0 + extra.w * 40.0)) + 0.05)
           * mix(0.1, 1.0, smoothstep(0.0, 0.17, here.w)); // eases out of the wood it grows from
         vec3 around = side * cos(position.x) + up * sin(position.x);
         vec3 p = here.xyz + around * radius;
@@ -162,7 +166,13 @@ export function createRoots(shared, bark, roots, table) {
       }`,
     fragment: WOOD_FRAGMENT,
   });
-  return mesh(geometry, material);
+  const result = mesh(geometry, material);
+  /** @param table from poseRoots */
+  result.userData.pose = (table) => {
+    rootEnds(table, roots.length, ends.array);
+    ends.needsUpdate = true;
+  };
+  return result;
 }
 
 /** One leaf: folded along its middle, and gently arched. */
@@ -445,8 +455,8 @@ export function createDew(shared) {
 }
 
 /** Threads of light that leave the root tips. */
-export function createStreams(shared, roots, table, perRoot = 16) {
-  const seeds = [];
+export function createStreams(shared, roots, perRoot = 16) {
+  const seeds = []; // the first of each is its root
   roots.forEach((root, row) => {
     const count = root.parent < 0 ? perRoot : Math.ceil(perRoot / 3);
     for (let k = 0; k < count; k++) seeds.push(row, (k + ((row * 0.618) % 1)) / count, (row * 7.13 + k * 3.7) % 1, root.parent < 0 ? 1 : 0.6);
@@ -455,18 +465,17 @@ export function createStreams(shared, roots, table, perRoot = 16) {
   geometry.setAttribute('position', float([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3));
   geometry.setIndex([0, 1, 2, 0, 2, 3]);
   geometry.setAttribute('seed', instanced(seeds, 4));
-  geometry.instanceCount = seeds.length / 4;
-  return mesh(geometry, createMaterial(shared, {
+  const count = seeds.length / 4;
+  const tips = new THREE.InstancedInterleavedBuffer(new Float32Array(count * 6), 6).setUsage(THREE.DynamicDrawUsage);
+  geometry.setAttribute('tip', new THREE.InterleavedBufferAttribute(tips, 3, 0));
+  geometry.setAttribute('near', new THREE.InterleavedBufferAttribute(tips, 3, 3)); // a little before the tip
+  geometry.instanceCount = count;
+  const result = mesh(geometry, createMaterial(shared, {
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-    uniforms: { uTable: { value: table } },
     vertex: `
-      uniform highp sampler2D uTable;
-      attribute vec4 seed;
+      attribute vec4 seed; attribute vec3 tip; attribute vec3 near;
       varying vec3 vStream;
       void main() {
-        int row = int(seed.x + 0.5);
-        vec3 tip = texelFetch(uTable, ivec2(${ROOT_STEPS}, row), 0).xyz;
-        vec3 near = texelFetch(uTable, ivec2(${ROOT_STEPS - 3}, row), 0).xyz;
         float life = fract(seed.y + uFlow * (0.32 + 0.12 * seed.z));
         // Forward flight streams aft. In reverse, sparks drift ahead of the curled roots.
         vec3 dir = normalize(mix(normalize(tip - near) * 0.35 + vec3(0.0, 0.0, 1.0), vec3((seed.z - 0.5) * 0.5, (fract(seed.z * 7.0) - 0.5) * 0.5, -1.0), uReverse));
@@ -491,6 +500,18 @@ export function createStreams(shared, roots, table, perRoot = 16) {
         gl_FragColor = vec4(uSap * body * (0.25 + 1.9 * uPower), 1.0);
       }`,
   }), 11);
+  result.userData.pose = (table) => {
+    const stride = (ROOT_STEPS + 1) * 4;
+    for (let i = 0; i < count; i++) {
+      const last = seeds[i * 4] * stride + ROOT_STEPS * 4;
+      for (let axis = 0; axis < 3; axis++) {
+        tips.array[i * 6 + axis] = table[last + axis];
+        tips.array[i * 6 + 3 + axis] = table[last - 12 + axis];
+      }
+    }
+    tips.needsUpdate = true;
+  };
+  return result;
 }
 
 export const SHIELD = Object.freeze({ center: [0, 1.25, -0.2], size: [3.5, 3.9, 9.9] });

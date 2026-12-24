@@ -8,12 +8,14 @@
 import {
   add, cross, dot, length, normalize, quatFromAxisAngle, quatLookAlong, quatMultiply, quatNormalize, rotate, scale, sub, vec,
 } from '../core/vec3.js';
-import { approach, turnBetween, turnBy } from './handling.js';
+import { approach, toward, turnBetween, turnBy } from './handling.js';
 
 const METER = 0.001;
 const CHASE = Object.freeze({ lag: 0.16, maxPitch: 1.35 });
 const COCKPIT = Object.freeze({ lag: 0.035, maxYaw: 1.9, maxPitch: 0.75 });
 const MAX_LAG_ANGLE = 0.35; // the ship may swing this far from the middle of the chase view
+const REST_RATE = 0.012; // radians per second: once the ship stops turning, the view catches up at least this fast, so it comes to rest
+const REST_PUSH = 0.06; // a second, the same for the sense of push
 const SPEED_FOV = 5; // extra degrees at full power, a gentle sense of push
 const SURGE = 0.45; // how far the ship pulls ahead when it speeds up, as a share of the camera distance
 const SWAY_M = 0.16; // meters at top speed
@@ -138,7 +140,8 @@ export function createCameras(baseFov) {
       const turned = turnBetween(shipBefore, orientation);
       const caughtUp = approach(dt, lagTime);
       const stillTurning = dt > 0 ? (lagTime / dt) * caughtUp - (1 - caughtUp) : 0;
-      const left = add(scale(lag, 1 - caughtUp), scale(turned, stillTurning));
+      const trailing = add(scale(lag, 1 - caughtUp), scale(turned, stillTurning));
+      const left = length(turned) > 1e-9 ? trailing : toward(trailing, REST_RATE * dt);
       const angle = length(left);
       base = turnBy(base, sub(lag, scale(left, Math.min(1, MAX_LAG_ANGLE / Math.max(angle, 1e-12)))));
       shipBefore = orientation;
@@ -193,6 +196,7 @@ export function createCameras(baseFov) {
         quick += (effort * calm - quick) * approach(dt, 0.25);
         slow += (effort * calm - slow) * approach(dt, 1.2);
         push += (power * calm - push) * approach(dt, 0.7);
+        if (power * calm === 0) push = Math.max(0, push - REST_PUSH * dt);
         sway += (effort * calm - sway) * approach(dt, 0.8);
       }
       zoom += (zoomGoal - zoom) * approach(dt, 0.12);

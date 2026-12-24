@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cabinPoint, OPENING, rimAt } from '../../src/ship/tree/cabin.js';
 import { createRandom, HULL, hullPoint } from '../../src/ship/tree/growth.js';
-import { growRoots, poseRoots, ROOT_STEPS } from '../../src/ship/tree/root-motion.js';
+import { END_FLOATS, growRoots, mendPose, poseRoots, rootEnds, ROOT_STEPS } from '../../src/ship/tree/root-motion.js';
+import { createRootJudge } from '../../src/ship/tree/watch.js';
 import { createWoodBuilder, growCrown, growHull, growHusk, growVines, placeFoliage } from '../../src/ship/tree/wood.js';
 
 const STRIDE = (ROOT_STEPS + 1) * 4;
@@ -47,6 +48,44 @@ test('roots spread with speed, and curl forward in reverse', () => {
   const reach = (table) => mean(tips(table).map(([, , z]) => z));
   assert.ok(width(pose({ spread: 1 })) > width(pose()) * 1.3);
   assert.ok(reach(pose({ curl: 1 })) < reach(pose()) - 4);
+});
+
+test('what the graphics card gets joins up all along every root', () => {
+  const table = pose({ curl: 0.4, spread: 0.6 });
+  const ends = rootEnds(table, roots.length, new Float32Array(roots.length * ROOT_STEPS * END_FLOATS));
+  assert.ok(ends.every(Number.isFinite));
+  const piece = (row, i) => ends.slice((row * ROOT_STEPS + i) * END_FLOATS, (row * ROOT_STEPS + i + 1) * END_FLOATS);
+  roots.forEach((_, row) => {
+    assert.deepEqual([...piece(row, 0).slice(0, 3)], point(table, row, 0));
+    assert.deepEqual([...piece(row, ROOT_STEPS - 1).slice(4, 7)], point(table, row, ROOT_STEPS));
+    for (let i = 1; i < ROOT_STEPS; i++) {
+      const [before, here] = [piece(row, i - 1), piece(row, i)];
+      assert.deepEqual(before.slice(4, 8), here.slice(0, 4));
+      assert.deepEqual(before.slice(11, 14), here.slice(8, 11));
+      assert.ok(Math.abs(Math.hypot(...here.slice(8, 11)) - 1) < 1e-5);
+    }
+  });
+});
+
+test('one bad number does not stay in the roots', () => {
+  assert.ok(!pose({ bendX: NaN }).every(Number.isFinite), 'it would break them');
+  const mended = mendPose({ ...calm, bendX: NaN, clock: Infinity });
+  assert.deepEqual([mended.bendX, mended.clock, mended.sway], [0, 0, calm.sway]);
+  assert.ok(pose(mended).every(Number.isFinite));
+});
+
+test('roots that vanish are noticed and made again, but not because of one look or the wrong view', () => {
+  const judge = createRootJudge();
+  assert.equal(judge.report.seen, null);
+  assert.deepEqual([judge.add(false, false), judge.add(true, true), judge.add(true, false), judge.add(true, true)], ['wait', 'ok', 'wait', 'ok']);
+  assert.equal(judge.report.lost, 0);
+  assert.deepEqual([1, 2, 3, 4].map(() => judge.add(true, false)), ['wait', 'data', 'wait', 'shader']);
+  assert.deepEqual(judge.report, { seen: false, lost: 2 });
+  assert.equal(judge.add(true, true), 'ok');
+  assert.equal(judge.add(true, false), 'wait');
+  assert.equal(judge.add(true, false), 'data', 'it starts again from the mildest cure');
+  const tired = Array.from({ length: 40 }, () => judge.add(true, false));
+  assert.equal(tired.at(-1), 'give up');
 });
 
 test('the wood has no broken points', () => {

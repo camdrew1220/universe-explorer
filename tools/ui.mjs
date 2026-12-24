@@ -166,7 +166,7 @@ try {
   const region = await page.evaluate(() => explorer.atlas.places.find(({ drawn, group }) => drawn && group === 'imagined')?.id);
   if (region) {
     await page.evaluate((id) => explorer.flight.jumpTo(id), region);
-    await visible('.crossing');
+    await see('.crossing').waitFor(); // it comes with the next frame drawn
     assert.equal(await see('.crossing .truth').textContent(), 'Imagined');
     assert.equal(await see('.place .truth').textContent(), 'Imagined');
     await page.waitForTimeout(300);

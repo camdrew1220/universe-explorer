@@ -44,6 +44,8 @@ export function createShips(renderer, settings) {
     },
     /** Camera distances for the ship in use, in meters. */
     get framing() { return current.framing; },
+    /** For checks and ?bench: were the tree's roots really drawn? `{ seen, lost }`, or null for another ship. */
+    get rootsReport() { return current.rootsReport ?? null; },
     update(signals) {
       choose();
       eye.copy(root.position).multiplyScalar(-1000);

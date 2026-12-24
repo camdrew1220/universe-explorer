@@ -12,7 +12,7 @@ import { MODEL_AXES, SHAPE, crowding, toModel } from './model.js';
 import { MAP_WIDTH, PAINT } from './paint.js';
 
 const LEVELS = {
-  // `rays` is how many lines of sight are followed each frame, and half as many where a nebula is drawn too.
+  // `rays` is how many lines of sight are followed each frame, and half as many while the ship moves among nebulae.
   1024: { map: 1024, rays: 0.15e6, steps: 34 },
   2048: { map: 2048, rays: 0.4e6, steps: 48 },
   4096: { map: 4096, rays: 0.8e6, steps: 64 },
@@ -104,7 +104,7 @@ const march = (steps) => `${HEADER.replace('out vec4', 'layout(location = 0) out
     float summed = allTo(0.0, bulge, core);
     c += vec3(0.95, 0.80, 0.66) * (upTo(halo, 1e4) - upTo(halo, 0.0)) * 0.0011;
     if (end > start) {
-      float shake = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + 0.61803399 * uJitter);
+      float shake = fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * uJitter, vec2(0.06711056, 0.00583715))));
       float span = end - start;
       // Steps grow with distance, so what is near keeps its shape. On rays that cross the
       // disk steeply they crowd around its middle instead, where all the dust is.
@@ -274,7 +274,7 @@ export function createVolume({ view, settings }, noise) {
       exposure = over.uniforms.uBrightness.value * (0.35 + 0.65 * outside);
       const job = {
         material: walk, screen: [Math.floor(width * pixelRatio), Math.floor(height * pixelRatio)], rect: rect.set(-1, -1, 1, 1),
-        budget: rays * (crowded ? 0.5 : 1), eye: uEye.value, turn: uTurn.value, spread: uSpread.value, near: 0.05, show: over.uniforms,
+        budget: rays * (crowded ? 0.5 : 1), atRest: rays, eye: uEye.value, turn: uTurn.value, spread: uSpread.value, near: 0.05, show: over.uniforms,
       };
       if (!once) {
         refiner.draw(job);
@@ -282,7 +282,7 @@ export function createVolume({ view, settings }, noise) {
       }
       side ??= createRefiner(renderer);
       side.skip();
-      for (let i = 0; i < FACE_LOOKS; i++) side.draw(job);
+      for (let i = 0; i < FACE_LOOKS; i++) side.draw({ ...job, parts: 1 });
     },
     dispose() {
       for (const item of [map, refiner, paint, walk, over, geometry, quad]) item.dispose();

@@ -56,7 +56,7 @@ await page.evaluate(async (name) => {
   globalThis.pose = (next) => {
     shot = next;
     flight.setCameraMode(shot.cockpit ? 'cockpit' : 'chase');
-    ship.update({ ...{ dt: 9 }, light: { sunlit: 1, sunDirection: { x: 1, y: 0, z: 0 }, bounceDirection: { x: 1, y: 0, z: 0 }, bounceColor: [0, 0, 0] } }); // settle
+    ship.update({ ...{ dt: 9 }, light: { sunlit: 1, sunColor: [1, 1, 1], sunDirection: { x: 1, y: 0, z: 0 }, bounceDirection: { x: 1, y: 0, z: 0 }, bounceColor: [0, 0, 0] } }); // settle
     for (let i = 0; i < 2; i++) loop.step(0.02);
   };
 }, process.env.SHIP ?? 'tree');

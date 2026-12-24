@@ -10,8 +10,9 @@ import { createRandom } from './growth.js';
 import {
   createBlossoms, createDew, createLeaves, createRoots, createShield, createStreams, createWood, createWoodMaterial,
 } from './parts.js';
-import { growRoots, poseRoots, ROOT_STEPS } from './root-motion.js';
+import { growRoots, mendPose, poseRoots, ROOT_STEPS } from './root-motion.js';
 import { createSharedUniforms, MAX_SHADES } from './shading.js';
+import { createWatch } from './watch.js';
 import { createWoodBuilder, crownShade, growCrown, growHull, growHusk, growVines, placeFoliage } from './wood.js';
 
 // Root light: sea green in normal flight, violet above light speed, ember in reverse.
@@ -43,17 +44,15 @@ export function createTreeShip(renderer) {
 
   const roots = growRoots();
   const table = new Float32Array(roots.length * (ROOT_STEPS + 1) * 4);
-  const tableTexture = new THREE.DataTexture(table, ROOT_STEPS + 1, roots.length, THREE.RGBAFormat, THREE.FloatType);
 
   const outside = new THREE.Group();
   const shield = createShield(shared);
   const leafMesh = createLeaves(shared, leaves);
-  outside.add(
-    createWood(createWoodMaterial(shared, bark), builder, blossoms),
-    createRoots(shared, bark, roots, tableTexture),
-    leafMesh, createBlossoms(shared, blossoms), createDew(shared),
-    createStreams(shared, roots, tableTexture), shield,
-  );
+  const wood = createWood(createWoodMaterial(shared, bark), builder, blossoms);
+  const rootMesh = createRoots(shared, bark, roots);
+  const streams = createStreams(shared, roots);
+  outside.add(wood, rootMesh, leafMesh, createBlossoms(shared, blossoms), createDew(shared), streams, shield);
+  const watch = createWatch(renderer, wood, rootMesh);
   const cockpit = createTreeCockpit(shared, bark);
   root.add(outside, cockpit.group);
 
@@ -71,10 +70,13 @@ export function createTreeShip(renderer) {
     /** For the title sequence: where things grow, the parts seen from outside, and the shared uniforms. */
     grown: { leaves, blossoms }, outside, shared,
     leafSizes: leafMesh.geometry.getAttribute('spot'),
+    /** Whether the graphics card really drew the roots: `{ seen, lost }`, see watch.js. */
+    get rootsReport() { return watch.report; },
     /** See src/ship/index.js for the signals. */
     update({ dt, power, reverse, ftl, inCockpit, light, orientation, eye, reducedMotion, wake }) {
       const u = shared;
       const step = Math.min(dt, 0.1);
+      if (!Number.isFinite(u.uPower.value + u.uReverse.value)) u.uPower.value = u.uReverse.value = 0;
       u.uPower.value += (power - u.uPower.value) * approach(dt, power > u.uPower.value ? 0.35 : 0.7);
       u.uReverse.value += (reverse - u.uReverse.value) * approach(dt, 0.45);
       const p = u.uPower.value;
@@ -121,8 +123,10 @@ export function createTreeShip(renderer) {
       outside.visible = !inCockpit;
       cockpit.group.visible = inCockpit;
       if (!inCockpit) {
-        poseRoots(roots, pose, table);
-        tableTexture.needsUpdate = true;
+        poseRoots(roots, mendPose(pose), table);
+        rootMesh.userData.pose(table);
+        streams.userData.pose(table);
+        watch.update(dt);
       }
     },
   };

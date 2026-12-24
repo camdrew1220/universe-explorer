@@ -38,9 +38,11 @@ const FIELD = `
     d = smin(d, isle, 4.5);
     float worn = (rough.r - 0.42) * 1.3 + (fine.r - 0.42) * 1.1 + (fine.a - 0.6) * 0.9;
     float dust = clamp((worn - d) * 0.75 + 0.05, 0.0, 1.0);
-    // Below, the cloud ends in long curtains
-    float hang = -9.0 + 6.5 * (noise(at * vec3(0.03, 0.006, 0.03) + 0.4).b - 0.35) * 2.5 + 6.0 * far * far;
-    dust *= smoothstep(-1.5, 2.5, at.y - hang) * smoothstep(1.05, 0.72, far + 0.35 * (noise(at * 0.017 + 0.1).b - 0.5));
+    // Below, it comes apart: deep in some places and shallow in others, torn by the same lumps on every side, so nothing hangs in points
+    vec3 h = at + stir(at * vec3(0.019, 0.012, 0.019) + 0.2) * vec3(10.0, 5.0, 10.0);
+    float bays = noise(h * vec3(0.0115, 0.004, 0.0135) + 0.4).r - 0.45;
+    float torn = cloudy(h * vec3(0.027, 0.034, 0.030) + 0.77) + 0.35 * (fine.a - 0.6) - 0.5;
+    dust *= smoothstep(0.0, 0.7, (at.y + 7.0 - 13.0 * bays - 5.0 * far * far) / 5.0 + 1.9 * torn) * smoothstep(1.05, 0.72, far + 0.35 * (noise(at * 0.017 + 0.1).b - 0.5));
     // Spray torn off the crests, and mist lying in the troughs
     float spray = s.y * smoothstep(3.6, 0.0, abs(d - 0.8)) * smoothstep(0.50, 0.85, fine.a * 0.7 + rough.a * 0.4);
     float mist = exp(-max(at.y + 0.5, 0.0) / 2.6) * smoothstep(-0.6, 1.0, d) * smoothstep(1.0, 0.55, far) * (0.35 + 1.2 * smoothstep(0.4, 0.7, noise(at * vec3(0.02, 0.07, 0.035)).b));

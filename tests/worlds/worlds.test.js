@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createSweep } from '../../src/worlds/sweep.js';
 import { existsSync } from 'node:fs';
 import { CATALOG } from '../../src/core/catalog.js';
 import { createSolarSystem } from '../../src/core/solar-system.js';
@@ -142,4 +143,16 @@ test('looks that differ from what eyes would see say so', () => {
   assert.match(LOOKS.venus.note, /human eye/);
   assert.match(LOOKS.earth.note, /brighter than the eye would see/);
   for (const id of ['pluto', 'charon', 'triton', 'mimas']) assert.match(LOOKS[id].note, /filled[ -]in/, id);
+});
+
+test('the picture of the streamers is used only once all of it fits the view', () => {
+  const sweep = createSweep(120);
+  const frames = (count, poseAt) => Array.from({ length: count }, (_, i) => sweep.next(poseAt(i)));
+  const first = frames(20, () => [0, 1]);
+  assert.deepEqual(first[0], { from: 0, to: 0, usable: false }, 'not before the view is known to rest');
+  assert.equal(first.findIndex(({ usable }) => usable), 12, 'all of it is made in a few frames');
+  assert.ok(first.at(-1).to - first.at(-1).from <= 2, 'then a few rows at a time');
+  assert.ok(frames(400, (i) => [i * 2e-6, 1]).every(({ usable }) => usable), 'drifting slowly keeps it');
+  assert.ok(frames(30, (i) => [i * 0.01, 1]).every(({ usable, to }) => !usable && to === 0), 'hurrying past does without it');
+  assert.equal(frames(20, () => [0.29, 1]).at(-1).usable, true, 'and it comes back');
 });

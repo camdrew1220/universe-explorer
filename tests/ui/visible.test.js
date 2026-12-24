@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createIdleClock } from '../../src/ui/idle.js';
 import { labelSpots } from '../../src/ui/label-layout.js';
 import { circleBox } from '../../src/ui/outline.js';
-import { namesAllowed } from '../../src/ui/visiting.js';
+import { isInside, namesAllowed } from '../../src/ui/visiting.js';
 
 test('the display fades only after four quiet seconds, and never while it is in use', () => {
   const clock = createIdleClock();
@@ -41,4 +41,15 @@ test('the box around rings follows their tilt', () => {
   assert.ok(Math.abs(box.right - 100) < 1 && Math.abs(box.left + 100) < 1);
   assert.ok(Math.abs(box.bottom - 60) < 1 && Math.abs(box.top + 60) < 1);
   assert.equal(circleBox(() => ({ x: 0, y: 0, inFront: false }), { x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }, 1), null);
+});
+
+test('no brackets around a place the ship is inside', () => {
+  const at = (x) => ({ x, y: 0, z: 0 });
+  const cloud = { solid: false, kind: 'nebula', radiusKm: 100, position: at(0) };
+  assert.equal(isInside(at(99), cloud, null), true);
+  assert.equal(isInside(at(101), cloud, null), false);
+  assert.equal(isInside(at(150), cloud, { position: at(20), wide: 200, high: 140 }), true, 'what can be seen reaches farther');
+  assert.equal(isInside(at(170), cloud, { position: at(20), wide: 200, high: 140 }), false);
+  assert.equal(isInside(at(150), { ...cloud, kind: 'cluster', seenLy: 1 }, null), true);
+  assert.equal(isInside(at(99), { ...cloud, kind: 'planet', solid: undefined }, null), false, 'never inside a world');
 });

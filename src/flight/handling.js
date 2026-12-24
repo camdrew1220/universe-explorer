@@ -13,6 +13,9 @@ const RESPONSE = 0.14; // seconds for the turn rate to follow the controls
 const AUTO_GAIN = 1.7; // how eagerly the ship turns to a goal; settles without overshoot
 const AUTO_MAX_RATE = 1.8; // radians per second
 const DRAG_TIME = 0.05; // seconds to smooth out mouse steps
+const REST = 0.05; // radians per second squared: what is left of a turn once the keys are let go stops, instead of fading forever
+const CLOSE = 0.0008; // radians, about a pixel; from here to the goal it turns a little faster than AUTO_GAIN
+const THERE = 5e-5; // a tenth of a pixel
 const MAX_STEP = 1 / 120;
 const MAX_CATCH_UP = 1; // seconds of turning to simulate after a stall
 
@@ -35,6 +38,9 @@ export function turnBy(orientation, turn) {
   if (angle === 0) return orientation;
   return quatNormalize(quatMultiply(orientation, quatFromAxisAngle(scale(turn, 1 / angle), angle)));
 }
+
+/** A vector made shorter by `by`, down to nothing. */
+export const toward = (v, by) => scale(v, Math.max(0, 1 - by / Math.max(length(v), 1e-12)));
 
 /** Smoothed turning, the same at any frame rate. */
 export function createHandling() {
@@ -63,11 +69,18 @@ export function createHandling() {
       for (let i = 0; i < steps; i++) {
         let target = wanted;
         if (goal) {
-          const error = scale(turnBetween(result, goal), AUTO_GAIN);
-          target = scale(error, Math.min(1, AUTO_MAX_RATE / Math.max(length(error), 1e-12)));
+          const error = turnBetween(result, goal);
+          const angle = length(error);
+          if (angle < THERE && length(rates) < THERE * 10) {
+            result = goal;
+            rates = vec();
+            continue;
+          }
+          target = scale(error, Math.min(AUTO_GAIN + 2 * Math.exp(-angle / CLOSE), AUTO_MAX_RATE / Math.max(angle, 1e-12)));
         }
         const before = rates;
         rates = add(rates, scale(sub(target, rates), approach(h, RESPONSE)));
+        if (!goal && length(target) === 0) rates = toward(rates, REST * h);
         const pull = scale(drag, approach(h, DRAG_TIME));
         drag = sub(drag, pull);
         result = turnBy(result, add(scale(add(before, rates), h / 2), pull));
