@@ -79,9 +79,10 @@ const GLSL = `${SWARM}
 
     // Old stars: gold where they crowd. Each galaxy keeps its own color in its tail: one was old, one young, one in between.
     float crowd = pow(stars.w, 0.95) / (1.0 + 0.9 * sqrt(stars.w)); // the eye is not blinded by the middle
-    vec3 kin = (stars.x * vec3(1.0, 0.66, 0.40) + stars.y * vec3(0.42, 0.62, 1.0) + stars.z * vec3(0.62, 0.42, 1.0) + vec3(1.0, 0.64, 0.42) * 1e-5) / (stars.x + stars.y + stars.z + 1e-5);
+    vec3 kin = (stars.x * vec3(1.0, 0.74, 0.52) + stars.y * vec3(0.42, 0.62, 1.0) + stars.z * vec3(0.62, 0.42, 1.0) + vec3(1.0, 0.64, 0.42) * 1e-5) / (stars.x + stars.y + stars.z + 1e-5);
     vec3 old = mix(kin, vec3(1.0, 0.62, 0.28), smoothstep(0.01, 0.10, stars.w));
-    light += old * crowd * 0.25;
+    crowd *= smoothstep(5e-5, 6e-3, stars.w); // where only a few are left, they are single dots and no haze
+    light += old * crowd * (0.05 + 0.17 * f + 0.12 * g);
 
     // Young stars, along the threads of the gas, and in bursts where it is squeezed hardest.
     float young = pow(gas, 0.66) / (1.0 + 9.0 * sqrt(gas));
@@ -92,10 +93,10 @@ const GLSL = `${SWARM}
     float bend = (mid.g - 0.5) * 1.4 + (fine.g - 0.5) * 0.7;
     float hit = wall(c.x, c.y, bend) + wall(c.y, c.z, bend) + wall(c.z, c.x, bend);
     float shock = sqrt(hit) * smoothstep(0.0006, 0.006, hit) * mix(0.30, 1.0, smoothstep(0.25, 0.03, stars.w));
-    light += mix(vec3(1.0, 0.035, 0.07), vec3(1.0, 0.22, 0.10), f * g) * shock * thread * (0.35 + thread) * 14.0;
+    light += mix(vec3(1.0, 0.035, 0.07), vec3(1.0, 0.22, 0.10), f * g) * shock * thread * (0.35 + thread) * 30.0;
 
     // Dust, torn out with the gas: lanes across the bright middle.
-    float lane = max(smoothstep(0.50, 0.88, broad.a), 0.5 * smoothstep(0.55, 0.92, mid.a)) * (0.25 + 1.1 * f + 0.4 * g);
+    float lane = max(smoothstep(0.58, 0.90, broad.a), 0.45 * smoothstep(0.55, 0.92, mid.a) * smoothstep(0.3, 0.05, stars.w)) * (0.25 + 1.1 * f + 0.4 * g);
     float soot = min(lane, 1.0) * smoothstep(0.003, 0.05, gas) * smoothstep(1.0, 9.0, length(p));
     dust = pow(gas, 0.62) * soot * 13.0 * vec3(0.60, 1.0, 1.5);
     light *= 1.0 - 0.85 * soot; // stars glow between the clouds, not in them
@@ -160,7 +161,7 @@ export async function create(ctx, place) {
   const cloud = async (box, cell) => {
     const full = FULL.map((x) => x * cell ** 3);
     return makeTexture(await run(work, 'tempest', (function* () {
-      const field = yield* splat({ ...box, cell }, { ...swarm, channel: (i) => (gas[i] ? [from[i], 3] : 3) });
+      const field = yield* splat({ ...box, cell }, { ...swarm, channel: (i) => (gas[i] ? [from[i], 3] : 3) }, { widest: 11, smooth: 3 });
       return yield* pack(field, full);
     })()));
   };
@@ -178,8 +179,8 @@ export async function create(ctx, place) {
     uniforms: { uAll: { value: all }, uHeart: { value: heart } },
     balls: [
       { size: 1.2, light: 2.6, color: [1, 0.84, 0.62] },
-      { size: 5, light: 1.3, color: [1, 0.70, 0.40] },
-      { size: 17, light: 0.14, color: [1, 0.56, 0.28] },
+      { size: 5, light: 2.0, color: [1, 0.70, 0.40] },
+      { size: 17, light: 0.15, color: [1, 0.56, 0.28] },
       { size: 3.2, light: 1.1, color: [1, 0.74, 0.46], at: swarm.third },
     ],
     dots: bag.dots,

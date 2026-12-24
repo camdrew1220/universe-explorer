@@ -4,8 +4,8 @@
 
 import * as THREE from 'three';
 
-const ALONE = 6;
 const NEIGHBORS = 30; // about how many particles share a spot
+const ALONE = 6; // with fewer than this in a small box, each counts for less
 const PIECE = 9e6; // cost of one slice of work: a few milliseconds (engine/work.js)
 const PER_SLICE = 2e5; // cells written
 
@@ -13,9 +13,10 @@ const PER_SLICE = 2e5; // cells written
  * @param block { min, size, cell }: a box, and the side of its cells
  * @param swarm { count, positions, channel(i), weight?(i) }: `channel` is 0 to 3, or an array of several
  * @param widest how far one particle may be spread, in cells
+ * @param smooth a channel that is spread wider and keeps its lone particles, for an even haze, or none
  * @returns {{ values: Float32Array[], dims }} by a generator that yields what each slice cost
  */
-export function* splat({ min, size, cell }, { count, positions, channel, weight = () => 1 }, { channels = 4, widest = 6, narrowest = 1.1 } = {}) {
+export function* splat({ min, size, cell }, { count, positions, channel, weight = () => 1 }, { channels = 4, widest = 6, narrowest = 1.1, smooth = -1 } = {}) {
   const dims = size.map((side) => Math.max(4, Math.ceil(side / cell / 4) * 4));
   const [nx, ny, nz] = dims;
   const values = Array.from({ length: channels }, () => new Float32Array(nx * ny * nz));
@@ -39,9 +40,9 @@ export function* splat({ min, size, cell }, { count, positions, channel, weight 
     if (at < 0) continue;
     const [px, py, pz] = [0, 1, 2].map((k) => (positions[i * 3 + k] - min[k]) / cell - 0.5);
     for (const c of listOf(i)) {
-      const reach = Math.min(widest, Math.max(narrowest, Math.cbrt((NEIGHBORS * wide ** 3) / crowd[c][at] / 4.19)));
+      const reach = Math.min(widest, Math.max(narrowest, Math.cbrt((NEIGHBORS * (c === smooth ? 3 : 1) * wide ** 3) / crowd[c][at] / 4.19)));
       // So that all of it together is the same however wide. A lone particle would only be a round blot.
-      const share = (weight(i) / reach ** 3) * Math.min(1, crowd[c][at] / ALONE);
+      const share = (weight(i) / reach ** 3) * (c === smooth ? 1 : Math.min(1, crowd[c][at] / ALONE));
       const field = values[c];
       const [x0, y0, z0] = [px, py, pz].map((p) => Math.max(0, Math.ceil(p - reach)));
       const [x1, y1, z1] = [Math.min(nx - 1, Math.floor(px + reach)), Math.min(ny - 1, Math.floor(py + reach)), Math.min(nz - 1, Math.floor(pz + reach))];

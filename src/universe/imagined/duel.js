@@ -34,7 +34,7 @@ const GLSL = `
       float bump = (mid.b - 0.5) * 0.9 + (fine.b - 0.5) * 0.45;
       // Its hole is a funnel: narrow in the middle, wide at the top.
       float inner = 0.55 + 1.15 * high + bump * 0.8, outer = 5.2 + bump * 3.4;
-      float body = smoothstep(inner, inner + 0.35, rho) * smoothstep(outer, outer - 2.2, rho);
+      float body = smoothstep(inner, inner + 0.35, rho) * smoothstep(outer, outer - 3.6, rho);
       float tall = 0.30 * rho * (1.0 + 1.2 * bump) + 0.12;
       body *= smoothstep(1.25, 0.65, high / tall);
       float clump = smoothstep(0.34, 0.62, mid.b * 0.6 + fine.b * 0.4);
@@ -54,7 +54,7 @@ const GLSL = `
       vec4 c = lumps(TURN_B * (q * vec3(1.0, 1.0, 0.55) + (b.rgb - 0.5) * 1.2) * 0.50 + seed, blur * 0.50);
       float veil = smoothstep(0.40, 0.95, a.a) * (0.12 + 1.9 * smoothstep(0.42, 0.95, b.a)) * (0.25 + 1.4 * smoothstep(0.42, 0.95, c.a)) + 0.02;
       veil *= veil * 1.5 * (0.35 + 1.5 * smoothstep(2.4, 1.5, high / (rho + 0.25))); // the gas is brightest along the sides
-      light += cone * veil * mix(vec3(0.22, 0.68, 0.80), vec3(0.95, 0.30, 0.34), smoothstep(0.46, 0.66, b.r) * 0.8) * 0.17 / (1.0 + 0.05 * r * r);
+      light += cone * veil * mix(vec3(0.22, 0.68, 0.80), vec3(0.95, 0.30, 0.34), smoothstep(0.46, 0.66, b.r) * 0.8) * 0.065 / (1.0 + 0.05 * r * r);
     }
   }
   void matter(vec3 p, float t, float blur, out vec3 light, out vec3 dust) {
