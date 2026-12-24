@@ -46,6 +46,7 @@ const LEVELS = {
 };
 const FADE = { from: 55, to: 24 }; // radii from the center
 const FADE_SECONDS = 1.5;
+const INSIDE = 0.75; // share of the rays followed inside a cloud, where each one shows far more detail and costs more
 
 const LOOK = `
   const float WEAR = 0.62;       // how much fine noise eats into the dust
@@ -362,12 +363,12 @@ export async function createCloud(ctx, place, recipe) {
 
   let refining = false; // true while the cloud itself is in sight
   const screenSize = () => [view.size.width, view.size.height].map((side) => Math.floor(side * view.size.pixelRatio));
-  function draw(time) {
+  function draw(time, share) {
     const screen = screenSize();
     march.uniforms.uPixel.value = (2 * uSpread.value.y) / screen[1];
     march.uniforms.uTime.value = time;
     refiner.draw({
-      material: march, screen, rect, budget: rays, eye: uEye.value, turn: uTurn.value, spread: uSpread.value,
+      material: march, screen, rect, budget: rays * share, eye: uEye.value, turn: uTurn.value, spread: uSpread.value,
       near: Math.max(outer.voxel, distanceToBlock()) * 0.5, show: over.uniforms,
     });
   }
@@ -403,7 +404,7 @@ export async function createCloud(ctx, place, recipe) {
       overlay.renderOrder = order;
       const { uWhole, uRect } = over.uniforms;
       refining = shown > 0 && findRect(rect, recipe.block);
-      if (refining) draw(frame.time);
+      if (refining) draw(frame.time, THREE.MathUtils.lerp(INSIDE, 1, THREE.MathUtils.smoothstep(radii, 0.6, 1.6)));
       else {
         refiner.skip();
         uRect.value.set(2, 2, 3, 3); // off the screen
