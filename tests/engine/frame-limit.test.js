@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { frameLimit, isDue } from '../../src/engine/frame-limit.js';
+import { createSteady, frameLimit, isDue } from '../../src/engine/frame-limit.js';
 
 /** Seconds and frames drawn on a screen that refreshes `hz` times a second. */
 function run(hz, limit, seconds = 2) {
@@ -39,4 +39,19 @@ test('the lowest reason to slow down wins', () => {
   assert.equal(frameLimit({ chosen: 0, cooler: true }), 30);
   assert.equal(frameLimit({ chosen: 60, menu: true }), 30);
   assert.equal(frameLimit({ chosen: 30, menu: true, away: true }), 20);
+});
+
+test('uneven frames in a heavy place settle at an even 30, and quick or even ones are left alone', () => {
+  const feed = (pattern) => {
+    const steady = createSteady();
+    for (let i = 0; i < 45; i++) steady.add(pattern[i % pattern.length] / 1000);
+    return steady;
+  };
+  assert.equal(feed([16.7, 16.7]).limit, Infinity);
+  assert.equal(feed([33.3, 33.3]).limit, Infinity);
+  assert.equal(feed([25, 25]).limit, Infinity); // three refreshes of a 120 Hz screen
+  const heavy = feed([16.7, 33.3]);
+  assert.equal(heavy.limit, 30);
+  for (let i = 0; i < 121; i++) heavy.add(1 / 30);
+  assert.equal(heavy.limit, Infinity, 'after a while it tries for more');
 });

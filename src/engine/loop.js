@@ -14,17 +14,23 @@ export function createLoop(step, limit = () => Infinity) {
     frame.index += 1;
     frame.dt = dt;
     frame.time += dt;
+    const began = performance.now();
     step(frame);
+    loop.codeMs = performance.now() - began;
   }
   function tick(now) {
     request = requestAnimationFrame(tick);
-    if (last !== null && !isDue(now - last, limit())) return;
+    if (last !== null && !loop.unlimited && !isDue(now - last, limit())) return;
     const dt = last === null ? 0 : Math.max(0, (now - last) / 1000);
     last = now;
     advance(dt);
   }
-  return {
+  const loop = {
     frame,
+    /** How long the last frame's own work took on the page, for ?bench. */
+    codeMs: 0,
+    /** Ignore every limit, for ?bench. */
+    unlimited: false,
     start() {
       if (request) return;
       last = null;
@@ -37,4 +43,5 @@ export function createLoop(step, limit = () => Infinity) {
     /** Advance by hand while stopped. Used by the automated checks. */
     step: advance,
   };
+  return loop;
 }

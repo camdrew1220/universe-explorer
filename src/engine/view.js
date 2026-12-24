@@ -24,9 +24,14 @@ export const DEFAULT_FOV = 50;
 
 /** @param slowed true while frames are far apart on purpose, which says nothing about the computer */
 export function createView(canvas, settings, events, slowed = () => false) {
-  const renderer = new THREE.WebGLRenderer({
-    canvas, antialias: false, logarithmicDepthBuffer: true, powerPreference: 'high-performance',
+  // Everything is drawn into `target` first, so the page's own picture needs no depth. It is
+  // opaque, so the browser can lay it on the screen without blending. Three.js always asks for
+  // a see-through one, so ask here.
+  const context = canvas.getContext('webgl2', {
+    alpha: false, depth: false, stencil: false, antialias: false, powerPreference: 'high-performance',
   });
+  if (!context) throw new Error('This browser has no WebGL 2.');
+  const renderer = new THREE.WebGLRenderer({ canvas, context, logarithmicDepthBuffer: true });
   renderer.autoClear = false;
   renderer.info.autoReset = false;
   // Scenes render to linear HDR; the post step does exposure, tone and sRGB.
@@ -97,16 +102,19 @@ export function createView(canvas, settings, events, slowed = () => false) {
     resize(sharp);
     renderer.info.reset();
     stage?.prepare(target.width, target.height);
-    const drawn = (stage ? stage.layers(layers) : layers).filter(({ scene }) => scene.children.length > 0);
+    const drawn = (stage ? stage.layers(layers) : layers).filter(({ scene }) => scene.children.some(({ visible }) => visible));
     renderer.setRenderTarget(target);
     renderer.setClearColor(0x000000, 1);
     renderer.clear(true, true, false);
     const { samples } = target;
+    let depthUsed = false;
     for (const layer of drawn) {
       // Three.js smooths edges after every scene, which is slow and then throws the
       // sharp picture away. Hiding `samples` until the last layer makes it happen once.
       target.samples = layer === drawn.at(-1) ? samples : 0;
-      renderer.clearDepth();
+      // Clearing in the middle makes some graphics cards put the whole picture away and fetch it again.
+      if (depthUsed) renderer.clearDepth();
+      depthUsed ||= layer.name !== 'sky';
       const cam = layer.camera;
       if (!layer.own) {
         cam.position.set(0, 0, 0);

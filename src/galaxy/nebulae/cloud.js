@@ -35,7 +35,7 @@ import { createCloudStars } from './cloud-stars.js';
 const LEVELS = {
   low: { rays: 0.2e6, steps: 64, fine: 1.7 },
   medium: { rays: 0.4e6, steps: 80, fine: 1.4 },
-  high: { rays: 0.8e6, steps: 112, fine: 1.0 },
+  high: { rays: 1.0e6, steps: 112, fine: 1.0 },
 };
 const FADE = { from: 55, to: 24 }; // radii from the center
 const FADE_SECONDS = 1.5;
