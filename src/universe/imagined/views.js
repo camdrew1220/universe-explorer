@@ -36,3 +36,6 @@ export const TEMPEST_AXES = axesAt(TEMPEST_AT, 30);
 
 /** Where the middle of the Drifter's bell is, above its center. */
 export const BELL_MIDDLE = 285;
+
+/** Light-years from the middle of the Tempest to each of its two black holes. */
+export const APART = 7.5;

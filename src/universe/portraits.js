@@ -9,6 +9,7 @@ import { dot, normalize } from '../core/vec3.js';
 export const PORTRAITS = Object.freeze([
   'andromeda', 'large-magellanic-cloud', 'small-magellanic-cloud', 'cigar',
   'sombrero', 'm87', 'antennae', 'cartwheel',
+  'pale-drifter', 'tempest', 'hearth',
 ]);
 export const ACROSS = 4;
 export const DOWN = Math.ceil(PORTRAITS.length / ACROSS);
