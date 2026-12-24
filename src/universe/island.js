@@ -18,6 +18,8 @@
 //   maps      { uName: URL } pictures, or a texture
 //   uniforms  { uName: { value } }
 //   dots      { positions, colors, sizes, lights } single bright things, in units; see `makeDots`
+//   veil      GLSL, optional: `vec3 veil(vec3 from, vec3 to)`, how much of a dot's light gets through the dust between
+//             the eye and it. Runs once for each dot, and may use `lumps` and the recipe's uniforms, which it must declare
 //   exposure  a number, or a function of { radii, above, eye } for an eye that adapts close by
 //   levels    { low, medium, high }: { rays, steps }, if it needs others than LEVELS
 //   tick(uniforms, frame) optional, called every frame before drawing
@@ -142,17 +144,22 @@ const OVER = `
     outColor = vec4(c.rgb * uShown, mix(1.0, clamp(c.a, 0.0, 1.0), uShown));
   }`;
 
-const DOTS = `
+const dotShader = (recipe) => `
   attribute float size, light;
   uniform vec3 uEye;
   uniform mat3 uToView;
   uniform float focal, uShown, uExposure;
   varying vec3 vColor;
+  ${recipe.veil ? `precision highp sampler3D;
+  uniform sampler3D uNoise;
+  vec4 lumps(vec3 p, float blur) { return textureLod(uNoise, p, max(log2(blur * 64.0), 0.0)); }
+  ${recipe.veil}` : ''}
   void main() {
     vec3 away = position - uEye;
     float distance = length(away), sigma = size / distance * focal, drawn = max(sigma, 0.62);
     float seen = smoothstep(0.05, 0.015, size / distance); // too near to be one soft spot
     vColor = color * uShown * uExposure * seen * min(light * sigma * sigma / (drawn * drawn), 5.0);
+    ${recipe.veil ? 'if (max(vColor.r, max(vColor.g, vColor.b)) > 0.002) vColor *= veil(uEye, position);' : ''}
     gl_Position = max(vColor.r, max(vColor.g, vColor.b)) < 0.002 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * vec4(uToView * away / distance * 10.0, 1.0);
     gl_PointSize = drawn * 7.0;
   }`;
@@ -206,8 +213,8 @@ export async function createIsland(ctx, place, recipe) {
     geometry.setAttribute('size', new THREE.Float32BufferAttribute(recipe.dots.sizes, 1));
     geometry.setAttribute('light', new THREE.Float32BufferAttribute(recipe.dots.lights, 1));
     dots = new THREE.Points(geometry, new THREE.ShaderMaterial({
-      depthTest: false, depthWrite: false, transparent: true, blending: THREE.AdditiveBlending, vertexColors: true, vertexShader: DOTS,
-      uniforms: { uEye: walk.uniforms.uEye, uExposure: walk.uniforms.uExposure, uToView: { value: new THREE.Matrix3() }, focal: { value: 1000 }, uShown: over.uniforms.uShown },
+      depthTest: false, depthWrite: false, transparent: true, blending: THREE.AdditiveBlending, vertexColors: true, vertexShader: dotShader(recipe),
+      uniforms: { ...recipe.uniforms, uNoise: walk.uniforms.uNoise, uEye: walk.uniforms.uEye, uExposure: walk.uniforms.uExposure, uToView: { value: new THREE.Matrix3() }, focal: { value: 1000 }, uShown: over.uniforms.uShown },
       fragmentShader: `varying vec3 vColor;
         void main() { vec2 p = (gl_PointCoord - 0.5) * 7.0; float d = dot(p, p); if (d > 12.25) discard; gl_FragColor = vec4(vColor * exp(-0.5 * d), 1.0); }`,
     }));

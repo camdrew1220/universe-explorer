@@ -32,7 +32,8 @@ export const IMAGINED_GALAXIES = [
   }),
 
   galaxy('tempest', 'The Tempest', TEMPEST_AT, TEMPEST_AXES, {
-    radiusLy: 220000, viewingLy: 520000, arriveFrom: along(TEMPEST_AXES, [1, 0.25, 0.3]),
+    radiusLy: 250000, viewingLy: 560000, arriveFrom: along(TEMPEST_AXES, [0.7, -0.35, 0.62]),
+    scene: () => import('../imagined/tempest.js'),
     galaxy: { magnitude: -23, redness: 0.25, up: TEMPEST_AXES[2], luck: 0.6 },
     note: 'Made up, inspired by colliding galaxies that Hubble and Webb have seen. Nobody knows what is here.',
     also: ['colliding galaxies', 'merger'],
