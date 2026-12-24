@@ -103,7 +103,7 @@ export function create(ctx, place) {
   }
   return createCloud(ctx, place, {
     unitLy: 1, axes: skyAxes(place),
-    block: { min: [-11, -11, -6], size: [22, 22, 14], field: FIELD, rim: 0.05, fray: { at: [0.9, -0.5, -1], size: [11, 11, 8], from: 0.4, to: 1 } },
+    block: { min: [-11, -11, -6], size: [22, 22, 14], field: FIELD, rim: 0.05, fray: { at: [0.9, -0.5, -1], size: [11, 11, 8], from: 0.3, to: 0.96 } },
     halo: { at: [0.5, -0.3, -1], size: [9, 9, 6], tint: [0.8, 0.45, 0.45], dust: 1.2, light: 2, glow: [0.090, 0.036, 0.062] },
     core: { min: [-2.7, -2.4, -2.2], size: [4.8, 4.8, 3.6], field: FIELD, rim: 0.001 },
     glsl: GLSL, glow: GLOW, look: LOOK,
