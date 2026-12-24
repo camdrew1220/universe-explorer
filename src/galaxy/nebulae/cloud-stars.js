@@ -16,7 +16,7 @@ const VERTEX = `
     vec3 away = uToCamera * (position - uEye);
     gl_Position = projectionMatrix * vec4(away * uUnit, 1.0);
     // Nearer stars look a little larger, as in a photograph.
-    float close = clamp(uSize.x * 0.45 / max(length(away), uSize.x * 0.02), 0.4, 4.0);
+    float close = clamp(uSize.x * 0.45 / max(length(away), uSize.x * 0.02), 0.4, 3.0);
     float wanted = kind.y * sqrt(close) * uHeight / 1080.0;
     float pixels = max(wanted, 1.5);
     gl_PointSize = pixels * mix(5.0, 15.0, step(0.01, kind.z));

@@ -15,7 +15,7 @@
 //   detail    more or fewer voxels than usual (1)
 //   near      how far from the ship its finest detail reaches (0.14 of the block)
 //   web       size of the pattern that detail follows: its largest folds are about an eighth of it (0.2 of the block)
-//   beads     [size, reach]: near the ship, no step is longer than `size` plus a fiftieth of the distance, so small things are not missed
+//   beads     [size, reach]: near the ship, no step is longer than `size` plus 3% of the distance, so small things are not missed
 //   soot      how much dark smoke lies between the threads (0.5)
 //   glow      GLSL for `vec3 glow(vec3 p, vec3 gas, vec4 n, float t)`: light from the gas, `t` units away.
 //             `lightHere` is the starlight at p, so gas can also show shafts of light, `strideHere` the step's length,
@@ -102,7 +102,7 @@ const fragment = (recipe, { steps, fine }, voxels) => `
   float closeHere;    // 1 beside the ship, 0 far away
   ${recipe.glow}
   ${recipe.dye ?? 'vec3 dye(vec3 p, vec4 n, float t) { return vec3(1.0); }'}
-  const float STEPS = ${Math.round(steps * (recipe.beads ? 1.5 : 1))}.0;
+  const float STEPS = ${Math.round(steps * (recipe.beads ? 1.25 : 1))}.0;
   const float FINE = ${fine.toFixed(2)};
   const float NEAR = ${(recipe.near ?? 0.14 * Math.max(...recipe.block.size)).toFixed(4)}, WEB = ${(recipe.web ?? 0.2 * Math.max(...recipe.block.size)).toFixed(4)};
   const float CARVE = 0.92, SOOT = ${(recipe.soot ?? 0.5).toFixed(2)}, CRISP = 6.0;
@@ -142,7 +142,7 @@ const fragment = (recipe, { steps, fine }, voxels) => `
       for (float i = 0.0; i < STEPS; i++) {
         if (t >= end) break;
         float stride = min((first + grow * t) * pace * (2.0 - clear.g), end - t);
-        ${recipe.beads ? `if (t < ${recipe.beads[1].toFixed(4)}) stride = min(stride, ${recipe.beads[0].toFixed(5)} + 0.02 * t);` : ''}
+        ${recipe.beads ? `if (t < ${recipe.beads[1].toFixed(4)}) stride = min(stride, ${recipe.beads[0].toFixed(5)} + 0.03 * t);` : ''}
         // Dust has edges worth seeing, so it is crossed in small steps.
         if (careful > 0.0) { stride = min(stride, careful); careful = max(careful * (1.10 - 0.06 * clear.g), 1e-9); }
         if (i > 0.8 * STEPS) stride = max(stride, min((end - t) / (STEPS - i), end - t)); // always gets to the end

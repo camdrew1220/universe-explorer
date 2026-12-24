@@ -89,8 +89,8 @@ export async function create(ctx, place) {
     halo: { at: [0, 0, 0], size: [16, 19, 16], tint: [0.55, 0.7, 1], glow: [0.006, 0.014, 0.030], dust: 0.25 },
     core: { min: [-4.6, -5.4, -4.6], size: [9.2, 10.8, 9.2], field: FIELD, rim: 0.001 },
     detail: 1.15,
-    glsl: GLSL, glow: GLOW, look: LOOK, dust: 4.2, near: 5, web: 7, soot: 0.25,
-    lights: [{ at: [0, 0, 0], color: [1, 0.86, 0.66], power: 46, soft: 2.0, ionizing: 1 }],
+    glsl: GLSL, glow: GLOW, look: LOOK, dust: 6.5, near: 5, web: 7, soot: 0.25,
+    lights: [{ at: [0, 0, 0], color: [1, 0.86, 0.66], power: 62, soft: 2.0, ionizing: 1 }],
     stars: [
       { at: [0.05, 0, 0], color: [1, 0.86, 0.62], light: 12, size: 3.4, spikes: 1 },
       { at: [-0.22, 0.09, 0.05], color: [0.70, 0.84, 1], light: 6, size: 2, spikes: 0.7 },

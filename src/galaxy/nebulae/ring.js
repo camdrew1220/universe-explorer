@@ -67,9 +67,9 @@ const GLOW = `
     tone = mix(tone, vec3(1.0, 0.22, 0.10), smoothstep(0.36, 0.50, far));
     vec3 c = gas.g * tone * pow(seen, 1.8) * mix(2.7, 1.5, closeHere);
     if (closeHere > 0.03 && gas.g + gas.r > 0.004) {
-      vec3 bent = p + (textureLod(uNoise, p * 0.9 + 0.2, 2.5).rgb - 0.5) * 0.04;
+      vec3 bent = p + (textureLod(uNoise, p * 1.4 + 0.2, 1.5).rgb - 0.5) * 0.03;
       vec3 bead = knots(bent, 14.0, 0.24, 0.24) + 0.8 * knots(bent.yzx, 27.0, 0.22, 0.30);
-      c += min(closeHere * 1.5, 1.0) * smoothstep(0.0, 0.2, gas.g + gas.r) * tone * (bead.x * 170.0 + bead.y * 26.0);
+      c += min(closeHere * 1.5, 1.0) * smoothstep(0.0, 0.2, gas.g + gas.r) * tone * (bead.x * 130.0 + bead.y * (0.25 + 1.5 * smoothstep(0.35, 0.65, n.b)) * 24.0);
     }
     c += gas.r * mix(vec3(1.0, 0.34, 0.12), vec3(0.85, 0.10, 0.13), smoothstep(0.35, 0.60, far)) * 0.55;
     return c + gas.b * vec3(0.02, 0.20, 0.60) * 0.34;
@@ -94,6 +94,6 @@ export async function create(ctx, place) {
       { at: [0, 0, 0], color: [0.72, 0.84, 1], light: 2.6, size: 1.7, spikes: 0.5 }, // the white dwarf it all came from
       ...scatterStars(random, 14, { at: [0, 0, 0], spread: 1.6, brightest: 0.5, heat: [0.1, 0.6] }),
     ],
-    brighten: 1, inside: 0.6, near: 0.42, web: 0.5, beads: [0.002, 0.5],
+    brighten: 1, inside: 0.6, near: 0.42, web: 0.5, beads: [0.003, 0.5],
   });
 }

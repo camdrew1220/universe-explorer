@@ -16,13 +16,13 @@ export const KNOTS = `
     float high = length(c);
     if (abs(high - many) > 0.22) return vec3(0.0);
     vec3 more = fract(h.zxy * vec3(17.31, 31.17, 23.73));
-    float size = mix(0.045, 0.13, more.y * more.y); // radius of the head, in cells
+    float size = mix(0.045, 0.11, more.y * more.y); // radius of the head, in cells
     float off = length(s - c / high * many) / size;
     float behind = (r - first - spread * more.x) * many / (size * r); // both in radii of the head
     if (behind < -1.5 || off > 4.0) return vec3(0.0);
     float body = smoothstep(1.1, 0.5, length(vec2(off, behind)));
-    float front = smoothstep(1.35, 0.8, length(vec2(off, behind + 0.35))) * smoothstep(0.5, -0.5, behind);
-    float wide = 0.85 + 0.035 * max(behind, 0.0);
+    float front = smoothstep(1.35, 0.8, length(vec2(off, behind + 0.35))) * smoothstep(0.4, -0.6, behind) * (1.0 - 0.6 * body); // a crescent
+    float wide = 0.80 + (0.012 + 0.030 * h.y) * max(behind, 0.0);
     // The tail is a shadow with lit edges, and fades with distance.
     float edge = off / wide;
     float tail = smoothstep(1.25, 0.8, edge) * (0.35 + 0.65 * smoothstep(0.2, 0.9, edge)) * smoothstep(-0.2, 0.8, behind) * exp(-max(behind, 0.0) / (10.0 + 26.0 * more.z)) / wide;

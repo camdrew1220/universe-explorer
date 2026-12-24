@@ -74,8 +74,8 @@ const GLOW = `
     // Up close, the picture has nothing finer to show. It gives the color, and threads in the gas the detail.
     vec3 seen = pictured(at, max(log2(max(t * uPixel * 1536.0 / MAP, 1.0)), 4.5 * closeHere));
     vec3 soft = gas.g > 0.002 ? pictured(at, 5.0) : vec3(0.0); // thin gas has no fine detail of the wall behind it
-    vec3 c = seen * gas.r * 0.85 / (1.772 * thickness(r)) + soft * gas.g * mix(0.09, 0.035, closeHere);
-    return max(mix(vec3(dot(c, vec3(0.35, 0.45, 0.2))), c, 1.0 + 0.8 * closeHere), 0.0);
+    vec3 c = seen * gas.r * 0.85 / (1.772 * thickness(r)) + soft * gas.g * mix(0.09, 0.022, closeHere);
+    return max(mix(vec3(dot(c, vec3(0.35, 0.45, 0.2))), c, 1.0 + 1.1 * closeHere), 0.0);
   }`;
 
 const LOOK = `
@@ -89,10 +89,10 @@ export function create(ctx, place) {
   const random = createRandom(42);
   const nu = onSky(place, 1, 83.8807, -5.2675); // the star that lights M43
   const stars = ORION_STARS.map(([x, y, light]) => {
-    const share = Math.min(1, Math.log10(light) / 4);
+    const share = Math.min(1, light / 12000);
     return {
-      at: [x, y, -0.45 + 1.7 * random() ** 1.6 + 0.045 * (x * x + y * y) * random()], color: heatColor(0.25 + 0.5 * share + 0.3 * random()),
-      light: 0.7 + 5 * share ** 3, size: 1.0 + 1.9 * share ** 2, spikes: share > 0.8 ? 0.6 : 0,
+      at: [x, y, -0.45 + 1.7 * random() ** 1.6 + 0.045 * (x * x + y * y) * random()], color: heatColor(Math.min(1, 0.04 + 0.5 * random() ** 1.5 + 0.8 * share ** 0.6)),
+      light: 0.05 + 0.10 * random() + 5 * share ** 0.75, size: 0.5 + 0.7 * random() ** 3 + 2.4 * share ** 0.6, spikes: share > 0.1 ? 0.3 + 0.4 * share : 0,
     };
   });
   // The four stars of the Trapezium, which light the whole nebula.
@@ -112,6 +112,6 @@ export function create(ctx, place) {
       { at: [...nu, 0.35], color: [0.9, 0.85, 1], power: 0.6, soft: 0.35, within: 2.2, share: 0.4 },
       { at: [-9, 12, -22], color: [1, 0.62, 0.5], power: 52, soft: 6, share: 0.5 }, // starlight on its far side
     ],
-    stars, brighten: 0.8, inside: 0.42, near: 2.6, web: 3.6,
+    stars, brighten: 0.8, inside: 0.36, near: 2.6, web: 3.6,
   });
 }

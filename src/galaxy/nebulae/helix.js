@@ -52,14 +52,14 @@ const GLOW = `
     float close = min(closeHere * 1.5, 1.0);
     vec3 bead = vec3(0.0);
     if (close > 0.0 && gas.g > 0.002) {
-      vec3 bent = p + (textureLod(uNoise, p * 0.45 + 0.2, 2.5).rgb - 0.5) * 0.08;
+      vec3 bent = p + (textureLod(uNoise, p * 0.7 + 0.2, 1.5).rgb - 0.5) * 0.055;
       bead = knots(bent, 15.0, 0.46, 0.34) + 0.8 * knots(bent.yzx, 31.0, 0.44, 0.42);
     }
     gas.r *= mix(0.62 + 0.75 * comb * comb, 0.55, close);
     gas.g *= mix(2.6 * smoothstep(0.50, 0.72, knot.g) + 0.08 * comb, 0.06, close);
     vec3 red = mix(vec3(1.0, 0.44, 0.16), vec3(0.90, 0.10, 0.10), smoothstep(0.55, 1.15, far));
     vec3 c = gas.r * red * 0.34 + gas.g * vec3(1.0, 0.58, 0.32) * 0.9;
-    c += close * (bead.x * vec3(1.0, 0.86, 0.66) * 150.0 + bead.y * mix(vec3(1.0, 0.40, 0.20), vec3(0.95, 0.62, 0.42), smoothstep(0.8, 0.5, far)) * 22.0);
+    c += close * (bead.x * vec3(1.0, 0.80, 0.56) * 110.0 + (0.25 + 1.5 * smoothstep(0.35, 0.65, n.b)) * bead.y * mix(vec3(1.0, 0.40, 0.20), vec3(0.95, 0.62, 0.42), smoothstep(0.8, 0.5, far)) * 22.0);
     vec3 heart = mix(vec3(0.05, 0.22, 0.75), vec3(0.10, 0.72, 0.80), smoothstep(0.15, 0.6, far));
     return c + gas.b * heart * 0.20;
   }`;
@@ -82,6 +82,6 @@ export async function create(ctx, place) {
       { at: [0, 0, 0], color: [0.70, 0.83, 1], light: 3, size: 1.8, spikes: 0.5 },
       ...scatterStars(random, 24, { at: [0, 0, 0], spread: 2.2, brightest: 0.6, heat: [0.1, 0.6] }),
     ],
-    brighten: 1, inside: 0.7, near: 0.8, web: 0.75, beads: [0.003, 0.9],
+    brighten: 1, inside: 0.7, near: 0.8, web: 0.75, beads: [0.004, 0.9],
   });
 }
