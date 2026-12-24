@@ -22,6 +22,7 @@
 //             and `closeHere` how near it is (1 beside the ship): `gas` then has fine threads of its own, so a picture should go soft
 //   dye       optional GLSL for `vec3 dye(vec3 p, vec4 n, float t)`: colors the light from the dust
 //   streaks   [x, y, z]: below 1, the fine detail of the dust is drawn out that way
+//   bentGas   true bends the fine grain of thin gas as well as of dust, for gas seen as a thin sheet, where its repeats would show
 //   halo      the wide, faint cloud around it, see halo.js. None if left out
 //   look      GLSL constants, all optional; the defaults are in LOOK below
 //   stars     [{ at, color, light, size, spikes }]
@@ -166,7 +167,12 @@ const fragment = (recipe, { steps, fine }, voxels) => `
           // Nothing here: go straight to the next place that may hold something.
           careful = 0.0;
           float far = ${recipe.core ? 'inner ? leap(uCoreRoom, v, ray, CORE_SIZE) : ' : ''}leap(uRoom, u, ray, SIZE);
-          if (far > 0.0) t = max(t, here + far + voxel * 0.05);
+          if (far > 0.0) {
+            // Land on a step this ray would have taken anyway. Landing on the cell's edge would draw the map's grid.
+            float bend = first / grow, by = log(1.0 + grow * pace * (2.0 - clear.g));
+            float whole = floor(log(max((here + far + voxel * 0.05 + bend) / (t + bend), 1.0)) / by);
+            t = (t + bend) * exp(whole * by) - bend;
+          }
           continue;
         }
         // Beside the ship a second, finer pattern takes over, the same size everywhere in the cloud: sheets that fold
@@ -204,7 +210,7 @@ const fragment = (recipe, { steps, fine }, voxels) => `
         // Each size of detail is turned another way, or the repeats would line up into rays and grids.
         vec3 weave = p * STREAKS / (voxel * 11.0), knit = TURN_A * weave;
         vec4 broad = vec4(0.5);
-        if (baked.r > 0.06 && clear.g > 0.12) {
+        if (${recipe.bentGas ? '' : 'baked.r > 0.06 && '}clear.g > 0.12) {
           broad = textureLod(uNoise, TURN_B * weave * 0.21 + 0.17, 0.0);
           knit += (broad.rgb - 0.5) * 0.5;
         }
