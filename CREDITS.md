@@ -142,8 +142,22 @@ Simple versions used until something better is available.
 - **What was happening on Earth, for Light from home:** general reference knowledge, with dates checked against Wikipedia's Timeline of the evolutionary history of life, Oldowan and Pneumodesmus (CC BY-SA 4.0), D. Edwards and others on the first land plants (https://pmc.ncbi.nlm.nih.gov/articles/PMC4360123), and T. Holtz, University of Maryland, on the last dinosaurs (https://www.geol.umd.edu/~tholtz/G104/10439kt4.htm).
 - **The wide views of the map** show the galaxies of the DESI, NGC and IC catalogs credited above.
 
+<<<<<<< HEAD
 ## Universe: the ending
 
 - **Where the edge lies:** the direction of the Hubble Deep Field (R. Williams and others, 1996), from general reference knowledge.
 - **The oldest light:** its age, distance and the strength of its ripples follow the Planck Collaboration's published results (2018, credited above). The ripples shown are generated, not Planck's map.
 - **The galaxies and threads there** are generated. The threads join the galaxies of the Modeled web credited above.
+=======
+## Universe: real galaxies
+
+- **Andromeda, its dust and glowing gas:** the Wide-field Infrared Survey Explorer (WISE, AllWISE images), NASA, JPL-Caltech and UCLA. **Its young stars:** the Galaxy Evolution Explorer (GALEX), NASA and Caltech. https://registry.opendata.aws/wise-allwise and https://registry.opendata.aws/galex
+- **Magellanic Clouds:** 35,000 single stars at their places, and the pattern of young and old ones, from Gaia Data Release 3 (ESA/Gaia/DPAC, as credited under Sky and sound). Warm dust and gas from WISE.
+- **The Cigar's red wind and dust, and the light, gas, dust and 2,000 clusters of the Antennae:** NASA, ESA and STScI. Hubble programs 10776 (M. Mountain and others) and 10188 (B. Whitmore and others).
+- **The Cartwheel and its ragged companion:** NASA, ESA, CSA and STScI. Webb program 2727 (K. Pontoppidan and others).
+- **The course of the tails of the Antennae, and the edge of M87's glow:** the Pan-STARRS1 Surveys (Institute for Astronomy of the University of Hawaii and partners). https://registry.opendata.aws/panstarrs
+- **The Sombrero:** drawn from its measured size, tilt and glow, and compared with Hubble's pictures. No picture is used as a map.
+- **How they are used:** as maps that guide the light and dust in 3D, turned to be seen from above, with stars of our own galaxy taken out and gaps filled in. The archives' public copies on Amazon Web Services were read. `tools/galaxies/bake-maps.py` has the steps. `assets/galaxies/portraits.webp` are pictures taken inside the app.
+- **Distances, sizes and tilts:** published values, checked against Wikipedia (CC BY-SA 4.0) and the Carnegie-Chicago Hubble Program (https://arxiv.org/abs/2408.03474) for the Antennae. The Sombrero's distance is by K. McQuinn and others (2016).
+- **Depth of the collision in the Antennae:** Modeled after published simulations, from general reference knowledge.
+>>>>>>> origin/main

@@ -32,6 +32,7 @@ A true-to-scale 3D space explorer: the solar system, the Milky Way and the galax
 - `python3 tools/stars/find-gaia.py <folder>`, then `find-distances.py`, then `node tools/build-star-distances.mjs` — rebuilds the star distances (rarely needed)
 - `python3 tools/stars/find-clusters.py <named_objects.json>` — then rebuilds the two clusters and the globular list, and corrects the Pleiades in the distances (rarely needed)
 - `python3 tools/universe/find-galaxies.py <folder>`, then `grow-web.py`, then `build-galaxies.py` — rebuilds `assets/universe/` from DESI, NGC and IC and a gravity simulation (reads 11 GB; rarely needed)
+- `node tools/galaxies/portraits.mjs [id ...]` — takes the small pictures of the galaxies as seen from Earth again
 - `node tools/shots.mjs [body ...]` — screenshots into `screenshots/` (not committed)
 
 The browser tools need Playwright: if it is installed globally, `export NODE_PATH=$(npm root -g)`.
@@ -138,6 +139,10 @@ Everything beyond our galaxy. `src/universe/index.js` puts it together; `ctx.uni
 **How it is drawn.** `field.js` draws every galaxy as a point, or as a card once it is large enough to have a shape (`look.js`). `census.js` finds those bright enough to see from the ship, so nothing pops in. `catalog.js` reads the files. `veil.js` is our own galaxy's dust, which hides them. `index.js` lets the eye adapt: other galaxies are faint near any bright one and rich in between. The files load 9 seconds after the start, or when a trip leads out.
 
 **One galaxy in full.** A place of kind `galaxy` with a `scene` is drawn in full only while `islands.js` picks it: the largest in view, the goal of a trip, or one seen large through a strong lens. Otherwise the field draws it, and the two melt into each other by `share` (0 to 1), which the scene's `update` gets.
+
+**Portraits.** `portraits.js` gives the famous galaxies their true shape from about Earth's direction: small pictures taken from their own scenes. After changing how one looks from Earth, run `node tools/galaxies/portraits.mjs <id>`. Order: `portraits-order.js`.
+
+**Real galaxies.** `src/universe/galaxies/`: maps from telescopes seen from above (`assets/galaxies/`, square roots of the light, X of the disk to the right), `knots.js` for single clusters and stars, `companion.js` for round glows beside or around a galaxy.
 
 **Adding a galaxy.** A record as in “Adding a place”, in your file in `src/universe/places/`, with these differences. `places/galaxies.js` and `galaxies/andromeda.js` there are the worked example.
 

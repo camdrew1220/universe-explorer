@@ -1,0 +1,58 @@
+// The Large Magellanic Cloud, the brightest companion of our own galaxy: a small, ragged disk with a
+// bar of old stars across it and the Tarantula Nebula at one end.
+//
+// It is so close that its stars can be told apart. The 26,000 brightest ones here are real, each at
+// its measured place on the sky; so are the maps of its blue stars and its old ones (Gaia) and
+// of its clouds (WISE). What is filled in is how far each star is from the middle of the disk.
+
+import { createIsland } from '../island.js';
+import { LARGE_CLOUD } from '../places/galaxies.js';
+import { file } from './file.js';
+import { loadKnots } from './knots.js';
+
+// Everything in thousands of light-years.
+const MATTER = `
+  const float HALF = 20.0; // of the map
+  const mat3 TURN = mat3(0.36, 0.48, -0.80, -0.80, 0.60, 0.0, 0.48, 0.64, 0.60);
+  vec3 disk(vec2 q, float blur) { vec3 c = textureLod(uDisk, q / (2.0 * HALF) + 0.5, max(log2(blur / 0.0195), 0.0)).rgb; return c * c; }
+  void matter(vec3 p, float t, float blur, out vec3 light, out vec3 dust) {
+    light = vec3(0.0); dust = vec3(0.0);
+    float r = length(p.xy);
+    if (r > 19.5) return;
+    p.z -= 0.004 * r * r * sin(atan(p.y, p.x) * 2.0 + 0.6) * smoothstep(6.0, 18.0, r); // it is warped
+    float h = abs(p.z);
+    // Old stars, in a thick and slightly lumpy sheet.
+    vec4 wide = lumps(TURN * p * 0.23, blur * 0.23);
+    float old = disk(p.xy + (wide.rg - 0.5) * 1.2, max(blur, 0.35)).b;
+    light += vec3(1.0, 0.82, 0.62) * pow(old, 2.0) * (exp(-h / 0.75) * 0.145 + exp(-h / 2.2) * 0.010) * (0.8 + 0.4 * wide.b);
+    if (h > 1.9) return;
+    vec4 fine = lumps(p * TURN * 0.95 + wide.rgb * 0.25, blur * 0.95);
+    vec4 wisp = lumps(TURN * p.zxy * 3.3 + fine.rgb * 0.25, blur * 3.3);
+    // Higher clouds have wandered from their place on the map, or they would stand up as curtains.
+    vec2 q = p.xy + (vec2(wide.b, fine.b) - 0.5) * 0.16 + (vec2(fine.g, wisp.b) - 0.5) * 0.10;
+    vec3 seen = disk(q, max(blur, 0.03));
+    vec3 around = disk(q, 0.30);
+    float torn = smoothstep(0.34, 0.64, fine.b * 0.5 + wisp.b * 0.5);
+    float veins = smoothstep(0.40, 0.62, fine.r * 0.4 + wisp.r * 0.3 + wisp.a * 0.3);
+    light += vec3(0.42, 0.62, 1.0) * (seen.g * 0.55 + around.g * 0.9) * exp(-h / 0.30) * (0.12 + 1.6 * torn * torn) * 0.62;
+    // Gas that hot young stars make glow: brightest in the Tarantula.
+    float gas = seen.r * exp(-h / 0.26);
+    float hot = smoothstep(0.16, 0.75, seen.r) * (0.35 + around.g * 5.0);
+    light += (vec3(1.0, 0.13, 0.27) + vec3(0.0, 0.30, 0.42) * smoothstep(0.35, 0.9, seen.r)) * gas * hot * (0.3 + 1.8 * torn * wisp.a) * 2.6;
+    dust = gas * (0.15 + 2.0 * veins * (0.4 + fine.g)) * 4.0 * vec3(0.62, 1.0, 1.46);
+  }`;
+
+export async function create(ctx, place) {
+  const { dots } = await loadKnots(file('large-magellanic-cloud.bin'), 24, { light: 0.8 });
+  return createIsland(ctx, place, {
+    unitLy: 1000,
+    axes: LARGE_CLOUD.axes,
+    block: { min: [-19.5, -19.5, -6], size: [39, 39, 12] },
+    layer: 0.55,
+    glsl: MATTER,
+    maps: { uDisk: file('large-magellanic-cloud.webp') },
+    balls: [{ size: 9, squash: [1, 1.1, 1.5], color: [1, 0.86, 0.7], light: 0.004 }],
+    dots,
+    exposure: ({ radii }) => 1.3 + 0.5 * Math.min(1, radii / 3),
+  });
+}

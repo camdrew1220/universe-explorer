@@ -17,6 +17,7 @@ import { mapShare } from '../sky/handover.js';
 import { createEnding } from './ending/index.js';
 import { createField, magnitudeByte } from './field.js';
 import { createIslands } from './islands.js';
+import { loadPortraits, portraitOf } from './portraits.js';
 import { SPOTS } from './places/spots.js';
 import { createVeil } from './veil.js';
 
@@ -93,7 +94,8 @@ export function createUniverse(ctx) {
   };
   /** The bright galaxies first, because they show from home; the rest are only needed out there. */
   async function load() {
-    const [near, mask] = await Promise.all([fetchFile('catalog.bin'), fetchFile('sky.bin')]);
+    const [near, mask, portraits] = await Promise.all([fetchFile('catalog.bin'), fetchFile('sky.bin'), loadPortraits(ctx)]);
+    field.setPortraits(portraits);
     sky = decodeSky(mask);
     veil.setSky(sky.dust);
     herds.push(await run('catalog', sortIntoCells(decodeCatalog(near))));
@@ -185,7 +187,7 @@ export function createUniverse(ctx) {
         dark = Math.min(dark, adapted(radii));
         let share = place.id === 'milky-way' ? galaxy.milkyWay.spotShare : islands.spotShare(place);
         if (place.galaxy.inSkyMap) share *= 1 - mapped; // Gaia's map of the sky holds it already
-        if (share > 0) cards.push({ place: [km.x, km.y, km.z].map((value) => value / KM_PER_MPC), share, ...lookOf(place) });
+        if (share > 0) cards.push({ place: [km.x, km.y, km.z].map((value) => value / KM_PER_MPC), share, portrait: place.id === 'milky-way' ? undefined : portraitOf(place, km), ...lookOf(place) });
       }
       dark = Math.max(dark, gathered);
       const { limit } = level();
