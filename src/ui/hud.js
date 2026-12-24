@@ -65,7 +65,7 @@ export function createHud({ flight, system, atlas, settings, accuracyOf }, actio
     const label = h('span.stop-label', {}, SHORT[speed.id] ?? '');
     const number = h('span.stop-key', { 'aria-hidden': 'true' });
     const button = h('button.stop', {
-      onclick: () => flight.selectSpeed(speed.id), 'aria-label': speedName(speed),
+      onclick: () => flight.selectSpeed(speed.id), 'data-speed': speed.id, 'aria-label': speedName(speed),
       title: speed.fasterThanLight ? `${speedName(speed)}. ${FTL_WARNING}` : speedName(speed),
     }, h('i', { 'aria-hidden': 'true' }), label, number);
     stops.set(speed.id, { speed, button, label, number });

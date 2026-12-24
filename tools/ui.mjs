@@ -87,7 +87,24 @@ try {
 
   // Everything above 1x is marked as impossible.
   assert.equal(await see('.ftl .caption').textContent(), 'Impossible: faster than light.');
-  assert.equal(await see('.ftl .stop').count(), 6);
+  assert.equal(await see('.ftl .stop').count(), 8);
+
+  // Only the speeds that make sense here are offered, and the number keys follow them.
+  const offered = () => page.evaluate(() => [...document.querySelectorAll('.selector .stop')].filter((stop) => stop.offsetParent).map((stop) => stop.dataset.speed));
+  assert.deepEqual((await offered()).slice(-3), ['c10', 'c100', 'c1000'], 'near worlds');
+  await page.evaluate(() => explorer.flight.setTarget('andromeda'));
+  await page.waitForFunction(() => explorer.flight.state.speeds.includes('c1e12'));
+  await page.waitForTimeout(200);
+  assert.equal((await offered()).at(-1), 'c1e12', 'a speed that suits the target joins them');
+  await page.keyboard.press('0');
+  assert.equal((await state()).speedId, 'c1e12');
+  await page.keyboard.press('[');
+  assert.equal((await state()).speedId, 'c1000');
+  await page.keyboard.press('1');
+  await page.keyboard.press('o');
+  await page.locator('.destinations .tabs [aria-pressed="true"]', { hasText: 'Universe' }).waitFor();
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => explorer.flight.setTarget('titan'));
 
   // The accuracy label is on screen in every state, photo mode included.
   await visible('.place .truth');
@@ -118,10 +135,9 @@ try {
 
   // Out among the stars: names, light-years, the label and the galaxy's fact card.
   await page.keyboard.press('l');
-  await page.keyboard.press('0');
-  assert.equal(await see('.ftl .stop[aria-pressed="true"] .stop-label').textContent(), '1M×');
-  await page.evaluate(() => { explorer.flight.jumpTo('vega'); explorer.flight.setTarget('sun'); });
+  await page.evaluate(() => { explorer.flight.jumpTo('vega'); explorer.flight.setTarget('sun'); explorer.flight.selectSpeed('c1e6'); });
   await page.waitForTimeout(400);
+  assert.equal(await see('.ftl .stop[aria-pressed="true"] .stop-label').textContent(), '1M×');
   assert.equal(await see('.place h1').textContent(), 'Vega');
   assert.match(await see('.target .numbers dd').first().textContent(), /^25\.\d+ light-years$/);
   await page.locator('.info', { hasText: 'The sky around you' }).waitFor();
@@ -129,7 +145,7 @@ try {
   await page.keyboard.press('o');
   await page.keyboard.type('betel');
   await page.locator('.picked h3', { hasText: 'Betelgeuse' }).waitFor();
-  // Two tabs, and a Cruise is suggested where an exact speed would take years.
+  // Tabs, and a Cruise is suggested where an exact speed would take years.
   await page.getByRole('button', { name: 'Solar system' }).click();
   assert.equal(await page.getByRole('button', { name: 'Saturn' }).first().isVisible(), true);
   assert.equal(await page.locator('.world', { hasText: 'Betelgeuse' }).isVisible(), false);
