@@ -141,3 +141,9 @@ Simple versions used until something better is available.
 - **Fact cards of the real galaxies:** general reference knowledge, checked against Wikipedia (CC BY-SA 4.0): Andromeda, Messier 82, Messier 87, the Sombrero, the Antennae, the Cartwheel and both Magellanic Clouds.
 - **What was happening on Earth, for Light from home:** general reference knowledge, with dates checked against Wikipedia's Timeline of the evolutionary history of life, Oldowan and Pneumodesmus (CC BY-SA 4.0), D. Edwards and others on the first land plants (https://pmc.ncbi.nlm.nih.gov/articles/PMC4360123), and T. Holtz, University of Maryland, on the last dinosaurs (https://www.geol.umd.edu/~tholtz/G104/10439kt4.htm).
 - **The wide views of the map** show the galaxies of the DESI, NGC and IC catalogs credited above.
+
+## Universe: Imagined galaxies
+
+- **The Pale Drifter, the Tempest and the Hearth** are made up and generated for this app. No image was copied. The collision in `assets/imagined/tempest.bin` was worked out by `tools/imagined/`, after the method of A. Toomre and J. Toomre (1972).
+- **What inspired them,** checked on pages of NASA, ESA/Hubble, JPL and Wikipedia: ESO 137-001 (jellyfish galaxy), Stephan's Quintet (shocked gas), 3C 75 (twin black holes with winding jets), NGC 474 (shells) and Abell 1689 (star clusters). From general reference knowledge: the Antennae, NGC 6240, Messier 87 and ALMA's rings of dust.
+- **How common shells are:** D. Malin and D. Carter (1983), and J. Kormendy's review in the NASA/IPAC Extragalactic Database.

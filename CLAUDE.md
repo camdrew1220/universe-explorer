@@ -31,6 +31,8 @@ A true-to-scale 3D space explorer: the solar system, the Milky Way and the galax
 - `python3 tools/stars/find-gaia.py <folder>`, then `find-distances.py`, then `node tools/build-star-distances.mjs` — rebuilds the star distances (rarely needed)
 - `python3 tools/stars/find-clusters.py <named_objects.json>` — then rebuilds the two clusters and the globular list, and corrects the Pleiades in the distances (rarely needed)
 - `python3 tools/universe/find-galaxies.py <folder>`, then `grow-web.py`, then `build-galaxies.py` — rebuilds `assets/universe/` from DESI, NGC and IC and a gravity simulation (reads 11 GB; rarely needed)
+- `node tools/island.mjs <place> [quality=high] [view ...]` — one galaxy beyond ours, or a viewpoint in it: `40,10,2@50` (degrees around, above, radii), `x,y,z>x,y,z@60` in its recipe's units, or `ship`
+- `node tools/imagined/tear-galaxies.mjs` — rebuilds `assets/imagined/tempest.bin`, the collision of the Tempest (10 s; rarely needed)
 - `node tools/shots.mjs [body ...]` — screenshots into `screenshots/` (not committed)
 
 The browser tools need Playwright: if it is installed globally, `export NODE_PATH=$(npm root -g)`.
@@ -146,6 +148,8 @@ Everything beyond our galaxy. `src/universe/index.js` puts it together; `ctx.uni
 - Autopilot arrives on Earth's side with north up, so a real galaxy is first seen as in photographs. `arriveFrom` and `arriveUp` change that.
 - NGC 205, 221, 224, 292, 598, 3034, 4038, 4039, 4486, 4594 and the Cartwheel are left out of the catalogs, because they get records of their own (or, for 598, a line in `places/spots.js`). For any other, add it to `NAMED` in `tools/universe/build-galaxies.py`. A test fails if one is drawn twice. The space around a record is kept clear of Modeled galaxies.
 
+**Imagined galaxies.** `src/universe/imagined/`: `tempest.js` (particles from a simulation, put into 3D textures by `splat.js`, with `jets.js`), `duel.js` (the black holes inside it, a scene of its own in light-years), `hearth.js` (exact shells through the recipe's `sheets`), `drifter.js` with `strands.js`. `views.js` has their places and axes. The Domes and Beneath the Bell are viewpoints without a scene. The Drifter and the Hearth show more as `radii` shrinks (`REVEAL`).
+
 **Trips.** On the way out the ship looks back at our galaxy until it is small (`WATCH_HOME` in `src/flight/index.js`), and the Cruise gives that part extra time (`GALAXY_SHRINKS` in `src/core/cruise.js`).
 
 **Who owns what in the universe.** When several threads work at once:
@@ -153,7 +157,7 @@ Everything beyond our galaxy. `src/universe/index.js` puts it together; `ctx.uni
 | Area | Files |
 | --- | --- |
 | Real galaxies | `src/universe/places/galaxies.js`, `src/universe/galaxies/`, `assets/galaxies/`, `tools/galaxies/`, `tests/universe/galaxies/` |
-| Imagined galaxies | `src/universe/places/imagined.js`, `src/universe/imagined/`, `tests/universe/imagined/` |
+| Imagined galaxies | `src/universe/places/imagined.js`, `src/universe/imagined/`, `assets/imagined/`, `tools/imagined/`, `tests/universe/imagined/` |
 | Ending and the way home | `src/universe/places/edge.js`, `src/universe/ending/`, a new `src/flight/fall.js`, `goHome` in `src/flight/index.js`, `src/ship/`, `tests/universe/ending/` |
 | Flight, interface and sound | the rest of `src/flight/`, `src/ui/`, `src/audio/`, `src/core/`, `css/`, `tests/ui/`; the telescope in a new `src/flight/telescope.js` |
 | Shared: small, additive changes only | the other files in `src/universe/`, `src/galaxy/scenes.js`, `tests/universe/universe.test.js` |
