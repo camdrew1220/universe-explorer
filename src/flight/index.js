@@ -30,7 +30,8 @@ const LOOK_AT_TARGET_SECONDS = 3; // face the destination this long before arriv
 const LOOK_FROM_VIEWINGS = 5; // or, between stars, from this many viewing distances away
 const LOOK_BACK_LY = 1500; // rising out of the galaxy, turn to see it from this high
 // On a trip to another galaxy, watch our own shrink to a point before turning to what is ahead.
-const WATCH_HOME = Object.freeze({ fromLy: 30000, toLy: 8e6, share: 0.55, untilLeft: 0.3 }); // `share` of the way, and of the time that must be left
+const WATCH_HOME = Object.freeze({ aboveLy: 500, toLy: 8e6, share: 0.55, untilLeft: 0.3 }); // `share` of the way, and of the time that must be left
+const EMPTY_LY = [40000, 150000]; // from the center: where the drifting dust thins out
 const GO_HOME_SECONDS = 30; // unless another Cruise is chosen
 const SKIM_LIMIT_KM_S = 192; // faster than this, touching the safety limit always stops the ship
 const MIN_CRUISE_S = 5; // never squeeze the rest of a trip into less than this
@@ -351,12 +352,19 @@ export function createFlight({ view, system, atlas, settings, events, input, par
     }
   }, () => state.freeCam);
 
+  /** Between the galaxies there is nothing to pass, so only a trace of the dust is left to show motion. */
+  function dustShare() {
+    const [full, thin] = EMPTY_LY;
+    const out = Math.max(0, Math.min(1, (galacticPlace(state.position).centerLy - full) / (thin - full)));
+    return 1 - 0.88 * out;
+  }
+
   /** Leaving for another galaxy, is this the stretch where the Milky Way shrinks behind the ship? */
   function isWatchingHome(position, target) {
     if (!target.extragalactic || !plan.fromHome) return false;
-    const { centerLy, isOutside } = galacticPlace(position);
+    const { centerLy, aboveLy, isOutside } = galacticPlace(position);
     const { trip } = state;
-    return isOutside && centerLy > WATCH_HOME.fromLy && centerLy < WATCH_HOME.toLy && centerLy < WATCH_HOME.share * plan.farLy
+    return (isOutside || Math.abs(aboveLy) > WATCH_HOME.aboveLy) && centerLy < WATCH_HOME.toLy && centerLy < WATCH_HOME.share * plan.farLy
       && trip.remainingSeconds > WATCH_HOME.untilLeft * trip.totalSeconds;
   }
 
@@ -384,6 +392,7 @@ export function createFlight({ view, system, atlas, settings, events, input, par
     const watching = isWatchingHome(position, target);
     const swinging = route.swingKm > 0 && here.remainingKm < Math.max(route.swingKm, viewingDistanceKm(target) * LOOK_FROM_VIEWINGS);
     const lookAtTarget = arrived || swinging || lookingBack || state.trip.remainingSeconds < LOOK_AT_TARGET_SECONDS;
+    plan.direction = direction;
     goal = watching ? lookAlong(directionTo(position, atlas.get('milky-way').position), GALACTIC_NORTH) : lookAtTarget ? lookAt(target) : lookAlong(direction);
     state.orientation = handling.step(state.orientation, dt, { goal });
     // The ship steers itself, so any drag looks around.
@@ -525,8 +534,10 @@ export function createFlight({ view, system, atlas, settings, events, input, par
       view.setCamera({ anchor: state.position, ...cameraView });
       const light = shipLight();
       view.place(dust.object, state.position);
+      const heading = headingOf(state.orientation);
+      const along = state.trip && plan.direction ? dot(heading, plan.direction) : backward ? -1 : 1;
       dust.update({
-        dt, effort, heading: headingOf(state.orientation), backward, cameraOffset: cameraView.offset,
+        dt, effort, heading, along, share: dustShare(), cameraOffset: cameraView.offset,
         hull: ship.framing.hull, sunlit: light.sunlit, enabled: !reducedMotion,
       });
       view.place(ship.root, state.position);

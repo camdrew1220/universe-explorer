@@ -90,15 +90,16 @@ export function createDust() {
   return {
     object,
     /**
-     * @param heading unit vector the nose points along; `backward` flips the drift
+     * @param heading unit vector the nose points along, @param along 1 when flying that way, -1 backward, between while turning
+     * @param share how much of it to show, 0 to 1
      * @param cameraOffset from the ship in km, @param hull { radius, halfLength } in meters
      */
-    update({ dt, effort, heading, backward, cameraOffset, hull, sunlit, enabled }) {
-      const wanted = enabled ? Math.min(1, effort * 6) : 0;
+    update({ dt, effort, heading, along, share, cameraOffset, hull, sunlit, enabled }) {
+      const wanted = enabled ? Math.min(1, effort * 6) * share : 0;
       shown += (wanted - shown) * (1 - Math.exp(-dt / 0.5));
       object.visible = shown > 0.004;
       if (!object.visible) return;
-      const speed = dustDrift(effort) * (backward ? 1 : -1); // specks move opposite to the ship
+      const speed = dustDrift(effort) * -along; // specks move opposite to the ship
       const { uOffset, uStreak, uCamera, uAhead, uHull, uColor } = uniforms;
       uAhead.value.copy(heading);
       uOffset.value.addScaledVector(uAhead.value, speed * Math.min(dt, 0.1));
