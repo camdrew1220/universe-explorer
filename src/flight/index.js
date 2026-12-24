@@ -449,7 +449,8 @@ export function createFlight(ctx) {
     const lookingBack = target.id === 'milky-way' && Math.abs(galacticPlace(position).aboveLy) > LOOK_BACK_LY;
     const watching = isWatchingHome(position, target);
     const swinging = route.swingKm > 0 && here.remainingKm < Math.max(route.swingKm, viewingDistanceKm(target) * LOOK_FROM_VIEWINGS);
-    const lookAtTarget = arrived || swinging || lookingBack || state.trip.remainingSeconds < LOOK_AT_TARGET_SECONDS;
+    // At the end of everything it turns the right way up long before, so that nothing moves on arrival.
+    const lookAtTarget = arrived || swinging || lookingBack || target.group === 'edge' || state.trip.remainingSeconds < LOOK_AT_TARGET_SECONDS;
     plan.direction = direction;
     goal = watching ? lookAlong(directionTo(position, atlas.get('milky-way').position), GALACTIC_NORTH) : lookAtTarget ? lookAt(target) : lookAlong(direction);
     state.orientation = handling.step(state.orientation, dt, { goal });
