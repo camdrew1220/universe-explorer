@@ -167,8 +167,8 @@ const dotShader = (recipe) => `
   ${recipe.veil}` : ''}
   void main() {
     vec3 away = position - uEye;
-    float distance = length(away), sigma = size / distance * focal, drawn = max(sigma, 0.62);
-    float seen = smoothstep(0.05, 0.015, size / distance); // too near to be one soft spot
+    float distance = length(away), wide = abs(size) / distance, sigma = (size < 0.0 ? min(wide, 0.0025) : wide) * focal, drawn = max(sigma, 0.62);
+    float seen = smoothstep(0.05, 0.015, wide); // too near to be one soft spot
     vColor = color * uShown * uExposure * seen * min(light * sigma * sigma / (drawn * drawn), 5.0);
     ${recipe.veil ? 'if (max(vColor.r, max(vColor.g, vColor.b)) > 0.002) vColor *= veil(uEye, position);' : ''}
     gl_Position = max(vColor.r, max(vColor.g, vColor.b)) < 0.002 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * vec4(uToView * away / distance * 10.0, 1.0);
@@ -292,15 +292,15 @@ export async function createIsland(ctx, place, recipe) {
   }
 }
 
-/** Collects single bright things for `dots`. `size` is the radius of the soft spot in units, `light` its brightness in the middle. */
+/** Collects single bright things for `dots`. `size` is the radius of the soft spot in units, `light` its brightness in the middle. A `sharp` one stays a small point from close by. */
 export function makeDots() {
   const dots = { positions: [], colors: [], sizes: [], lights: [] };
   return {
     dots,
-    add([x, y, z], [r, g, b], size, light) {
+    add([x, y, z], [r, g, b], size, light, sharp = false) {
       dots.positions.push(x, y, z);
       dots.colors.push(r, g, b);
-      dots.sizes.push(size);
+      dots.sizes.push(sharp ? -size : size); // the sign tells the shader
       dots.lights.push(light);
     },
   };

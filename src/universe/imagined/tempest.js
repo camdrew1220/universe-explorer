@@ -114,10 +114,10 @@ function clusters({ count, positions, from, gas }, share) {
     if (gas[i] && luck < 0.06) {
       const great = Math.min(9, (1 - random()) ** -0.6);
       const pink = random() < 0.2;
-      bag.add(at, pink ? [1, 0.16, 0.30] : [0.36 + 0.2 * random(), 0.62, 1], (pink ? 0.2 : 0.085) * great ** 0.4, (0.10 + 0.26 * far) * great ** 0.6);
+      bag.add(at, pink ? [1, 0.16, 0.30] : [0.36 + 0.2 * random(), 0.62, 1], (pink ? 0.2 : 0.085) * great ** 0.4, (0.10 + 0.26 * far) * great ** 0.6, !pink);
     } else if (random() < 0.25 + 0.75 * far) {
       const great = Math.min(26, (1 - random()) ** -0.62);
-      bag.add(at, [[1, 0.74, 0.50], [0.58, 0.76, 1], [0.92, 0.72, 1]][from[i]], 0.12, (0.012 + 0.12 * far) * great);
+      bag.add(at, [[1, 0.74, 0.50], [0.58, 0.76, 1], [0.92, 0.72, 1]][from[i]], 0.12, (0.012 + 0.12 * far) * great, true);
     }
   }
   // Bursts: where gas was squeezed, whole crowds of clusters were born at once. They follow the streams their gas is in.
@@ -142,7 +142,7 @@ function clusters({ count, positions, from, gas }, share) {
       for (let n = 0; n < 3; n++) {
         const great = Math.min(10, (1 - random()) ** -0.6);
         const pink = random() < 0.09;
-        bag.add(at.map((x) => x + bell() * 0.4), pink ? [1, 0.10, 0.24] : [0.12 + 0.2 * random(), 0.42, 1], (pink ? 0.26 : 0.07) * great ** 0.4, (pink ? 0.16 : 0.26) * great ** 0.55);
+        bag.add(at.map((x) => x + bell() * 0.4), pink ? [1, 0.10, 0.24] : [0.12 + 0.2 * random(), 0.42, 1], (pink ? 0.26 : 0.07) * great ** 0.4, (pink ? 0.16 : 0.26) * great ** 0.55, !pink);
       }
     }
   }
@@ -183,7 +183,8 @@ export async function create(ctx, place) {
       { size: 3.2, light: 1.1, color: [1, 0.74, 0.46], at: swarm.third },
     ],
     dots: bag.dots,
-    exposure: 1,
+    // The eye gets used to the light inside it, and most of all beside the two black holes.
+    exposure: ({ eye }) => { const far = Math.hypot(...eye); return 0.22 + 0.48 * Math.min(1, far / 25) + 0.3 * Math.min(1, far / 200); },
   });
   return { ...scene, dispose() { scene.dispose(); all.dispose(); heart.dispose(); } };
 }

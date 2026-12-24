@@ -130,7 +130,7 @@ function newborn(all, random, bell, share) {
       for (let n = random() < each % 1 ? -1 : 0; n < Math.floor(each); n++) {
         const at = [x, y, z].map((v, k) => v + bell() * width * (k === 2 ? 1 : 0.55));
         const great = Math.min(9, (1 - random()) ** -0.6);
-        bag.add(at, [0.50 + 0.3 * random(), 0.74, 1], 0.085 * great ** 0.35, 0.22 * fade * great ** 0.6);
+        bag.add(at, [0.50 + 0.3 * random(), 0.74, 1], 0.085 * great ** 0.35, 0.22 * fade * great ** 0.6, true);
       }
       // Now and then a knot: a crowd of them, with a bright head toward the bell and a tail behind.
       next -= 1;
@@ -142,7 +142,7 @@ function newborn(all, random, bell, share) {
       for (let n = 0; n < 34 * rich * share; n++) {
         const back = (random() ** 2) * 9 * rich;
         const at = [x + bell() * 0.5, y + bell() * 0.5, z - back + bell() * 0.4];
-        bag.add(at, random() < 0.12 ? [1, 0.36, 0.58] : [0.56 + 0.3 * random(), 0.80, 1], 0.09, 0.9 * fade * (1 - back / 12) * (0.3 + random()) * (1 - 0.4 * deep));
+        bag.add(at, random() < 0.12 ? [1, 0.36, 0.58] : [0.56 + 0.3 * random(), 0.80, 1], 0.09, 0.9 * fade * (1 - back / 12) * (0.3 + random()) * (1 - 0.4 * deep), true);
       }
     }
   }
@@ -152,7 +152,7 @@ function newborn(all, random, bell, share) {
     const z = low + (1 - low) * random();
     const rib = random() < 0.4 ? (Math.floor(random() * 26) / 26) * 2 * Math.PI + bell() * 0.02 : 2 * Math.PI * random();
     const flat = Math.sqrt(1 - z * z);
-    bag.add([wide * flat * Math.cos(rib) + bell(), wide * flat * Math.sin(rib) + bell(), BELL.middle + lift + high * z + bell()], [0.80, 0.90, 1], 0.075, 0.07 + 0.45 * random() ** 6);
+    bag.add([wide * flat * Math.cos(rib) + bell(), wide * flat * Math.sin(rib) + bell(), BELL.middle + lift + high * z + bell()], [0.80, 0.90, 1], 0.075, 0.07 + 0.45 * random() ** 6, true);
   }
   // Old star clusters in and around the bell, faint and pale.
   for (let i = 0; i < 3800 * share; i++) {
@@ -160,7 +160,7 @@ function newborn(all, random, bell, share) {
     const angle = 2 * Math.PI * random();
     const r = 130 * random() ** 0.8;
     const flat = Math.sqrt(1 - z * z);
-    bag.add([r * flat * Math.cos(angle), r * flat * Math.sin(angle), HEART[2] - 20 + r * z * 0.85], [1, 0.90, 0.84], 0.07, 0.10 + 0.5 * random() ** 4);
+    bag.add([r * flat * Math.cos(angle), r * flat * Math.sin(angle), HEART[2] - 20 + r * z * 0.85], [1, 0.90, 0.84], 0.07, 0.10 + 0.5 * random() ** 4, true);
   }
   return bag.dots;
 }

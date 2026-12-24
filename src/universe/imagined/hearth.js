@@ -94,7 +94,7 @@ function embers(share) {
     const angle = 2 * Math.PI * random();
     const flat = Math.sqrt(1 - z * z);
     const great = Math.min(14, (1 - random()) ** -0.62);
-    bag.add([r * flat * Math.cos(angle), r * flat * Math.sin(angle), r * z * 0.9], warm(random() ** 1.6), 0.09 * great ** 0.3, 0.42 * great ** 0.8);
+    bag.add([r * flat * Math.cos(angle), r * flat * Math.sin(angle), r * z * 0.9], warm(random() ** 1.6), 0.09 * great ** 0.3, 0.42 * great ** 0.8, true);
   }
   for (let n = 0; n < 12; n++) stream(bag, random, bell, share);
   return bag.dots;
@@ -127,7 +127,7 @@ function stream(bag, random, bell, share) {
     for (let n = 0; n < each; n++) {
       const wide = width * (0.6 + 2.2 * t);
       bag.add(at.map((x) => x + bell() * wide), [1, 0.52 - 0.16 * t, 0.28 - 0.12 * t], wide * 1.1, (0.0026 * faint * 5) / each);
-      if (random() < 0.12) bag.add(at.map((x) => x + bell() * wide * 1.2), [1, 0.62, 0.34], 0.10, 0.30 * faint * random());
+      if (random() < 0.12) bag.add(at.map((x) => x + bell() * wide * 1.2), [1, 0.62, 0.34], 0.10, 0.30 * faint * random(), true);
     }
     if (Math.abs(i / steps - body) < 0.5 / steps) {
       bag.add(at, [1, 0.70, 0.42], 0.5, 1.6);
