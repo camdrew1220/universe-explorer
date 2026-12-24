@@ -42,7 +42,7 @@ import { loadPicture } from '../../engine/pictures.js';
 import { SHOW, createRefiner, showUniforms } from '../../engine/refine.js';
 import { HELPERS, TRIANGLE, createBake } from './bake.js';
 import { createCloudStars } from './cloud-stars.js';
-import { HALO, createHalo } from './halo.js';
+import { createHalo, layHalo } from './halo.js';
 
 /** `rays` is how many lines of sight are followed each frame. The picture itself always has the screen's full sharpness (engine/refine.js). */
 const LEVELS = {
@@ -314,7 +314,7 @@ const layOver = ({ halo, vivid = 1, punch = 0 }) => `
   uniform vec4 uRect, uWhole; // the part of the screen the cloud covers, and the part drawn here
   uniform float uShown, uBright, uHalo; // the last is 0 to see the cloud without its halo
   ${SHOW}
-  ${halo ? HALO : ''}
+  ${halo ? layHalo(halo) : ''}
   vec3 graded(vec3 c) {
     float light = dot(c, vec3(0.3, 0.5, 0.2));
     c = max(mix(vec3(light), c, ${vivid.toFixed(3)}), 0.0);
@@ -365,7 +365,7 @@ export async function createCloud(ctx, place, recipe) {
   quad.setIndex([0, 1, 2, 1, 3, 2]);
   const over = new THREE.RawShaderMaterial({
     ...raw, vertexShader: wholeVertex, fragmentShader: layOver(recipe), side: THREE.DoubleSide,
-    uniforms: { ...showUniforms(), ...halo?.uniforms, uWhole: { value: new THREE.Vector4(-1, -1, 1, 1) }, uShown: { value: 0 }, uHalo: { value: 1 }, uBright: { value: 1 } },
+    uniforms: { ...showUniforms(), ...halo?.uniforms, uWhole: { value: new THREE.Vector4(-1, -1, 1, 1) }, uShown: { value: 0 }, uHalo: { value: 1 }, uBright: { value: 1 }, uNoise: { value: ctx.noise }, uEye, uTurn, uSpread, uPixel: march.uniforms.uPixel },
     transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor,
   });
   const overlay = new THREE.Mesh(quad, over);

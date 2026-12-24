@@ -11,6 +11,8 @@
 //   glow       [r, g, b] light of its own, strongest next to the cloud (none)
 //   dust       how much it hides, looking straight through it (0.5)
 //   streaks    [x, y, z]: below 1, it is drawn out that way
+//   wisps      0 to 1: how much of it gathers into fine threads (0). The small picture cannot hold them, so
+//              they are added when it is laid over the screen, at the distance its light comes from on average
 
 import * as THREE from 'three';
 import { compile } from '../../engine/compile.js';
@@ -30,6 +32,7 @@ const fragment = ({ halo, block, lights }, steps) => {
   in vec2 vUv;
   layout(location = 0) out vec4 outFront; // what lies before the cloud: light, and how much shows through
   layout(location = 1) out vec4 outBack;  // and what lies behind it
+  layout(location = 2) out vec4 outFar;   // how far away each of them is, on average
   uniform sampler3D uLight;
   uniform vec3 uEye;
   uniform mat3 uTurn;
@@ -45,11 +48,14 @@ const fragment = ({ halo, block, lights }, steps) => {
     vec3 o = (uEye - AT) / SIZE, d = ray / SIZE;
     float dd = dot(d, d), middle = -dot(o, d) / dd, room = REACH * REACH - dot(o + d * middle, o + d * middle);
     outFront = outBack = vec4(0.0, 0.0, 0.0, 1.0);
+    outFar = vec4(max(middle, 0.0));
     if (room <= 0.0) return;
     float half_ = sqrt(room / dd), start = max(middle - half_, 0.0), end = middle + half_;
     if (end <= start) return;
     float shake = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
     float stride = (end - start) / ${steps}.0;
+    vec2 far = vec2(0.0), sum = vec2(1e-6);
+    far = vec2(max(middle, 0.0)) * sum;
     vec4 side[2] = vec4[2](vec4(0.0, 0.0, 0.0, 1.0), vec4(0.0, 0.0, 0.0, 1.0));
     for (int i = 0; i < ${steps}; i++) {
       float t = start + (float(i) + shake) * stride;
@@ -77,17 +83,39 @@ const fragment = ({ halo, block, lights }, steps) => {
       float left = exp(-step_ * ${(dust * 2.4).toFixed(4)});
       int which = t < middle ? 0 : 1;
       side[which].rgb += side[which].a * lit * step_;
+      far[which] += t * thick * side[which].a;
+      sum[which] += thick * side[which].a;
       side[which].a *= left;
     }
     outFront = side[0];
     outBack = side[1];
+    outFar = vec4(far / sum, 0.0, 1.0);
   }`;
 };
 
 /** GLSL for laying it over: `halo(uv, front, back)`, smoothed with a cubic curve so its large pixels never show. */
-export const HALO = `
+export const layHalo = ({ size, streaks = [1, 1, 1], wisps = 0 }) => `
   uniform sampler2D uFront, uBack;
   uniform vec2 uHaloSize; // of the small picture, in pixels
+  ${wisps ? `precision highp sampler3D;
+  uniform sampler2D uFar;
+  uniform vec3 uEye;
+  uniform mat3 uTurn;
+  uniform vec2 uSpread;
+  uniform float uPixel; // angle of a pixel of the screen
+  ${HELPERS}
+  /** How much more or less there is than the small picture says: 1 on average. Threads on threads, each size bent by the one before. */
+  float wisps(vec3 ray, float t) {
+    vec3 q = (uEye + ray * t) / ${Math.cbrt(size[0] * size[1] * size[2]).toFixed(5)} * ${vec3(streaks)};
+    float blur = log2(max(t * uPixel / ${Math.cbrt(size[0] * size[1] * size[2]).toFixed(5)} * 64.0, 1e-6));
+    vec4 a = textureLod(uNoise, TURN_B * q * 1.7 + 0.2, max(blur + 0.8, 0.0));
+    vec3 bent = TURN_C * q + (a.rgb - 0.5) * 0.10;
+    vec4 b = textureLod(uNoise, bent * 4.3 + 0.4, max(blur + 2.1, 0.0));
+    vec4 c = textureLod(uNoise, TURN_A * (bent + (b.rgb - 0.5) * 0.03) * 11.0 + 0.7, max(blur + 3.5, 0.0));
+    vec3 thread = smoothstep(vec3(0.40, 0.42, 0.42), vec3(0.94), vec3(a.a, b.a, c.a));
+    float w = (0.22 + 1.9 * thread.x * (0.6 + 0.8 * a.b)) * (0.35 + 1.55 * thread.y * thread.y + 0.5 * b.b) * (0.62 + 0.85 * thread.z);
+    return mix(1.0, w, ${wisps.toFixed(3)});
+  }` : ''}
   vec4 smoothly(sampler2D map, vec2 a, vec2 b, vec2 g) {
     return mix(mix(textureLod(map, b, 0.0), textureLod(map, vec2(a.x, b.y), 0.0), g.x), mix(textureLod(map, vec2(b.x, a.y), 0.0), textureLod(map, a, 0.0), g.x), g.y);
   }
@@ -99,6 +127,12 @@ export const HALO = `
     vec2 a = clamp(i - 1.0 + w1 / g, vec2(0.5), last) / whole, b = clamp(i + 1.0 + w3 / (w2 + w3), vec2(0.5), last) / whole;
     front = smoothly(uFront, a, b, g);
     back = smoothly(uBack, a, b, g);
+    ${wisps ? `if (max(max(front.r, front.g), max(back.r, back.g)) < 1e-4) return;
+    vec2 away = textureLod(uFar, clamp(at + 0.5, vec2(0.5), last) / whole, 0.0).rg;
+    vec3 ray = normalize(uTurn * vec3(mix(uWhole.xy, uWhole.zw, uv) * uSpread, -1.0));
+    float w0_ = wisps(ray, away.x), w1_ = wisps(ray, away.y);
+    front = vec4(front.rgb * w0_, pow(front.a, w0_));
+    back = vec4(back.rgb * w1_, pow(back.a, w1_));` : ''}
   }`;
 
 /** @returns {{ min, size, uniforms, prepare(), draw(camera, rect, screen), dispose() }} `min` and `size` are the box it fills */
@@ -106,7 +140,7 @@ export function createHalo({ view, settings, noise }, recipe, light) {
   const { renderer } = view;
   const { pixels, steps } = LEVELS[settings.get('quality')] ?? LEVELS.medium;
   const { at, size, reach = 2.6 } = recipe.halo;
-  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, count: 2 });
+  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, count: 3 });
   const material = new THREE.RawShaderMaterial({
     glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, vertexShader: TRIANGLE, fragmentShader: fragment(recipe, steps),
     uniforms: {
@@ -120,7 +154,7 @@ export function createHalo({ view, settings, noise }, recipe, light) {
   triangle.frustumCulled = false;
   const scene = new THREE.Scene().add(triangle);
   const camera = new THREE.Camera();
-  const uniforms = { uFront: { value: target.textures[0] }, uBack: { value: target.textures[1] }, uHaloSize: { value: new THREE.Vector2(1, 1) } };
+  const uniforms = { uFront: { value: target.textures[0] }, uBack: { value: target.textures[1] }, uFar: { value: target.textures[2] }, uHaloSize: { value: new THREE.Vector2(1, 1) } };
   let last = null;
 
   return {
