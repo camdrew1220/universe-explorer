@@ -171,8 +171,8 @@ const fragment = (recipe, { steps, fine }, voxels) => `
         float stride = min((first + grow * t) * pace * (2.0 - clear.g), end - t);
         ${recipe.beads ? `if (t < ${recipe.beads[1].toFixed(4)}) stride = min(stride, ${recipe.beads[0].toFixed(5)} + 0.03 * t);` : ''}
         // Dust has edges worth seeing, so it is crossed in small steps.
-        // Most thin dust is worn away to nothing below, so where none was found the steps soon grow again.
-        if (careful > 0.0) { stride = min(stride, careful); careful = max(careful * (1.10 - 0.06 * clear.g + 0.25 * smoothstep(0.03, 0.0, found)), 1e-9); }
+        // Much of it is worn away to nothing below. Behind other dust, where little shows, the steps then soon grow again.
+        if (careful > 0.0) { stride = min(stride, careful); careful = max(careful * (1.10 - 0.06 * clear.g + 0.3 * (1.0 - clear.g) * smoothstep(0.03, 0.0, found)), 1e-9); }
         if (i > 0.8 * STEPS) stride = max(stride, min((end - t) / (STEPS - i), end - t)); // always gets to the end
         float here = t + stride * shake;
         t += stride;
@@ -182,7 +182,7 @@ const fragment = (recipe, { steps, fine }, voxels) => `
         if (baked.r > 0.02) {
           float fine = voxel * (0.55 + here / (voxel * 420.0)) * FINE;
           if (here < 3.16 * NEAR && clear.g > 0.04) fine = min(fine, 0.005 * WEB + here * 0.015);
-          if (careful == 0.0 && stride > fine * 1.5 && baked.r * DUST * stride * clear.g > 0.05 && i < 0.8 * STEPS) {
+          if (careful == 0.0 && stride > fine * 1.5 && baked.r * DUST * stride * clear.g > 0.02 && i < 0.8 * STEPS) {
             // Back to where the dust began, in the same turn: a turn of the loop costs far more than this look.
             careful = fine;
             t -= stride;
