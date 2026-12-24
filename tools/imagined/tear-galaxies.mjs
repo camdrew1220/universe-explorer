@@ -5,7 +5,8 @@
 // particles x, y, z (2 bytes each, in units of 0.02 thousand light-years), then a byte each: which galaxy it
 // came from (lowest 2 bits), whether it is gas (the next bit) and how far from its middle it was (the rest, 0 to 31). In random order, so any first part is a fair sample.
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { createRandom, tear } from './tear.mjs';
+import { createRandom } from '../../src/universe/imagined/random.js';
+import { tear } from './tear.mjs';
 
 const COUNT = 240000;
 const UNIT = 0.02;

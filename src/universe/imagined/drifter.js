@@ -2,7 +2,7 @@
 // It falls through the hot gas of a galaxy cluster along Z, and that gas blows its own out behind it.
 // The bell is thin veils of stars, drawn exactly where the ray meets them. New stars are born all along its tentacles.
 
-import { createRandom } from '../../galaxy/nebulae/cloud-stars.js';
+import { createRandom } from './random.js';
 import { createIsland, makeDots } from '../island.js';
 import { makeTexture, pack, run, splat } from './splat.js';
 import { BELL, strands } from './strands.js';
@@ -188,7 +188,7 @@ export async function create(ctx, place) {
       { at: [0, 0, BELL.middle + 20], size: 85, squash: [1, 1, 1.2], color: [0.55, 0.66, 1.0], light: 0.016 },
     ],
     dots: newborn(all, random, bell, { low: 0.45, medium: 0.8, high: 1 }[quality] ?? 0.8),
-    exposure: 1,
+    exposure: ({ radii }) => 1 + 0.45 * Math.min(1, radii / 2.4), // it is faint, and the eye gets used to the dark around it
   });
   const smooth = (x) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
   return {

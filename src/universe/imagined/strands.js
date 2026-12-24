@@ -2,7 +2,7 @@
 // on its way down, the way roots do, so they quietly echo the roots of the ship. In real jellyfish galaxies,
 // gas blown out of the galaxy trails behind it in strands like these. Pure math, in thousands of light-years.
 
-import { createRandom } from '../../galaxy/nebulae/cloud-stars.js';
+import { createRandom } from './random.js';
 
 export const BELL = Object.freeze({ middle: 285, rim: 106 }); // where its rim is, and how wide
 const STEP = 3;

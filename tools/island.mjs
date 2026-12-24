@@ -28,9 +28,10 @@ await page.evaluate(async ({ quality, id }) => {
     await universe.whenReady();
   }
   loop.step(0.016);
-  if (!galaxy.sceneOf(id)) throw new Error(`${id} has no scene`);
+  const scene = galaxy.sceneOf(id) ?? galaxy.sceneOf(universe.islands.leader?.id); // a viewpoint may have none of its own
+  if (!scene) throw new Error(`${id} has no scene`);
   globalThis.shots = {
-    place: atlas.get(id), scene: galaxy.sceneOf(id), ui: document.getElementById('ui'),
+    place: atlas.get(id), scene, ui: document.getElementById('ui'),
     frames: await import(new URL('./src/core/frames.js', location.href).href), v: await import(new URL('./src/core/vec3.js', location.href).href), view,
   };
 }, { quality: options.quality, id });

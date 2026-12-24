@@ -5,11 +5,10 @@
 // light that escapes with them makes the thin gas above and below glow. Around both lies a wide disk with a hole swept
 // clear in its middle, and two streams of gas fall across the gap, as ALMA has seen around young double stars.
 
-import { createRandom } from '../../galaxy/nebulae/cloud-stars.js';
+import { createRandom } from './random.js';
 import { createIsland, makeDots } from '../island.js';
-import { TEMPEST_AXES } from './views.js';
+import { APART, TEMPEST_AXES } from './views.js';
 
-export const APART = 7.5; // light-years from the middle to each black hole
 const BLOCK = { min: [-52, -52, -30], size: [104, 104, 60] };
 const LEAN = [0.30, -0.22]; // how far each ring of dust is tipped, in radians
 const GAP = 17; // the inner edge of the wide disk
@@ -166,6 +165,7 @@ export async function create(ctx, place) {
     dots: lights(share).dots,
     exposure: 1,
   });
+  scene.object.traverse((part) => { part.renderOrder += 10; }); // in front of the Tempest
   const { update } = scene;
   // It is not a galaxy, so nothing melts it in: it comes out of the glare of the Tempest's heart by itself.
   scene.update = (state) => {

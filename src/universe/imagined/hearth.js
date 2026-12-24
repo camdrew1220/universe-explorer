@@ -4,7 +4,7 @@
 // in turn on either side. Many galaxies have fallen in here, most of them along the same line (Z).
 
 import * as THREE from 'three';
-import { createRandom } from '../../galaxy/nebulae/cloud-stars.js';
+import { createRandom } from './random.js';
 import { createIsland, makeDots } from '../island.js';
 import { HEARTH_AXES } from './views.js';
 

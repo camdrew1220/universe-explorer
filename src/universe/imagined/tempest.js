@@ -2,7 +2,7 @@
 // comes from a small simulation (tools/imagined/tear-galaxies.mjs): two of them have just become one, and the
 // third is being torn as it swings past. Where the gas of two galaxies meets, it is shocked and glows red.
 
-import { createRandom } from '../../galaxy/nebulae/cloud-stars.js';
+import { createRandom } from './random.js';
 import { createIsland, makeDots } from '../island.js';
 import { jets } from './jets.js';
 import { makeTexture, pack, run, splat } from './splat.js';
@@ -184,7 +184,7 @@ export async function create(ctx, place) {
     ],
     dots: bag.dots,
     // The eye gets used to the light inside it, and most of all beside the two black holes.
-    exposure: ({ eye }) => { const far = Math.hypot(...eye); return 0.22 + 0.48 * Math.min(1, far / 25) + 0.3 * Math.min(1, far / 200); },
+    exposure: ({ eye }) => { const far = Math.hypot(...eye); return (0.015 + 0.685 * Math.min(1, far / 25) ** 0.8) + 0.3 * Math.min(1, far / 200); },
   });
   return { ...scene, dispose() { scene.dispose(); all.dispose(); heart.dispose(); } };
 }

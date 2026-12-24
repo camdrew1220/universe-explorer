@@ -2,18 +2,10 @@
 // gas of their disks, step by step, as astronomers first did it in 1972. Lengths are in thousands of
 // light-years, times in millions of years, so a speed of 1 is a thousandth of the speed of light.
 
+import { createRandom } from '../../src/universe/imagined/random.js';
+
 const RAD = Math.PI / 180;
 const CLOUD = 110; // particles in a cloud of gas
-
-export function createRandom(seed) {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /** Pull of one galaxy and its dark matter, per unit of distance: its stars circle at the same speed everywhere, out to its edge. */
 function pull(d2, { speed, core, edge }) {

@@ -15,7 +15,7 @@ const viewpoint = (id, name, near, axes, place, extra) => ({
 
 export const IMAGINED_GALAXIES = [
   galaxy('pale-drifter', 'The Pale Drifter', DRIFTER_AT, DRIFTER_AXES, {
-    radiusLy: 400000, viewingLy: 1.05e6, arriveFrom: along(DRIFTER_AXES, [1, 0.35, -0.3]),
+    radiusLy: 400000, viewingLy: 0.95e6, arriveFrom: along(DRIFTER_AXES, [1, 0.35, -0.3]),
     scene: () => import('../imagined/drifter.js'),
     galaxy: { magnitude: -21.8, redness: 0.2, up: DRIFTER_AXES[2], luck: 0.4 },
     note: 'Made up, inspired by the jellyfish galaxies that Hubble has seen. Nobody knows what is here.',
@@ -66,8 +66,8 @@ export const IMAGINED_GALAXIES = [
     seen: 'The shells and streams of NGC 474; giant galaxies left alone in “fossil groups”; and star clusters by the thousand around M87, seen by Hubble.',
     rows: [['Newest stars', 'About 10 billion years old'], ['Star clusters', 'Tens of thousands']],
   }),
-  viewpoint('domes', 'The Domes', 'hearth', HEARTH_AXES, [0, 0, -40], {
-    radiusLy: 60000, viewingLy: 165000, arriveFrom: along(HEARTH_AXES, [0.9, 0.4, -0.12]),
+  viewpoint('domes', 'The Domes', 'hearth', HEARTH_AXES, [0, 0, 62], {
+    radiusLy: 60000, viewingLy: 165000, arriveFrom: along(HEARTH_AXES, [0.9, 0.4, -0.06]),
     note: 'Made up, inspired by real old galaxies with shells around them. Nobody knows what is here.',
     summary: 'Among the shells of the Hearth. From here they stand inside one another like domes, all in the same old light. '
       + 'Each marks where the stars of a fallen galaxy slow down, turn and fall back in.',
