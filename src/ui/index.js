@@ -12,6 +12,7 @@ import { createFrameRate } from './frame-rate.js';
 import { createGalaxyMap } from './galaxy-map.js';
 import { createGuide } from './guide.js';
 import { createHud, speedName } from './hud.js';
+import { createIdleClock, watchInput } from './idle.js';
 import { createInfo } from './info.js';
 import { createLabels } from './labels.js';
 import { createMenu } from './menu.js';
@@ -19,6 +20,7 @@ import { createPhoto } from './photo.js';
 
 const REFRESH_MS = 100;
 const MESSAGE_MS = 6000;
+const FADE_MS = 1500; // a little longer than the fade in css/ui.css
 
 export function createUI(ctx, root) {
   const { view, atlas, settings, events, input, flight } = ctx;
@@ -74,7 +76,9 @@ export function createUI(ctx, root) {
 
   function panelsChanged() {
     showMap();
+    wake();
     root.classList.toggle('has-info', info.isOpen);
+    root.classList.toggle('has-destinations', destinations.isOpen); // they have their own trip buttons
     input.blocked = titleOn() || menu.isOpen || destinations.isOpen;
     boxesAge = Infinity;
     redrawAt = 0;
@@ -115,6 +119,26 @@ export function createUI(ctx, root) {
     settings.set('muted', !settings.get('muted'));
     say(settings.get('muted') ? 'Sound off.' : 'Sound on.');
   }
+
+  // Fading ---------------------------------------------------------------
+  const clock = createIdleClock();
+  let isFaded = false;
+  let fadedAt = 0;
+  function fade(on) {
+    if (on === isFaded) return;
+    isFaded = on;
+    fadedAt = performance.now();
+    root.classList.toggle('is-idle', on);
+    view.canvas.style.cursor = on ? 'none' : '';
+  }
+  function wake() {
+    clock.touch(performance.now());
+    fade(false);
+  }
+  const hands = watchInput(wake);
+  /** Things to read, answer or type in keep the display on. So does moving through the buttons with Tab. */
+  const inUse = () => !settings.get('fadeDisplay') || ctx.params.has('paused') || titleOn() || menu.isOpen || destinations.isOpen || photo.isOpen
+    || info.isOpen || guide.isOpen || hands.isHeld || Boolean(root.querySelector(':focus-visible'));
 
   /** Finds the part of the screen without panels, for arrows and names. */
   function measure() {
@@ -228,6 +252,7 @@ export function createUI(ctx, root) {
     update(frame) {
       frameRate.add(frame.dt);
       const now = performance.now();
+      fade(clock.check(now, inUse()));
       if (now >= redrawAt || ctx.loop.frame.dt === 0) {
         redrawAt = now + REFRESH_MS;
         if (photo.isOpen) photo.draw();
@@ -247,7 +272,7 @@ export function createUI(ctx, root) {
         }
       }
       if (photo.isOpen) return;
-      labels.draw(clearArea, taken);
+      if (!isFaded || now - fadedAt < FADE_MS) labels.draw(clearArea, taken);
       if (map.isOpen) map.draw(frame.dt);
     },
   };

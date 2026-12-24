@@ -21,7 +21,7 @@ const FRAGMENT = /* glsl */`
   uniform sampler2D uRing;   // opacity, albedo, dustiness
   uniform vec2 uSpan;
   uniform vec3 uColor, uEye, uSun, uAxes;
-  uniform float uLight, uStrength, uSunSize, uRadiusKm, uFine, uShown;
+  uniform float uTrace, uLight, uStrength, uSunSize, uRadiusKm, uFine, uShown;
   uniform vec3 uPlanetShine;
   ${NOISE}
 
@@ -82,6 +82,8 @@ const FRAGMENT = /* glsl */`
     // Sunlight bounced off the planet's day side.
     float facing = 0.5 + 0.5 * dot(normalize(vPlace), uSun);
     color += uColor * albedo * uPlanetShine * (1.0 - exp(-depth / mu)) * facing * facing / (r * r);
+    // A trace of light in the planet's shadow, so it reads as a shadow and not as a missing piece.
+    color += uColor * albedo * vec3(0.82, 0.93, 1.12) * uTrace * (1.0 - exp(-depth / mu)) * (1.0 - open);
     gl_FragColor = vec4(min(color * uLight, 40.0), 1.0 - exp(-depth / mu)) * uShown;
   }`;
 
@@ -119,6 +121,7 @@ export function createRing(body, quality, maxTextureSize) {
       uAxes: { value: new THREE.Vector3(body.radiiKm[0], body.radiiKm[2], body.radiiKm[1]).divideScalar(planetKm) },
       uLight: { value: 1 },
       uStrength: { value: system.light ?? 1 },
+      uTrace: { value: system.trace ?? 0 },
       uSunSize: { value: 0.001 },
       uRadiusKm: { value: planetKm },
       uShown: { value: 1 },

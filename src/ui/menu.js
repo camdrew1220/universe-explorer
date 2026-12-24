@@ -59,6 +59,7 @@ const SETTINGS = [
     { key: 'cooler', name: 'Cooler and quieter', note: 'Draws 30 frames a second, and takes a little longer to sharpen clouds after you stop moving. They end up just as sharp.' },
     { key: 'labels', name: 'Names of places' },
     { key: 'markers', name: 'Target and direction markers' },
+    { key: 'fadeDisplay', name: 'Fade the display when you are not using it', note: 'After 4 seconds without input, only the label that says how real the view is stays. Any movement or key brings the rest back.' },
     { key: 'galaxyMap', name: 'Galaxy map', note: 'Shows where you are in the Milky Way.' },
     { key: 'lightFromHome', name: 'Light from home', note: 'Between the stars, tells when the light now reaching you left Earth, and what was happening then.' },
     { key: 'beltOverlay', name: 'Show where the belts are', note: 'Outlines the asteroid and Kuiper belts. In reality they look empty.' },

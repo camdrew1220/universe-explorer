@@ -26,7 +26,9 @@ const HEADER = `
 const SHRINK = `${HEADER}
   uniform bool first;
   vec3 bright(vec3 c) {
-    c = clamp(c, 0.0, 60.0);
+    // Limited by how bright it looks, not channel by channel, or every color would turn white.
+    c = clamp(c, 0.0, 65000.0);
+    c *= min(1.0, 60.0 / max(dot(c, vec3(0.2126, 0.7152, 0.0722)), 1e-4));
     float peak = max(c.r, max(c.g, c.b));
     float knee = clamp(peak - 1.6, 0.0, 0.8);
     float kept = max(peak - 2.0, knee * knee / 1.6);

@@ -2,6 +2,7 @@
 // See "The galaxy" in CLAUDE.md for who owns what in here.
 
 import { LIGHT_SPEED_KM_S } from '../core/units.js';
+import { createExtents } from './extents.js';
 import { createMilkyWay } from './milky-way/index.js';
 import { createNoise } from './noise.js';
 import { createScenes } from './scenes.js';
@@ -17,6 +18,7 @@ export function createGalaxy(ctx) {
   const milkyWay = createMilkyWay(ctx, noise);
   const suns = createSuns(ctx);
   const scenes = createScenes(ctx);
+  const extents = createExtents(ctx, scenes);
   // The title film draws its own galaxy.
   ctx.events.on('title:started', () => { milkyWay.hide(); suns.hide(); scenes.hide(); });
   let settled = 0;
@@ -46,6 +48,8 @@ export function createGalaxy(ctx) {
     /** How true a place looks right now. @returns {{label: string, note: string}} */
     accuracyOf: (place) => scenes.accuracyOf(place) ?? { label: place.label, note: place.note },
     sceneOf: (id) => scenes.sceneOf(id),
+    /** What can be seen of a nebula or region: `{ position, wide, high }`, or null while that is not known. See extents.js. */
+    extentOf: (place) => extents.of(place),
     /** Settles when the galaxy and every scene now wanted can be drawn. For pictures and checks. */
     async whenReady() {
       while (!milkyWay.ready) {
@@ -65,6 +69,7 @@ export function createGalaxy(ctx) {
       milkyWay.update(lyFromHome, { crowded: scenes.crowded });
       suns.update(frame);
       scenes.update(frame);
+      extents.update(frame);
     },
   };
 }

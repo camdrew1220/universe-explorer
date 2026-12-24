@@ -3,18 +3,23 @@
 import { formatDistance } from '../core/units.js';
 import { LEFT_HOME_KM } from '../core/atlas.js';
 import { distanceKm, moveKm } from '../core/frames.js';
-import { galacticPlace } from '../core/navigation.js';
+import { currentPlace, galacticPlace } from '../core/navigation.js';
 import { rotate, vec } from '../core/vec3.js';
 import { h, setHidden, setText } from './dom.js';
 import { edgeArrow, isClear, isCovered, placeLabels, ringCover } from './label-layout.js';
+import { createOutline } from './outline.js';
+import { namesAllowed } from './visiting.js';
 
 const RANK = { star: 700, planet: 600, dwarf: 400, moon: 200, 'black-hole': 700, nebula: 650, region: 650, cluster: 640, 'neutron-star': 300, galaxy: 100 };
 const CROWD_PX = 34; // among the stars, a lesser name this close to a greater one is left out
 const FORWARD = vec(0, 0, -1);
-const reticleSize = (spot) => Math.max(26, 2 * (spot.radiusPx + Math.min(spot.radiusPx * 0.1, 10)));
+/** Width or height of the brackets around something that reaches `half` as many pixels to each side. */
+const bracket = (half) => Math.max(26, 2 * (half + Math.min(half * 0.1, 10)));
 const move = (node, x, y) => { node.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; };
 
-export function createLabels({ view, system, atlas, flight, settings }) {
+export function createLabels(ctx) {
+  const { view, system, atlas, flight, settings } = ctx;
+  const outline = createOutline(ctx);
   const layer = h('div.labels', {});
   const sun = system.get('sun');
   const names = new Map([...system.bodies, ...atlas.places.filter(({ drawn }) => drawn)].map((body) => {
@@ -52,16 +57,18 @@ export function createLabels({ view, system, atlas, flight, settings }) {
     if (!(body.kind === 'moon' || (body.galactic && body.parent)) || spot.radiusPx > 1.5) return true;
     const parent = spots.get(body.parent);
     if (!parent) return true;
-    return Math.hypot(parent.x - spot.x, parent.y - spot.y) > Math.max(26, parent.radiusPx * 1.05);
+    const [dx, dy] = [parent.x - spot.x, parent.y - spot.y];
+    return Math.hypot(dx, dy) > Math.max(26, parent.radiusPx * 1.05) && Math.hypot(dx / parent.rx, dy / parent.ry) > 1.05; // clear of its rings too
   }
 
   function drawNames(spots, blockers, taken, away) {
     const wanted = [];
     if (settings.get('labels')) {
+      const allowed = namesAllowed(currentPlace(flight.state, atlas), flight.state.targetId);
       for (const entry of names.values()) {
         const { body } = entry;
         const spot = spots.get(body.id);
-        if (!spot) continue;
+        if (!spot || !allowed(body)) continue;
         const isTarget = body.id === flight.state.targetId;
         if (!spot.onScreen || isCovered(spot, blockers) || !(isTarget || isApart(body, spot, spots))) continue;
         if (!entry.width) {
@@ -70,8 +77,9 @@ export function createLabels({ view, system, atlas, flight, settings }) {
           entry.height = entry.node.offsetHeight;
         }
         wanted.push({
-          entry, x: spot.x, y: spot.y, radiusPx: spot.radiusPx, width: entry.width, height: entry.height, slot: entry.slot, rings: ringsOf(body, spot),
-          frame: isTarget && settings.get('markers') ? reticleSize(spot) / 2 : 0,
+          entry, x: spot.x, y: spot.y, radiusPx: spot.radiusPx, rx: spot.rx, ry: spot.ry, width: entry.width, height: entry.height, slot: entry.slot, rings: ringsOf(body, spot),
+          frame: isTarget && settings.get('markers') ? bracket(spot.rx) / 2 : 0,
+          frameY: isTarget && settings.get('markers') ? bracket(spot.ry) / 2 : 0,
           crowd: away && !isTarget ? CROWD_PX : 0,
           priority: isTarget ? 1e4 : away && body === sun ? 2000 : RANK[body.kind] + Math.min(150, spot.radiusPx) + Math.log10(body.radiusKm),
         });
@@ -100,17 +108,19 @@ export function createLabels({ view, system, atlas, flight, settings }) {
 
     const target = on && state.targetId ? atlas.get(state.targetId) : null;
     const spot = target && spots.get(target.id);
-    const size = spot ? reticleSize(spot) : 0;
+    const wide = spot ? bracket(spot.rx) : 0;
+    const high = spot ? bracket(spot.ry) : 0;
     const visible = Boolean(spot) && isClear(spot, area);
-    setHidden(reticle, !visible || size > view.size.height * 1.1);
+    setHidden(reticle, !visible || high > view.size.height * 1.1 || wide > view.size.width * 1.1);
     if (!reticle.hidden) {
-      move(reticle, spot.x - size / 2, spot.y - size / 2);
-      reticle.style.width = reticle.style.height = `${Math.round(size)}px`; // whole pixels, so it is redrawn less often
+      move(reticle, spot.x - wide / 2, spot.y - high / 2);
+      reticle.style.width = `${Math.round(wide)}px`; // whole pixels, so it is redrawn less often
+      reticle.style.height = `${Math.round(high)}px`;
       reticle.classList.toggle('is-covered', isCovered(spot, blockers));
     }
     // No arrow while the target's disk still reaches into view.
-    const inView = spot && spot.inFront && spot.x + spot.radiusPx > area.left && spot.x - spot.radiusPx < area.right
-      && spot.y + spot.radiusPx > area.top && spot.y - spot.radiusPx < area.bottom;
+    const inView = spot && spot.inFront && spot.x + spot.rx > area.left && spot.x - spot.rx < area.right
+      && spot.y + spot.ry > area.top && spot.y - spot.ry < area.bottom;
     setHidden(arrow, !spot || Boolean(inView));
     if (!arrow.hidden) {
       const edge = edgeArrow(spot, area);
@@ -133,7 +143,7 @@ export function createLabels({ view, system, atlas, flight, settings }) {
         const counts = away ? body.galactic || body === sun : !body.galactic;
         if (!counts && body.id !== flight.state.targetId) continue;
         if (body.kind === 'galaxy' && !galacticPlace(flight.state.position).isOutside) continue; // you are in it
-        const spot = view.project(body.position, body.radiusKm);
+        const spot = outline(body);
         spots.set(body.id, spot);
         if (spot.inFront && spot.radiusPx > 2 && body.solid !== false) blockers.push(spot);
       }

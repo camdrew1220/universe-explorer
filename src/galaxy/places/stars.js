@@ -56,13 +56,13 @@ export const STARS = [
   trappist('h', 0.06189, 18.772866, 7249.606, 89.81, 0.755),
 
   {
-    id: 'pleiades', name: 'The Pleiades', kind: 'cluster', group: 'clusters', at: { ra: 56.601, dec: 24.114, ly: 444 }, radiusLy: 13,
+    id: 'pleiades', name: 'The Pleiades', kind: 'cluster', group: 'clusters', at: { ra: 56.601, dec: 24.114, ly: 444 }, radiusLy: 13, seenLy: 6,
     label: 'real', drawn: true, scene: () => import('../stars/pleiades.js'), loadLy: 260,
     arriveFrom: directionFromGalactic(192, -20), arriveUp: NORTH, // the bright side of the Milky Way behind it
     note: 'All 1,131 stars are real, with their measured places and colors. Each is at its most likely distance. The blue dust between them is real, but its depth and strands are filled in.',
   },
   {
-    id: 'omega-centauri', name: 'Omega Centauri', kind: 'cluster', group: 'clusters', at: { ra: 201.697, dec: -47.4795, ly: 17700 }, radiusLy: 75,
+    id: 'omega-centauri', name: 'Omega Centauri', kind: 'cluster', group: 'clusters', at: { ra: 201.697, dec: -47.4795, ly: 17700 }, radiusLy: 75, seenLy: 40,
     label: 'modeled', drawn: true, scene: () => import('../stars/omega-centauri.js'), loadLy: 5000,
     arriveFrom: directionFromGalactic(205, -4), arriveUp: NORTH, // from outside the galaxy, which spreads out below the cluster
     note: 'Its 17,557 brightest stars are where we see them on the sky, with their measured colors. How deep each one lies is filled in, and so are fainter stars: a small part of the ten million that are there.',
