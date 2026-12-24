@@ -143,6 +143,8 @@ export function createUniverse(ctx) {
     },
     /** The label for open space between the galaxies, or null inside our own. */
     get accuracy() { return Math.hypot(...eye) < LEFT_GALAXY_LY / LY_PER_MPC ? null : Math.hypot(...eye) < MAPPED_MPC ? BETWEEN : FILLED_IN; },
+    /** The galaxies with measured places, as columns, once they are loaded, or null. For the map. */
+    get measured() { return herds.length > 1 ? herds.slice(0, 2).map(({ herd }) => herd) : null; },
     islands,
     field,
     ending,
@@ -172,8 +174,9 @@ export function createUniverse(ctx) {
       ending.update(frame);
       veil.update();
       islands.update(frame);
-      // The eye gets used to the brightest galaxy nearby, whichever it is.
+      // The eye gets used to the brightest galaxy nearby, whichever it is. A telescope gathers light for it.
       let dark = 1;
+      const gathered = state.telescope ? smooth(Math.log(2), Math.log(40), Math.log(state.telescope.power)) : 0;
       const cards = [];
       const mapped = mapShare(atlas.lyFromHome(view.cameraPosition()));
       for (const place of named) {
@@ -184,9 +187,10 @@ export function createUniverse(ctx) {
         if (place.galaxy.inSkyMap) share *= 1 - mapped; // Gaia's map of the sky holds it already
         if (share > 0) cards.push({ place: [km.x, km.y, km.z].map((value) => value / KM_PER_MPC), share, ...lookOf(place) });
       }
+      dark = Math.max(dark, gathered);
       const { limit } = level();
       field.update({
-        eye, calm, named: cards, exposure: ctx.sky.dimming * THREE.MathUtils.lerp(HOME_EXPOSURE, EXPOSURE, dark) * (1 - QUIET * ending.calm), limit: THREE.MathUtils.lerp(HOME_LIMIT, limit, dark ** 0.7),
+        eye, calm, named: cards, exposure: ctx.sky.dimming * THREE.MathUtils.lerp(HOME_EXPOSURE, EXPOSURE, dark) * (1 - QUIET * ending.calm), limit: THREE.MathUtils.lerp(HOME_LIMIT, limit, dark ** 0.7) + (state.telescope ? 5 * Math.log10(state.telescope.power) : 0),
       });
     },
   };

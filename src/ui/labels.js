@@ -71,12 +71,13 @@ export function createLabels(ctx) {
 
   function drawNames(spots, blockers, taken, away) {
     const wanted = [];
+    const aimedAt = flight.state.telescope?.placeId; // its card already says its name
     if (settings.get('labels')) {
       const allowed = namesAllowed(currentPlace(flight.state, atlas), flight.state.targetId);
       for (const entry of names.values()) {
         const { body } = entry;
         const spot = spots.get(body.id);
-        if (!spot || !allowed(body)) continue;
+        if (!spot || !allowed(body) || body.id === aimedAt) continue;
         const isTarget = body.id === flight.state.targetId;
         if (!spot.onScreen || isCovered(spot, blockers) || !(isTarget || isApart(body, spot, spots))) continue;
         if (!entry.width) {
@@ -112,7 +113,7 @@ export function createLabels(ctx) {
     const on = settings.get('markers');
     const { state } = flight;
     const ahead = view.project(moveKm(state.position, rotate(state.orientation, FORWARD), 1e6));
-    setHidden(heading, !on || !ahead.onScreen);
+    setHidden(heading, !on || !ahead.onScreen || Boolean(state.telescope));
     if (!heading.hidden) move(heading, ahead.x, ahead.y);
 
     const target = on && state.targetId ? atlas.get(state.targetId) : null;
@@ -129,7 +130,7 @@ export function createLabels(ctx) {
     // No arrow while the target's disk still reaches into view.
     const inView = spot && spot.inFront && spot.x + spot.rx > area.left && spot.x - spot.rx < area.right
       && spot.y + spot.ry > area.top && spot.y - spot.ry < area.bottom;
-    setHidden(arrow, !spot || Boolean(inView));
+    setHidden(arrow, !spot || Boolean(inView) || Boolean(state.telescope));
     if (!arrow.hidden) {
       const edge = edgeArrow(spot, area);
       move(arrow, edge.x, edge.y);

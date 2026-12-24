@@ -145,6 +145,7 @@
 #ui .unselect { min-height: 24px; min-width: 24px; margin-right: auto; padding: 0; font-size: 12px; }
 #ui :is(.unselect, .keep) { flex: none; }
 #ui .keep { min-height: 24px; padding: 1px 7px; font-size: 12px; }
+#ui .skip-trip { flex: 1; color: var(--dim); }
 #ui .stop-trip { flex: 1; border-color: var(--amber); color: var(--amber); }
 #ui .trip-style { display: flex; align-items: center; gap: 4px; margin-top: 4px; }
 #ui .trip-style button { flex: 1 1 auto; min-height: 26px; padding: 1px 5px; font-size: 12px; }
@@ -256,6 +257,24 @@
 #ui .map-zoom { display: flex; gap: 4px; margin-left: auto; }
 #ui .map-zoom button { min-height: 26px; width: 30px; padding: 0; font-size: 16px; }
 
+/* The telescope */
+#ui .scope {
+  left: 50%; translate: -50% 0; bottom: calc(var(--dash) + 6px); flex-direction: row; align-items: center; gap: 16px; padding: 9px 10px 9px 16px;
+  background: rgb(11 12 16 / .78); white-space: nowrap;
+}
+#ui .scope-found { display: flex; align-items: center; gap: 8px; }
+#ui .scope-found > div:first-child { margin-right: 12px; }
+#ui .scope-name { display: flex; align-items: baseline; gap: 12px; }
+#ui .scope-power { min-width: 92px; color: var(--dim); font-variant-numeric: tabular-nums; }
+#ui .scope-mark { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 1px solid rgb(243 238 227 / .5); border-radius: 50%; }
+
+/* At the very end the display goes dark, and any movement brings it back */
+#ui.is-hushed > :not(.info, .menu, .photo-bar) { opacity: 0; pointer-events: none; }
+#ui.is-hushed :is(button, .throttle) { pointer-events: none; }
+#ui.is-hushed :is(.info, .menu) button { pointer-events: auto; }
+#ui > * { transition: opacity 2.6s; }
+#ui.is-woken > * { transition: opacity .3s; }
+
 /* Entering a place we made up */
 #ui .crossing {
   display: none; width: min(460px, 90%); padding: 14px 20px 16px; text-align: center;
@@ -326,6 +345,9 @@
 /* Narrower windows: first the fine speeds go (the [ and ] keys still reach them),
    then the speed scale moves above the readings */
 #ui .frame-rate { position: absolute; top: calc(100% + 16px); right: 2px; font-size: 12px; opacity: .6; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+@media (min-width: 1400px) {
+  #ui .scope { bottom: 112px; } /* between the speed and the target, clear of what it shows */
+}
 @media (min-width: 1500px) {
   #ui .destinations { bottom: 16px; } /* clear of the speed scale, so it can use the space of the target below */
 }
@@ -354,6 +376,7 @@
   #ui .status { white-space: normal; }
   #ui .home-light { width: calc(100vw - 2 * var(--edge)); }
   #ui .map { top: 130px; }
+  #ui .scope { max-width: calc(100% - 2 * var(--edge)); flex-wrap: wrap; white-space: normal; }
   #ui .info, #ui .destinations { left: var(--edge); right: var(--edge); width: auto; }
   #ui .notices { top: 130px; }
   #ui .guide { width: calc(100% - 2 * var(--edge)); }

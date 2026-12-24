@@ -1,11 +1,17 @@
 // Plays the score: slow overlapping pads, a low drone and a few distant bells.
 
-import { createScore, frequency } from './score.js';
+import { FADE_SECONDS as RELEASE, createScore, frequency } from './score.js';
 
 const ATTACK = 6;
-const RELEASE = 9;
 const AHEAD = 1.5; // seconds of notice before a chord starts
-const CHANGE = 2.4; // seconds for the old chord to sink away when the place changes
+const CHANGE = 2.4; // seconds for the old chord to sink away when the place changes, unless the new mood has an `ease`
+
+/** What each voice is made of: a waveform, how many times the note's pitch, and how loud. */
+const VOICES = {
+  strings: [['sawtooth', 1, 0.5, -7.5], ['sawtooth', 1, 0.5, 7.5], ['sine', 1, 0.9, 0]],
+  organ: [['sine', 1, 1.2, -2], ['sine', 2, 0.7, 2], ['sine', 3, 0.4, 0], ['sine', 4, 0.25, 0], ['triangle', 0.5, 0.3, 0]],
+  pure: [['sine', 1, 1, -3], ['sine', 1, 0.7, 3], ['sine', 2, 0.14, 0]],
+};
 
 export function createMusic(context, destination, { random = Math.random, firstMove = null } = {}) {
   const score = createScore(random, firstMove);
@@ -22,15 +28,16 @@ export function createMusic(context, destination, { random = Math.random, firstM
   echo.connect(feedback).connect(echo);
   echo.connect(echoLevel).connect(output);
 
-  /** Swells in, holds, fades out, then disconnects itself. */
-  function swell(at, hold, level, filterHz, pan) {
+  /** Swells in, holds, fades out, then disconnects itself. @param sink how much of it is lost while it holds, 0 to 1 */
+  function swell(at, hold, level, filterHz, pan, sink = 0) {
     const filter = new BiquadFilterNode(context, { type: 'lowpass', frequency: filterHz * 0.5, Q: 0.4 });
     filter.frequency.setTargetAtTime(filterHz, at, ATTACK);
     filter.frequency.setTargetAtTime(filterHz * 0.4, at + hold, RELEASE / 2);
     const gain = new GainNode(context, { gain: 0 });
     gain.gain.setValueAtTime(0, at);
     gain.gain.linearRampToValueAtTime(level, at + ATTACK);
-    gain.gain.setValueAtTime(level, at + hold);
+    if (sink) gain.gain.linearRampToValueAtTime(level * (1 - sink), at + hold);
+    else gain.gain.setValueAtTime(level, at + hold);
     gain.gain.linearRampToValueAtTime(0, at + hold + RELEASE);
     const panner = new StereoPannerNode(context, { pan });
     filter.connect(gain).connect(panner).connect(phrase.bus);
@@ -88,31 +95,32 @@ export function createMusic(context, destination, { random = Math.random, firstM
     ]);
   }
 
-  /** Two low notes a hair apart, so they beat slowly against each other. */
-  function depths(at, seconds, note, level) {
+  /** Two low notes a hair apart, so they beat against each other, this many times a second. */
+  function depths(at, seconds, note, level, beat = 0.23) {
     const hz = frequency(note);
     play(swell(at, seconds, level, 260, 0), at, at + seconds + RELEASE + 0.1, [
-      { type: 'triangle', frequency: hz }, { type: 'triangle', frequency: hz + 0.23 }, { type: 'sine', frequency: hz * 1.5 + 0.11, level: 0.4 },
+      { type: 'triangle', frequency: hz }, { type: 'triangle', frequency: hz + beat }, { type: 'sine', frequency: hz * 1.5 + 0.11, level: 0.4 },
     ]);
   }
 
   /** The place has changed: let the old chord sink, and start the new one soon. */
-  function turn() {
+  function turn(ease = CHANGE) {
     const now = context.currentTime;
     for (const old of [before, phrase]) {
-      old?.bus.gain.setTargetAtTime(0, now, CHANGE / 2);
-      old?.send.gain.setTargetAtTime(0, now, CHANGE / 2);
+      old?.bus.gain.setTargetAtTime(0, now, ease / 2);
+      old?.send.gain.setTargetAtTime(0, now, ease / 2);
     }
-    nextAt = Math.min(nextAt, now + CHANGE);
+    nextAt = Math.min(nextAt, now + ease);
   }
 
   return {
     /** Queue whatever starts soon. Call every frame. A new mood takes over within a few seconds. */
     update(mood) {
-      if (playing && mood !== playing) { turn(); playing = mood; }
+      if (playing && mood !== playing) { turn(mood.ease); playing = mood; }
       if (context.currentTime + AHEAD < nextAt) return;
       const at = Math.max(nextAt, context.currentTime + 0.05);
-      const { seconds, notes, bells } = score.next(mood);
+      const { seconds, notes, starts, holds, bells } = score.next(mood);
+      const { glass = 0, depth = 0, beat, embers = 0, sparse } = mood;
       const until = at + seconds + RELEASE + 0.1;
       playing = mood;
       before = phrase;
@@ -122,19 +130,17 @@ export function createMusic(context, destination, { random = Math.random, firstM
       notes.forEach((note, i) => {
         const hz = frequency(note);
         const pan = i === 0 ? 0 : (i % 2 ? -1 : 1) * 0.16 * i;
-        const chain = swell(at + i * 0.7, seconds - i * 0.7, [0.05, 0.062, 0.056, 0.05, 0.034][i], 420 + 1500 * mood.brightness, pan);
-        play(chain, at, until, [
-          { type: 'sawtooth', frequency: hz, detune: -6 - random() * 3, level: 0.5 },
-          { type: 'sawtooth', frequency: hz, detune: 6 + random() * 3, level: 0.5 },
-          { type: 'sine', frequency: hz, level: 0.9 },
-        ]);
+        const level = sparse ? sparse.level : [0.05, 0.062, 0.056, 0.05, 0.034][i];
+        const chain = swell(at + starts[i], holds[i], level, 420 + 1500 * mood.brightness, sparse ? random() - 0.5 : pan, embers);
+        play(chain, at, until, VOICES[mood.voice ?? 'strings'].map(([type, times, loudness, detune]) => (
+          { type, frequency: hz * times, detune: detune * (0.8 + 0.4 * random()), level: loudness })));
       });
-      play(swell(at, seconds, 0.03, 200, 0), at, until, [{ type: 'sine', frequency: frequency(notes[0] - 12 < 28 ? notes[0] : notes[0] - 12) }]);
-      const { glass = 0, depth = 0 } = mood;
-      if (glass) notes.slice(2).forEach((note, i) => shimmer(at, seconds, note + 24 > 88 ? note + 12 : note + 24, 0.017 * glass, i));
-      if (depth) depths(at, seconds, notes[0], 0.075 * depth);
-      for (const { after, note, strength } of bells) bell(at + after, note, strength);
       nextAt = at + seconds;
+      if (sparse) return;
+      play(swell(at, seconds, 0.03, 200, 0), at, until, [{ type: 'sine', frequency: frequency(notes[0] - 12 < 28 ? notes[0] : notes[0] - 12) }]);
+      if (glass) notes.slice(2).forEach((note, i) => shimmer(at, seconds, note + 24 > 88 ? note + 12 : note + 24, 0.017 * glass, i));
+      if (depth) depths(at, seconds, notes[0], 0.075 * depth, beat);
+      for (const { after, note, strength } of bells) bell(at + after, note, strength);
     },
     /** Fades out for good. Notes already queued end by themselves. */
     stop(seconds = 3) {
