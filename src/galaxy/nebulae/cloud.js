@@ -216,7 +216,7 @@ const layOver = (halo) => `
   in vec2 vUv;
   out vec4 outColor;
   uniform vec4 uRect, uWhole; // the part of the screen the cloud covers, and the part drawn here
-  uniform float uShown, uBright;
+  uniform float uShown, uBright, uHalo; // the last is 0 to see the cloud without its halo
   ${SHOW}
   ${halo ? HALO : ''}
   void main() {
@@ -224,6 +224,8 @@ const layOver = (halo) => `
     vec4 c = all(greaterThan(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0))) ? picture(uv) : vec4(0.0, 0.0, 0.0, 1.0);
     ${halo ? `vec4 front, back;
     halo(vUv, front, back);
+    front = mix(vec4(0.0, 0.0, 0.0, 1.0), front, uHalo);
+    back = mix(vec4(0.0, 0.0, 0.0, 1.0), back, uHalo);
     c = vec4(front.rgb + front.a * (c.rgb + clamp(c.a, 0.0, 1.0) * back.rgb), front.a * c.a * back.a);` : ''}
     outColor = vec4(c.rgb * uBright * uShown, mix(1.0, clamp(c.a, 0.0, 1.0), uShown));
   }`;
@@ -261,7 +263,7 @@ export async function createCloud(ctx, place, recipe) {
   quad.setIndex([0, 1, 2, 1, 3, 2]);
   const over = new THREE.RawShaderMaterial({
     ...raw, vertexShader: wholeVertex, fragmentShader: layOver(halo), side: THREE.DoubleSide,
-    uniforms: { ...showUniforms(), ...halo?.uniforms, uWhole: { value: new THREE.Vector4(-1, -1, 1, 1) }, uShown: { value: 0 }, uBright: { value: 1 } },
+    uniforms: { ...showUniforms(), ...halo?.uniforms, uWhole: { value: new THREE.Vector4(-1, -1, 1, 1) }, uShown: { value: 0 }, uHalo: { value: 1 }, uBright: { value: 1 } },
     transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor,
   });
   const overlay = new THREE.Mesh(quad, over);
