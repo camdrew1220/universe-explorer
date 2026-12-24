@@ -62,8 +62,9 @@ export async function create(ctx, place) {
     balls: [
       { size: 0.8, color: [1, 0.86, 0.68], light: 0.9 },
       { size: 5, squash: [1, 1, 1.4], color: [1, 0.79, 0.54], light: 0.22 },
-      { size: 60, squash: [1, 1, 2.2], color: [0.9, 0.86, 0.9], light: 0.0012 },
+      { size: 60, squash: [1, 1, 9], color: [0.9, 0.86, 0.9], light: 0.0012 },
     ],
+    fade: 98,
     exposure: ({ radii }) => 1.3 + 0.5 * Math.min(1, radii / 3),
   });
   const second = createCompanion(island, {

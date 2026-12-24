@@ -24,6 +24,8 @@ export const CARTWHEEL = turned({ ra: 9.4213, dec: -33.7163, mly: 420 }, { incli
 
 const HIDDEN_SIDE = 'Telescopes can only see it from our side, so its depth is filled in.';
 
+const BRIGHTER = 'Shown far brighter than your eyes would see.';
+
 export const GALAXIES = [
   {
     id: 'andromeda', name: 'Andromeda Galaxy', kind: 'galaxy', group: 'galaxies', at: ANDROMEDA, radiusLy: 76000,
@@ -92,7 +94,8 @@ export const GALAXIES = [
     also: ['Messier 87', 'Virgo A', 'NGC 4486'],
   },
   {
-    id: 'antennae', name: 'Antennae Galaxies', kind: 'galaxy', group: 'galaxies', at: ANTENNAE.at, radiusLy: 130000,
+    id: 'antennae', name: 'Antennae Galaxies', kind: 'galaxy', group: 'galaxies', at: ANTENNAE.at, radiusLy: 170000,
+    viewingLy: 420000,
     label: 'modeled', drawn: true,
     galaxy: { magnitude: -22.3, redness: 0.2, up: ANTENNAE.axes[2], luck: 0.8 },
     scene: () => import('../galaxies/antennae.js'),
@@ -107,4 +110,4 @@ export const GALAXIES = [
     note: `Its ring, spokes, size and tilt are measured. ${HIDDEN_SIDE}`,
     also: ['ESO 350-40'],
   },
-];
+].map((place) => ({ ...place, note: `${place.note} ${BRIGHTER}` }));

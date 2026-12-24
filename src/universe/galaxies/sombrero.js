@@ -64,7 +64,9 @@ function clusters() {
 export const create = (ctx, place) => createIsland(ctx, place, {
   unitLy: 1000,
   axes: SOMBRERO.axes,
-  block: { min: [-40, -40, -20], size: [80, 80, 40] },
+  block: { min: [-72, -72, -72], size: [144, 144, 144] },
+  fade: 71,
+  leap: 'float leap(vec3 p) { return max(max(abs(p.z) - 3.5, length(p.xy) - 41.0), 0.0); }',
   layer: 0.42,
   glsl: MATTER,
   balls: [

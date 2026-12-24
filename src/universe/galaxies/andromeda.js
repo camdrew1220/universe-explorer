@@ -113,7 +113,10 @@ export async function create(ctx, place) {
       soot: [{ at: [-0.35, 0.2, 0.7], size: 0.42, depth: 1.1 }, { at: [0.42, -0.1, 0.6], size: 0.24, depth: 0.9 }],
     }),
   ];
-  for (const { object } of companions) island.object.add(object);
+  for (const { object } of companions) {
+    object.userData.apart = true; // each has a small picture of its own in the field
+    island.object.add(object);
+  }
   return {
     ...island,
     update(state) {

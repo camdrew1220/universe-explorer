@@ -15,6 +15,7 @@
 //               the maps, and uniforms of its own
 //   leap      GLSL, optional: `float leap(vec3 p)`, how far there is nothing at all around p. For shapes with much empty space
 //   balls     [{ size, squash: [x, y, z], color, light }], at most four: round glows of old stars with an exact sum
+//   fade      how far from the center those glows have faded to nothing, so that they never end at the block. It must fit inside
 //   maps      { uName: URL } pictures, or a texture
 //   uniforms  { uName: { value } }
 //   dots      { positions, colors, sizes, lights } single bright things, in units; see `makeDots`
@@ -88,6 +89,7 @@ const march = (recipe, steps) => {
     float start = max(max(low.x, low.y), max(low.z, 0.0)), end = min(high.x, min(high.y, high.z));
     ${balls.map(({ size: wide, squash = [1, 1, 1] }, i) => `Ball b${i} = ball(uEye * ${vec3(squash)}, ray * ${vec3(squash)}, ${wide.toFixed(4)});
     float s${i} = upTo(b${i}, 0.0);`).join('\n    ')}
+    ${balls.length ? `float kept = ${recipe.fade ? `smoothstep(1.0, 0.35, length(uEye - ray * min(dot(uEye, ray), 0.0)) / ${recipe.fade.toFixed(2)})` : '1.0'};` : ''}
     float slope = max(abs(ray.z), 0.02);
     float shake = fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * uJitter, vec2(0.06711056, 0.00583715))));
     if (end > start) {
@@ -113,7 +115,7 @@ const march = (recipe, steps) => {
         t += stride;
         vec3 left = exp(-dust * stride);
         vec3 add = light * stride;
-        ${balls.map(({ color = [1, 0.76, 0.5], light = 1 }, i) => `float e${i} = upTo(b${i}, t); add += ${vec3(color.map((x) => x * light))} * (e${i} - s${i}); s${i} = e${i};`).join('\n        ')}
+        ${balls.map(({ color = [1, 0.76, 0.5], light = 1 }, i) => `float e${i} = upTo(b${i}, t); add += ${vec3(color.map((x) => x * light))} * (e${i} - s${i}) * kept; s${i} = e${i};`).join('\n        ')}
         add *= clear * mix(vec3(1.0), left, 0.5);
         c += add;
         float w = dot(add, vec3(1.0)) + 0.02 * dot(clear, 1.0 - left);
@@ -123,7 +125,7 @@ const march = (recipe, steps) => {
         if (clear.r < 0.004) break;
       }
     }
-    ${balls.map(({ color = [1, 0.76, 0.5], light = 1 }, i) => `c += clear * ${vec3(color.map((x) => x * light))} * (upTo(b${i}, 1e7) - s${i});`).join('\n    ')}
+    ${balls.map(({ color = [1, 0.76, 0.5], light = 1 }, i) => `c += clear * ${vec3(color.map((x) => x * light))} * (upTo(b${i}, 1e7) - s${i}) * kept;`).join('\n    ')}
     c *= uExposure;
     c = c / (1.0 + max(c.r, max(c.g, c.b)) * 0.45); // the brightest parts keep their color
     outColor = vec4(c, dot(clear, vec3(0.3, 0.4, 0.3)));

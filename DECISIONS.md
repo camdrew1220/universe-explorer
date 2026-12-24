@@ -416,3 +416,18 @@ Choices made along the way, and why. Each area writes under its own heading.
 - **Music:** the Tempest has a low drone that beats, in a dark scale, and the Duel the same, lower and faster. The Hearth is an organ whose chords sink like embers. The Pale Drifter has high glass over a chord without a third, so it never settles. Real galaxies share the music of our own.
 - **Between galaxies there are no chords**, only two or three single notes and then silence. At the edge there are one or two, quieter, with up to 20 seconds of nothing. They are picked by chance and none of the last three comes again, so no tune forms.
 - **At the edge the display goes after six still seconds** and returns with the mouse, a key or a scroll. It stays while a panel is open.
+
+## Universe: real galaxies
+
+- **The maps come from telescopes, the depth from us.** Each galaxy is turned until we look straight down on it, using its measured tilt, and the picture is kept as a map of its dust, young stars and gas. The app then builds light and dust around that map in 3D. From Earth's side it matches the photograph, and from any other side it still has depth. Where one side can only be guessed, the note says so.
+- **Different light for different things.** Infrared (WISE, Webb) shows where dust is, ultraviolet (GALEX) and blue where young stars are. A plain color photograph mixes these up, and tilting it would only have given a flat, tilted photograph.
+- **The Magellanic Clouds are made of real stars.** 26,000 and 9,000 of their brightest, from Gaia, stand where they are on the sky. Only how far in front or behind each one is, is Modeled. The Small Cloud is long in depth, as its pulsing stars show.
+- **The Cigar has two pictures in one.** From Earth's side its red wind is Hubble's. As you fly around it, it turns into a Modeled wind along the same two cones, because a picture seen from the side would become streaks.
+- **The Sombrero and M87 are made from measured numbers.** They are so smooth that their profile says it all, and the ring of dust, the jet and thousands of star clusters are added.
+- **The Antennae are two tilted disks that cut into each other,** with one tail curving toward us and the other away, as in simulations. The tails are traced from a deep survey. They reach much farther than Hubble's picture, which is why the galaxy looks small at first.
+- **The Cartwheel's companions are drawn too,** in the plane of the wheel, because nobody knows how far in front or behind they are.
+- **Distances** are the newest measured ones, not always the ones in old press releases: the Antennae 69 million light-years, the Sombrero 31.1, the Cartwheel 420. The records are the only place that holds them.
+- **From home each galaxy has its own small portrait,** taken inside the app from Earth's direction (25 KB for all eight). Before, a general recipe drew a spiral with the right tilt, so the Cigar and the Antennae looked wrong. The full picture takes over through the telescope or on arrival, and the change can't be seen because both show the same thing.
+- **Nothing is drawn twice.** Gaia's map of the sky already holds both Magellanic Clouds, so near home they are left to the map, also through the telescope. All others are left out of the catalogs.
+- **Inside our galaxy no other galaxy is built in full,** except through the telescope or at the start of a trip there. So nothing that was built before gets slower.
+- **They are shown brighter than the eye would see,** and the notes say so. Our own galaxy's dust still hides them where it really does.
