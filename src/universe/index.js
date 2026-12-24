@@ -13,8 +13,11 @@ import { LIGHT_SPEED_KM_S } from '../core/units.js';
 import { length, normalize } from '../core/vec3.js';
 import { decodeCatalog, decodeSky, decodeSurvey, decodeWeb } from './catalog.js';
 import { lookAround, makeList, radiusByte, sortIntoCells } from './census.js';
+import { mapShare } from '../sky/handover.js';
+import { createEnding } from './ending/index.js';
 import { createField, magnitudeByte } from './field.js';
 import { createIslands } from './islands.js';
+import { SPOTS } from './places/spots.js';
 import { createVeil } from './veil.js';
 
 const LY_PER_MPC = mpcToLy(1);
@@ -57,8 +60,9 @@ export function createUniverse(ctx) {
   const field = createField(ctx, veil);
   const islands = createIslands(ctx, layer, veil);
   layer.scene.add(field.object);
+  const ending = createEnding(ctx);
   // Galaxies with pictures of their own, and the empty space around them.
-  const named = atlas.places.filter(({ extragalactic, galaxy: look, drawn }) => look && (extragalactic ? drawn : true));
+  const named = [...atlas.places.filter(({ extragalactic, galaxy: look, drawn }) => look && (extragalactic ? drawn : true)), ...SPOTS];
   const clearings = atlas.places.filter(({ extragalactic, drawn }) => extragalactic && drawn).map((place) => {
     const { x, y, z } = toFrame(place.position, 'universe');
     return [x, y, z, (place.radiusKm / KM_PER_MPC) * CLEARING_RADII];
@@ -140,6 +144,7 @@ export function createUniverse(ctx) {
     get accuracy() { return Math.hypot(...eye) < LEFT_GALAXY_LY / LY_PER_MPC ? null : Math.hypot(...eye) < MAPPED_MPC ? BETWEEN : FILLED_IN; },
     islands,
     field,
+    ending,
     update(frame) {
       layer.scene.visible = true;
       const at = toFrame(view.cameraPosition(), 'universe');
@@ -163,16 +168,19 @@ export function createUniverse(ctx) {
         if (far > last?.reach * 0.55 || !last || last.reach > 40 && speed < 5) lookNow(velocity, reach);
       }
 
+      ending.update(frame);
       veil.update();
       islands.update(frame);
       // The eye gets used to the brightest galaxy nearby, whichever it is.
       let dark = 1;
       const cards = [];
+      const mapped = mapShare(atlas.lyFromHome(view.cameraPosition()));
       for (const place of named) {
         const km = displacementKm(view.cameraPosition(), place.position);
         const radii = length(km) / place.radiusKm;
         dark = Math.min(dark, adapted(radii));
-        const share = place.id === 'milky-way' ? galaxy.milkyWay.spotShare : islands.spotShare(place);
+        let share = place.id === 'milky-way' ? galaxy.milkyWay.spotShare : islands.spotShare(place);
+        if (place.galaxy.inSkyMap) share *= 1 - mapped; // Gaia's map of the sky holds it already
         if (share > 0) cards.push({ place: [km.x, km.y, km.z].map((value) => value / KM_PER_MPC), share, ...lookOf(place) });
       }
       const { limit } = level();

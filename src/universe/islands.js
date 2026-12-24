@@ -10,6 +10,7 @@ import { galacticPlace } from '../core/navigation.js';
 
 const FULL_PX = [14, 34]; // radius on screen between which the full picture takes over
 const NEAR_RADII = 25; // farther than this it is not worth making, unless a trip leads there
+const ZOOMED_PX = 90; // through a strong lens, one this large is worth it however far away
 const MELT_SECONDS = 0.9;
 const LEAD = 1.3; // how much larger another has to be to take over
 
@@ -17,20 +18,23 @@ export function createIslands({ view, atlas, flight, galaxy }) {
   const islands = atlas.places.filter(({ extragalactic, kind, scene, drawn }) => extragalactic && kind === 'galaxy' && scene && drawn);
   const shares = new Map(islands.map(({ id }) => [id, 0]));
   let leader = null;
+  /** The galaxy whose scene draws this one: itself, or the large neighbor it is `within`. */
+  const hostId = (id) => atlas.get(id).galaxy?.within ?? id;
 
   const radiusPx = (place) => (place.radiusKm / distanceKm(view.cameraPosition(), place.position)) * view.focalPx();
 
   function choose() {
     const { trip } = flight.state;
+    const goal = trip && hostId(trip.targetId);
     const position = view.cameraPosition();
-    // Among our own stars there is nothing to gain from it.
-    if (!galacticPlace(position).isOutside && !trip) return null;
-    let best = leader && distanceKm(position, leader.position) < leader.radiusKm * NEAR_RADII ? leader : null;
-    let size = best ? radiusPx(best) * LEAD : FULL_PX[0];
+    // Among our own stars there is nothing to gain from it, except through a strong lens.
+    const least = galacticPlace(position).isOutside || trip ? FULL_PX[0] : ZOOMED_PX;
+    const isNear = (place) => distanceKm(position, place.position) < place.radiusKm * NEAR_RADII || goal === place.id || radiusPx(place) > ZOOMED_PX;
+    let best = leader && isNear(leader) && radiusPx(leader) > least / LEAD ? leader : null;
+    let size = best ? radiusPx(best) * LEAD : least;
     for (const place of islands) {
       const px = radiusPx(place);
-      const isNear = distanceKm(position, place.position) < place.radiusKm * NEAR_RADII || trip?.targetId === place.id;
-      if (isNear && px > size) [best, size] = [place, px];
+      if (px > size && isNear(place)) [best, size] = [place, px];
     }
     return best;
   }
@@ -42,7 +46,7 @@ export function createIslands({ view, atlas, flight, galaxy }) {
     /** How much of its full picture shows, 0 to 1. Its scene is given this too. */
     shareOf: (place) => shares.get(place.id) ?? 1,
     /** And how much of it the field draws instead. */
-    spotShare: (place) => 1 - (shares.get(place.id) ?? 0),
+    spotShare: (place) => 1 - (shares.get(place.galaxy.within ?? place.id) ?? 0),
     update({ dt }) {
       leader = choose();
       for (const place of islands) {

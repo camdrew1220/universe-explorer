@@ -64,7 +64,7 @@ test('a meter is still a meter beside another galaxy', () => {
 });
 
 test('the catalogs are complete and where astronomers measured them', () => {
-  assert.equal(catalog.count, 9951);
+  assert.equal(catalog.count, 9950);
   assert.equal(survey.count, 347614);
   assert.equal(web.count, 193028);
   for (const herd of [catalog, survey, web]) {

@@ -34,13 +34,14 @@ CATALOG_LIMIT = 11.7  # and elsewhere, where only the NGC and IC galaxies are kn
 COVERED = 0.3  # share of galaxies with a measured distance from which a part of the sky counts as surveyed
 
 # Drawn by scenes of their own (src/universe/places/), so they are left out here.
-NAMED = ['NGC0224', 'NGC0221', 'NGC0205', 'NGC0292', 'NGC3034', 'NGC4594', 'NGC4486', 'NGC4038', 'NGC4039']
+NAMED = ['NGC0224', 'NGC0221', 'NGC0205', 'NGC0292', 'NGC3034', 'NGC4594', 'NGC4486', 'NGC4038', 'NGC4039',
+         'NGC0598']  # the last one is in places/spots.js
 NAMED_PLACES = [(9.4213, -33.7163)]  # the Cartwheel
 
 # Measured distances in megaparsecs for nearby galaxies, whose own motions hide the expansion.
 # From Cepheids and the brightest red giants (Extragalactic Distance Database; Karachentsev and others 2013).
 NEAR = {
-    'NGC0598': 0.86, 'IC0010': 0.79, 'IC1613': 0.76, 'NGC6822': 0.52, 'NGC0147': 0.76, 'NGC0185': 0.64, 'NGC3109': 1.33,
+    'IC0010': 0.79, 'IC1613': 0.76, 'NGC6822': 0.52, 'NGC0147': 0.76, 'NGC0185': 0.64, 'NGC3109': 1.33,
     'NGC0300': 2.09, 'NGC0055': 2.11, 'NGC0253': 3.70, 'NGC0247': 3.71, 'NGC7793': 3.63, 'NGC0045': 6.67, 'NGC0024': 7.3,
     'NGC3031': 3.70, 'NGC2403': 3.19, 'NGC2976': 3.66, 'NGC3077': 3.85, 'IC2574': 3.93, 'NGC4236': 4.41, 'NGC2366': 3.28, 'NGC1560': 2.99,
     'IC0342': 3.28, 'NGC1569': 3.19, 'NGC5128': 3.68, 'NGC5236': 4.90, 'NGC4945': 3.47, 'NGC5102': 3.66, 'NGC5253': 3.44, 'NGC5068': 5.15,
