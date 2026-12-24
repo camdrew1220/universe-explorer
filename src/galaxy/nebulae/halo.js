@@ -22,9 +22,9 @@ import { HELPERS, TRIANGLE } from './bake.js';
 
 /** Pixels of the small picture, at most, and steps along each line of sight. `rays` a frame and `few` steps are for the wisps. */
 const LEVELS = {
-  low: { pixels: 0.05e6, steps: 32, rays: 0.08e6, few: 20 },
-  medium: { pixels: 0.1e6, steps: 44, rays: 0.16e6, few: 26 },
-  high: { pixels: 0.2e6, steps: 64, rays: 0.4e6, few: 34 },
+  low: { pixels: 0.05e6, steps: 32, rays: 0.06e6, few: 20 },
+  medium: { pixels: 0.1e6, steps: 44, rays: 0.12e6, few: 26 },
+  high: { pixels: 0.2e6, steps: 64, rays: 0.3e6, few: 34 },
 };
 
 const vec3 = (v) => `vec3(${v.map((x) => x.toFixed(5)).join(', ')})`;
@@ -169,7 +169,7 @@ export function createHalo({ view, settings, noise, work }, recipe, light) {
       if (refiner) {
         // The whole-pixel part of the screen this makes of `rect` is the one to draw both of them in.
         wisps.uniforms.uPixel.value = (2 * spread.y) / screenHeight;
-        refiner.draw({ material: wisps, screen: [screenWidth, screenHeight], rect, budget: rays, atRest: 2.5 * rays, eye, turn, spread, near: Math.cbrt(size[0] * size[1] * size[2]) * 0.4, show });
+        refiner.draw({ material: wisps, screen: [screenWidth, screenHeight], rect, budget: rays, atRest: 3 * rays, eye, turn, spread, near: Math.cbrt(size[0] * size[1] * size[2]) * 0.4, show });
       }
       const pose = [...eye.toArray(), ...turn.elements, ...spread.toArray(), ...rect.toArray(), screenWidth, screenHeight];
       if (last?.every((x, i) => x === pose[i])) return;
