@@ -56,6 +56,7 @@ A Cruise of 30 seconds is a good way to reach any of them. `Home` brings you bac
 | --- | --- |
 | `O` | Choose a destination |
 | `T`, `Shift`+`T` | Next or previous target |
+| `U` | Unselect your target. If autopilot is flying there, it stops |
 | `G` | Autopilot on or off |
 | `N` | Trip style: exact speed, or a Cruise of 10, 20, 30 or 60 seconds |
 | `J` | Jump there instantly |

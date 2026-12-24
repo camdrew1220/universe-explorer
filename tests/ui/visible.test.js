@@ -1,21 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createIdleClock } from '../../src/ui/idle.js';
 import { labelSpots } from '../../src/ui/label-layout.js';
 import { circleBox } from '../../src/ui/outline.js';
 import { isInside, namesAllowed } from '../../src/ui/visiting.js';
-
-test('the display fades only after four quiet seconds, and never while it is in use', () => {
-  const clock = createIdleClock();
-  assert.equal(clock.check(1000, false), false, 'the first look starts the clock');
-  assert.equal(clock.check(4900, false), false);
-  assert.equal(clock.check(5000, false), true);
-  clock.touch(5100);
-  assert.equal(clock.check(5200, false), false);
-  assert.equal(clock.check(60000, true), false, 'something is open');
-  assert.equal(clock.check(63000, false), false, 'the wait starts when it closes');
-  assert.equal(clock.check(64000, false), true);
-});
 
 test('at a nebula only its own names show, and the target', () => {
   const crab = { id: 'crab-nebula', group: 'nebulae', parent: null };

@@ -11,8 +11,6 @@ const state = () => page.evaluate(() => {
   const { targetId, mode, speedId } = explorer.flight.state;
   return { targetId, mode, speedId, blocked: explorer.input.blocked };
 });
-// Slow machines take seconds between two steps here, so the display must not fade until it is asked to.
-await page.evaluate(() => explorer.settings.set('fadeDisplay', false));
 try {
   // The guide greets a new visitor, follows what they do, and does not come back.
   await visible('.guide');
@@ -173,25 +171,49 @@ try {
     assert.ok(!(await see('.name:visible').allTextContents()).includes('Sagittarius A*'), 'names of distant places are out of the way');
   }
 
-  // Left alone, everything fades but the accuracy label. Any movement brings it back.
-  await page.evaluate(() => { explorer.flight.jumpTo('saturn'); explorer.settings.set('fadeDisplay', true); });
+  // Left alone, the whole display stays.
+  await page.evaluate(() => explorer.flight.jumpTo('saturn')); // quicker to draw than a cloud
   await page.mouse.move(600, 300);
-  await visible('.dash');
-  await see('.dash').waitFor({ state: 'hidden', timeout: 20000 });
-  for (const part of ['.top', '.place h1', '.labels']) assert.equal(await see(part === '.top' ? '.top button:visible' : part).first().isVisible(), false, `${part} has faded`);
-  await visible('.place .truth');
-  await page.mouse.move(605, 300);
-  await see('.dash').waitFor({ state: 'visible', timeout: 5000 });
-  await visible('.place h1');
-  await see('.dash').waitFor({ state: 'hidden', timeout: 20000 });
-  await page.keyboard.press('i');
-  await visible('.info');
-  await page.waitForTimeout(5500);
-  await visible('.dash'); // something is open to read
-  await page.keyboard.press('i');
-  await page.evaluate(() => explorer.settings.set('fadeDisplay', false));
-  await page.waitForTimeout(5500);
-  await visible('.dash');
+  await page.waitForTimeout(8000);
+  for (const part of ['.dash', '.place h1', '.place .truth-button .more', '.target .unselect']) await visible(part);
+  assert.ok(await see('.top button:visible').count() > 5 && await see('.name:visible').count() > 0, 'buttons and names stay');
+
+  // Unselecting clears the target and everything about it, and nothing comes back by itself.
+  const nothingSelected = async () => {
+    await see('.target .unselect').waitFor({ state: 'hidden' });
+    assert.deepEqual([(await state()).targetId, (await state()).mode], [null, 'manual']);
+    assert.equal(await see('.target-name').textContent(), 'No target');
+    await see('.reticle').waitFor({ state: 'hidden' });
+    for (const part of ['.arrow', '.target .numbers', '.target .keep', '.kept', '.target .progress']) await hidden(part);
+    await visible('.target .actions .primary:not([hidden])');
+  };
+  await page.keyboard.press('v');
+  await see('.kept').waitFor({ state: 'visible' });
+  await see('.target .unselect').click();
+  await nothingSelected();
+  assert.equal(await page.evaluate(() => explorer.flight.state.keepInViewId), null);
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(1500);
+  await nothingSelected();
+  await page.keyboard.press('x');
+
+  // It stops a trip to the target, but not a trip to somewhere else.
+  const flyTo = (id, then) => page.evaluate(([to, next]) => {
+    explorer.flight.setTarget(to);
+    explorer.flight.engageAutopilot({ seconds: 60 });
+    if (next) explorer.flight.setTarget(next);
+  }, [id, then]);
+  await flyTo('vega');
+  assert.equal((await state()).mode, 'autopilot');
+  await page.keyboard.press('u');
+  await nothingSelected();
+  await flyTo('vega', 'betelgeuse');
+  await page.keyboard.press('u');
+  await see('.target .unselect').waitFor({ state: 'hidden' });
+  assert.deepEqual([(await state()).targetId, (await state()).mode], [null, 'autopilot']);
+  await page.locator('.target .clock', { hasText: 'Flying to Vega' }).waitFor();
+  await see('.stop-trip').click();
+  await nothingSelected();
 
   await page.reload();
   await page.waitForFunction(() => globalThis.explorer);

@@ -315,7 +315,8 @@ Choices made along the way, and why. Each area writes under its own heading.
 - **The black hole's brackets fit its shadow**, which is 2.6 times wider than the hole because its gravity bends light. Saturn's and the Milky Way's fit the rings and the disk. The Pleiades and Omega Centauri have a second, smaller size for this (`seenLy`), because their outer stars are too few to see as part of them.
 - **At a nebula, the black hole or an Imagined region, only names that belong there show, and your target.** At stars and star clusters the other names stay, because they help you find your way.
 - **The target panel is hidden while the destinations are open.** They have the same trip buttons. On wide screens the list uses the space.
-- **The display fades after 4 seconds without input, and comes back at once** on any movement, click, scroll or key. The accuracy label and messages stay. It does not fade while something is open to read, while a key or button is held, or while you move through the buttons with Tab. A setting turns it off.
+- **The display stays up while you hold still.** For a while it faded after 4 seconds without input, but Cameron wants the buttons and names there while the picture sharpens. Photo mode is the clean view, so the setting is gone too.
+- **A target can be unselected**, with the ✕ beside its name or U. That also lets go of Keep in view, and stops autopilot if it was flying there. A trip to somewhere else carries on, because only stopping ends a trip.
 
 ## Clouds and the Milky Way from far away
 

@@ -10,7 +10,6 @@ export const DEFAULT_SETTINGS = Object.freeze({
   labels: true,
   markers: true,
   beltOverlay: false,
-  fadeDisplay: true, // the interface fades while nothing is touched
   lightFromHome: true, // between the stars: when the Earthlight here left home
   galaxyMap: false,
   masterVolume: 0.7,
