@@ -41,6 +41,12 @@ export const HELPERS = `
   float cloudy(vec3 p) { return noise(p).b * 0.55 + noise(p * 2.13 + 0.37).b * 0.29 + noise(p * 4.41 + 0.71).b * 0.16; }
   vec3 stir(vec3 p) { return vec3(noise(p + 0.13).b, noise(p + 0.47).b, noise(p + 0.81).b) - 0.5; }
   vec3 swirl(vec3 p) { return noise(p).rgb - 0.5; } // much the same, for a third of the price
+  /** Gas drawn out into threads and thin sheets, with dark gaps between: 0.1 to about 3, and 1 on average. */
+  float strands(vec3 p) {
+    vec3 q = p + swirl(p * 0.45 + 0.2) * 0.55;
+    vec3 a = smoothstep(vec3(0.46, 0.44, 0.42), vec3(0.94), vec3(noise(TURN_B * q * 0.7).a, noise(TURN_C * q * 1.7 + 0.4).a, noise(TURN_A * q * 4.1 + 0.7).a));
+    return 0.10 + 3.4 * (a.x * a.x + 0.10) * (0.25 + 1.3 * a.y) * (0.45 + 0.9 * a.z);
+  }
   float smin(float a, float b, float k) { float h = max(k - abs(a - b), 0.0) / k; return min(a, b) - h * h * k * 0.25; }
   float bump(float x, float width) { x /= width; return exp(-x * x); }
   /** A tapering column from a (radius ra) to b (radius rb): below zero inside. */
@@ -185,7 +191,7 @@ export function createBake(ctx, recipe, block, uniforms) {
     {
       target: cloud, cost: FIELD_COST,
       material: makeMaterial(`${HELPERS}${recipe.glsl ?? ''}${block.field}
-        ${frayed(block.fray)}
+        ${frayed(block.fray ?? recipe.block.fray)}
         void main() {
           vec3 u = vec3(vUv, uLayer), p = uMin + u * uSize, side = min(u, 1.0 - u);
           // Never a box: the edge wavers, and only the last hair of it is straight.

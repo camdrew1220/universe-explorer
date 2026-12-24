@@ -8,6 +8,7 @@ import { SEA_DEGREES } from './views.js';
 
 const MOON = [5, 13, -66]; // the cluster that lights the sea
 const EMBER = [-31, 3.6, -17]; // a young star still inside the cloud
+const LAMPS = [[-19, -15, 8, 1, 0], [24, -16, -18, 1.3, 0], [6, -14, 34, 0.7, 1], [-34, -13, -30, 0.7, 0], [2, -17, -38, 0.8, 0]]; // x, y, z, strength, 1 if warm
 
 const FIELD = `
   const vec3 MOON_AT = vec3(${MOON.join(', ')});
@@ -75,20 +76,23 @@ export async function create(ctx, place) {
     unitLy: 1, axes: levelAxes(SEA_DEGREES),
     block: { min: [-58, -13, -62], size: [116, 52, 124], field: FIELD, rim: 0.05, fray: { at: [2, 6, -12], size: [60, 44, 70], from: 0.55, to: 1, sway: 1.1 } },
     halo: { at: [0, 6, -2], size: [58, 26, 62], light: 0.7, tint: [0.42, 0.68, 1], dust: 0.8, glow: [0.002, 0.007, 0.016], streaks: [0.5, 1, 1] },
-    detail: 1.6, streaks: [0.55, 1, 1],
+    detail: 1.6, steps: 1.9, streaks: [0.55, 1, 1],
     glsl: '', glow: GLOW, look: LOOK, dust: 1.7,
     lights: [
       { at: MOON, color: [0.66, 0.84, 1], power: 2600, soft: 40, reach: 140, ionizing: 230 },
-      { at: [-20, 60, 25], color: [0.16, 0.26, 0.62], power: 170, soft: 10, share: 0.5 },
-      { at: [40, -80, 30], color: [0.55, 0.68, 1], power: 1100, soft: 20, reach: 140, share: 0.4 }, // so its underside has a shape
+      { at: [-20, 60, 25], color: [0.18, 0.32, 0.72], power: 520, soft: 10, share: 0.5 },
+      { at: [40, -80, 30], color: [0.55, 0.68, 1], power: 2200, soft: 20, reach: 140, share: 0.4 }, // so its underside has a shape
+      // Young stars that hang under it, so from below it is a ceiling of lit folds
+      ...LAMPS.map(([x, y, z, power, warm]) => ({ at: [x, y, z], color: warm ? [1, 0.62, 0.42] : [0.42, 0.70, 1], power: 95 * power, soft: 3, within: 36, share: 0.35, ionizing: warm ? 0 : 5 * power })),
       { at: EMBER, color: [1, 0.46, 0.24], power: 46, soft: 1.8, within: 26, ionizing: 0, share: 0.6 },
     ],
     stars: [
       { at: MOON, color: [0.80, 0.90, 1], light: 22, size: 5, spikes: 1 },
       ...scatterStars(random, 46, { at: MOON, spread: [5, 3, 4], brightest: 6, heat: [0.75, 1], power: 2.6, size: 1.2 }),
+      ...LAMPS.map(([x, y, z, power, warm]) => ({ at: [x, y, z], color: warm ? [1, 0.70, 0.5] : [0.7, 0.86, 1], light: 2.5 * power, size: 1.6, spikes: 0.5 })),
       { at: EMBER, color: [1, 0.60, 0.36], light: 4, size: 2, spikes: 0.6 },
       ...scatterStars(random, 320, { at: [0, 40, -60], spread: [80, 20, 60], brightest: 1.6, heat: [0.2, 1], power: 9 }),
     ],
-    brighten: 1.1,
+    brighten: 1.35, vivid: 1.2, punch: 0.35,
   });
 }

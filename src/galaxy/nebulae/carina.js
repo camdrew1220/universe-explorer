@@ -21,8 +21,7 @@ const GLSL = `
 
 /** Pillars worn out of the southeastern wall, all pointing at the great stars. */
 const PILLARS = [
-  [[-13, -15, -4], [-27, -31, -12], 0.7, 4.5], [[-20, -10, 4], [-38, -20, -4], 0.8, 5], [[-6, -19, 2], [-14, -40, -8], 0.6, 4.5],
-  [[-24, -20, 8], [-44, -36, 0], 0.7, 6], [[5, -21, -6], [6, -42, -14], 0.6, 4.5], [[-29, -3, -6], [-50, -8, -12], 0.9, 6],
+  [[-13, -15, -4], [-27, -31, -12], 0.7, 4.5], [[-20, -10, 4], [-38, -20, -4], 0.8, 5],   [[-24, -20, 8], [-44, -36, 0], 0.7, 6], [[8, -27, -2], [11, -42, -12], 0.4, 3.0], [[-29, -3, -6], [-50, -8, -12], 0.9, 6],
   [[15, -17, 2], [27, -36, -6], 0.6, 5], [[13, 24, -6], [16, 40, -12], 0.5, 4], [[-10, 21, -8], [-20, 40, -14], 0.8, 5.5], [[29, 6, -8], [46, 8, -16], 0.8, 5.5],
 ];
 const vec3 = (v) => `vec3(${v.map((x) => x.toFixed(2)).join(', ')})`;
@@ -52,9 +51,9 @@ const GLOW = `
     float at = bump(p.z + 6.0, 15.0); // the picture belongs to the gas behind the stars, not to all of the depth
     float detail = mix(1.0, clamp(1.0 + (seen.b - 0.5) * 6.0, 0.10, 2.8) * mix(1.0, 0.45 + 1.1 * seen.r, seen.g), at);
     vec3 far = mix(vec3(0.85, 0.16, 0.20), vec3(0.42, 0.08, 0.16), smoothstep(30.0, 60.0, away));
-    vec3 inner = mix(vec3(0.16, 0.46, 0.62), mix(vec3(0.78, 0.40, 0.34), far, smoothstep(14.0, 36.0, away)), smoothstep(4.0, 20.0, away + 12.0 * (n.b - 0.5)));
-    vec3 c = gas.r * mix(vec3(1.0, 0.42, 0.22), vec3(0.85, 0.13, 0.17), smoothstep(12.0, 42.0, away)) * 0.0105 * (0.3 + 1.7 * exp(-away / 26.0));
-    c += gas.g * inner * 0.0052 * (0.16 + 2.2 * exp(-away / 17.0)) * detail;
+    vec3 inner = mix(vec3(0.12, 0.44, 0.66), mix(vec3(0.84, 0.48, 0.30), far, smoothstep(20.0, 42.0, away)), smoothstep(8.0, 27.0, away + 12.0 * (n.b - 0.5)));
+    vec3 c = gas.r * mix(vec3(1.0, 0.42, 0.22), vec3(0.85, 0.13, 0.17), smoothstep(16.0, 46.0, away)) * 0.0160 * (0.3 + 1.7 * exp(-away / 26.0));
+    c += gas.g * inner * 0.0080 * (0.16 + 2.2 * exp(-away / 17.0)) * detail;
     return c + gas.b * vec3(0.36, 0.70, 0.86) * 0.022 * exp(-away / 26.0);
   }`;
 const LOOK = `
@@ -87,6 +86,6 @@ export async function create(ctx, place) {
       ...scatterStars(random, 60, { at: [-2, -2, 0], spread: 8, brightest: 4, heat: [0.65, 1], power: 3, size: 1.1 }),
       ...scatterStars(random, 700, { at: [0, 0, -4], spread: [46, 40, 30], brightest: 2, heat: [0.1, 0.95], power: 6 }),
     ],
-    brighten: 1, inside: 0.75, near: 36, web: 30,
+    brighten: 0.54, inside: 0.95, vivid: 1.4, punch: 0.6, threads: 0.7, bentGas: true, near: 36, web: 30,
   });
 }

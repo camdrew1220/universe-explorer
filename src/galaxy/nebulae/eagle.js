@@ -71,9 +71,9 @@ const FIELD = `
 const GLOW = `
   vec3 glow(vec3 p, vec3 gas, vec4 n, float t) {
     float away = distance(p, vec3(${STAR.join(', ')}));
-    vec3 inner = mix(vec3(0.05, 0.38, 0.56), vec3(0.70, 0.16, 0.12), smoothstep(5.0, 19.0, away + 6.0 * (n.b - 0.5)));
-    vec3 c = gas.r * vec3(1.0, 0.20, 0.13) * 0.017 * (0.25 + 1.6 * exp(-away / 16.0));
-    c += gas.g * inner * 0.0055 * (0.35 + 1.9 * exp(-away / 9.0));
+    vec3 inner = mix(vec3(0.00, 0.38, 0.66), vec3(0.78, 0.17, 0.12), smoothstep(8.0, 18.0, away + 6.0 * (n.b - 0.5)));
+    vec3 c = gas.r * mix(vec3(0.10, 0.44, 0.56), mix(vec3(1.0, 0.40, 0.18), vec3(1.0, 0.18, 0.13), smoothstep(8.0, 16.0, away)), smoothstep(5.0, 12.0, away + 4.0 * (n.b - 0.5))) * 0.021 * (0.25 + 1.6 * exp(-away / 16.0));
+    c += gas.g * inner * 0.0110 * (0.35 + 1.9 * exp(-away / 9.0));
     return c + gas.b * vec3(0.30, 0.78, 0.92) * 0.22 * exp(-away / 7.0);
   }`;
 // On their near side the pillars carry the light and shade that Webb measured.
@@ -83,15 +83,15 @@ const DYE = `
     float inside = smoothstep(1.0, 0.8, max(from.x, from.y)) * smoothstep(3.2, 2.0, abs(p.z));
     if (inside <= 0.0) return vec3(1.0);
     vec2 seen = pictured(p.xy, log2(max(t * uPixel * 80.0, 1.0)));
-    float light = 0.45 + 3.4 * seen.r;
-    return mix(vec3(1.0), light * mix(vec3(1.0), vec3(1.15, 0.92, 0.70), smoothstep(0.1, 0.5, seen.r)), inside);
+    float light = 0.55 + 2.0 * seen.r;
+    return mix(vec3(1.0), light * mix(vec3(1.0), vec3(1.08, 0.96, 0.84), smoothstep(0.1, 0.5, seen.r)), inside);
   }`;
 const LOOK = `
   const float WEAR = 0.75, GRAIN = 0.9;
-  const vec3 DUST_DARK = vec3(0.36, 0.17, 0.09), DUST_PALE = vec3(0.98, 0.66, 0.38);
-  const float SCATTER = 0.26, FORWARD = 0.3, RELIEF = 3.0;
-  const vec3 SKIN = vec3(1.0, 0.72, 0.42);
-  const vec3 AMBIENT = vec3(0.008, 0.013, 0.018);`;
+  const vec3 DUST_DARK = vec3(0.46, 0.30, 0.22), DUST_PALE = vec3(1.0, 0.80, 0.62);
+  const float SCATTER = 0.80, FORWARD = 0.3, RELIEF = 3.0;
+  const vec3 SKIN = vec3(1.0, 0.76, 0.52);
+  const vec3 AMBIENT = vec3(0.016, 0.024, 0.032);`;
 
 export async function create(ctx, place) {
   const random = createRandom(16);
@@ -108,7 +108,7 @@ export async function create(ctx, place) {
     block: { min: [-32, -31, -27], size: [64, 62, 54], field: FIELD, rim: 0.08, fray: { at: [0, 0, -2], size: [31, 30, 26], from: 0.6, to: 1.02, sway: 1.4 } },
     halo: { at: [0, 0, -2], size: [26, 25, 22], tint: [1, 0.5, 0.35], light: 0.6, dust: 1.2, glow: [0.026, 0.008, 0.006] },
     core: { min: [PX - 3.3, PY - 6.5, -2.7], size: [6.6, 10.4, 5.2], field: FIELD, rim: 0.001 },
-    glsl: GLSL, glow: GLOW, dye: DYE, look: LOOK,
+    streaks: [1, 0.75, 1], glsl: GLSL, glow: GLOW, dye: DYE, look: LOOK,
     maps: { uPillars: new URL('../../../assets/nebulae/pillars.webp', import.meta.url) },
     dust: 4.5,
     lights: [
@@ -116,6 +116,6 @@ export async function create(ctx, place) {
       { at: [-1, 6, 3], color: [0.45, 0.75, 1], power: 9, soft: 3, reach: 30, share: 0.5 },
       { at: [-30, -40, -60], color: [1, 0.62, 0.45], power: 700, soft: 15, share: 0.5 }, // starlight on its far side
     ],
-    stars, brighten: 1,
+    stars, brighten: 0.8, vivid: 1.32, punch: 0.5, threads: 0.25, bentGas: true,
   });
 }

@@ -306,7 +306,7 @@ Choices made along the way, and why. Each area writes under its own heading.
 
 ## Stars and interface
 
-- **A star's glare has the star's own color, worked out from its temperature, and is as bright as before.** The Sun's glare is unchanged. Hot stars look the same as they did. Cool stars were nearly all golden, so their color is now one and a half times as strong.
+- **A star's glare has the star's own color, worked out from its temperature, and is as bright as before.** The Sun's glare is unchanged. Hot stars look the same as they did. Cool stars are golden to orange, as their temperature says. For a while their color was made one and a half times as strong, but the wish was for real colors.
 - **Betelgeuse's glare is a deep orange-red, deeper than its temperature alone would give.** Only its glare changed; its white-hot middle and its surface up close did not.
 - **Very bright light is limited by its brightness, not separately in red, green and blue.** The old way turned the glow of every bright star toward white or yellow.
 - **Saturn's shadow on its rings has a trace of light in it, about 3% of white.** The shadow falls exactly where it did. In reality it is lit only by the planet's dim night side and looks black, which read as a missing piece. The note for Saturn says so.
@@ -341,3 +341,20 @@ Choices made along the way, and why. Each area writes under its own heading.
 - **The Lantern has a heart:** a thick torn ring of dust around its two stars, and two bells of thin gas that open from it. Its shells hold back more light, so their outer sides are dark and the tears glow.
 - **Stars inside clouds differ more in size, brightness and color**, and one in nine is a cool orange giant. In Orion the brightness of each star is still Hubble's, and its color is Modeled.
 - **This costs speed inside clouds.** On the build machine, which has no graphics card, a frame inside takes 1.4 times as long as before in Orion and about twice as long in the Crab, the Cathedral, the Helix and the Ring. It has not been measured on a real graphics card. To stay near 30 frames a second, a quarter fewer lines of sight are followed there. While the ship rests the picture becomes just as sharp, in about two seconds, and then costs nothing. If it is too slow, lower `near` in a recipe: the fine detail then starts closer to the ship.
+
+## Beauty and sharpness: final review
+
+- **Every nebula and region was compared on High with the version before this round**, from far away, on arrival, very close, inside, and from behind or below, and the weakest were worked on first.
+- **The Ring and the Crab show what the telescopes saw.** The pictures were sharp, but their light was spread over so much depth that it blurred as soon as the ship was not exactly where the telescope would be. It now lies on thin crumpled skins: the near and far side of the Ring's barrel, and veils inside the Crab. Which side a part lies on is Modeled. From the side, where a picture would smear, it gives only the color and 3D threads give the detail.
+- **The bright middles of Orion and the Crab are held back, and small contrasts in them are raised.** They were white or pale blue fog. Now you can see folds, loops and bays there, and the Trapezium stands out.
+- **Gas hangs in threads and torn sheets, with dark gaps between.** Fog adds up to one flat color along a line of sight, however fine its grain is. This is worked out once with the cloud, so it costs nothing in each frame.
+- **Color and contrast are finished in the last step** (`vivid` and `punch` in a recipe). Red and blue-green gas on one line of sight add up to gray, which telescope pictures correct in the same way. The faint cloud around each nebula is left out of this, so it still fades softly.
+- **The Eagle has a blue-green hollow inside a red wall, and Carina a pale blue heart inside gold and red**, in the order oxygen and hydrogen really glow. Two of Carina's evenly spaced fingers are gone, because they looked like a comb.
+- **Light in thick dust is added up exactly.** Before, a long step through a bright cloud counted too much light. That made sparkling dots on the Pillars, and a golden, molten look.
+- **Dust beside the ship mixes round lumps with fibers.** Lumps alone looked molten, and fibers alone looked like fur.
+- **Orion's back glows in a few places where stars are being born.** It was a plain dark cloud. Such stars are really there, but where these stand is Modeled.
+- **The Still Sea has young stars hanging under it.** From below it was a flat dark sheet, and is now a ceiling of lit folds. Lines of sight across it take up to twice as many steps, because most of them skim along the waves, and with fewer its far towers broke up into grains.
+- **The finer block inside Orion, Carina, the Eagle and the Lantern no longer shows its outline.** It did not come apart toward its outside as the large one does, which left a faint straight frame around Orion's middle. Now it does, and each line of sight changes over at a place of its own.
+- **A quarter fewer lines of sight inside clouds stays, also on High**, because it cannot be seen. At the Cathedral and the Pillars, a turning picture differs from the settled one by 1.7 to 1.8% with either number.
+- **This round costs almost nothing in speed, except at the Still Sea.** Counted on the build machine without a graphics card, a frame there takes about 40% longer on arrival and 12% longer up close, and the Crab takes the same as before. The other places were not timed.
+- **The Helix is less even**, so it looks less like an eye: its rings bulge, thin out and brighten along their way.
