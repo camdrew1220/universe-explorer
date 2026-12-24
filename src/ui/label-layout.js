@@ -12,19 +12,22 @@ const FRAMED_ABOVE = 40; // a marker this big has room for a name between its co
 /**
  * Places a name may go, best first, as [left, top]. All of them touch the disk's
  * edge (or its marker's) with the same small gap, however big the disk is.
- * @param frame half the width of the marker around the world, or 0
+ * @param rx and ry: half the width and height of what can be seen, if it is not a disk
+ * @param frame and frameY: half the width and height of the marker around it, or 0
  */
-export function labelSpots({ x, y, radiusPx, width, height, frame = 0 }) {
-  const reach = Math.max(radiusPx, frame) + MARGIN;
+export function labelSpots({ x, y, radiusPx, rx = radiusPx, ry = radiusPx, width, height, frame = 0, frameY = frame }) {
+  const across = Math.max(rx, frame) + MARGIN;
+  const down = Math.max(ry, frameY) + MARGIN;
   const middle = x - width / 2;
-  if (frame > FRAMED_ABOVE) return [[middle, y - reach - height], [middle, y + reach], [x + reach, y - height / 2], [x - reach - width, y - height / 2]];
-  // A small marker is a square, so its corners stick out. A disk's do not.
-  const corner = frame ? reach : reach * Math.SQRT1_2;
+  if (frame > FRAMED_ABOVE) return [[middle, y - down - height], [middle, y + down], [x + across, y - height / 2], [x - across - width, y - height / 2]];
+  // A small marker is a box, so its corners stick out. A disk's do not.
+  const share = frame ? 1 : Math.SQRT1_2;
+  const [right, low] = [across * share, down * share];
   const lift = frame ? height / 2 : height;
   return [
-    [x + corner, y - corner - lift], [x + corner, y + corner - (height - lift)],
-    [x - corner - width, y - corner - lift], [x - corner - width, y + corner - (height - lift)],
-    [middle, y - reach - height], [middle, y + reach],
+    [x + right, y - low - lift], [x + right, y + low - (height - lift)],
+    [x - right - width, y - low - lift], [x - right - width, y + low - (height - lift)],
+    [middle, y - down - height], [middle, y + down],
   ];
 }
 
@@ -51,7 +54,7 @@ const touches = (covers, left, top, { width, height }) => [0, 0.5, 1].some((acro
 /**
  * Places labels in order of importance and drops any that would overlap one
  * already placed.
- * @param items [{ x, y, radiusPx, width, height, priority, slot?, frame?, rings?, crowd? }], x and y
+ * @param items [{ x, y, radiusPx, rx?, ry?, width, height, priority, slot?, frame?, frameY?, rings?, crowd? }], x and y
  *   at the body's center, `rings` from ringCover. `slot` is the place used last time, tried first so names stay put.
  *   `crowd` drops a name whose place is within that many pixels of one already named.
  * @param disks worlds big enough to see as disks; names keep off them where they can

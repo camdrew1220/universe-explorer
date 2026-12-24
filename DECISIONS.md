@@ -303,3 +303,16 @@ Choices made along the way, and why. Each area writes under its own heading.
 - **Cooler and quieter draws 30 frames a second and follows fewer lines through clouds.** They take longer to become sharp, and end up just as sharp. It is off at first.
 - **Behind the menu or the destinations the view runs at 30, and at 20 while another window is in use.** It does not stop, because it may still be in sight. Moving the mouse over it is enough to wake it.
 - **`?bench` measures the real app** instead of a special scene: every major place, turning and at rest, and two trips. It lifts the frame limit while it runs. Safari shows at most 60, whatever we do.
+
+## Stars and interface
+
+- **A star's glare has the star's own color, worked out from its temperature, and is as bright as before.** The Sun's glare is unchanged. Hot stars look the same as they did. Cool stars were nearly all golden, so their color is now one and a half times as strong.
+- **Betelgeuse's glare is a deep orange-red, deeper than its temperature alone would give.** Only its glare changed; its white-hot middle and its surface up close did not.
+- **Very bright light is limited by its brightness, not separately in red, green and blue.** The old way turned the glow of every bright star toward white or yellow.
+- **Saturn's shadow on its rings has a trace of light in it, about 3% of white.** The shadow falls exactly where it did. In reality it is lit only by the planet's dim night side and looks black, which read as a missing piece. The note for Saturn says so.
+- **Brackets and names go around what can be seen, not around a circle from the catalog.** A few times a second each nearby nebula or region is drawn once more, very small, and the box around its light and dark dust is measured. So they still fit if a cloud's look changes. About 1% on each side is left out, so one faint wisp does not stretch them.
+- **From inside a cloud, or if part of it is out of view, the last whole view is kept.** Brackets larger than the screen are not drawn.
+- **The black hole's brackets fit its shadow**, which is 2.6 times wider than the hole because its gravity bends light. Saturn's and the Milky Way's fit the rings and the disk. The Pleiades and Omega Centauri have a second, smaller size for this (`seenLy`), because their outer stars are too few to see as part of them.
+- **At a nebula, the black hole or an Imagined region, only names that belong there show, and your target.** At stars and star clusters the other names stay, because they help you find your way.
+- **The target panel is hidden while the destinations are open.** They have the same trip buttons. On wide screens the list uses the space.
+- **The display fades after 4 seconds without input, and comes back at once** on any movement, click, scroll or key. The accuracy label and messages stay. It does not fade while something is open to read, while a key or button is held, or while you move through the buttons with Tab. A setting turns it off.

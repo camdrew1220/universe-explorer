@@ -11,6 +11,8 @@ const state = () => page.evaluate(() => {
   const { targetId, mode, speedId } = explorer.flight.state;
   return { targetId, mode, speedId, blocked: explorer.input.blocked };
 });
+// Slow machines take seconds between two steps here, so the display must not fade until it is asked to.
+await page.evaluate(() => explorer.settings.set('fadeDisplay', false));
 try {
   // The guide greets a new visitor, follows what they do, and does not come back.
   await visible('.guide');
@@ -35,6 +37,13 @@ try {
   const [arrive, light] = await see('.target .numbers dd').allTextContents().then((all) => all.slice(1));
   assert.equal(arrive, light, 'at 1x, arrival equals the light-speed time');
   await visible('.target .progress');
+
+  // With the destinations open there is only one set of trip buttons.
+  await page.keyboard.press('o');
+  await visible('.picked .actions');
+  await hidden('.target .actions');
+  await page.keyboard.press('Escape');
+  await visible('.target .actions');
 
   // The speed list stays on screen, and choosing from it does not end the trip.
   await page.keyboard.press('o');
@@ -160,7 +169,29 @@ try {
     await visible('.crossing');
     assert.equal(await see('.crossing .truth').textContent(), 'Imagined');
     assert.equal(await see('.place .truth').textContent(), 'Imagined');
+    await page.waitForTimeout(300);
+    assert.ok(!(await see('.name:visible').allTextContents()).includes('Sagittarius A*'), 'names of distant places are out of the way');
   }
+
+  // Left alone, everything fades but the accuracy label. Any movement brings it back.
+  await page.evaluate(() => { explorer.flight.jumpTo('saturn'); explorer.settings.set('fadeDisplay', true); });
+  await page.mouse.move(600, 300);
+  await visible('.dash');
+  await see('.dash').waitFor({ state: 'hidden', timeout: 20000 });
+  for (const part of ['.top', '.place h1', '.labels']) assert.equal(await see(part === '.top' ? '.top button:visible' : part).first().isVisible(), false, `${part} has faded`);
+  await visible('.place .truth');
+  await page.mouse.move(605, 300);
+  await see('.dash').waitFor({ state: 'visible', timeout: 5000 });
+  await visible('.place h1');
+  await see('.dash').waitFor({ state: 'hidden', timeout: 20000 });
+  await page.keyboard.press('i');
+  await visible('.info');
+  await page.waitForTimeout(5500);
+  await visible('.dash'); // something is open to read
+  await page.keyboard.press('i');
+  await page.evaluate(() => explorer.settings.set('fadeDisplay', false));
+  await page.waitForTimeout(5500);
+  await visible('.dash');
 
   await page.reload();
   await page.waitForFunction(() => globalThis.explorer);
