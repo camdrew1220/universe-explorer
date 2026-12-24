@@ -14,6 +14,7 @@ export function createMilkyWay({ view: { renderer }, work }) {
     side: THREE.BackSide,
     depthTest: false,
     depthWrite: false,
+    transparent: true, blending: THREE.AdditiveBlending, // over the galaxies beyond it (src/universe/)
     uniforms: { map: { value: null }, tint: { value: null }, brightness: { value: 0 } },
     vertexShader: `
       varying vec2 vUv;
