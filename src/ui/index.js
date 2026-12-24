@@ -16,6 +16,8 @@ import { createInfo } from './info.js';
 import { createLabels } from './labels.js';
 import { createMenu } from './menu.js';
 import { createPhoto } from './photo.js';
+import { createQuiet } from './quiet.js';
+import { createTelescopeView } from './telescope-view.js';
 
 const REFRESH_MS = 100;
 const MESSAGE_MS = 6000;
@@ -46,16 +48,24 @@ export function createUI(ctx, root) {
   const frameRate = createFrameRate(ctx);
   const photo = createPhoto(ctx, root, { close: () => togglePhoto(), say });
 
+  const telescope = createTelescopeView(ctx);
+  const quiet = createQuiet(ctx, root);
+
   const soundText = h('span', {});
   const homeButton = h('button.home', { hidden: true, title: 'Fly back to Earth in one Cruise', onclick: () => goHome() }, 'Go home');
   const freeCamButton = h('button.free-cam', {
     title: 'Look anywhere and stay there while the ship carries on  Z', 'aria-pressed': 'false',
     onclick: () => flight.setFreeCam(!flight.state.freeCam),
   }, 'Free cam', key('Z'));
+  const telescopeButton = h('button.telescope', {
+    title: 'Hold Y to zoom in on what is in the middle of the screen, or click to keep it on', 'aria-pressed': 'false',
+    onclick: () => flight.setTelescope(!flight.state.telescope?.isOn),
+  }, 'Telescope', key('Y'));
   const top = h('nav.top', { 'aria-label': 'Menus' },
     homeButton,
     h('button', { onclick: () => toggleDestinations() }, 'Destinations', key('O')),
     h('button', { onclick: () => toggleMap() }, 'Map', key('K')),
+    telescopeButton,
     freeCamButton,
     h('button', { onclick: () => togglePhoto() }, 'Photo', key('P')),
     h('button', { onclick: () => toggleMute() }, soundText, key('M')),
@@ -63,7 +73,7 @@ export function createUI(ctx, root) {
     h('button', { onclick: () => menu.open('controls') }, 'Help', key('H')),
     frameRate.element);
 
-  root.append(labels.layer, ...hud.elements, top, info.panel, map.panel, destinations.panel, h('div.notices', {}, guide.card, crossing.card, message), photo.bar, menu.dialog);
+  root.append(labels.layer, ...hud.elements, top, telescope.mark, telescope.card, info.panel, map.panel, destinations.panel, h('div.notices', {}, guide.card, crossing.card, message), photo.bar, menu.dialog);
 
   // Panels ---------------------------------------------------------------
   let boxesAge = Infinity;
@@ -154,6 +164,7 @@ export function createUI(ctx, root) {
     if (code === 'Escape') {
       if (menu.isOpen) return; // the dialog closes itself
       if (destinations.isOpen) toggleDestinations();
+      else if (flight.state.telescope?.isOn) flight.setTelescope(false);
       else if (photo.isOpen) togglePhoto();
       else if (info.isOpen) toggleInfo();
       return;
@@ -229,6 +240,7 @@ export function createUI(ctx, root) {
     get isBehindMenu() { return !titleOn() && (menu.isOpen || destinations.isOpen); },
     update(frame) {
       frameRate.add(frame.dt);
+      quiet.update(info.isOpen || menu.isOpen || destinations.isOpen || photo.isOpen);
       const now = performance.now();
       if (now >= redrawAt || ctx.loop.frame.dt === 0) {
         redrawAt = now + REFRESH_MS;
@@ -237,6 +249,9 @@ export function createUI(ctx, root) {
           hud.draw();
           guide.draw();
           crossing.draw();
+          telescope.draw();
+          const looking = String(Boolean(flight.state.telescope?.isOn));
+          if (telescopeButton.getAttribute('aria-pressed') !== looking) telescopeButton.setAttribute('aria-pressed', looking);
           setHidden(homeButton, distanceKm(flight.state.position, atlas.get('sun').position) < LEFT_HOME_KM || flight.state.trip?.targetId === 'earth');
           setText(soundText, settings.get('muted') ? 'Sound off' : 'Sound on');
           if (info.isOpen) info.draw();

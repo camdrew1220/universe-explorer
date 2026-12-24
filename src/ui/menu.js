@@ -32,6 +32,7 @@ const CONTROLS = [
     [['J'], 'Jump there instantly'],
   ]],
   ['Look', [
+    [['Y'], 'Telescope: hold it to zoom in on what is in the middle of the screen. Drag to aim, scroll to zoom, G to fly there'],
     [['Drag'], 'Look around the ship. Let go and the view eases back'],
     [['Z'], 'Free cam: the view stays where you leave it while the ship carries on'],
     [['V'], 'Keep your target in view while you fly any direction'],
@@ -41,7 +42,7 @@ const CONTROLS = [
   ]],
   ['Display', [
     [['I'], 'About this place'],
-    [['K'], 'Galaxy map'],
+    [['K'], 'Map, from the nearest stars to all we can see'],
     [['L'], 'Names on or off'],
     [['M'], 'Sound on or off'],
     [['H'], 'This help'],
@@ -60,7 +61,7 @@ const SETTINGS = [
     { key: 'cooler', name: 'Cooler and quieter', note: 'Draws 30 frames a second, and takes a little longer to sharpen clouds after you stop moving. They end up just as sharp.' },
     { key: 'labels', name: 'Names of places' },
     { key: 'markers', name: 'Target and direction markers' },
-    { key: 'galaxyMap', name: 'Galaxy map', note: 'Shows where you are in the Milky Way.' },
+    { key: 'galaxyMap', name: 'Map', note: 'Shows where you are in the Milky Way, or among the galaxies.' },
     { key: 'lightFromHome', name: 'Light from home', note: 'Between the stars, tells when the light now reaching you left Earth, and what was happening then.' },
     { key: 'beltOverlay', name: 'Show where the belts are', note: 'Outlines the asteroid and Kuiper belts. In reality they look empty.' },
   ]],

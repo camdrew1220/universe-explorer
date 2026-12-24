@@ -90,7 +90,7 @@ function start() {
     tuning.haste = haste.add(frame.dt, isRefiningMotion() && chosenLimit() >= 60);
     tuning.patience = patience.add(frame.dt, sharpening && chosenLimit() >= 60);
     ctx.flight.update(frame); // moves the ship, then calls view.setCamera
-    sunlight.update();
+    sunlight.update(ctx.flight.state.telescope?.sunKm);
     ctx.worlds.update(frame);
     ctx.sky.update(frame);
     ctx.galaxy.update(frame);

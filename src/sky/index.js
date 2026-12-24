@@ -4,7 +4,7 @@ import { distanceKm } from '../core/frames.js';
 import { getQuality } from '../engine/quality.js';
 import { SUN_LOOKS } from '../galaxy/stars/sun-looks.js';
 import { sunMagnitude } from '../worlds/brightness.js';
-import { glareShare, mapShare } from './handover.js';
+import { glareShare, glowThrough, mapShare } from './handover.js';
 import { createMilkyWay } from './milky-way.js';
 import { createSkyPost } from './post.js';
 import { glareTint } from './star-catalog.js';
@@ -96,8 +96,9 @@ export function createSky(ctx) {
       const wanted = (1 - 0.65 * dazzle) / (1 + 5 * lit);
       eye = eye === null ? wanted : wanted + (eye - wanted) * Math.exp(-frame.dt / ADAPT_SECONDS);
       dimming = eye * starShare;
-      milkyWay.update(dimming * mapShare(lyFromHome));
-      stars.update((0.5 * starShare + 0.5 * dimming), pixelRatio);
+      const { power = 1 } = ctx.flight.state.telescope ?? {};
+      milkyWay.update(dimming * mapShare(lyFromHome) * glowThrough(power));
+      stars.update((0.5 * starShare + 0.5 * dimming), pixelRatio, power);
     },
   };
 }

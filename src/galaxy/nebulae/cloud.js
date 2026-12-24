@@ -164,7 +164,8 @@ const fragment = (recipe, { steps, fine }, voxels) => `
       ${recipe.core ? 'seam = 0.10 * fract(shake * 7.0 + 0.31);' : ''}
       // Steps grow with distance, by as much as it takes to get through in time.
       float grow = 0.011, first = VOXEL * ${recipe.core ? '0.3' : '0.5'};
-      float pace = max(log((first + grow * end) / (first + grow * start)) / (grow * STEPS * 0.62), 0.45);
+      // From very far away, through the telescope, a step may not grow past the detail there is.
+      float pace = max(log((first + grow * end) / (first + grow * start)) / (grow * STEPS * 0.62), min(0.45, VOXEL / (first + grow * start)));
       float t = start, careful = 0.0, found = 1.0; // the last is how much the step before hid
       for (float i = 0.0; i < STEPS; i++) {
         if (t >= end) break;
@@ -180,7 +181,7 @@ const fragment = (recipe, { steps, fine }, voxels) => `
         vec4 baked = bakedAt(p);
         float some = dot(baked, vec4(1.0));
         if (baked.r > 0.02) {
-          float fine = voxel * (0.55 + here / (voxel * 420.0)) * FINE;
+          float fine = (voxel * 0.55 + here * min(1.0 / 420.0, 8.0 * uPixel)) * FINE; // the last only matters through the telescope
           if (here < 3.16 * NEAR && clear.g > 0.04) fine = min(fine, 0.005 * WEB + here * 0.015);
           if (careful == 0.0 && stride > fine * 1.5 && baked.r * DUST * stride * clear.g > 0.02 && i < 0.8 * STEPS) {
             // Back to where the dust began, in the same turn: a turn of the loop costs far more than this look.
