@@ -15,6 +15,7 @@
 //               the maps, and uniforms of its own
 //   leap      GLSL, optional: `float leap(vec3 p)`, how far there is nothing at all around p. For shapes with much empty space
 //   balls     [{ size, squash: [x, y, z], color, light }], at most four: round glows of old stars with an exact sum
+//   fade      how far from the center those glows have faded to nothing, so that they never end at the block. It must fit inside
 //   maps      { uName: URL } pictures, or a texture
 //   uniforms  { uName: { value } }
 //   dots      { positions, colors, sizes, lights } single bright things, in units; see `makeDots`
@@ -88,6 +89,7 @@ const march = (recipe, steps) => {
     float start = max(max(low.x, low.y), max(low.z, 0.0)), end = min(high.x, min(high.y, high.z));
     ${balls.map(({ size: wide, squash = [1, 1, 1] }, i) => `Ball b${i} = ball(uEye * ${vec3(squash)}, ray * ${vec3(squash)}, ${wide.toFixed(4)});
     float s${i} = upTo(b${i}, 0.0);`).join('\n    ')}
+    ${balls.length ? `float kept = ${recipe.fade ? `smoothstep(1.0, 0.35, length(uEye - ray * min(dot(uEye, ray), 0.0)) / ${recipe.fade.toFixed(2)})` : '1.0'};` : ''}
     float slope = max(abs(ray.z), 0.02);
     float shake = fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * uJitter, vec2(0.06711056, 0.00583715))));
     if (end > start) {
@@ -113,7 +115,7 @@ const march = (recipe, steps) => {
         t += stride;
         vec3 left = exp(-dust * stride);
         vec3 add = light * stride;
-        ${balls.map(({ color = [1, 0.76, 0.5], light = 1 }, i) => `float e${i} = upTo(b${i}, t); add += ${vec3(color.map((x) => x * light))} * (e${i} - s${i}); s${i} = e${i};`).join('\n        ')}
+        ${balls.map(({ color = [1, 0.76, 0.5], light = 1 }, i) => `float e${i} = upTo(b${i}, t); add += ${vec3(color.map((x) => x * light))} * (e${i} - s${i}) * kept; s${i} = e${i};`).join('\n        ')}
         add *= clear * mix(vec3(1.0), left, 0.5);
         c += add;
         float w = dot(add, vec3(1.0)) + 0.02 * dot(clear, 1.0 - left);
@@ -123,7 +125,7 @@ const march = (recipe, steps) => {
         if (clear.r < 0.004) break;
       }
     }
-    ${balls.map(({ color = [1, 0.76, 0.5], light = 1 }, i) => `c += clear * ${vec3(color.map((x) => x * light))} * (upTo(b${i}, 1e7) - s${i});`).join('\n    ')}
+    ${balls.map(({ color = [1, 0.76, 0.5], light = 1 }, i) => `c += clear * ${vec3(color.map((x) => x * light))} * (upTo(b${i}, 1e7) - s${i}) * kept;`).join('\n    ')}
     c *= uExposure;
     c = c / (1.0 + max(c.r, max(c.g, c.b)) * 0.45); // the brightest parts keep their color
     outColor = vec4(c, dot(clear, vec3(0.3, 0.4, 0.3)));
@@ -144,6 +146,9 @@ const OVER = `
 
 const DOTS = `
   attribute float size, light;
+  uniform sampler2D image; // the picture they lie in, to dim them by its dust
+  uniform vec2 uUsed;
+  uniform vec4 uRect;
   uniform vec3 uEye;
   uniform mat3 uToView;
   uniform float focal, uShown, uExposure;
@@ -153,7 +158,13 @@ const DOTS = `
     float distance = length(away), sigma = size / distance * focal, drawn = max(sigma, 0.62);
     float seen = smoothstep(0.05, 0.015, size / distance); // too near to be one soft spot
     vColor = color * uShown * uExposure * seen * min(light * sigma * sigma / (drawn * drawn), 5.0);
-    gl_Position = max(vColor.r, max(vColor.g, vColor.b)) < 0.002 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * vec4(uToView * away / distance * 10.0, 1.0);
+    vec4 on = projectionMatrix * vec4(uToView * away / distance * 10.0, 1.0);
+    vec2 uv = (on.xy / on.w - uRect.xy) / (uRect.zw - uRect.xy);
+    if (on.w > 0.0 && min(uv.x, uv.y) > 0.0 && max(uv.x, uv.y) < 1.0) { // on average, half of the dust is in front
+      float clear = clamp(textureLod(image, clamp(uv * uUsed, vec2(0.5), uUsed - 0.5) / vec2(textureSize(image, 0)), 0.0).a, 0.02, 1.0);
+      vColor *= pow(vec3(clear), vec3(0.35, 0.52, 0.72));
+    }
+    gl_Position = max(vColor.r, max(vColor.g, vColor.b)) < 0.002 ? vec4(2.0, 2.0, 2.0, 1.0) : on;
     gl_PointSize = drawn * 7.0;
   }`;
 
@@ -207,7 +218,9 @@ export async function createIsland(ctx, place, recipe) {
     geometry.setAttribute('light', new THREE.Float32BufferAttribute(recipe.dots.lights, 1));
     dots = new THREE.Points(geometry, new THREE.ShaderMaterial({
       depthTest: false, depthWrite: false, transparent: true, blending: THREE.AdditiveBlending, vertexColors: true, vertexShader: DOTS,
-      uniforms: { uEye: walk.uniforms.uEye, uExposure: walk.uniforms.uExposure, uToView: { value: new THREE.Matrix3() }, focal: { value: 1000 }, uShown: over.uniforms.uShown },
+      uniforms: {
+        uEye: walk.uniforms.uEye, uExposure: walk.uniforms.uExposure, image: over.uniforms.image, uUsed: over.uniforms.uUsed, uRect: over.uniforms.uRect, uToView: { value: new THREE.Matrix3() }, focal: { value: 1000 }, uShown: over.uniforms.uShown,
+      },
       fragmentShader: `varying vec3 vColor;
         void main() { vec2 p = (gl_PointCoord - 0.5) * 7.0; float d = dot(p, p); if (d > 12.25) discard; gl_FragColor = vec4(vColor * exp(-0.5 * d), 1.0); }`,
     }));

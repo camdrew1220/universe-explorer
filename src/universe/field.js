@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { rotate, vec } from '../core/vec3.js';
 import { luck } from './catalog.js';
 import { GALAXY_LOOK, SPOT } from './look.js';
+import { ACROSS, DOWN, NORTH } from './portraits.js';
 import { VEIL } from './veil.js';
 
 const CARD_FROM_PX = 20; // radius on screen where a point gives way to a card
@@ -18,12 +19,14 @@ const MIST_OF = 2;
 const DEEP_BLOCK_MPC = 8000;
 const FORWARD = vec(0, 0, -1);
 const WIDEST = 1.3; // radii that a picture covers
+const PORTRAIT_LIGHT = 0.30; // so that it changes into the full picture without a step
+const NO_PORTRAIT = Object.freeze([0, 0]);
 
 /** One galaxy: how bright and how large it looks. Needs `place` (from the eye, in megaparsecs), `axis` and `look`. */
 const DESCRIBE = `
   uniform mat3 uToView;
   uniform float focal, uExposure, uLimit;
-  varying vec3 vColor, vNormal;
+  varying vec3 vColor, vNormal, vPlain; // vPlain: how bright a picture of it is
   varying vec4 vShape; // redness, luck, thickness, radius in pixels
   varying float vSpot, vDrawn; // the size of its soft spot and of what is drawn, in pixels
   ${VEIL}
@@ -47,6 +50,7 @@ const DESCRIBE = `
     if (shown > 0.0) vColor *= veil(ray, mpc);
     float stretched = min(mpc / 4430.0, 3.0); // light from far away has turned redder on its way
     vColor *= vec3(1.0, 1.0 / (1.0 + 0.35 * stretched), 1.0 / (1.0 + 0.8 * stretched));
+    vPlain = vColor / pow(dense, 0.5);
     vec3 toEye = -(uToView * ray), side = normalize(cross(vec3(0.0, 1.0, 0.0), toEye)), up = cross(toEye, side);
     vec3 n = uToView * normalize(axis.xyz + vec3(1e-3));
     vNormal = vec3(dot(n, side), dot(n, up), dot(n, toEye));
@@ -56,7 +60,7 @@ const DESCRIBE = `
   }`;
 
 const FRAGMENT = `
-  varying vec3 vColor, vNormal;
+  varying vec3 vColor, vNormal, vPlain;
   varying vec4 vShape;
   varying float vSpot, vDrawn;
   ${GALAXY_LOOK}
@@ -132,7 +136,7 @@ export function createField({ view }, veil) {
   const quad = new THREE.InstancedBufferGeometry();
   quad.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3));
   quad.setIndex([0, 1, 2, 1, 3, 2]);
-  const cards = { place: [Float32Array, 3], axis: [Int8Array, 4], look: [Uint8Array, 4], share: [Float32Array, 1] };
+  const cards = { portrait: [Float32Array, 2], place: [Float32Array, 3], axis: [Int8Array, 4], look: [Uint8Array, 4], share: [Float32Array, 1] };
   for (const [name, [Type, size]] of Object.entries(cards)) {
     const attribute = new THREE.InstancedBufferAttribute(new Type(MOST_CARDS * size), size);
     attribute.setUsage(THREE.DynamicDrawUsage);
@@ -140,13 +144,14 @@ export function createField({ view }, veil) {
     cards[name] = attribute;
   }
   const cardMaterial = new THREE.ShaderMaterial({
-    ...blending, uniforms: { ...uniforms, uExposure: { value: 1 }, uScreen: { value: new THREE.Vector2() } },
+    ...blending, uniforms: { ...uniforms, uExposure: { value: 1 }, uScreen: { value: new THREE.Vector2() }, uPortraits: { value: null } },
     vertexShader: `
       attribute vec3 place;
       attribute vec4 axis, look;
       attribute float share;
+      attribute vec2 portrait; // number of its picture, and how much of it shows
       uniform vec2 uScreen; // pixels
-      varying vec2 vAt;
+      varying vec2 vAt, vNorth, vPortrait;
       ${DESCRIBE}
       void main() {
         vec3 ray; float reach;
@@ -154,12 +159,25 @@ export function createField({ view }, veil) {
         if (share > 0.0) vColor *= smoothstep(${CARD_FROM_PX.toFixed(1)}, ${CARD_FULL_PX.toFixed(1)}, vShape.w);
         vec4 middle = projectionMatrix * vec4(uToView * ray * 10.0, 1.0);
         vAt = position.xy * reach;
+        vPortrait = portrait;
+        vec3 north = uToView * vec3(${[NORTH.x, NORTH.y, NORTH.z].map((value) => value.toFixed(6)).join(', ')}), away = uToView * ray;
+        vec3 side = normalize(cross(away, vec3(0.0, 1.0, 0.0)));
+        vNorth = normalize(vec2(dot(north, side), dot(north, cross(side, away))) + vec2(0.0, 1e-5));
         gl_Position = middle.w <= 0.0 || max(vColor.r, vColor.b) < 0.0012 ? vec4(2.0, 2.0, 2.0, 1.0) : middle + vec4(vAt / uScreen * 2.0 * middle.w, 0.0, 0.0);
       }`,
-    fragmentShader: `varying vec2 vAt;
+    fragmentShader: `varying vec2 vAt, vNorth, vPortrait;
+      uniform sampler2D uPortraits;
       ${FRAGMENT}
-      void main() { gl_FragColor = vec4(lightAt(vAt), 1.0); }`,
+      void main() {
+        vec3 light = lightAt(vAt);
+        vec2 p = vec2(dot(vAt, vec2(vNorth.y, -vNorth.x)), dot(vAt, vNorth)) / (vShape.w * ${WIDEST.toFixed(2)}); // north up, east left
+        vec2 grid = vec2(${ACROSS.toFixed(1)}, ${DOWN.toFixed(1)}), at = clamp(p * vec2(0.5, -0.5) + 0.5, 0.004, 0.996);
+        vec3 seen = texture2D(uPortraits, (vec2(mod(vPortrait.x, grid.x), floor(vPortrait.x / grid.x)) + at) / grid).rgb;
+        light = mix(light, seen * seen * vPlain * ${PORTRAIT_LIGHT.toFixed(2)}, vPortrait.y * smoothstep(2.5, 5.5, vShape.w));
+        gl_FragColor = vec4(light, 1.0);
+      }`,
   });
+  let pictures = null;
   const near = new THREE.Mesh(quad, cardMaterial);
   near.frustumCulled = false;
 
@@ -206,6 +224,11 @@ export function createField({ view }, veil) {
       deep.geometry.setAttribute('position', new THREE.BufferAttribute(places, 3));
       deep.geometry.setAttribute('look', new THREE.BufferAttribute(look, 4));
     },
+    /** The small pictures of the famous ones (portraits.js), once they are there. */
+    setPortraits(texture) {
+      pictures = texture;
+      cardMaterial.uniforms.uPortraits.value = texture;
+    },
     /** Shows a list from census.js. */
     setList(next) {
       list = next;
@@ -237,12 +260,13 @@ export function createField({ view }, veil) {
       points.visible = Boolean(list) && calm > 0;
       mist.visible = points.visible && exposure > 1;
       let count = 0;
-      const put = ({ place, axis, look, share }) => {
+      const put = ({ place, axis, look, share, portrait = NO_PORTRAIT }) => {
         if (count === MOST_CARDS) return;
         cards.place.array.set(place, count * 3);
         cards.axis.array.set(axis, count * 4);
         cards.look.array.set(look, count * 4);
         cards.share.array[count] = share;
+        cards.portrait.array.set(pictures ? portrait : NO_PORTRAIT, count * 2);
         count += 1;
       };
       for (const one of named) put({ ...one, share: -one.share }); // below zero: a card at any size
@@ -267,6 +291,7 @@ export function createField({ view }, veil) {
     },
     dispose() {
       for (const item of [points.geometry, deep.geometry, quad, pointMaterial, mistMaterial, cardMaterial, deepMaterial]) item.dispose();
+      pictures?.dispose();
     },
   };
 }

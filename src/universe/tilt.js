@@ -1,6 +1,6 @@
 // How a galaxy is turned in space, from what astronomers measure on the sky. Pure math.
 
-import { directionFromRaDec } from '../core/frames.js';
+import { KM_PER_LIGHT_YEAR, directionFromRaDec, displacementKm, moveKm } from '../core/frames.js';
 import { add, cross, dot, normalize, scale } from '../core/vec3.js';
 
 const NORTH = directionFromRaDec(0, 90);
@@ -29,3 +29,13 @@ export function diskAxes({ ra, dec, inclination, angle, near = angle + 90 }) {
   return [x, normalize(cross(axis, x)), axis];
 }
 
+
+const HOME = Object.freeze({ x: 0, y: 0, z: 0, frame: 'solar' });
+/**
+ * Something as a recipe of island.js needs it, along the recipe's axes: a direction, or with `place`
+ * given, the way in light-years from that place's center to a spot `{ ra, dec, mly }`.
+ */
+export function offsetIn(axes, what, place) {
+  const v = place ? scale(displacementKm(place.position, moveKm(HOME, directionFromRaDec(what.ra, what.dec), what.mly * 1e6 * KM_PER_LIGHT_YEAR)), 1 / KM_PER_LIGHT_YEAR) : what;
+  return axes.map((axis) => dot(v, axis));
+}
