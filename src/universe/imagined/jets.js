@@ -27,7 +27,7 @@ export function jets(bag) {
         const size = 0.07 + 0.0085 * high;
         const far = high / JET.reach;
         knot += (random() - 0.5) * 0.6 + (1 - knot) * 0.05;
-        const light = 0.62 * Math.max(0.04, knot) * (0.12 + 0.88 * Math.exp(-5 * far)) * (1 - far) * (which ? 1 : 0.8);
+        const light = 1.1 * Math.max(0.04, knot) * (0.12 + 0.88 * Math.exp(-5 * far)) * (1 - far) * (which ? 1 : 0.8);
         const at = jetAt(which, side, high).map((x) => x + (random() - 0.5) * size * 0.2);
         // White hot at first, then violet and rose, as radio telescopes color them.
         const color = [0.55 + 0.25 * far, 0.68 - 0.4 * far, 1];

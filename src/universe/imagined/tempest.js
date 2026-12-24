@@ -60,7 +60,7 @@ const GLSL = `${SWARM}
   /** Where the gas of two galaxies is equally strong they push against each other: a thin sheet. */
   float wall(float a, float b, float bend) {
     float r = log((a + 1e-5) / (b + 1e-5)) + bend;
-    return exp(-r * r * 5.0) * sqrt(a * b);
+    return exp(-r * r * 3.2) * sqrt(a * b);
   }
   void matter(vec3 p, float t, float blur, out vec3 light, out vec3 dust) {
     light = vec3(0.0); dust = vec3(0.0);
@@ -75,29 +75,30 @@ const GLSL = `${SWARM}
     c = swarm(p + (mid.rgb - 0.5) * 3.0 + (fine.rgb - 0.5) * 1.6); // the gas is torn finer than the stars
     float gas = c.x + c.y + c.z;
     float m = smoothstep(0.42, 0.95, mid.a), f = smoothstep(0.42, 0.95, fine.a), g = smoothstep(0.42, 0.95, grain.a);
-    float thread = (0.10 + 1.6 * m) * (0.12 + 1.6 * f) * (0.35 + 1.1 * g);
+    float thread = (0.15 + 1.3 * smoothstep(0.40, 0.66, mid.b)) * (0.10 + 1.7 * f) * (0.25 + 1.4 * g);
 
     // Old stars: gold where they crowd. Each galaxy keeps its own color in its tail: one was old, one young, one in between.
-    float crowd = pow(stars.w, 0.86) / (1.0 + 1.6 * sqrt(stars.w)); // the eye is not blinded by the middle
-    vec3 kin = (stars.x * vec3(1.0, 0.66, 0.40) + stars.y * vec3(0.42, 0.62, 1.0) + stars.z * vec3(0.86, 0.60, 0.88) + 1e-6) / (stars.x + stars.y + stars.z + 1e-6);
+    float crowd = pow(stars.w, 0.95) / (1.0 + 0.9 * sqrt(stars.w)); // the eye is not blinded by the middle
+    vec3 kin = (stars.x * vec3(1.0, 0.66, 0.40) + stars.y * vec3(0.42, 0.62, 1.0) + stars.z * vec3(0.62, 0.42, 1.0) + vec3(1.0, 0.64, 0.42) * 1e-5) / (stars.x + stars.y + stars.z + 1e-5);
     vec3 old = mix(kin, vec3(1.0, 0.62, 0.28), smoothstep(0.01, 0.10, stars.w));
-    light += old * crowd * 0.13;
+    light += old * crowd * 0.25;
 
     // Young stars, along the threads of the gas, and in bursts where it is squeezed hardest.
     float young = pow(gas, 0.66) / (1.0 + 9.0 * sqrt(gas));
     float burst = smoothstep(0.52, 0.72, broad.r * 0.65 + mid.r * 0.35);
-    light += vec3(0.13, 0.36, 1.0) * young * thread * (0.10 + 1.6 * burst) * 0.80;
+    light += vec3(0.13, 0.36, 1.0) * young * thread * (0.12 + 1.8 * burst) * 0.95;
 
     // Walls of shocked gas.
     float bend = (mid.g - 0.5) * 1.4 + (fine.g - 0.5) * 0.7;
     float hit = wall(c.x, c.y, bend) + wall(c.y, c.z, bend) + wall(c.z, c.x, bend);
-    float shock = sqrt(hit) * smoothstep(0.0006, 0.006, hit) * mix(0.10, 1.0, smoothstep(0.16, 0.02, stars.w));
-    light += mix(vec3(1.0, 0.035, 0.07), vec3(1.0, 0.30, 0.16), f * g) * shock * thread * (0.35 + thread) * 6.5;
+    float shock = sqrt(hit) * smoothstep(0.0006, 0.006, hit) * mix(0.30, 1.0, smoothstep(0.25, 0.03, stars.w));
+    light += mix(vec3(1.0, 0.035, 0.07), vec3(1.0, 0.22, 0.10), f * g) * shock * thread * (0.35 + thread) * 14.0;
 
     // Dust, torn out with the gas: lanes across the bright middle.
-    float soot = smoothstep(0.47, 0.57, broad.b * 0.45 + mid.b * 0.32 + fine.b * 0.15 + grain.b * 0.08) * smoothstep(0.004, 0.04, gas);
-    dust = pow(gas, 0.62) * soot * (0.4 + 1.6 * f) * 20.0 * vec3(0.60, 1.0, 1.5);
-    light *= 1.0 - 0.9 * soot; // stars glow between the clouds, not in them
+    float lane = max(smoothstep(0.50, 0.88, broad.a), 0.5 * smoothstep(0.55, 0.92, mid.a)) * (0.25 + 1.1 * f + 0.4 * g);
+    float soot = min(lane, 1.0) * smoothstep(0.003, 0.05, gas) * smoothstep(1.0, 9.0, length(p));
+    dust = pow(gas, 0.62) * soot * 13.0 * vec3(0.60, 1.0, 1.5);
+    light *= 1.0 - 0.85 * soot; // stars glow between the clouds, not in them
   }`;
 
 /** Single clusters: blue ones born where gas was squeezed, pink clouds around the youngest, and old stars in the tails. */
@@ -115,8 +116,8 @@ function clusters({ count, positions, from, gas }, share) {
       const pink = random() < 0.2;
       bag.add(at, pink ? [1, 0.16, 0.30] : [0.36 + 0.2 * random(), 0.62, 1], (pink ? 0.2 : 0.085) * great ** 0.4, (0.10 + 0.26 * far) * great ** 0.6);
     } else if (random() < 0.25 + 0.75 * far) {
-      const great = Math.min(30, (1 - random()) ** -0.75);
-      bag.add(at, [[1, 0.74, 0.50], [0.58, 0.76, 1], [0.92, 0.72, 1]][from[i]], 0.12, (0.02 + 0.16 * far) * great);
+      const great = Math.min(26, (1 - random()) ** -0.62);
+      bag.add(at, [[1, 0.74, 0.50], [0.58, 0.76, 1], [0.92, 0.72, 1]][from[i]], 0.12, (0.012 + 0.12 * far) * great);
     }
   }
   // Bursts: where gas was squeezed, whole crowds of clusters were born at once. They follow the streams their gas is in.
@@ -176,9 +177,9 @@ export async function create(ctx, place) {
     veil: VEIL,
     uniforms: { uAll: { value: all }, uHeart: { value: heart } },
     balls: [
-      { size: 1.2, light: 1.6, color: [1, 0.84, 0.62] },
-      { size: 5, light: 0.75, color: [1, 0.70, 0.40] },
-      { size: 17, light: 0.16, color: [1, 0.56, 0.28] },
+      { size: 1.2, light: 2.6, color: [1, 0.84, 0.62] },
+      { size: 5, light: 1.3, color: [1, 0.70, 0.40] },
+      { size: 17, light: 0.14, color: [1, 0.56, 0.28] },
       { size: 3.2, light: 1.1, color: [1, 0.74, 0.46], at: swarm.third },
     ],
     dots: bag.dots,
