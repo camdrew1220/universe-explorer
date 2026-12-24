@@ -365,7 +365,7 @@ export async function createCloud(ctx, place, recipe) {
   quad.setIndex([0, 1, 2, 1, 3, 2]);
   const over = new THREE.RawShaderMaterial({
     ...raw, vertexShader: wholeVertex, fragmentShader: layOver(recipe), side: THREE.DoubleSide,
-    uniforms: { ...showUniforms(), ...halo?.uniforms, uWhole: { value: new THREE.Vector4(-1, -1, 1, 1) }, uShown: { value: 0 }, uHalo: { value: 1 }, uBright: { value: 1 }, uNoise: { value: ctx.noise }, uEye, uTurn, uSpread, uPixel: march.uniforms.uPixel },
+    uniforms: { ...showUniforms(), ...halo?.uniforms, uWhole: { value: new THREE.Vector4(-1, -1, 1, 1) }, uShown: { value: 0 }, uHalo: { value: 1 }, uBright: { value: 1 } },
     transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor,
   });
   const overlay = new THREE.Mesh(quad, over);
@@ -455,6 +455,7 @@ export async function createCloud(ctx, place, recipe) {
       if (halo) {
         overlay.visible = shown > 0 && findRect(uWhole.value, halo);
         if (overlay.visible) halo.draw({ eye: uEye.value, turn: uTurn.value, spread: uSpread.value }, uWhole.value, screenSize());
+        else halo.skip();
       } else {
         overlay.visible = refining;
         uWhole.value.copy(uRect.value);
