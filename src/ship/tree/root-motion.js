@@ -2,7 +2,7 @@
 //
 // Each root is walked from the hull to its tip in equal steps, turning a little
 // at each one. Flying forward the roots spread and stream; in reverse they curl
-// up like fern fronds. The result is a small table of points for the GPU.
+// up like fern fronds. The result is a small table of points.
 
 import { createRandom, mix, seedAt, smooth } from './growth.js';
 
@@ -91,4 +91,38 @@ export function poseRoots(roots, pose, out) {
     }
   });
   return out;
+}
+
+/** Numbers that `rootEnds` writes for each step of each root. */
+export const END_FLOATS = 14;
+
+/**
+ * Turns the table into what the GPU draws. For each step of each root, `out` gets both its ends
+ * (x, y, z, progress) and then the direction of the root at both ends.
+ */
+export function rootEnds(table, rootCount, out) {
+  const at = (row, i) => (row * (ROOT_STEPS + 1) + i) * 4;
+  let n = 0;
+  for (let row = 0; row < rootCount; row++) {
+    for (let i = 0; i < ROOT_STEPS; i++, n += END_FLOATS) {
+      for (const end of [0, 1]) {
+        const here = at(row, i + end);
+        const before = at(row, Math.max(i + end - 1, 0));
+        const after = at(row, Math.min(i + end + 1, ROOT_STEPS));
+        const [x, y, z] = [table[after] - table[before], table[after + 1] - table[before + 1], table[after + 2] - table[before + 2]];
+        const length = Math.hypot(x, y, z) || 1;
+        for (let k = 0; k < 4; k++) out[n + end * 4 + k] = table[here + k];
+        out[n + 8 + end * 3] = x / length;
+        out[n + 9 + end * 3] = y / length;
+        out[n + 10 + end * 3] = z / length;
+      }
+    }
+  }
+  return out;
+}
+
+/** A pose carries on from the one before, so one bad number would stay for good. Starts any such part again. */
+export function mendPose(pose) {
+  for (const key of Object.keys(pose)) if (!Number.isFinite(pose[key])) pose[key] = 0;
+  return pose;
 }
