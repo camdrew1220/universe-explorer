@@ -144,6 +144,9 @@ const OVER = `
 
 const DOTS = `
   attribute float size, light;
+  uniform sampler2D image; // the picture they lie in, to dim them by its dust
+  uniform vec2 uUsed;
+  uniform vec4 uRect;
   uniform vec3 uEye;
   uniform mat3 uToView;
   uniform float focal, uShown, uExposure;
@@ -153,7 +156,13 @@ const DOTS = `
     float distance = length(away), sigma = size / distance * focal, drawn = max(sigma, 0.62);
     float seen = smoothstep(0.05, 0.015, size / distance); // too near to be one soft spot
     vColor = color * uShown * uExposure * seen * min(light * sigma * sigma / (drawn * drawn), 5.0);
-    gl_Position = max(vColor.r, max(vColor.g, vColor.b)) < 0.002 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * vec4(uToView * away / distance * 10.0, 1.0);
+    vec4 on = projectionMatrix * vec4(uToView * away / distance * 10.0, 1.0);
+    vec2 uv = (on.xy / on.w - uRect.xy) / (uRect.zw - uRect.xy);
+    if (on.w > 0.0 && min(uv.x, uv.y) > 0.0 && max(uv.x, uv.y) < 1.0) { // on average, half of the dust is in front
+      float clear = clamp(textureLod(image, clamp(uv * uUsed, vec2(0.5), uUsed - 0.5) / vec2(textureSize(image, 0)), 0.0).a, 0.02, 1.0);
+      vColor *= pow(vec3(clear), vec3(0.35, 0.52, 0.72));
+    }
+    gl_Position = max(vColor.r, max(vColor.g, vColor.b)) < 0.002 ? vec4(2.0, 2.0, 2.0, 1.0) : on;
     gl_PointSize = drawn * 7.0;
   }`;
 
@@ -207,7 +216,9 @@ export async function createIsland(ctx, place, recipe) {
     geometry.setAttribute('light', new THREE.Float32BufferAttribute(recipe.dots.lights, 1));
     dots = new THREE.Points(geometry, new THREE.ShaderMaterial({
       depthTest: false, depthWrite: false, transparent: true, blending: THREE.AdditiveBlending, vertexColors: true, vertexShader: DOTS,
-      uniforms: { uEye: walk.uniforms.uEye, uExposure: walk.uniforms.uExposure, uToView: { value: new THREE.Matrix3() }, focal: { value: 1000 }, uShown: over.uniforms.uShown },
+      uniforms: {
+        uEye: walk.uniforms.uEye, uExposure: walk.uniforms.uExposure, image: over.uniforms.image, uUsed: over.uniforms.uUsed, uRect: over.uniforms.uRect, uToView: { value: new THREE.Matrix3() }, focal: { value: 1000 }, uShown: over.uniforms.uShown,
+      },
       fragmentShader: `varying vec3 vColor;
         void main() { vec2 p = (gl_PointCoord - 0.5) * 7.0; float d = dot(p, p); if (d > 12.25) discard; gl_FragColor = vec4(vColor * exp(-0.5 * d), 1.0); }`,
     }));

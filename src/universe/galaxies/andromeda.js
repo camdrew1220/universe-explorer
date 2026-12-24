@@ -1,86 +1,128 @@
 // The Andromeda Galaxy: a large, orderly spiral, tilted so far that we see it almost from the side.
-// Its rings and lanes of dust are at their measured distances from the center; how each cloud
-// lies in them is filled in.
+//
+// Its dust and its young stars are measured: the WISE and GALEX space telescopes saw them from our
+// side, and the map turns that view until we look straight down on the disk. So its broken rings
+// are the real ones. How high each cloud lies, and its finest detail, are filled in. Its two small
+// companions are drawn here too.
 
-import { createIsland, makeDots } from '../island.js';
-import { ANDROMEDA_AXES } from '../places/galaxies.js';
+import { createIsland } from '../island.js';
+import { ANDROMEDA_AXES, M110, M32 } from '../places/galaxies.js';
+import { offsetIn } from '../tilt.js';
+import { addGiants, createCompanion } from './companion.js';
+import { file } from './file.js';
+import { loadKnots } from './knots.js';
 
 // Everything in thousands of light-years.
-const SHAPE = `
-  const float WIND = 1.0 / 0.149; // arms wound at 8.5 degrees
-  /** How much of the disk's young stars and dust is at radius r: rings at 17, 33 and 50 thousand light-years. */
-  float ringAt(float r) {
-    return exp(-pow((r - 33.0) / 5.5, 2.0)) + 0.55 * exp(-pow((r - 50.0) / 7.0, 2.0)) + 0.42 * exp(-pow((r - 17.0) / 3.2, 2.0));
-  }
-  float armAt(vec2 p, float r) { return 0.5 + 0.5 * cos(2.0 * atan(p.y, p.x) - WIND * log(max(r, 0.5) / 33.0)); }`;
-
 const MATTER = `
-  ${SHAPE}
+  const float HALF = 88.0; // of the map
+  const mat3 TURN = mat3(0.36, 0.48, -0.80, -0.80, 0.60, 0.0, 0.48, 0.64, 0.60);
+  // From our side its clouds are told apart along the disk far better than across it. Seen from anywhere
+  // else that would show as streaks, so there they are softened along the disk too.
+  vec3 disk(vec2 q, float blur) {
+    vec2 at = q / (2.0 * HALF) + 0.5;
+    float lod = max(log2(blur / 0.115), 0.0);
+    vec3 c = textureLod(uDisk, at, lod).rgb;
+    float aside = smoothstep(0.985, 0.90, dot(normalize(uEye), cross(uNorth, uEast)));
+    if (aside > 0.0) {
+      vec2 step_ = vec2(0.42 / (2.0 * HALF), 0.0);
+      lod = max(lod, 1.4);
+      c = mix(c, (textureLod(uDisk, at, lod).rgb + textureLod(uDisk, at - step_, lod).rgb + textureLod(uDisk, at + step_, lod).rgb) / 3.0, aside);
+    }
+    return c * c;
+  }
   void matter(vec3 p, float t, float blur, out vec3 light, out vec3 dust) {
-    float h = abs(p.z - 0.9 * smoothstep(48.0, 78.0, length(p.xy)) * sin(atan(p.y, p.x) + 0.6) * 3.0); // the rim is bent
-    float r = length(p.xy);
     light = vec3(0.0); dust = vec3(0.0);
-    if (r > 84.0) return;
-    const mat3 TURN = mat3(0.36, 0.48, -0.80, -0.80, 0.60, 0.0, 0.48, 0.64, 0.60);
-    vec4 wide = lumps(TURN * p * 0.071, blur * 0.071);
-    vec2 q = p.xy + (wide.rg - 0.5) * 5.0; // so the rings are torn, not drawn with a compass
-    float rq = length(q), arm = armAt(q, rq), ring = ringAt(rq);
-    vec4 fine = lumps(p * TURN * 0.29 + wide.rgb * 0.3, blur * 0.29);
-    float torn = smoothstep(0.34, 0.66, wide.b * 0.5 + fine.b * 0.5);
-    float dusty = smoothstep(0.36, 0.60, wide.g * 0.45 + fine.r * 0.55);
-    float rim = smoothstep(84.0, 60.0, r);
-    vec3 warm = mix(vec3(1.0, 0.75, 0.48), vec3(0.92, 0.82, 0.74), smoothstep(8.0, 45.0, r));
-    light += warm * exp(-r / 14.0) * exp(-h / 0.85) * 0.12 * rim;
-    float young = ring * (0.25 + 1.0 * arm * arm) + 0.10 * arm * smoothstep(8.0, 20.0, r) * exp(-r / 40.0);
-    light += vec3(0.42, 0.60, 1.0) * young * exp(-h / 0.45) * (0.06 + 2.3 * torn * torn * fine.a) * 0.095 * rim;
-    light += vec3(1.0, 0.26, 0.38) * ring * arm * exp(-h / 0.3) * smoothstep(0.62, 0.80, fine.r) * 0.13;
-    // Dust lies along the inner edge of the arms.
-    float lane = pow(armAt(q * 1.035, rq * 1.035), 2.5);
-    float soot = (ring * (0.30 + 1.2 * lane) + 0.30 * lane * smoothstep(3.0, 9.0, r) * exp(-r / 34.0)) * exp(-pow(h / 0.42, 1.5));
-    dust = soot * (0.10 + 2.6 * dusty * (0.35 + fine.g * 0.9)) * 3.4 * vec3(0.66, 1.0, 1.42) * rim;
+    float r = length(p.xy);
+    if (r > 87.0) return;
+    p.z -= 0.0007 * smoothstep(48.0, 88.0, r) * r * r * sin(atan(p.y, p.x) + 0.6); // the rim is bent
+    float h = abs(p.z), rim = smoothstep(87.0, 60.0, r);
+    vec3 warm = mix(vec3(1.0, 0.73, 0.46), vec3(0.90, 0.82, 0.76), smoothstep(6.0, 45.0, r));
+    light += warm * (exp(-r / 15.0) * exp(-h / 0.85) * 0.115 + exp(-r / 26.0) * exp(-h / 2.4) * 0.0035) * rim;
+    if (h > 2.6) return;
+    // Real clouds as far as telescopes tell them apart, and finer ones inside.
+    vec4 wide = lumps(TURN * p * 0.095, blur * 0.095);
+    vec4 fine = lumps(p * TURN * 0.37 + wide.rgb * 0.2, blur * 0.37);
+    vec4 wisp = lumps(TURN * p.zxy * 1.31 + fine.rgb * 0.25, blur * 1.31);
+    vec2 q = p.xy + (wide.rg - 0.5) * 0.9 + (fine.rg - 0.5) * 0.7;
+    vec3 seen = disk(q, max(blur, 0.16));
+    float knot = fine.b * 0.5 + wisp.b * 0.35 + wide.b * 0.15;
+    float torn = smoothstep(0.36, 0.64, knot);
+    float veins = smoothstep(0.40, 0.60, fine.r * 0.45 + wisp.r * 0.30 + wisp.a * 0.25);
+    light += vec3(0.40, 0.60, 1.0) * seen.g * exp(-h / 0.40) * (0.10 + 2.6 * torn * torn * (0.3 + wisp.a)) * 0.62 * rim;
+    light += vec3(1.0, 0.24, 0.36) * seen.r * seen.g * exp(-h / 0.28) * smoothstep(0.56, 0.72, fine.g * 0.5 + wisp.g * 0.5) * 5.0;
+    float soot = seen.r * exp(-pow(h / 0.40, 1.5));
+    dust = soot * (0.10 + 2.3 * veins * (0.35 + 0.9 * fine.g)) * 6.4 * vec3(0.62, 1.0, 1.46) * rim;
   }`;
 
-/** Clusters of young stars, scattered by chance where the rings and arms are. */
-function clusters() {
-  const bag = makeDots();
+/** Its swarm of about 460 globular clusters, all around. */
+function addSwarm(bag) {
   let state = 31031;
   const random = () => {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
     return state / 2 ** 32;
   };
-  const bell = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
-  for (let i = 0; i < 14000; i++) {
-    const at = random();
-    const r = at < 0.55 ? 33 + bell() * 3.6 : at < 0.8 ? 50 + bell() * 5 : 17 + bell() * 6;
-    const angle = 2 * Math.PI * random();
-    const arm = 0.5 + 0.5 * Math.cos(2 * angle - Math.log(Math.max(r, 2) / 33) / 0.149);
-    if (r < 3 || random() > 0.15 + 0.85 * arm ** 2) continue;
-    const great = Math.min(12, (1 - random()) ** -0.7);
-    const pink = random() < 0.16;
-    bag.add([r * Math.cos(angle), r * Math.sin(angle), bell() * 0.16], pink ? [1, 0.3, 0.42] : [0.55 + 0.2 * random(), 0.74, 1], (pink ? 0.045 : 0.022) * great ** 0.5, 0.16 * great ** 0.55);
-  }
-  // And its swarm of about 460 globular clusters, all around.
   for (let i = 0; i < 460; i++) {
     const r = 12 / Math.sqrt((0.02 + 0.95 * random()) ** (-2 / 3) - 1);
     const z = 2 * random() - 1;
     const angle = 2 * Math.PI * random();
     const flat = Math.sqrt(1 - z * z);
-    bag.add([r * flat * Math.cos(angle), r * flat * Math.sin(angle), r * z], [1, 0.8, 0.56], 0.03, 0.3 + 0.9 * random() ** 3);
+    bag.add([r * flat * Math.cos(angle), r * flat * Math.sin(angle), r * z], [1, 0.8, 0.56], 0.03, 0.2 + 0.7 * random() ** 3);
   }
-  return bag.dots;
 }
 
-export const create = (ctx, place) => createIsland(ctx, place, {
-  unitLy: 1000,
-  axes: ANDROMEDA_AXES,
-  block: { min: [-86, -86, -22], size: [172, 172, 44] },
-  layer: 0.7,
-  glsl: MATTER,
-  balls: [
-    { size: 1.0, squash: [1, 1.1, 1.3], light: 1.1 },
-    { size: 5.2, squash: [0.92, 1.05, 1.35], color: [1, 0.76, 0.5], light: 0.12 },
-    { size: 20, color: [0.95, 0.8, 0.66], light: 0.0016 },
-  ],
-  dots: clusters(),
-  exposure: ({ radii }) => 1.15 + 0.5 * Math.min(1, radii / 3),
-});
+export async function create(ctx, place) {
+  const bag = await loadKnots(file('andromeda.bin'), 90);
+  addSwarm(bag);
+  // Messier 32 is small, dense and golden; Messier 110 wide and faint, with a few last clouds of dust.
+  const own = (axes) => axes.map((axis) => offsetIn(ANDROMEDA_AXES, axis));
+  const at = ({ at: spot }) => offsetIn(ANDROMEDA_AXES, spot, place).map((ly) => ly / 1000);
+  addGiants(bag, { at: at(M32), axes: own(M32.axes), size: 0.9, squash: [1, 1.15, 1.2], count: 900, seed: 32 });
+  addGiants(bag, { at: at(M110), axes: own(M110.axes), size: 3.4, squash: [1, 1.7, 2.1], count: 1500, seed: 110 });
+  const island = await createIsland(ctx, place, {
+    unitLy: 1000,
+    axes: ANDROMEDA_AXES,
+    block: { min: [-88, -88, -14], size: [176, 176, 28] },
+    layer: 0.7,
+    glsl: MATTER,
+    maps: { uDisk: file('andromeda.webp') },
+    balls: [
+      { size: 0.55, squash: [1, 1.1, 1.25], color: [1, 0.80, 0.56], light: 1.6 },
+      { size: 3.6, squash: [0.90, 1.05, 1.35], color: [1, 0.76, 0.5], light: 0.40 },
+      { size: 11, squash: [0.94, 1.0, 1.3], color: [1, 0.77, 0.54], light: 0.040 },
+      { size: 34, color: [0.95, 0.8, 0.66], light: 0.0011 },
+    ],
+    dots: bag.dots,
+    exposure: ({ radii }) => 1.6 + 0.6 * Math.min(1, radii / 3),
+  });
+  const companions = [
+    createCompanion(island, {
+      at: at(M32), axes: own(M32.axes), reach: 4.6,
+      parts: [
+        { size: 0.07, squash: [1, 1.15, 1.2], color: [1, 0.80, 0.56], light: 2.4 },
+        { size: 0.34, squash: [1, 1.15, 1.2], color: [1, 0.78, 0.53], light: 0.55 },
+        { size: 1.2, squash: [1, 1.15, 1.2], color: [1, 0.77, 0.54], light: 0.055 },
+      ],
+    }),
+    createCompanion(island, {
+      at: at(M110), axes: own(M110.axes), reach: 12,
+      parts: [
+        { size: 0.10, squash: [1, 1.7, 2.1], color: [0.96, 0.88, 0.80], light: 0.35 },
+        { size: 1.5, squash: [1, 1.7, 2.1], color: [1, 0.83, 0.64], light: 0.13 },
+        { size: 4.6, squash: [1, 1.7, 2.1], color: [1, 0.80, 0.62], light: 0.050 },
+      ],
+      soot: [{ at: [-0.35, 0.2, 0.7], size: 0.42, depth: 1.1 }, { at: [0.42, -0.1, 0.6], size: 0.24, depth: 0.9 }],
+    }),
+  ];
+  for (const { object } of companions) island.object.add(object);
+  return {
+    ...island,
+    update(state) {
+      island.update(state);
+      for (const companion of companions) companion.update(state.share);
+    },
+    dispose() {
+      island.dispose();
+      for (const companion of companions) companion.dispose();
+    },
+  };
+}
