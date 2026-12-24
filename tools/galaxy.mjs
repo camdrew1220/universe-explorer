@@ -44,7 +44,9 @@ for (const [n, spec] of views.entries()) {
       loop.step(0);
       await Promise.all([worlds.whenReady(), galaxy.whenReady(), universe.whenReady()]);
       loop.step(0.016);
+      await galaxy.whenReady(); // a galaxy is only asked for once it has been seen
       galaxy.update({ index: 0, time: 0, dt: 5 }); // long enough for things to fade in
+      universe.islands.update({ dt: 5 });
       loop.step(0);
       return;
     }
