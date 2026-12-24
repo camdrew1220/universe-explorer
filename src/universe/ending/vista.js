@@ -73,7 +73,7 @@ const threadVertex = (inFlight) => `
     // Gravity never pulls in a straight line.
     vec3 aside = normalize(cross(way, vec3(sin(luck * 50.0), cos(luck * 50.0), sin(luck * 91.0))));
     float wave = sin(3.14159 * t);
-    at += aside * wave * wave * len * 0.16 * sin(luck * 37.0) + cross(aside, way / len) * wave * wave * len * 0.10 * sin(t * 6.28318 + luck * 71.0);
+    at += aside * wave * wave * len * (luck < 0.5 ? 0.1 : -0.1) * (1.0 + sin(luck * 37.0) * 0.6) + cross(aside, way / len) * wave * wave * len * 0.10 * sin(t * 6.28318 + luck * 71.0);
     float far = length(at);
     // 1 for the thinnest, about 10 for the largest. Each grows into the one it joins, or fades where all of them meet.
     float order = mix(log(start.w), log(end.w > 0.0 ? end.w : start.w), t * t) / log(2.0);
@@ -88,7 +88,7 @@ const threadVertex = (inFlight) => `
     tint = mix(tint, vec3(0.62, 0.26, 0.26), 0.6 * smoothstep(110.0, 330.0, far));
     vColor = tint * uShown * meets * (0.0052 + 0.0014 * order * order) * (px / drawn) * smoothstep(0.03, 0.45, along)
       * ${inFlight ? 'smoothstep(14.0, 95.0, far) * 1.15' : 'smoothstep(75.0, 185.0, far) * 0.9'} * smoothstep(uFarthest, uFarthest * 0.55, far) * (0.4 + 0.6 * exp(-far / 200.0));
-    if (vColor.r + vColor.b < 0.0002) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+    ${inFlight ? '' : 'vColor *= smoothstep(0.24, 0.11, len / length(a + way * 0.5)); // a long one, near, would be a streak across the view\n    '}if (vColor.r + vColor.b < 0.0002) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     vEnds = t * len / wide + smoothstep(1.4, 3.0, start.w / uLeast);
     vAt = vec4(t * len, position.y, luck, order);
     vLod = max(0.0, log2(far * 13.0 / uFocal)); // how blurred the fibers in it are
