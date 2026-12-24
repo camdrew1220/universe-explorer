@@ -14,6 +14,7 @@ import { VEIL } from './veil.js';
 const CARD_FROM_PX = 20; // radius on screen where a point gives way to a card
 const CARD_FULL_PX = 28;
 const MOST_CARDS = 96;
+const MIST_OF = 2;
 const DEEP_BLOCK_MPC = 8000;
 const FORWARD = vec(0, 0, -1);
 const WIDEST = 1.3; // radii that a picture covers
@@ -42,7 +43,7 @@ const DESCRIBE = `
     vDrawn = max(spot, THINNEST_PX);
     float ratio = spot / vDrawn;
     float dense = clamp(pow(10.0, -0.4 * (magnitude + 22.0)) * pow(0.01594 / radius, 2.0), 0.3, 3.0);
-    vColor = vec3(uExposure * shown * pow(dense, 0.5) * pow(ratio, 1.1));
+    vColor = vec3(uExposure * shown * pow(dense, 0.5) * pow(ratio, 1.3));
     if (shown > 0.0) vColor *= veil(ray, mpc);
     float stretched = min(mpc / 4430.0, 3.0); // light from far away has turned redder on its way
     vColor *= vec3(1.0, 1.0 / (1.0 + 0.35 * stretched), 1.0 / (1.0 + 0.8 * stretched));
@@ -51,7 +52,7 @@ const DESCRIBE = `
     vNormal = vec3(dot(n, side), dot(n, up), dot(n, toEye));
     vShape = vec4(look.y / 255.0, axis.w / 127.0, mix(0.10, 0.22, look.y / 255.0), px);
     vSpot = spot;
-    reach = max(vDrawn * 3.2, px * ${WIDEST.toFixed(2)} * step(2.0, px));
+    reach = max(vDrawn * 4.4, px * ${WIDEST.toFixed(2)} * step(2.0, px));
   }`;
 
 const FRAGMENT = `
@@ -63,9 +64,9 @@ const FRAGMENT = `
   vec3 lightAt(vec2 p) {
     float d = dot(p, p) / (vDrawn * vDrawn), red = vShape.x;
     vec3 tint = mix(vec3(0.74, 0.84, 1.0), vec3(1.0, 0.80, 0.58), smoothstep(0.05, 0.65, red));
-    vec3 light = tint * exp(-0.5 * d) * smoothstep(10.2, 7.0, d);
+    vec3 light = tint * (exp(-0.5 * d) + 0.10 * exp(-0.14 * d)) * smoothstep(19.0, 10.0, d);
     float open = smoothstep(2.5, 5.5, vShape.w);
-    if (open > 0.0) light = mix(light, galaxyLook(p / vShape.w, vNormal, vShape.z, red, vShape.y, vShape.w), open);
+    if (open > 0.0) light = mix(light, galaxyLook(p / vShape.w, vNormal, vShape.z, red, vShape.y, vShape.w) * 0.42, open);
     return light * vColor;
   }`;
 
@@ -100,6 +101,32 @@ export function createField({ view }, veil) {
   points.frustumCulled = false;
   points.visible = false;
   let list = null;
+
+  // The threads between them: dwarf galaxies far too faint to draw one by one, as a soft glow around every other one.
+  const mistMaterial = new THREE.ShaderMaterial({
+    ...blending, uniforms: { ...pointMaterial.uniforms, uExposure: { value: 1 } },
+    vertexShader: `
+      attribute vec4 look;
+      uniform vec3 uAway;
+      uniform mat3 uToView;
+      uniform float focal, uExposure;
+      varying vec3 vColor;
+      ${VEIL}
+      void main() {
+        vec3 place = position - uAway;
+        float mpc = length(place), sigma = 2.2 / mpc * focal;
+        vec3 ray = place / mpc;
+        float shown = float(gl_VertexID % ${MIST_OF} == 0) * smoothstep(25.0, 70.0, mpc) * smoothstep(900.0, 450.0, mpc);
+        vColor = mix(vec3(0.42, 0.50, 0.86), vec3(0.84, 0.58, 0.50), look.y / 255.0) * uExposure * shown * 0.00034 * min(1.0, sigma * sigma / 9.0);
+        if (shown > 0.0) vColor *= veil(ray, mpc);
+        gl_Position = shown <= 0.0 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * vec4(uToView * ray * 10.0, 1.0);
+        gl_PointSize = max(sigma, 3.0) * 5.0;
+      }`,
+    fragmentShader: `varying vec3 vColor;
+      void main() { vec2 p = (gl_PointCoord - 0.5) * 5.0; float d = dot(p, p); if (d > 6.25) discard; gl_FragColor = vec4(vColor * (exp(-0.5 * d) - 0.044), 1.0); }`,
+  });
+  const mist = new THREE.Points(points.geometry, mistMaterial);
+  mist.frustumCulled = false;
 
   // The cards.
   const quad = new THREE.InstancedBufferGeometry();
@@ -161,7 +188,7 @@ export function createField({ view }, veil) {
   });
   const deep = new THREE.Points(new THREE.BufferGeometry(), deepMaterial);
   deep.frustumCulled = false;
-  group.add(deep, points, near);
+  group.add(deep, mist, points, near);
 
   return {
     object: group,
@@ -187,6 +214,7 @@ export function createField({ view }, veil) {
       points.geometry.setAttribute('position', new THREE.BufferAttribute(next.position.subarray(0, next.count * 3), 3));
       points.geometry.setAttribute('axis', new THREE.BufferAttribute(next.axis.subarray(0, next.count * 4), 4));
       points.geometry.setAttribute('look', new THREE.BufferAttribute(next.look.subarray(0, next.count * 4), 4));
+      mist.geometry = points.geometry;
     },
     /**
      * @param eye in megaparsecs, @param exposure how bright, @param limit the faintest magnitude to show
@@ -203,9 +231,11 @@ export function createField({ view }, veil) {
       pointMaterial.uniforms.uExposure.value = exposure * calm;
       cardMaterial.uniforms.uExposure.value = exposure;
       deepMaterial.uniforms.uExposure.value = exposure;
+      mistMaterial.uniforms.uExposure.value = exposure * calm;
       deepMaterial.uniforms.uEye.value.set(...eye.map((value) => (value / DEEP_BLOCK_MPC) % 1));
 
       points.visible = Boolean(list) && calm > 0;
+      mist.visible = points.visible && exposure > 1;
       let count = 0;
       const put = ({ place, axis, look, share }) => {
         if (count === MOST_CARDS) return;
@@ -236,7 +266,7 @@ export function createField({ view }, veil) {
       deep.visible = Boolean(deep.geometry.attributes.position) && exposure > 0.05;
     },
     dispose() {
-      for (const item of [points.geometry, deep.geometry, quad, pointMaterial, cardMaterial, deepMaterial]) item.dispose();
+      for (const item of [points.geometry, deep.geometry, quad, pointMaterial, mistMaterial, cardMaterial, deepMaterial]) item.dispose();
     },
   };
 }

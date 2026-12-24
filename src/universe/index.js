@@ -22,8 +22,8 @@ const LEVELS = { // by the quality level's star count
   9000: { limit: 14, deep: 9000 }, 41000: { limit: 14.6, deep: 24000 }, 118000: { limit: 15.2, deep: 60000 },
 };
 const HOME_LIMIT = 12.4; // the faintest seen from inside our galaxy
-const HOME_EXPOSURE = 0.35;
-const EXPOSURE = 3.2;
+const HOME_EXPOSURE = 0.5;
+const EXPOSURE = 5;
 const SETTLE_SECONDS = 9;
 const CLEARING_RADII = 5; // around a place of its own, nothing is filled in
 const PASSING = [60, 200]; // megaparsecs a second at which single galaxies pass too fast to see
