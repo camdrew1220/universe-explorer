@@ -43,7 +43,10 @@ export function createExtents({ view, atlas }, scenes) {
     renderer.setRenderTarget(target);
     renderer.setClearColor(0x000000, 1); // the cloud then leaves in alpha how much shows through
     renderer.clear(true, false, false);
+    const halo = cloud.material.uniforms?.uHalo; // the faint cloud around it does not count
+    if (halo) halo.value = 0;
     renderer.render(cloud, camera);
+    if (halo) halo.value = 1;
     renderer.setRenderTarget(before);
     reading = true;
     try {

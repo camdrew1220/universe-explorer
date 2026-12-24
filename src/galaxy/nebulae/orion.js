@@ -103,7 +103,8 @@ export function create(ctx, place) {
   }
   return createCloud(ctx, place, {
     unitLy: 1, axes: skyAxes(place),
-    block: { min: [-11, -11, -6], size: [22, 22, 14], field: FIELD, rim: 0.05 },
+    block: { min: [-11, -11, -6], size: [22, 22, 14], field: FIELD, rim: 0.05, fray: { at: [0.9, -0.5, -1], size: [11, 11, 8], from: 0.3, to: 0.96 } },
+    halo: { at: [0.5, -0.3, -1], size: [9, 9, 6], tint: [0.8, 0.45, 0.45], dust: 1.2, light: 2, glow: [0.090, 0.036, 0.062] },
     core: { min: [-2.7, -2.4, -2.2], size: [4.8, 4.8, 3.6], field: FIELD, rim: 0.001 },
     glsl: GLSL, glow: GLOW, look: LOOK,
     maps: { uMap: new URL('../../../assets/nebulae/orion.webp', import.meta.url) },
@@ -111,6 +112,7 @@ export function create(ctx, place) {
     lights: [
       { at: [0, 0, 0], color: [1, 0.86, 0.78], power: 3.2, soft: 0.45, reach: 7, ionizing: 0.5 },
       { at: [...nu, 0.35], color: [0.9, 0.85, 1], power: 0.6, soft: 0.35, within: 2.2, share: 0.4 },
+      { at: [-9, 12, -22], color: [1, 0.62, 0.5], power: 52, soft: 6, share: 0.5 }, // starlight on its far side
     ],
     stars, brighten: 0.8, inside: 0.55,
   });

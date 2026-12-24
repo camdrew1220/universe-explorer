@@ -57,16 +57,24 @@ const march = (steps) => `${HEADER.replace('out vec4', 'layout(location = 0) out
   float allTo(float t, Ball a, Ball b) { return upTo(a, t) * 0.44 + upTo(b, t) * 1.5; }
 
   // Clouds a few hundred light-years across, with finer ones inside. "blur" is the size, in
-  // thousands of light-years, below which detail would only flicker.
-  vec4 clouds(vec3 p, float t, float stride) {
-    float blur = max(stride * 0.17, t * 0.0012); // or the steps would show as a weave
+  // thousands of light-years, below which detail would only flicker. "drift" says how far a cloud
+  // here has wandered from its place on the map. It changes with height, because a map seen from
+  // above would otherwise stand up in every cloud as a curtain of streaks.
+  vec4 clouds(vec3 p, float t, float stride, out vec2 drift) {
+    float blur = max(stride * 0.11, t * 0.0008); // or the steps would show as a weave
     const mat3 LEAN = mat3(0.36, 0.48, -0.80, -0.80, 0.60, 0.0, 0.48, 0.64, 0.60);
     vec4 wide = textureLod(uNoise, p * 0.36, max(log2(blur * 23.0), 0.0));
     vec4 fine = textureLod(uNoise, LEAN * p * 1.37 + wide.rgb * 0.12, max(log2(blur * 88.0), 0.0));
     float n = wide.b * 0.58 + fine.b * 0.42;
+    drift = (wide.rb - 0.5) * 0.7 + (fine.rb - 0.5) * 0.46;
     if (t < 7.0) { // wisps in the nearest clouds
       vec4 wisp = textureLod(uNoise, p * LEAN * 5.3 + fine.rgb * 0.22, max(log2(max(stride * 0.08, t * 0.0010) * 340.0), 0.0));
-      n += ((wisp.b - 0.5) * 0.30 + (wisp.a - 0.76) * 0.16) * smoothstep(7.0, 2.5, t);
+      n += ((wisp.b - 0.5) * 0.36 + (wisp.a - 0.76) * 0.20) * smoothstep(7.0, 2.5, t);
+      drift += (wisp.rb - 0.5) * 0.14 * smoothstep(7.0, 2.5, t);
+      if (t < 2.6) { // and threads in those beside the ship
+        vec4 thread = textureLod(uNoise, LEAN * p.zxy * 17.0 + wisp.rgb * 0.25, max(log2(max(stride * 0.06, t * 0.0010) * 1090.0), 0.0));
+        n += ((thread.b - 0.5) * 0.26 + (thread.a - 0.76) * 0.16) * smoothstep(2.6, 0.9, t);
+      }
     }
     return vec4(n, wide.r, fine.a, fine.r);
   }
@@ -120,16 +128,17 @@ const march = (steps) => `${HEADER.replace('out vec4', 'layout(location = 0) out
         float r = length(p.xy);
         float high = abs(p.z);
         float rough = max(log2(max(t, 0.01) * uPixel), 0.0);
-        vec4 m = textureLod(uMap, p.xy / ${MAP_WIDTH.toFixed(1)} + 0.5, rough);
-        m *= m;
         // The map has nothing finer than about 100 light-years. Closer than that shows, add to it.
         float close2 = smoothstep(34.0, 9.0, t);
         vec4 n = vec4(0.5);
-        if (high < 1.3) n = clouds(p, t, stride);
-        float torn = smoothstep(0.40, 0.62, n.r);
+        vec2 drift = vec2(0.0);
+        if (high < 1.3) n = clouds(p, t, stride, drift);
+        vec4 m = textureLod(uMap, (p.xy + drift * smoothstep(70.0, 40.0, t)) / ${MAP_WIDTH.toFixed(1)} + 0.5, rough);
+        m *= m;
+        float torn = smoothstep(mix(0.40, 0.43, close2), mix(0.62, 0.59, close2), n.r);
         vec3 light = m.r * (exp(-high / 0.40) * mix(vec3(1.0, 0.68, 0.38), vec3(1.0, 0.77, 0.58), smoothstep(6.0, 24.0, r)) * mix(0.21, 0.27, uInside)
           + exp(-high / 1.1) * vec3(1.0, 0.80, 0.62) * 0.05); // and the thick disk
-        light += m.g * exp(-high / 0.15) * mix(vec3(0.29, 0.52, 1.0), vec3(0.42, 0.62, 1.0), smoothstep(0.15, 0.6, m.g)) * mix(0.9 + 4.0 * m.g, 1.6, uInside) * mix(1.0, 0.7 + 0.6 * torn, close2) * mix(1.0, 0.55 * smoothstep(0.2, 6.0, t), uInside);
+        light += m.g * exp(-high / 0.15) * mix(vec3(0.29, 0.52, 1.0), vec3(0.42, 0.62, 1.0), smoothstep(0.15, 0.6, m.g)) * mix(0.9 + 4.0 * m.g, 1.6, uInside) * mix(1.0, 0.30 + 1.35 * torn * (0.55 + 0.6 * n.a), close2) * mix(1.0, 0.55 * smoothstep(0.2, 6.0, t), uInside);
         light += m.b * exp(-high / 0.11) * mix(vec3(1.0, 0.33, 0.54) * 6.0, vec3(1.0, 0.20, 0.30) * 1.35, uInside) * mix(1.0, 2.0 * torn * n.a, close2);
         light *= mix(1.0, smoothstep(-0.2, 1.4, t), uInside); // so near, stars show one by one
         // Dust lies in a thin sheet with chimneys and holes.

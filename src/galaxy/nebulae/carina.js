@@ -70,7 +70,8 @@ export async function create(ctx, place) {
   const cluster = [...onSky(place, 1, 160.983, -59.55), -2]; // Trumpler 14
   return createCloud(ctx, place, {
     unitLy: 1, axes: skyAxes(place),
-    block: { min: [-88, -80, -62], size: [176, 160, 118], field: FIELD, rim: 0.08 },
+    block: { min: [-88, -80, -62], size: [176, 160, 118], field: FIELD, rim: 0.08, fray: { at: [2, 3, -6], size: [84, 76, 58], from: 0.62, to: 1.04, sway: 1.3 } },
+    halo: { at: [2, 3, -6], size: [70, 64, 50], tint: [1, 0.5, 0.4], dust: 1.2, glow: [0.030, 0.008, 0.011] },
     core: { min: [-17, -14, -13], size: [32, 28, 26], field: FIELD, rim: 0.001 },
     glsl: GLSL, glow: GLOW, look: LOOK,
     maps: { uMap: new URL('../../../assets/nebulae/carina.webp', import.meta.url) },
@@ -78,6 +79,7 @@ export async function create(ctx, place) {
     lights: [
       { at: eta, color: [1, 0.88, 0.78], power: 330, soft: 11, reach: 60, ionizing: 46 },
       { at: cluster, color: [0.86, 0.92, 1], power: 150, soft: 5, reach: 50, ionizing: 26 },
+      { at: [70, 90, -170], color: [1, 0.66, 0.5], power: 6500, soft: 40, share: 0.5 }, // starlight on its far side
     ],
     stars: [
       { at: eta, color: [1, 0.72, 0.48], light: 11, size: 4.2, spikes: 0.9 }, // Eta Carinae

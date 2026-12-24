@@ -144,6 +144,8 @@ export const PAINT = `
     dust *= smoothstep(55.0, 34.0, far) * (0.75 + 0.5 * grain + 0.5 * speck);
 
     // Gas set glowing by newborn stars, along the lanes. The brightest clouds are drawn one by one (sparks.js).
-    float glow = (lane * 0.7 + young * young) * smoothstep(0.12, 0.75, grain * 0.7 + clump * 0.55 + 0.12) * reach * 1.3 + ring * 0.10 * patches;
+    // Stars are born in bursts: some stretches of an arm blaze and others are nearly bare.
+    float burst = 0.12 + 1.9 * pow(smoothstep(-0.40, 0.62, cloud(p * 0.24 + 120.0) + 0.35 * clump), 1.6);
+    float glow = (lane * 0.7 + young * young) * burst * smoothstep(0.12, 0.75, grain * 0.7 + clump * 0.55 + 0.12) * reach * 1.3 + ring * 0.10 * patches;
     outColor = vec4(sqrt(clamp(vec4(old, bright, glow, dust * 0.5), 0.0, 1.0))); // square roots, to keep faint parts smooth
   }`;

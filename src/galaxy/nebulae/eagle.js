@@ -105,7 +105,8 @@ export async function create(ctx, place) {
   ];
   return createCloud(ctx, place, {
     unitLy: 1, axes: skyAxes(place, EAGLE_UP),
-    block: { min: [-32, -31, -27], size: [64, 62, 54], field: FIELD, rim: 0.08 },
+    block: { min: [-32, -31, -27], size: [64, 62, 54], field: FIELD, rim: 0.08, fray: { at: [0, 0, -2], size: [31, 30, 26], from: 0.6, to: 1.02, sway: 1.4 } },
+    halo: { at: [0, 0, -2], size: [26, 25, 22], tint: [1, 0.5, 0.35], light: 0.6, dust: 1.2, glow: [0.026, 0.008, 0.006] },
     core: { min: [PX - 3.3, PY - 6.5, -2.7], size: [6.6, 10.4, 5.2], field: FIELD, rim: 0.001 },
     glsl: GLSL, glow: GLOW, dye: DYE, look: LOOK,
     maps: { uPillars: new URL('../../../assets/nebulae/pillars.webp', import.meta.url) },
@@ -113,6 +114,7 @@ export async function create(ctx, place) {
     lights: [
       { at: STAR, color: [1, 0.93, 0.86], power: 95, soft: 2.5, reach: 40, ionizing: 14 },
       { at: [-1, 6, 3], color: [0.45, 0.75, 1], power: 9, soft: 3, reach: 30, share: 0.5 },
+      { at: [-30, -40, -60], color: [1, 0.62, 0.45], power: 700, soft: 15, share: 0.5 }, // starlight on its far side
     ],
     stars, brighten: 1,
   });

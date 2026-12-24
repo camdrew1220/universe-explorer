@@ -1,18 +1,19 @@
 // Pictures from anywhere in the galaxy.
-// Usage: node tools/galaxy.mjs [quality=medium] [size=1280x720] view ...   writes screenshots/galaxy-<n>.png
+// Usage: node tools/galaxy.mjs [quality=medium] [size=1280x720] [frames=1] view ...   writes screenshots/galaxy-<n>.png
 // A view is one of
 //   sirius-a                a place's id: jump there, with the ship and interface
 //   l,b,ly>target@fov       a free camera: galactic longitude, latitude and light-years from the Sun,
 //                           looking at home, center, a place's id, or another l,b
 //   vega*4                  no ship, 4 radii from a place, on the side the ship would arrive; vega*4*50@30 is
 //                           turned 50 degrees around it, with a 30 degree lens
+// `frames` draws that many, so clouds get as sharp as when the ship rests (14 is enough).
 // Put model: in front to see the 3D model where Gaia's map would be, to compare the two.
 // For example: node tools/galaxy.mjs vega 0,0,0>0,0@70 0,90,60000>center@60
 import { mkdirSync } from 'node:fs';
 import { openApp } from './browser.mjs';
 
 const words = process.argv.slice(2);
-const options = { quality: 'medium', size: '1280x720' };
+const options = { quality: 'medium', size: '1280x720', frames: 1 };
 const views = words.filter((word) => {
   const [key, value] = word.split('=');
   if (value) options[key] = value;
@@ -30,7 +31,7 @@ const folder = process.env.OUT ?? 'screenshots';
 mkdirSync(folder, { recursive: true });
 
 for (const [n, spec] of views.entries()) {
-  await page.evaluate(async (spec) => {
+  await page.evaluate(async ({ spec, count }) => {
     const { view, atlas, sunlight, worlds, sky, galaxy, flight, loop } = explorer;
     const frames = await import(new URL('./src/core/frames.js', location.href).href);
     const v = await import(new URL('./src/core/vec3.js', location.href).href);
@@ -80,7 +81,12 @@ for (const [n, spec] of views.entries()) {
     if (dust) dust.visible = false;
     if (spec.startsWith('model:')) galaxy.milkyWay.compare();
     view.render(frame);
-  }, spec);
+    for (let i = 1; i < count; i++) {
+      galaxy.update({ index: i, time: 0, dt: 0 });
+      view.render(frame);
+      view.canvas.toDataURL('image/jpeg', 0.1); // wait for the drawing, or the queue grows without end
+    }
+  }, { spec, count: Number(options.frames) });
   await page.screenshot({ path: `${folder}/galaxy-${n + 1}.png` });
   console.log(`${folder}/galaxy-${n + 1}.png  ${spec}`);
 }

@@ -85,7 +85,8 @@ export async function create(ctx, place) {
   const random = createRandom(1054);
   return createCloud(ctx, place, {
     unitLy: 1, axes: skyAxes(place),
-    block: { min: [-5.6, -5.6, -4.6], size: [11.2, 11.2, 9.2], field: FIELD, rim: 0.04 },
+    block: { min: [-5.6, -5.6, -4.6], size: [11.2, 11.2, 9.2], field: FIELD, rim: 0.04, fray: { at: [0, 0, 0], size: [5.6, 5.6, 4.6], from: 0.72, to: 1 } },
+    halo: { at: [0, 0, 0], size: [4.6, 4.6, 3.8], reach: 2.2, light: 0.6, tint: [0.5, 0.65, 1], dust: 0.2, glow: [0.010, 0.012, 0.024] },
     maps: { uMap: new URL('../../../assets/nebulae/crab.webp', import.meta.url) },
     glsl: GLSL, glow: GLOW, look: LOOK, dust: 2.2,
     lights: [{ at: [0, 0, 0], color: [0.7, 0.85, 1], power: 2, soft: 0.8, ionizing: 0.1 }],
