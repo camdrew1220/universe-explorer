@@ -307,6 +307,17 @@
 #ui .credits h3 { margin-top: 20px; }
 #ui .credits li { margin: 0 0 8px; }
 
+/* The destinations have trip buttons of their own */
+#ui.has-destinations .target { visibility: hidden; }
+
+/* Nothing touched for a while: only the accuracy label, and messages, stay */
+#ui > :is(.labels, .dash, .map), #ui .top > :not(.frame-rate), #ui .place > :not(.truth-button), #ui .truth-button .more { transition: opacity .2s; }
+#ui .truth-button { transition: background-color .2s, border-color .2s; }
+#ui.is-idle > :is(.labels, .dash, .map), #ui.is-idle .top > :not(.frame-rate), #ui.is-idle .place > :not(.truth-button), #ui.is-idle .truth-button .more {
+  opacity: 0; visibility: hidden; transition: opacity 1.2s, visibility 0s 1.2s;
+}
+#ui.is-idle .truth-button { background-color: transparent; border-color: transparent; text-shadow: 0 0 6px #000, 0 1px 2px #000; transition: background-color 1.2s, border-color 1.2s; }
+
 /* Photo mode */
 #ui .photo-bar { display: none; }
 #ui.is-photo > * { display: none; }
@@ -321,6 +332,9 @@
 /* Narrower windows: first the fine speeds go (the [ and ] keys still reach them),
    then the speed scale moves above the readings */
 #ui .frame-rate { position: absolute; top: calc(100% + 16px); right: 2px; font-size: 12px; opacity: .6; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+@media (min-width: 1500px) {
+  #ui .destinations { bottom: 16px; } /* clear of the speed scale, so it can use the space of the target below */
+}
 @media (max-width: 1240px) {
   #ui .dash { grid-template-columns: 215px minmax(0, 660px) 275px; gap: 18px; justify-content: space-between; }
   #ui .fine { display: none; }

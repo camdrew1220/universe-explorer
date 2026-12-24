@@ -132,7 +132,7 @@ const jupiterRingAt = (r) => {
 // The info notes say so. Saturn's rings are never boosted.
 export const RING_SYSTEMS = Object.freeze({
   jupiter: { innerKm: 92000, outerKm: 181000, samples: 1024, boost: 2200, color: [1, 0.80, 0.62], at: jupiterRingAt },
-  saturn: { innerKm: 66900, outerKm: 141000, samples: 8192, boost: 1, color: [1, 0.875, 0.71], at: saturnRingAt },
+  saturn: { innerKm: 66900, outerKm: 141000, samples: 8192, boost: 1, trace: 0.03, color: [1, 0.875, 0.71], at: saturnRingAt },
   uranus: { innerKm: 41500, outerKm: 51500, samples: 8192, boost: 1, color: [0.94, 0.97, 1], light: 6, at: narrowRings(URANUS_RINGS, 0.05, 0) },
   neptune: { innerKm: 40500, outerKm: 63500, samples: 8192, boost: 12, color: [1, 0.85, 0.78], light: 3, at: narrowRings(NEPTUNE_RINGS, 0.06, 0.6) },
 });

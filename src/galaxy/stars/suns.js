@@ -49,8 +49,8 @@ const SURFACE_VERTEX = `
     #include <logdepthbuf_vertex>
   }`;
 const SURFACE = `${COMMON}
-  uniform vec3 uCool, uColor, uHot;
-  uniform float uBlaze, uGain, uCells, uChurn, uSpots, uPoles, uFlares;
+  uniform vec3 uCool, uColor, uHot, uGlare;
+  uniform float uBlaze, uCore, uGain, uCells, uChurn, uSpots, uPoles, uFlares;
   void main() {
     #include <logdepthbuf_fragment>
     vec3 p = normalize(vPlace);
@@ -58,7 +58,7 @@ const SURFACE = `${COMMON}
     float mu = max(dot(p, V), 0.0);
     float limb = 0.36 + 0.84 * mu - 0.20 * mu * mu;
     // Blinding from afar. By equal ratios on the way in, or it would all go in the last moment.
-    vec3 far = uColor * pow(vec3(limb), vec3(0.85, 1.0, 1.2)) * pow(uBlaze, 1.0 - uNear);
+    vec3 far = uGlare * pow(vec3(limb), vec3(0.85, 1.0, 1.2)) * pow(uBlaze, 1.0 - uNear) + uCore * (1.0 - uNear) * limb;
     if (uNear <= 0.0) { gl_FragColor = vec4(far, uShare); return; }
 
     float footprint = length(fwidth(vPlace));
@@ -154,6 +154,8 @@ export function createSuns({ view, atlas, settings, events, sunlight }) {
     const uniforms = {
       uEye: { value: new THREE.Vector3(5, 0, 0) }, uTime: { value: 0 }, uNear: { value: 0 }, uShare: { value: 0 }, uBlaze: { value: 400 },
       uSeed: { value: index * 13.7 + 1.3 }, uCool: { value: tone(0.62) }, uColor: { value: tone(1) }, uHot: { value: tone(1.35) },
+      uGlare: { value: look.glare ? new THREE.Vector3(...blackbodyColor(kelvin).map((channel) => channel ** look.glare)) : tone(1) }, // from afar
+      uCore: { value: look.glare ? 3 : 0 }, // keeps the middle white-hot inside a strongly colored glare
       uGain: { value: gain }, uCells: { value: look.cells }, uChurn: { value: look.churn }, uSpots: { value: look.spots }, uPoles: { value: look.poles ?? 0 },
       uCorona: { value: look.corona }, uFlares: { value: look.flares }, uLumpy: { value: look.lumpy ?? 0 }, uReach: { value: look.reach },
       uPlane: { value: new THREE.Matrix3() },

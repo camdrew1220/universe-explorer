@@ -2,11 +2,12 @@
 
 import { distanceKm } from '../core/frames.js';
 import { getQuality } from '../engine/quality.js';
+import { SUN_LOOKS } from '../galaxy/stars/sun-looks.js';
 import { sunMagnitude } from '../worlds/brightness.js';
 import { glareShare, mapShare } from './handover.js';
 import { createMilkyWay } from './milky-way.js';
 import { createSkyPost } from './post.js';
-import { starColor } from './star-catalog.js';
+import { glareTint } from './star-catalog.js';
 import { createStars } from './stars.js';
 import { litSkyShare, sunVisibility } from './sun-visibility.js';
 
@@ -46,8 +47,7 @@ export function createSky(ctx) {
   });
 
   const sun = atlas.get('sun');
-  const sunTint = starColor(0.65);
-  const glareTint = ({ star }) => (star ? starColor(star.colorIndex).map((channel, i) => channel / sunTint[i]) : WHITE);
+  const tints = new Map(atlas.stars.map((star) => [star.id, star === sun ? WHITE : glareTint(star.star.kelvin, SUN_LOOKS[star.id]?.glare)]));
   let lyFromHome = 0;
   let dimming = 1;
   let eye = null; // the part of it that takes time, like an eye getting used to the light
@@ -88,7 +88,7 @@ export function createSky(ctx) {
       // From far away it is only a star, and stops dazzling.
       const magnitude = sunMagnitude(distanceKm(view.cameraPosition(), star.position)) - 2.5 * Math.log10(star.star?.luminosity ?? 1);
       const dazzle = visible * inView * glareShare(magnitude) * lead; // beside a pair, it passes from one to the other
-      post.setSun({ x, y, radius, strength: (dazzle / (1 + (radius * 9) ** 2)) * glare, tint: star === sun ? WHITE : glareTint(star) });
+      post.setSun({ x, y, radius, strength: (dazzle / (1 + (radius * 9) ** 2)) * glare, tint: tints.get(star.id) });
 
       // Bright things in view make faint ones harder to see.
       let lit = 0;
