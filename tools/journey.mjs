@@ -17,14 +17,14 @@ async function fly(place) {
   const legs = stops.slice(1).map((to, i) => [stops[i], to]);
   const { page, problems, close } = await openApp('paused&date=2026-12-23T19:00:00Z', { width: 480, height: 270 });
   const result = await page.evaluate(async ({ legs, quality, SECONDS, FRAMES }) => {
-    const { flight, loop, settings, sky, galaxy, worlds, view, events } = explorer;
+    const { flight, loop, settings, sky, galaxy, universe, worlds, view, events } = explorer;
     const { state } = flight;
     settings.set('quality', quality);
     settings.set('reducedMotion', true); // no dust or sway, so every change is the scenery's
     settings.set('cruiseSeconds', SECONDS);
     flight.jumpTo('earth');
     loop.step(0);
-    await Promise.all([sky.allReady, galaxy.whenReady(), worlds.whenReady()]);
+    await Promise.all([sky.allReady, galaxy.whenReady(), worlds.whenReady(), universe.whenReady()]);
     flight.ship.root.traverse((part) => part.layers.disableAll()); // the ship is not scenery
     const small = Object.assign(document.createElement('canvas'), { width: 96, height: 54 });
     const pen = small.getContext('2d', { willReadFrequently: true });

@@ -134,7 +134,7 @@ export function createUniverse(ctx) {
         if (!looking) await lookNow();
         else await new Promise((resolve) => { setTimeout(resolve, 0); });
       }
-      await islands.whenReady();
+      await ctx.galaxy.whenReady(); // a galaxy drawn in full is one of its scenes
     },
     /** The label for open space between the galaxies, or null inside our own. */
     get accuracy() { return Math.hypot(...eye) < LEFT_GALAXY_LY / LY_PER_MPC ? null : Math.hypot(...eye) < MAPPED_MPC ? BETWEEN : FILLED_IN; },

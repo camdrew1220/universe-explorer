@@ -109,7 +109,7 @@
 
 #ui .selector { display: flex; gap: 10px; align-items: end; }
 #ui .group { flex: var(--n) 1 0; min-width: 0; }
-#ui .group.fine { --n: 3; } #ui .group.rocket { --n: 2.1; } #ui .group.light { --n: 3.4; } #ui .group.ftl { --n: 5.2; }
+#ui .group { --n: 3; } /* set to how many speeds it shows */
 #ui .caption { color: var(--dim); font-size: 12px; white-space: nowrap; text-align: center; }
 #ui .ftl .caption { color: var(--hot); font-weight: 700; }
 #ui .stops { display: grid; grid-template-columns: repeat(var(--stops), 1fr); position: relative; margin-top: 3px; }
@@ -211,7 +211,7 @@
 #ui .section { display: flex; justify-content: space-between; align-items: center; margin: 16px 0 5px; font-size: 14px; color: var(--dim); }
 #ui .worlds > div:first-child .section, #ui .worlds > [hidden]:first-child + div .section { margin-top: 2px; }
 #ui .section .truth { font: 700 12px B612, system-ui, sans-serif; margin-right: 6px; }
-#ui .destinations .tabs button { min-height: 32px; font-size: 13px; }
+#ui .destinations .tabs button { flex: 1 1 auto; padding-inline: 7px; min-height: 32px; font-size: 13px; white-space: nowrap; }
 #ui .destinations .go-home { flex: 0 0 auto; margin-left: 8px; }
 #ui .destinations .tabs .close { flex: 0 0 auto; }
 #ui .worlds { flex: 1; min-height: 60px; overflow-y: auto; margin-right: -10px; padding-right: 10px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }

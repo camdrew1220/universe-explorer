@@ -6,8 +6,11 @@ import { h, setHidden, setText } from './dom.js';
 
 const ALL = [...FINE_SPEEDS, ...SPEEDS];
 
-/** @param describe (speed) => [name, detail] for one line, @param changed called after a choice */
-export function createSpeedPicker(describe, changed) {
+/**
+ * @param describe (speed) => [name, detail] for one line, @param changed called after a choice
+ * @param offered returns the speeds that suit this place and trip
+ */
+export function createSpeedPicker(describe, changed, offered) {
   let value = 'orbital';
   const name = h('span', {});
   const detail = h('span.dim', {});
@@ -43,8 +46,9 @@ export function createSpeedPicker(describe, changed) {
     if (list.hidden) return;
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.code];
     if (event.code === 'Escape') { toggle(false); button.focus(); } else if (step) {
-      const index = rows.findIndex(({ node }) => node === document.activeElement);
-      rows[Math.min(rows.length - 1, Math.max(0, index + step))].node.focus();
+      const shown = rows.filter(({ node }) => !node.hidden);
+      const index = shown.findIndex(({ node }) => node === document.activeElement);
+      shown[Math.min(shown.length - 1, Math.max(0, index + step))].node.focus();
       event.preventDefault();
     } else return;
     event.stopPropagation(); // or Escape would close the whole panel
@@ -58,7 +62,9 @@ export function createSpeedPicker(describe, changed) {
     setText(name, chosenName);
     setText(detail, chosenDetail);
     if (list.hidden) return;
+    const suits = new Set(offered().map(({ id }) => id));
     for (const { speed, node, parts } of rows) {
+      setHidden(node, !suits.has(speed.id));
       const texts = describe(speed);
       parts.forEach((part, i) => setText(part, texts[i]));
       node.setAttribute('aria-selected', String(speed.id === value));

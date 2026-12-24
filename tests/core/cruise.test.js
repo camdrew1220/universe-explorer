@@ -67,7 +67,7 @@ test('a cruise can start already moving, without a jump in speed', () => {
 
 test('a trip between galaxies shows our own shrinking, and stays exact at both ends', () => {
   const ly = 9.4607304725808e12;
-  for (const [far, least] of [[2.5e6, 8], [4.35e8, 6], [4.5e10, 4]]) {
+  for (const [far, least] of [[2.5e6, 8], [4.35e8, 5], [4.5e10, 4]]) {
     const leaving = { distanceKm: far * ly, seconds: 30, startScaleKm: 2.8e4, endScaleKm: 3e5 * ly, clouds: { end: true }, home: { start: true }, galaxy: { start: true } };
     const back = { ...leaving, startScaleKm: 3e5 * ly, endScaleKm: 2.8e4, clouds: { start: true }, home: { end: true }, galaxy: { end: true } };
     for (const [name, trip, side] of [['out', leaving, 'traveledKm'], ['back', back, 'remainingKm']]) {

@@ -1,10 +1,9 @@
 // Where a place can be seen on screen: not always a circle around its center.
 
 import { shadowAngle } from '../galaxy/black-hole/lens.js';
-import { KM_PER_LIGHT_YEAR, directionFromGalactic, moveKm } from '../core/frames.js';
+import { KM_PER_LIGHT_YEAR, moveKm } from '../core/frames.js';
 import { add, cross, dot, normalize, rotate, scale, vec } from '../core/vec3.js';
 
-const GALACTIC_NORTH = directionFromGalactic(0, 90);
 const FORWARD = vec(0, 0, -1);
 const AROUND = 32;
 
@@ -35,11 +34,12 @@ export function createOutline({ view, atlas, galaxy }) {
     const spot = view.project(body.position, body.radiusKm);
     Object.assign(spot, { rx: spot.radiusPx, ry: spot.radiusPx });
     const focal = view.focalPx() / view.size.pixelRatio;
+    const isDisk = body.kind === 'galaxy' && Boolean(body.galaxy?.up);
     if (body.kind === 'black-hole') {
       // Bent light makes the dark middle 2.6 times wider than the hole itself.
       const angle = shadowAngle(Math.max(1.02, spot.distanceKm / body.radiusKm));
       spot.radiusPx = spot.rx = spot.ry = angle < 1.5 ? focal * Math.tan(angle) : Infinity;
-    } else if (body.solid === false && body.kind !== 'galaxy') {
+    } else if (body.solid === false && !isDisk) {
       const seen = galaxy.extentOf(body);
       if (!seen) {
         spot.rx = spot.ry = body.seenLy ? view.project(body.position, body.seenLy * KM_PER_LIGHT_YEAR).radiusPx : spot.radiusPx;
@@ -48,11 +48,10 @@ export function createOutline({ view, atlas, galaxy }) {
       const depth = dot(view.relativeKm(seen.position), rotate(view.camera.orientation, FORWARD));
       const { x, y, inFront, onScreen } = view.project(seen.position);
       if (depth > 0) Object.assign(spot, { x, y, inFront, onScreen, rx: (focal * seen.wide) / depth, ry: (focal * seen.high) / depth });
-    } else if ((body.kind === 'galaxy' || body.rings?.prominent) && spot.inFront && spot.radiusPx > 5) {
-      const isGalaxy = body.kind === 'galaxy';
-      const north = isGalaxy ? GALACTIC_NORTH : rotate(atlas.orientationAt(body, 0), vec(0, 1, 0));
-      const flat = circleBox((position) => view.project(position), body.position, north, isGalaxy ? body.radiusKm : body.rings.outerKm);
-      const r = isGalaxy ? 0 : spot.radiusPx;
+    } else if ((isDisk || body.rings?.prominent) && spot.inFront && spot.radiusPx > 5) {
+      const north = isDisk ? normalize(body.galaxy.up) : rotate(atlas.orientationAt(body, 0), vec(0, 1, 0));
+      const flat = circleBox((position) => view.project(position), body.position, north, isDisk ? body.radiusKm : body.rings.outerKm);
+      const r = isDisk ? 0 : spot.radiusPx;
       if (flat) Object.assign(spot, around(flat, { left: spot.x - r, right: spot.x + r, top: spot.y - r, bottom: spot.y + r }));
     }
     return spot;

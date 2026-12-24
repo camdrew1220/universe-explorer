@@ -79,8 +79,8 @@ export function realmAt(position, altitudeKm) {
 
 const HOME = Object.freeze({ x: 0, y: 0, z: 0, frame: 'solar' });
 
-/** Direction from the middle of a nebula, cluster or region to its best side: as we know it from Earth, a little from above. */
-export const cloudSide = (cloud) => normalize(cloud.arriveFrom ?? add(directionTo(cloud.position, HOME), scale(GALACTIC_NORTH, 0.25)));
+/** Direction from the middle of a nebula, cluster, region or galaxy to its best side: as we know it from Earth, nebulae a little from above. */
+export const cloudSide = (cloud) => normalize(cloud.arriveFrom ?? (cloud.extragalactic ? directionTo(cloud.position, HOME) : null) ?? add(directionTo(cloud.position, HOME), scale(GALACTIC_NORTH, 0.25)));
 
 /** How far autopilot has to go from here, before any curves, and whether it is already there. */
 export function wayTo(position, target) {

@@ -15,8 +15,8 @@ export const GALAXIES = [
     scene: () => import('../galaxies/andromeda.js'),
     note: 'Its place, size, tilt, colors and rings of dust are measured. Telescopes can only see it from our side, so its depth, and where each cloud lies, are filled in.',
     also: ['M31', 'Messier 31', 'NGC 224'],
-    summary: 'The nearest large galaxy to our own, and a little larger. It holds about a trillion stars.',
+    summary: 'The nearest large galaxy to our own, and a little larger. In a few billion years the two may drift together and merge.',
     seen: 'It is the farthest thing most people can see without a telescope: from a dark place, a faint smudge wider than the Moon.',
-    rows: [['Coming toward us at', '68 miles a second']],
+    rows: [['Stars', 'About 1 trillion']],
   },
 ];

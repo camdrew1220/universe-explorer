@@ -43,7 +43,6 @@ export function createIslands({ view, atlas, flight, galaxy }) {
     shareOf: (place) => shares.get(place.id) ?? 1,
     /** And how much of it the field draws instead. */
     spotShare: (place) => 1 - (shares.get(place.id) ?? 0),
-    whenReady: async () => { while (leader && !galaxy.sceneOf(leader.id)) await new Promise((resolve) => { setTimeout(resolve, 0); }); },
     update({ dt }) {
       leader = choose();
       for (const place of islands) {
