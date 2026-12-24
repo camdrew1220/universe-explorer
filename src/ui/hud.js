@@ -124,8 +124,9 @@ export function createHud({ flight, system, atlas, settings, accuracyOf }, actio
     setHidden(homeLight, lightYears < LIGHT_FROM_LY || !settings.get('lightFromHome'));
     if (!homeLight.hidden) {
       const { ago, when, event } = lightFromHome(lightYears, system.date);
-      setText(lightWhen, `Light from home left Earth ${ago}, ${when}.`);
+      setText(lightWhen, `Light from home left Earth ${ago}${when && `, ${when}`}.`);
       setText(lightEvent, event);
+      setHidden(lightEvent, !event);
     }
     if (state.keepInViewId) setText(keptText, `Keeping ${atlas.get(state.keepInViewId).name} in view`);
   }

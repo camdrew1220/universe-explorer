@@ -14,6 +14,9 @@ const CLOUD_VIEW_RADII = 2.2;
 // Past these, in light-years, the ship has left the disk of the galaxy and can look back at it.
 const ABOVE_DISK_LY = 5000;
 const BEYOND_DISK_LY = 56000;
+const OUTSIDE_STARS_LY = 150000;
+/** Farther than this from the center of the Milky Way, in light-years, the ship is between the galaxies. */
+export const LEFT_GALAXY_LY = 400000;
 const GALACTIC_NORTH = directionFromGalactic(0, 90);
 
 /** Distance from a body's center where it (and any bright rings) fills the view well. */
@@ -65,7 +68,13 @@ export function galacticPlace(position) {
   const centerLy = length(point);
   const aboveLy = dot(point, GALACTIC_NORTH);
   const isOutside = Math.abs(aboveLy) > ABOVE_DISK_LY || centerLy > BEYOND_DISK_LY;
-  return { centerLy, aboveLy, isOutside };
+  return { centerLy, aboveLy, isOutside, isBeyond: centerLy > LEFT_GALAXY_LY };
+}
+
+/** What kind of place a position is in, for the speeds worth offering: 'worlds', 'stars' or 'galaxies'. @param altitudeKm to the nearest solid body */
+export function realmAt(position, altitudeKm) {
+  if (altitudeKm < LEFT_HOME_KM) return 'worlds';
+  return galacticPlace(position).centerLy > OUTSIDE_STARS_LY ? 'galaxies' : 'stars';
 }
 
 const HOME = Object.freeze({ x: 0, y: 0, z: 0, frame: 'solar' });
@@ -86,7 +95,9 @@ export function wayTo(position, target) {
   return { remainingKm, here: remainingKm < viewing * 0.05 };
 }
 
-const cloudsOf = (places) => (places.places ?? []).filter(({ solid, drawn, kind }) => drawn && !solid && kind !== 'galaxy');
+const cloudsOf = (places) => (places.places ?? []).filter(({ id, solid, drawn }) => drawn && !solid && id !== 'milky-way');
+
+const BETWEEN_GALAXIES_KM = 3e6 * KM_PER_LIGHT_YEAR; // the next galaxy is seldom farther
 
 /** The two ends of a Cruise: how far the ship is from what it leaves, and will be from what it nears. */
 export function cruiseEnds(position, target, places) {
@@ -96,8 +107,10 @@ export function cruiseEnds(position, target, places) {
     const km = Math.max(distanceKm(position, cloud.position), cloud.radiusKm * 0.3);
     if (km < startScaleKm) { startScaleKm = km; fromCloud = true; }
   }
+  startScaleKm = Math.min(startScaleKm, BETWEEN_GALAXIES_KM);
+  const isOurs = (place) => galacticPlace(place).centerLy < LEFT_GALAXY_LY;
   return {
-    startScaleKm, endScaleKm: viewingDistanceKm(target), clouds: { start: fromCloud, end: target.solid === false },
+    startScaleKm, endScaleKm: viewingDistanceKm(target), galaxy: { start: isOurs(position), end: isOurs(target.position) }, clouds: { start: fromCloud, end: target.solid === false },
     home: { start: distanceKm(position, HOME) < LEFT_HOME_KM, end: !target.galactic },
   };
 }
@@ -110,12 +123,15 @@ export function cruiseEnds(position, target, places) {
  * @param places the solar system, or the atlas, which adds everything beyond it
  */
 export function currentPlace(state, places) {
-  const clouds = cloudsOf(places);
   const away = distanceKm(state.position, places.get('sun').position) > LEFT_HOME_KM;
+  // From between the galaxies every star is lost in its own, so only galaxies count.
+  const { isOutside, isBeyond } = away && places.has?.('milky-way') ? galacticPlace(state.position) : {};
+  const candidates = isBeyond ? [places.get('milky-way'), ...cloudsOf(places).filter(({ extragalactic }) => extragalactic)]
+    : [...places.bodies, ...cloudsOf(places)];
   let visiting = null;
   let largest = null;
   let closest = null;
-  for (const body of [...places.bodies, ...clouds]) {
+  for (const body of candidates) {
     const cloud = body.solid === false;
     const km = distanceKm(state.position, body.position);
     const size = body.radiusKm / km;
@@ -128,7 +144,7 @@ export function currentPlace(state, places) {
     if (counts && (!closest || km < closest.km)) closest = { body, km };
   }
   // High above the disk, the place to be at is the galaxy itself.
-  if (!visiting && !largest && away && places.has?.('milky-way') && galacticPlace(state.position).isOutside) {
+  if (!visiting && !largest && isOutside && !isBeyond) {
     const body = places.get('milky-way');
     return { body, altitudeKm: distanceKm(state.position, body.position), near: true, away };
   }

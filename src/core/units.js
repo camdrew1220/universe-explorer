@@ -13,10 +13,12 @@ const numberFormat = (digits) =>
   new Intl.NumberFormat('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const formats = [0, 1, 2, 3].map(numberFormat);
 
+const LARGE = [[1e21, 'sextillion'], [1e18, 'quintillion'], [1e15, 'quadrillion'], [1e12, 'trillion']];
+
 /** 1,234,567 or 12.3 million or 3.67 billion, with sensible precision. */
 export function formatQuantity(value) {
   const size = Math.abs(value);
-  if (size >= 1e12) return `${formats[2].format(value / 1e12)} trillion`;
+  for (const [unit, name] of LARGE) if (size >= unit) return `${formats[2].format(value / unit)} ${name}`;
   if (size >= 1e9) return `${formats[2].format(value / 1e9)} billion`;
   if (size >= 1e7) return `${formats[1].format(value / 1e6)} million`;
   if (size >= 100) return formats[0].format(value);

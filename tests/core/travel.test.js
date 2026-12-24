@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FINE_SPEEDS, SPEEDS, getSpeed } from '../../src/core/speeds.js';
+import { FINE_SPEEDS, SPEEDS, getSpeed, speedsFor } from '../../src/core/speeds.js';
 import { createTrip, lightTimeSeconds, travelTimeSeconds } from '../../src/core/travel.js';
 import { createSolarSystem } from '../../src/core/solar-system.js';
 import { clearanceRadiusKm, distanceToSphere, sweep } from '../../src/core/collision.js';
@@ -13,10 +13,28 @@ const system = createSolarSystem(new Date('2026-12-22T19:00:00Z'));
 
 test('speed presets are exact', () => {
   assert.deepEqual(SPEEDS.map((speed) => speed.kmPerSecond),
-    [8, 192, C * 0.01, C * 0.1, C * 0.5, C, C * 10, C * 100, C * 1000, C * 1e6, C * 1e8, C * 1e10]);
-  assert.deepEqual(SPEEDS.filter((speed) => speed.fasterThanLight).map((speed) => speed.id), ['c10', 'c100', 'c1000', 'c1e6', 'c1e8', 'c1e10']);
+    [8, 192, C * 0.01, C * 0.1, C * 0.5, C, C * 10, C * 100, C * 1000, C * 1e6, C * 1e8, C * 1e10, C * 1e12, C * 1e15]);
+  assert.deepEqual(SPEEDS.filter((speed) => speed.fasterThanLight).map((speed) => speed.id), ['c10', 'c100', 'c1000', 'c1e6', 'c1e8', 'c1e10', 'c1e12', 'c1e15']);
   assert.ok(FINE_SPEEDS.every((speed) => speed.kmPerSecond < 8));
   assert.throws(() => getSpeed('warp'));
+});
+
+test('only the speeds that make sense for a place are offered', () => {
+  const ids = (options) => speedsFor(options).filter(({ id }) => !id.startsWith('fine')).map(({ id }) => id);
+  const LY = 9460730472580.8;
+  assert.deepEqual(ids({ realm: 'worlds' }), ['orbital', 'probe', 'c001', 'c010', 'c050', 'c1', 'c10', 'c100', 'c1000']);
+  for (const realm of ['worlds', 'stars', 'galaxies']) {
+    for (let far = 1e3; far < 5e10 * LY; far *= 3) {
+      const shown = ids({ realm, targetKm: far, selectedId: 'c1' });
+      assert.ok(shown.length <= 12, 'one number key for each');
+      if (far < 0.01 * LY) continue;
+      const best = Math.min(...shown.map((id) => far / getSpeed(id).kmPerSecond).filter((s) => s >= 0.03));
+      assert.ok(best < 86400, `${realm} ${far / LY}: ${best} s`);
+      assert.ok(ids({ realm, targetKm: far, selectedId: 'orbital' }).includes('orbital'));
+    }
+  }
+  assert.ok(ids({ realm: 'worlds', targetKm: 2.5e6 * LY }).includes('c1e12'));
+  assert.ok(speedsFor({ realm: 'worlds' })[0].id.startsWith('fine') && !speedsFor({ realm: 'galaxies' })[0].id.startsWith('fine'));
 });
 
 test('light-speed travel time is distance divided by the speed of light', () => {

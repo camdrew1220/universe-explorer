@@ -11,6 +11,9 @@
 // Between stars that would spend most of the trip on nothing: from a planet to a tenth of
 // a light-year out, the view hardly changes. So there each stretch of the way is weighed by
 // how much there is to see, and the two ends get a fair share of the clock (see `scenery`).
+//
+// Leaving our galaxy, the sight worth waiting for is the Milky Way itself, shrinking to one glow
+// among thousands. That stretch gets extra weight, and so does watching it grow on the way back.
 
 /** Trip lengths on offer, in seconds. */
 export const CRUISE_SECONDS = Object.freeze([10, 20, 30, 60]);
@@ -18,7 +21,7 @@ export const CRUISE_SECONDS = Object.freeze([10, 20, 30, 60]);
 // Eased 0 to 1 with no jolt at either end. `slope` lets a trip start already moving.
 const ease = (u, slope) => u ** 3 * (10 - 15 * u + 6 * u * u) + slope * (u - 6 * u ** 3 + 8 * u ** 4 - 3 * u ** 5);
 const easeRate = (u, slope) => (1 - u) ** 2 * (30 * u * u + slope * (1 + 2 * u - 15 * u * u));
-const CLOSEST = 1e-13; // of the whole path: near a planet of a star across the galaxy
+const CLOSEST = 1e-20; // of the whole path: near Earth, from the far side of everything we can see
 const MAX_SLOPE = 2; // any more would overshoot and come back
 const SAMPLES = 400; // to find the top speed
 
@@ -33,6 +36,11 @@ const CLOUD_REACH = 10; // the same for a nebula, which is large to begin with
 const LEAVING_SHARE = 0.2; // least share of the trip spent beside the place being left
 const ARRIVING_SHARE = 0.36; // and beside the one ahead
 
+const LIGHT_YEAR_KM = 9.4607304725808e12;
+/** Where our galaxy goes from filling the view to a glow, and others begin to stream past; and how much that counts. */
+const GALAXY_SHRINKS = Object.freeze({ fromKm: 4e4 * LIGHT_YEAR_KM, toKm: [6e6 * LIGHT_YEAR_KM, 5e7 * LIGHT_YEAR_KM], weight: 5.6 });
+const GALAXY_LEFT_KM = [6e5 * LIGHT_YEAR_KM, 2.4e6 * LIGHT_YEAR_KM]; // shorter trips never see it, longer ones do
+
 const softplus = (v) => (v > 30 ? v : Math.log1p(Math.exp(v)));
 const sigmoid = (v) => 1 / (1 + Math.exp(-v));
 
@@ -40,34 +48,41 @@ const sigmoid = (v) => 1 / (1 + Math.exp(-v));
  * How much there is to see, against the logarithm of the distance from one end.
  * `sum` is the integral of `weight`, in closed form, so the pace is exact and smooth.
  */
-function scenery(scaleKm, reachKm, quietKm) {
+function scenery(scaleKm, reachKm, quietKm, galaxy, wholeKm) {
   const near = Math.log(reachKm);
   const quiet = Math.log(Math.max(reachKm, quietKm));
   const far = Math.max(quiet, Math.log(STARS_MOVE_KM));
   const dip = 1 - EMPTY_WEIGHT;
   const start = Math.log(scaleKm);
   let extra = 0; // added weight beside the place itself
+  const [shrinks, gone] = [Math.log(GALAXY_SHRINKS.fromKm), Math.log(Math.min(GALAXY_SHRINKS.toKm[1], Math.max(GALAXY_SHRINKS.toKm[0], wholeKm / 6)))];
   const beside = (at) => at - BLEND * softplus((at - near) / BLEND);
   return {
     start,
     beside: (end) => beside(end) - beside(start),
     boost(value) { extra = value; },
-    weight: (at) => 1 - dip * (sigmoid((at - quiet) / BLEND) - sigmoid((at - far) / BLEND)) + extra * sigmoid((near - at) / BLEND),
-    sum: (at) => at - dip * BLEND * (softplus((at - quiet) / BLEND) - softplus((at - far) / BLEND)) + extra * beside(at),
+    weight: (at) => 1 - dip * (sigmoid((at - quiet) / BLEND) - sigmoid((at - far) / BLEND)) + extra * sigmoid((near - at) / BLEND)
+      + galaxy * (sigmoid((at - shrinks) / BLEND) - sigmoid((at - gone) / BLEND)),
+    sum: (at) => at - dip * BLEND * (softplus((at - quiet) / BLEND) - softplus((at - far) / BLEND)) + extra * beside(at)
+      + galaxy * BLEND * (softplus((at - shrinks) / BLEND) - softplus((at - gone) / BLEND)),
   };
 }
 
 /** The path between stars: progress to distance, and how fast progress runs at any point. */
-function starPath(distanceKm, a, b, clouds, home) {
+function starPath(distanceKm, a, b, clouds, home, galaxy) {
   const reach = (scaleKm, cloud) => Math.min(distanceKm / 4 + scaleKm, scaleKm * (cloud ? CLOUD_REACH : SOLID_REACH));
-  const leaving = scenery(a, reach(a, clouds.start), home.start ? HOME_KM : 0);
-  const arriving = scenery(b, reach(b, clouds.end), home.end ? HOME_KM : 0);
+  const [near, far] = GALAXY_LEFT_KM.map(Math.log);
+  const beyond = Math.min(1, Math.max(0, (Math.log(distanceKm) - near) / (far - near)));
+  const glow = GALAXY_SHRINKS.weight * beyond;
+  const shares = [LEAVING_SHARE, ARRIVING_SHARE].map((share) => share * (1 - 0.6 * beyond));
+  const leaving = scenery(a, reach(a, clouds.start), home.start ? HOME_KM : 0, galaxy.start ? glow : 0, distanceKm);
+  const arriving = scenery(b, reach(b, clouds.end), home.end ? HOME_KM : 0, galaxy.end ? glow : 0, distanceKm);
   const whole = Math.log(distanceKm + a);
   const wholeBack = Math.log(distanceKm + b);
   const progress = (logGone, logLeft) => leaving.sum(logGone) - arriving.sum(logLeft);
 
   // Give each end its least share of the trip. Raising one shrinks the other, so go around a few times.
-  const ends = [[leaving, whole, LEAVING_SHARE, 0], [arriving, wholeBack, ARRIVING_SHARE, 0]];
+  const ends = [[leaving, whole, shares[0], 0], [arriving, wholeBack, shares[1], 0]];
   for (let round = 0; round < 12; round++) {
     for (const end of ends) {
       const [side, edge, share, extra] = end;
@@ -138,11 +153,12 @@ function worldPath(distanceKm, a, b) {
  * @param startKmS speed at the start, for changing plans on the way
  * @param clouds which ends are nebulae, clusters or regions, not solid worlds
  * @param home which ends are in the solar system, where the Sun and planets pass by
+ * @param galaxy which ends are in our galaxy, which is worth watching from outside
  */
-export function createCruise({ distanceKm, seconds, startScaleKm, endScaleKm, startKmS = 0, clouds = {}, home = {} }) {
+export function createCruise({ distanceKm, seconds, startScaleKm, endScaleKm, startKmS = 0, clouds = {}, home = {}, galaxy = {} }) {
   const a = Math.max(startScaleKm, distanceKm * CLOSEST, 1e-6);
   const b = Math.max(endScaleKm, distanceKm * CLOSEST, 1e-6);
-  const path = distanceKm > BETWEEN_STARS_KM ? starPath(distanceKm, a, b, clouds, home) : worldPath(distanceKm, a, b);
+  const path = distanceKm > BETWEEN_STARS_KM ? starPath(distanceKm, a, b, clouds, home, galaxy) : worldPath(distanceKm, a, b);
   const slope = Math.min(MAX_SLOPE, (startKmS * seconds) / (path.rateAt(0, distanceKm) * path.span) || 0);
 
   function at(elapsedSeconds) {
