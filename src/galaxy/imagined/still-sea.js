@@ -38,13 +38,11 @@ const FIELD = `
     d = smin(d, isle, 4.5);
     float worn = (rough.r - 0.42) * 1.3 + (fine.r - 0.42) * 1.1 + (fine.a - 0.6) * 0.9;
     float dust = clamp((worn - d) * 0.75 + 0.05, 0.0, 1.0);
-    // Below, it frays into bays and torn tails of every length, no two alike, and fades out more softly in some places than in others
-    vec3 h = at + stir(at * vec3(0.019, 0.007, 0.019) + 0.2) * vec3(11.0, 3.0, 11.0);
-    float bays = noise(h * vec3(0.0115, 0.003, 0.0135) + 0.4).r, lobes = noise(h * vec3(0.036, 0.011, 0.031) + 0.77).r;
-    float tails = smoothstep(0.45, 0.85, noise(h * vec3(0.071, 0.013, 0.083) + 0.15).a) * smoothstep(0.62, 0.35, lobes);
-    float hang = -5.5 + 17.0 * (bays - 0.45) + 9.0 * (lobes - 0.45) - 3.5 * tails + 3.5 * (rough.r - 0.42) + 3.0 * (fine.a - 0.6) + 6.0 * far * far;
-    hang = max(hang, -9.0 + 0.25 * (hang + 9.0)); // it never comes to the end of its block
-    dust *= smoothstep(-2.0, mix(3.0, 8.0, smoothstep(0.35, 0.6, bays)), at.y - hang) * smoothstep(1.05, 0.72, far + 0.35 * (noise(at * 0.017 + 0.1).b - 0.5));
+    // Below, it comes apart: deep in some places and shallow in others, torn by the same lumps on every side, so nothing hangs in points
+    vec3 h = at + stir(at * vec3(0.019, 0.012, 0.019) + 0.2) * vec3(10.0, 5.0, 10.0);
+    float bays = noise(h * vec3(0.0115, 0.004, 0.0135) + 0.4).r - 0.45;
+    float torn = cloudy(h * vec3(0.027, 0.034, 0.030) + 0.77) + 0.35 * (fine.a - 0.6) - 0.5;
+    dust *= smoothstep(0.0, 0.7, (at.y + 6.0 - 16.0 * bays - 5.0 * far * far) / 9.0 + 2.4 * torn) * smoothstep(1.05, 0.72, far + 0.35 * (noise(at * 0.017 + 0.1).b - 0.5));
     // Spray torn off the crests, and mist lying in the troughs
     float spray = s.y * smoothstep(3.6, 0.0, abs(d - 0.8)) * smoothstep(0.50, 0.85, fine.a * 0.7 + rough.a * 0.4);
     float mist = exp(-max(at.y + 0.5, 0.0) / 2.6) * smoothstep(-0.6, 1.0, d) * smoothstep(1.0, 0.55, far) * (0.35 + 1.2 * smoothstep(0.4, 0.7, noise(at * vec3(0.02, 0.07, 0.035)).b));
