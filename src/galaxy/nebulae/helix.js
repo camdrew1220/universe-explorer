@@ -64,7 +64,7 @@ export async function create(ctx, place) {
   const random = createRandom(7293);
   return createCloud(ctx, place, {
     unitLy: 1, axes: skyAxes(place),
-    block: { min: [-1.7, -1.7, -1.3], size: [3.4, 3.4, 2.6], field: FIELD, rim: 0.06 },
+    block: { min: [-1.7, -1.7, -1.3], size: [3.4, 3.4, 2.6], field: FIELD, rim: 0.06, fray: { at: [0, 0, 0], size: [1.7, 1.7, 1.35], from: 0.74, to: 1.02, sway: 0.7 } },
     halo: { at: [0, 0, 0], size: [1.4, 1.4, 1.1], reach: 2.2, tint: [0.9, 0.3, 0.2], glow: [0.030, 0.004, 0.005], dust: 0 },
     glsl: GLSL, glow: GLOW, look: LOOK, dust: 6,
     lights: [{ at: [0, 0, 0], color: [0.8, 0.9, 1], power: 0.22, soft: 0.2, ionizing: 0.05 }],
