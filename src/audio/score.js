@@ -51,7 +51,7 @@ export const MOODS = Object.freeze({
   // Root, fifth, ninth, seventh and ninth: with no third, the chord never settles.
   drifter: { root: 41, scale: LYDIAN, brightness: 0.3, voice: 'pure', glass: 1.3, bells: 1.3, slow: 1.5, voicing: [0, 4, 8, 13, 15] },
   // The edge of everything we can see: one or two notes, then silence.
-  edge: { root: 38, scale: PENTATONIC, brightness: 0.16, voice: 'pure', bells: 0, sparse: { notes: [1, 2], silence: [9, 20], level: 0.04 }, ease: 9 },
+  edge: { root: 38, scale: PENTATONIC, brightness: 0.16, voice: 'pure', bells: 0, sparse: { notes: [1, 2], silence: [9, 20], level: 0.03 }, ease: 9 },
 });
 
 /** Mood for the nearest planet, or 'deep' when it is over 200 radii away. */

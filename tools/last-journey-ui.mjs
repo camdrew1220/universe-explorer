@@ -28,9 +28,9 @@ try {
 
   // No list and no search gives the edge away.
   await page.keyboard.press('o');
-  await page.locator('.destinations input').fill('edge of what we can see');
+  await page.locator('.destinations input').fill('oldest light');
   await page.waitForTimeout(400);
-  assert.equal(await page.locator('.world:visible', { hasText: 'Edge of' }).count(), 0);
+  assert.equal(await page.locator('.world:visible', { hasText: 'Oldest Light' }).count(), 0);
   await page.keyboard.press('Escape');
 
   // Three galaxies earn it; a companion does not count; and it shows only outside the Milky Way.
@@ -86,7 +86,34 @@ try {
   await page.waitForTimeout(900);
   assert.ok((await showing()).length > 2, 'the top of the screen does');
   await picture('stillness-display');
+  // It says where this is and how to get home, and leaves out what has no meaning here.
+  const words = await page.locator('#ui').innerText();
+  assert.match(words, /Beyond the Oldest Light/);
+  assert.match(words, /Go home/);
+  assert.doesNotMatch(words, /Destinations|Telescope|Choose a destination|light speed|Impossible/);
   await until(() => document.querySelector('#ui').classList.contains('is-away'));
+  await page.keyboard.press('y');
+  await page.keyboard.press('o');
+  await page.keyboard.press('3');
+  await page.waitForTimeout(300);
+  assert.deepEqual(await run(() => [explorer.flight.state.telescope, document.querySelector('#ui').classList.contains('is-away')]), [null, true]);
+
+  // The info panel can be opened straight away, and takes the display with it when it closes.
+  await page.keyboard.press('i');
+  await page.waitForTimeout(900);
+  await picture('stillness-info');
+  assert.match(await page.locator('.info').innerText(), /as its light reaches Earth[^]*would be today|would be today[^]*as its light reaches Earth/i);
+  assert.match(await page.locator('.info').innerText(), /billions of years, not seconds/);
+  await page.keyboard.press('i');
+  await until(() => document.querySelector('#ui').classList.contains('is-away'));
+
+  // Drifting stops while the window is left, and drags look around.
+  await page.mouse.move(400, 300);
+  await page.mouse.down();
+  await page.mouse.move(520, 320, { steps: 4 });
+  assert.ok(await run(() => explorer.flight.state.looking));
+  await page.mouse.up();
+  await until(() => document.body.classList.contains('is-resting'));
 
   // Home comes back, and a click on it is the way home.
   await run(() => explorer.journey.seek('still', 70));
@@ -104,6 +131,21 @@ try {
   assert.ok((await showing()).length > 2, 'the display is back');
   assert.equal(await run(() => explorer.flight.state.nearestId), 'earth');
   await picture('home');
+
+  // Reduced motion tells the same story without a word, and Esc still goes on.
+  await run(() => { explorer.settings.set('reducedMotion', true); explorer.flight.jumpTo('cigar'); });
+  await symbol.waitFor();
+  await symbol.click();
+  await until(() => explorer.journey.phase === 'out' && explorer.journey.time >= 14);
+  assert.deepEqual(await showing(), []);
+  for (const part of ['wall', 'turn', 'stillness']) {
+    await page.keyboard.press('Escape');
+    await until((part) => explorer.journey.part === part && explorer.journey.dark < 0.3, part);
+  }
+  await page.keyboard.press('Home');
+  await until(() => explorer.journey.phase === 'home' && explorer.journey.time >= 12 && explorer.journey.dark < 0.3);
+  await run(() => explorer.flight.jumpTo('earth'));
+  await until(() => explorer.journey.phase === 'off' && explorer.journey.lights.awake > 0.99);
 
   // Progress outlives the page.
   assert.equal(await run(() => JSON.parse(localStorage.getItem('universe-explorer.journey')).galaxies.length), 3);

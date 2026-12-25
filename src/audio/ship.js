@@ -129,6 +129,9 @@ export function createShipSound(context, output) {
       rush(300, 3200, { seconds: 1.1, level: 0.14, peak: 0.6 });
       tone(160, { after: 0.55, seconds: 1.2, level: 0.16, to: 40 });
     },
+    found() {
+      [[880, 0.4, 0.05], [1318.5, 1.5, 0.026], [880, 3.4, 0.028]].forEach(([hz, after, level]) => tone(hz, { after, seconds: 4.5, level }));
+    },
     camera() {
       tone(700, { seconds: 0.06, level: 0.04, type: 'triangle' });
     },

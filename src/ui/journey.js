@@ -5,6 +5,7 @@ import { h, setHidden } from './dom.js';
 
 const TOP_PX = 48; // the mouse this near the top asks for the display
 const LINGER_SECONDS = 5; // it goes again after this long without a movement
+const RESTING_SECONDS = 3; // in the stillness, a mouse that has not moved for this long fades from the view
 const REVEAL_SECONDS = 9; // matches the animation in css/ui.css
 
 /**
@@ -53,6 +54,7 @@ export function createJourneyDisplay(ctx, root, { changed }) {
     events.on(name, () => {
       asked = false;
       root.classList.toggle('is-ending', name !== 'journey:done');
+      root.classList.toggle('is-still', name === 'journey:still'); // a quieter display: css/ui.css
       document.body.classList.toggle('is-ridden', journey.riding);
       changed();
     });
@@ -76,6 +78,7 @@ export function createJourneyDisplay(ctx, root, { changed }) {
         shown = wanted;
         root.classList.toggle('is-away', !shown);
       }
+      document.body.classList.toggle('is-resting', !shown && now() - movedAt > RESTING_SECONDS);
       const { offered } = journey;
       if (symbol.hidden === offered) {
         setHidden(symbol, !offered);

@@ -85,8 +85,8 @@ export function restMoment(time, seconds) {
 export const LANDING = 0.72;
 
 /** Begin: the held chord gathers on the way down and opens into D at the ship. */
-const GATHER = chord([26, 38], [45, 52, 57, 62, 64], [64, 69, 74, 76]);
-const ARRIVE = chord([26, 38], [50, 57, 62, 66], [62, 69, 74, 78]);
+export const GATHER = chord([26, 38], [45, 52, 57, 62, 64], [64, 69, 74, 76]);
+export const ARRIVE = chord([26, 38], [50, 57, 62, 66], [62, 69, 74, 78]);
 const FULL = Object.freeze({ pedal: 1.2, organ: 1, choir: 1.1, glass: 0, vowel: 1, open: 1 });
 /** @param from the levels when Begin was pressed @param strength 0 to 1, less for the quiet fade of reduced motion */
 export function swellMoment(fraction, from, strength = 1) {

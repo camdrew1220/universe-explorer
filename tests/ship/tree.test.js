@@ -4,6 +4,7 @@ import { cabinPoint, OPENING, rimAt } from '../../src/ship/tree/cabin.js';
 import { createRandom, HULL, hullPoint } from '../../src/ship/tree/growth.js';
 import { END_FLOATS, growRoots, mendPose, poseRoots, rootEnds, ROOT_STEPS } from '../../src/ship/tree/root-motion.js';
 import { createRootJudge } from '../../src/ship/tree/watch.js';
+import { STIR_M, createWaking } from '../../src/ship/tree/waking.js';
 import { createWoodBuilder, growCrown, growHull, growHusk, growVines, placeFoliage } from '../../src/ship/tree/wood.js';
 
 const STRIDE = (ROOT_STEPS + 1) * 4;
@@ -117,4 +118,19 @@ test('the pilot has a clear view ahead', () => {
     assert.ok(Math.hypot(x, y) > 0.24);
     for (let k = 0; k <= 1; k += 0.05) assert.ok(cabinPoint(angle, k).point.every(Number.isFinite));
   }
+});
+
+test('blossoms wake one by one, evenly, however unevenly they grow', () => {
+  const random = createRandom(2026);
+  const wood = createWoodBuilder();
+  growHull(wood);
+  growHusk(wood);
+  const { blossoms } = placeFoliage(growCrown(wood, random), growVines(wood, random), random);
+  const points = blossoms.map((one) => one.point);
+  const { reach } = createWaking(points, points[0]);
+  const stirring = (share) => points.filter((at) => away(at, points[0]) < reach(share)).length;
+  assert.equal(stirring(0), 0);
+  for (const share of [0.25, 0.5, 0.75]) assert.ok(Math.abs(stirring(share) / points.length - share) < 0.03, `${share}`);
+  assert.ok(points.every((at) => reach(1) - away(at, points[0]) >= STIR_M - 1e-9), 'in the end all are wide awake');
+  for (let share = 0.01; share <= 1; share += 0.01) assert.ok(reach(share) >= reach(share - 0.01));
 });

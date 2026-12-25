@@ -16,6 +16,9 @@ import { starlightAt } from '../core/starlight.js';
 import { length } from '../core/vec3.js';
 
 export const SUNLIT_WHITE = 1.6;
+// Past this, about 100 light-years, the light stands nearer on the same line and is as much weaker: the
+// graphics card cannot hold the squares of such distances, and whatever it lights would turn black.
+const FARTHEST_KM = 1e15;
 
 export function createSunlight(view, atlas) {
   const light = new THREE.PointLight(0xffffff, 1, 0, 2);
@@ -35,8 +38,11 @@ export function createSunlight(view, atlas) {
       source = starlightAt(view.cameraPosition(), atlas.stars);
       const { star } = source;
       view.place(light, star.position);
-      cameraKm = Math.max(star.radiusKm, sunKm ?? length(view.relativeKm(star.position)));
-      light.intensity = Math.PI * SUNLIT_WHITE * cameraKm ** 2;
+      const km = length(view.relativeKm(star.position));
+      cameraKm = Math.max(star.radiusKm, sunKm ?? km);
+      const nearer = Math.min(1, FARTHEST_KM / km);
+      light.position.multiplyScalar(nearer);
+      light.intensity = Math.PI * SUNLIT_WHITE * (cameraKm * nearer) ** 2;
     },
     /** Exposed irradiance at a position near the same star, for custom shaders. Multiply by albedo / PI. */
     irradianceAt(position) {

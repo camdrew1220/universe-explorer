@@ -1,11 +1,15 @@
 // Renders the music and ship sounds faster than real time and checks loudness.
 // Usage: node tools/sound.mjs [file.wav]   (the file holds the title, the flight music and the cues)
+//        node tools/sound.mjs journey [file.wav]   (only The Last Journey, with 45 seconds of stillness)
 import { writeFileSync } from 'node:fs';
 import { openApp } from './browser.mjs';
 
 const RATE = 48000;
+const words = process.argv.slice(2);
+const onlyJourney = words[0] === 'journey';
+const file = words[onlyJourney ? 1 : 0];
 const { page, problems, close } = await openApp('paused');
-const rendered = await page.evaluate(async ({ rate, wantWav }) => {
+const rendered = await page.evaluate(async ({ rate, wantWav, onlyJourney }) => {
   const { createMixer } = await import('./src/audio/mixer.js');
   const { createMusic } = await import('./src/audio/music.js');
   const { createShipSound } = await import('./src/audio/ship.js');
@@ -14,6 +18,8 @@ const rendered = await page.evaluate(async ({ rate, wantWav }) => {
   const { MOODS } = await import('./src/audio/score.js');
   const { cathedralMoment } = await import('./src/audio/region.js');
   const { createTitleMusic } = await import('./src/audio/title-music.js');
+  const { createJourneyConductor } = await import('./src/audio/journey.js');
+  const { BREATH_SECONDS, MOMENTS, OUT_SECONDS, HOME_SECONDS, breathAt, createJourneyClock } = await import('./src/journey/timeline.js');
   const volumes = explorer.settings.all();
 
   /** @param inside plays the Cathedral's music, flying from its edge to its middle */
@@ -54,6 +60,32 @@ const rendered = await page.evaluate(async ({ rate, wantWav }) => {
     const buffer = await context.startRendering();
     return [buffer.getChannelData(0), buffer.getChannelData(1)];
   }
+  /** The whole of The Last Journey: out, 25 seconds of stillness, 20 more as home returns, the way home, and 8 seconds after it. */
+  const STILL = [25, 20];
+  const HOME_AT = OUT_SECONDS + STILL[0] + STILL[1];
+  async function renderJourney(volumesUsed) {
+    const seconds = HOME_AT + HOME_SECONDS + 8;
+    const context = new OfflineAudioContext(2, rate * seconds, rate);
+    const mixer = createMixer(context);
+    mixer.setVolumes(volumesUsed);
+    const clock = createJourneyClock();
+    const conductor = createJourneyConductor({ journey: { get phase() { return clock.state.phase; }, get time() { return clock.state.time; }, get breath() { return breathAt(context.currentTime % BREATH_SECONDS); } } });
+    let music = null;
+    const step = (time) => {
+      if (time === 0) clock.start();
+      else clock.update(0.1);
+      if (Math.abs(time - OUT_SECONDS - STILL[0]) < 0.05) clock.seek('still', MOMENTS.still.homeReturns);
+      if (Math.abs(time - HOME_AT) < 0.05) clock.goHome();
+      if (conductor.update({ context, mixer })) {
+        music ??= createMusic(context, mixer.music, { firstMove: 0 });
+        music.update(clock.state.phase === 'still' ? MOODS.edge : MOODS.earth);
+      } else { music?.stop(6); music = null; }
+    };
+    step(0);
+    for (let i = 1; i < seconds * 10; i++) context.suspend(i / 10).then(() => { step(i / 10); context.resume(); });
+    const buffer = await context.startRendering();
+    return [buffer.getChannelData(0), buffer.getChannelData(1)];
+  }
   const cut = (channels, from, to) => channels.map((channel) => channel.subarray(from * rate, to * rate));
   const measure = ([left, right], from = 0) => {
     let peak = 0;
@@ -74,6 +106,34 @@ const rendered = await page.evaluate(async ({ rate, wantWav }) => {
     for (let at = 0; at < seconds; at++) if (measure([left.subarray(at * rate, (at + 1) * rate), left.subarray(at * rate, (at + 1) * rate)]).average < -58) quiet++;
     return quiet / seconds;
   };
+
+  const { out, home } = MOMENTS;
+  const journey = await renderJourney(volumes);
+  const journeyReport = {
+    'going out': measure(cut(journey, 9, 40)),
+    'in the dark': measure(cut(journey, out.dark + 1, out.dark + 6)),
+    'wall opens': measure(cut(journey, out.opens + 2, out.opens + 7)),
+    'home sinks': measure(cut(journey, 80, 92)),
+    stillness: measure(cut(journey, OUT_SECONDS + 5, OUT_SECONDS + STILL[0])),
+    'home is back': measure(cut(journey, HOME_AT - 14, HOME_AT)),
+    'first stars': measure(cut(journey, HOME_AT + home.dark, HOME_AT + home.young)),
+    'milky way': measure(cut(journey, HOME_AT + 43, HOME_AT + 48)),
+    sunrise: measure(cut(journey, HOME_AT + 60, HOME_AT + 65)),
+    'display back': measure(cut(journey, HOME_AT + 74, HOME_AT + 82)),
+  };
+  const toWav = (tracks) => {
+    const samples = new Int16Array(tracks.reduce((sum, [left]) => sum + left.length, 0) * 2);
+    tracks.reduce((at, [left, right]) => {
+      for (let i = 0; i < left.length; i++) { samples[at++] = left[i] * 32767; samples[at++] = right[i] * 32767; }
+      return at;
+    }, 0);
+    const bytes = new Uint8Array(samples.buffer);
+    let wav = '';
+    for (let i = 0; i < bytes.length; i += 32768) wav += String.fromCharCode(...bytes.subarray(i, i + 32768));
+    return btoa(wav);
+  };
+  const loudJourney = async () => measure(await renderJourney({ masterVolume: 1, musicVolume: 1, effectsVolume: 1, muted: false }));
+  if (onlyJourney) return { report: { ...journeyReport, 'loudest way': await loudJourney() }, wav: wantWav ? toWav([journey]) : '', every: Array.from({ length: Math.floor(journey[0].length / rate / 2) }, (_, i) => measure(cut(journey, i * 2, i * 2 + 2)).average) };
 
   const cues = ['speed', 'target', 'departed', 'camera', 'arrived', 'canceled', 'blocked', 'jumped'];
   const report = {};
@@ -109,29 +169,20 @@ const rendered = await page.evaluate(async ({ rate, wantWav }) => {
   report.settled = measure(cut(title, 59, 64));
   report.loudTitle = measure(loudTitle);
 
-  let wav = '';
-  if (wantWav) {
-    const samples = new Int16Array([title, music, effects, ...moods, region].reduce((sum, [left]) => sum + left.length, 0) * 2);
-    [title, music, effects, ...moods, region].reduce((at, [left, right]) => {
-      for (let i = 0; i < left.length; i++) { samples[at++] = left[i] * 32767; samples[at++] = right[i] * 32767; }
-      return at;
-    }, 0);
-    const bytes = new Uint8Array(samples.buffer);
-    for (let i = 0; i < bytes.length; i += 32768) wav += String.fromCharCode(...bytes.subarray(i, i + 32768));
-    wav = btoa(wav);
-  }
+  Object.assign(report, journeyReport, { 'loudest way': await loudJourney() });
+  const wav = wantWav ? toWav([title, music, effects, ...moods, region, journey]) : '';
   return { report, wav };
-}, { rate: RATE, wantWav: Boolean(process.argv[2]) });
+}, { rate: RATE, wantWav: Boolean(file), onlyJourney });
 await close();
 
-if (process.argv[2]) {
+if (file) {
   const data = Buffer.from(rendered.wav, 'base64');
   const header = Buffer.alloc(44);
   header.write('RIFF', 0); header.writeUInt32LE(36 + data.length, 4); header.write('WAVEfmt ', 8);
   header.writeUInt32LE(16, 16); header.writeUInt16LE(1, 20); header.writeUInt16LE(2, 22);
   header.writeUInt32LE(RATE, 24); header.writeUInt32LE(RATE * 4, 28); header.writeUInt16LE(4, 32);
   header.writeUInt16LE(16, 34); header.write('data', 36); header.writeUInt32LE(data.length, 40);
-  writeFileSync(process.argv[2], Buffer.concat([header, data]));
+  writeFileSync(file, Buffer.concat([header, data]));
 }
 
 // Decibels below full scale: quiet by default, silent when muted, never clipping.
@@ -144,6 +195,9 @@ const limits = {
   tempest: { average: [-40, -20] }, duel: { average: [-40, -20] }, hearth: { average: [-42, -22] }, drifter: { average: [-44, -24] },
   void: { average: [-52, -30] }, edge: { average: [-56, -34] }, silence: { share: [20, 80] },
   change: { average: [-46, -22] }, loudNebula: { peak: [-20, -0.1] }, inCathedral: { average: [-34, -21] }, loudTitle: { peak: [-20, -0.1] },
+  'going out': { average: [-56, -36] }, 'in the dark': { average: [-75, -44] }, 'wall opens': { average: [-30, -19] }, 'home sinks': { average: [-52, -34] },
+  stillness: { average: [-60, -36] }, 'home is back': { average: [-56, -36] }, 'first stars': { average: [-60, -38] }, 'milky way': { average: [-33, -20] },
+  sunrise: { average: [-28, -17] }, 'display back': { average: [-44, -26] }, 'loudest way': { peak: [-20, -0.1] },
 };
 let failed = problems.length > 0;
 if (failed) console.error(problems.join('\n'));
@@ -151,6 +205,7 @@ for (const [name, values] of Object.entries(rendered.report)) {
   const ok = Object.entries(limits[name]).every(([key, [low, high]]) => values[key] >= low && values[key] <= high);
   failed ||= !ok;
   const found = 'share' in values ? `${values.share.toFixed(0)}% of the time at the edge` : `average ${values.average.toFixed(1)} dB, peak ${values.peak.toFixed(1)} dB`;
-  console.log(`${ok ? 'PASS' : 'FAIL'} ${name.padEnd(11)} ${found}`);
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${name.padEnd(12)} ${found}`);
 }
+if (rendered.every) console.log(`Every two seconds, in dB: ${rendered.every.map((value) => value.toFixed(0)).join(' ')}`);
 process.exitCode = failed ? 1 : 0;

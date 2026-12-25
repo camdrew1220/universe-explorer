@@ -502,4 +502,22 @@ It replaces the ending. The edge is no destination any more: nothing names it, a
 - **With reduced motion** eight still views follow each other on the way out and eight on the way home, with slow fades.
 - **The threads no longer show during the flight,** and at the place itself only the strongest are left, at about a quarter of their light.
 - **The view the player had is kept.** Whoever starts in the cockpit stays in it.
-- **Known limits:** the pictures are a first version. The wall and the mist are flat, the galaxies on the way are plain, and nothing yet draws the eye toward home when it returns outside the view. The card still has the old text of the edge.
+- **Known limits:** the pictures are a first version. The wall and the mist are flat, the galaxies on the way are plain, and nothing yet draws the eye toward home when it returns outside the view.
+
+## The Last Journey: music, ship and controls
+
+- **The music has no schedule.** Like the title's, it says which notes sound at any moment of the story, so it stays right when the story waits, skips or stops at still pictures. It is played by the title's organ, choir and glass.
+- **One high A stands for home.** It is the title's first note. It sounds as the last familiar galaxy slips behind, comes back when home hangs in view, sinks step by step as home does, and returns quietly in the stillness.
+- **The wall opens on a chord that does not settle.** The answer, the title's own last chord, comes only at sunrise. After that everything falls away to the one note the title begins with.
+- **The engine goes silent within 13 seconds** and is heard again only while the view over Earth is held. An engine would spoil the dark.
+- **The third galaxy brings three soft notes** along with the symbol, so it is noticed without a message.
+- **Blossoms fall asleep one by one on the way out,** half closed, and all breathe together, ten seconds a breath. Near home they wake one by one from the crown, each with a small flare, and the last at sunrise. The note for home swells with the same breath.
+- **On the fall home the ship does not work hard.** Its roots stay soft and green instead of blazing violet, so the blossoms are what shines.
+- **The simple ship has no blossoms,** so its lamps dim and breathe.
+- **The display in the stillness is a quiet one:** where you are, Go home, Photo, Sound, Settings and Help. Speeds, targets and names of galaxies mean nothing there. I and P work without calling it back first. The mouse pointer fades after three seconds.
+- **The telescope is off during the journey,** because it finds places and names them.
+- **Leaving the window fades the music out** along with the story, and coming back brings both back.
+- **Reduced motion fades from the eclipse to the sunrise,** instead of falling toward Earth in between.
+- **The place is called "Beyond the Oldest Light",** because the point is that there is no edge. Its card has a line each for what is real, Modeled and Imagined.
+- **Fixed on the way: the simple ship was black everywhere beyond the galaxy.** The light it gets from the nearest star had numbers too large for the graphics card. Past 100 light-years the light now stands nearer and is as much weaker.
+- **Known limits:** nobody has listened to the music on real speakers yet; its loudness is measured by `tools/sound.mjs`.
