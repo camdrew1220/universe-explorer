@@ -73,19 +73,6 @@ try {
   await picture('tempest');
   await page.keyboard.press('k');
 
-  // At the edge the whole display goes while nothing moves, and comes back with the mouse.
-  await run(() => { explorer.universe.ending.calm = 1; explorer.universe.ending.hush = 1; explorer.universe.ending.update = () => {}; });
-  await page.mouse.move(500, 300);
-  await page.locator('#ui.is-hushed').waitFor({ timeout: 20000 });
-  await page.waitForTimeout(4000);
-  const showing = () => run(() => Number(getComputedStyle(document.querySelector('.dash')).opacity) * Number(getComputedStyle(document.getElementById('ui')).opacity));
-  assert.ok(await showing() < 0.02, 'nothing is left on screen');
-  await picture('hushed');
-  await page.mouse.move(520, 320);
-  await page.locator('#ui.is-hushed').waitFor({ state: 'detached' });
-  await page.waitForTimeout(2500);
-  assert.ok(await showing() > 0.9, 'the display is back');
-
   assert.deepEqual(problems, []);
   console.log('PASS interface of the universe');
 } catch (error) {

@@ -43,7 +43,9 @@ export function createWall(ctx) {
           // How far it is this way, to a sphere around home.
           float along = uFar * toHome, far = along + sqrt(max(along * along + ${(radius ** 2).toFixed(4)} - uFar * uFar, 0.0));
           float near = exp(-far / 5.5), r = ripples(-uHome * uFar * 0.05 + ray * far * 0.05 + 0.3);
-          light += mix(deep, warm, near) * uWall * near * (0.75 + 0.5 * r) * 0.95;
+          // From far away it is a small glow straight ahead, which widens until it is all around.
+          float spread = 0.17 + 2.4 * pow(uFar / ${radius.toFixed(4)}, 8.0), aside = acos(clamp(-toHome, -1.0, 1.0)) / spread;
+          light += mix(deep, warm, near) * uWall * (0.3 + 0.7 * near) * exp(-aside * aside) * (0.75 + 0.5 * r) * 0.95;
         }
         if (uMist > 0.0) {
           float r = ripples(ray * 0.33 + vec3(0.0, 0.0, uTime * 0.004));

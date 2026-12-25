@@ -1,7 +1,7 @@
 // Flies between the solar system and the galaxy, out and back, and looks for a cut: a frame
 // that differs from the last one much more than the frames around it do.
 // Usage: node tools/journey.mjs [quality=low] [place ...]   writes screenshots/journey-<place>.jpg, a strip of the way
-// `edge/earth` is the fall home. A place is flown to from Earth and back. A tour names every stop: earth/proxima/orion-nebula/earth
+// `last:andromeda` is The Last Journey from there, out and home. A place is flown to from Earth and back. A tour names every stop: earth/proxima/orion-nebula/earth
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { openApp } from './browser.mjs';
 
@@ -13,11 +13,12 @@ const places = words.filter((word) => !word.includes('='));
 mkdirSync('screenshots', { recursive: true });
 
 async function fly(place) {
-  const stops = place.includes('/') ? place.split('/') : ['earth', place, 'earth'];
+  const start = /^last:(.+)/.exec(place)?.[1]; // The Last Journey: out, then home
+  const stops = start ? [start, 'edge', 'earth'] : place.includes('/') ? place.split('/') : ['earth', place, 'earth'];
   const legs = stops.slice(1).map((to, i) => [stops[i], to]);
   const { page, problems, close } = await openApp('paused&date=2026-12-23T19:00:00Z', { width: 480, height: 270 });
-  const result = await page.evaluate(async ({ legs, quality, SECONDS, FRAMES }) => {
-    const { flight, loop, settings, sky, galaxy, universe, worlds, view, events } = explorer;
+  const result = await page.evaluate(async ({ legs, quality, isLast, SECONDS, FRAMES }) => {
+    const { journey, flight, loop, settings, sky, galaxy, universe, worlds, view, events } = explorer;
     const { state } = flight;
     settings.set('quality', quality);
     settings.set('reducedMotion', true); // no dust or sway, so every change is the scenery's
@@ -36,11 +37,16 @@ async function fly(place) {
     events.on('flight:arrived', ({ targetId }) => { arrived = targetId; });
     const report = [];
     for (const [from, to] of legs) {
-      flight.jumpTo(from);
-      flight.setTarget(to);
-      const falls = from === 'edge' && to === 'earth'; // the way home from there is longer, and a path of its own
-      if (falls) await galaxy.whenReady().then(() => galaxy.sceneOf('edge')?.painted);
-      if (falls) flight.goHome(); else flight.engageAutopilot();
+      if (from !== 'edge' || !isLast) flight.jumpTo(from);
+      if (isLast) {
+        settings.set('reducedMotion', false); // which would replace the moves by fades
+        loop.step(0.016);
+        await journey.whenReady();
+        if (to === 'edge') journey.start(); else { await galaxy.sceneOf('edge').painted; journey.goHome(); }
+      } else {
+        flight.setTarget(to);
+        flight.engageAutopilot();
+      }
       // Turn the ship first: that is a real change of view.
       for (let i = 0; i < 40; i++) loop.step(0.02);
       await Promise.all([galaxy.whenReady(), worlds.whenReady()]);
@@ -48,9 +54,15 @@ async function fly(place) {
       shots = row++ * 12; // three rows for each leg
       const frames = new Set();
       let before = null;
-      const count = falls ? 1300 : FRAMES;
-      const dt = falls ? 43 / count : SECONDS / FRAMES;
-      for (let i = 0; i < count + 30 && arrived !== to; i++) {
+      const lasts = { edge: 97, earth: 76 }[isLast && to];
+      const count = lasts ? lasts * 16 : FRAMES;
+      const dt = lasts ? 1 / 16 : SECONDS / FRAMES;
+      const isThere = () => (isLast ? journey.phase === { edge: 'still', earth: 'off' }[to] : arrived === to);
+      let phase = 'way';
+      for (let i = 0; i < count + 30 && !isThere(); i++) {
+        // The place beyond is loaded and painted while the wall hides it. In a real game that has seconds to spare.
+        if (isLast && to === 'edge' && phase === 'way' && journey.time > 59) { phase = 'beyond'; await galaxy.whenReady(); await galaxy.sceneOf('edge')?.painted; }
+        if (isLast && to === 'earth' && phase === 'way' && journey.time > 36) { phase = 'near'; await universe.whenReady(); await worlds.whenReady(); }
         loop.step(dt);
         pen.drawImage(view.canvas, 0, 0, 96, 54);
         if (i % (count / 12) < 1 && i > 1 && shots < 12 * legs.length) stripPen.drawImage(view.canvas, (shots % 4) * 480, Math.floor(shots++ / 4) * 270, 480, 270);
@@ -58,24 +70,24 @@ async function fly(place) {
         if (before) {
           let sum = 0;
           for (let p = 0; p < data.length; p++) sum += Math.abs(data[p] - before[p]);
-          changes.push({ sum: sum / data.length, frame: state.position.frame, ly: explorer.atlas.lyFromHome(state.position) });
+          changes.push({ sum: sum / data.length, frame: state.position.frame, ly: explorer.atlas.lyFromHome(state.position), at: isLast ? journey.time : null });
         }
         before = data;
         frames.add(state.position.frame.split(':')[0]);
       }
       const middle = (list) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
       let worst = { ratio: 0 };
-      changes.forEach(({ sum, ly }, i) => {
+      changes.forEach(({ sum, ly, at }, i) => {
         const around = changes.slice(Math.max(0, i - 5), i + 6).map((change) => change.sum);
         const ratio = sum / (middle(around) + 0.5);
-        if (ratio > worst.ratio) worst = { ratio, sum, ly, i };
+        if (ratio > worst.ratio) worst = { ratio, sum, ly, i, at };
       });
-      report.push({ from, to, arrived: arrived === to, frames: [...frames], worst, count: changes.length });
+      report.push({ from, to, arrived: isThere(), frames: [...frames], worst, count: changes.length });
     }
     return { report, strip: strip.toDataURL('image/jpeg', 0.88) };
-  }, { legs, quality, SECONDS, FRAMES });
+  }, { legs, quality, isLast: Boolean(start), SECONDS, FRAMES });
   await close();
-  writeFileSync(`screenshots/journey-${place.replaceAll('/', '-')}.jpg`, Buffer.from(result.strip.split(',')[1], 'base64'));
+  writeFileSync(`screenshots/journey-${place.replace(/[\/:]/g, '-')}.jpg`, Buffer.from(result.strip.split(',')[1], 'base64'));
   return { ...result, problems };
 }
 
@@ -84,7 +96,7 @@ for (const { report, problems } of results) {
   for (const { from, to, arrived, frames, worst } of report) {
     const good = arrived && worst.ratio < 4;
     console.log(`${good ? 'PASS' : 'FAIL'} ${from} to ${to}: frames of reference ${frames.join(', ')}; the sharpest change is `
-      + `${worst.ratio.toFixed(1)} times the ones around it (${worst.sum.toFixed(2)}/255, ${worst.ly.toPrecision(3)} light-years from home, frame ${worst.i})${arrived ? '' : '; never arrived'}`);
+      + `${worst.ratio.toFixed(1)} times the ones around it (${worst.sum.toFixed(2)}/255, ${worst.ly.toPrecision(3)} light-years from home, frame ${worst.i}${worst.at === null ? '' : `, ${worst.at.toFixed(1)} s`})${arrived ? '' : '; never arrived'}`);
     if (!good) process.exitCode = 1;
   }
   if (problems.length) {

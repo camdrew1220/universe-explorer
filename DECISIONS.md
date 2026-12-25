@@ -449,6 +449,8 @@ Choices made along the way, and why. Each area writes under its own heading.
 
 ## Universe: the ending and the way home
 
+Replaced by The Last Journey, at the end of this file. The place, its galaxies, the painting and the shape of the fall live on in it.
+
 - **The edge lies toward the Hubble Deep Field**, the small patch of sky in Ursa Major where Hubble found thousands of galaxies in 1995. It is as far as the oldest light we see has come from: about 45 billion light-years today. The way back also comes in high over the Milky Way's disk, so the whole of it is seen on the way home.
 - **On arrival it is an ordinary place.** A loose group of about 365 galaxies, much like the one we live in, with 15 large ones set by hand so there is something to look at on every side. Nothing stands in front of the way home. It is labeled Modeled; being there is Imagined, and the card says so.
 - **The threads of the web can be seen there, and only there and on the trips to and from it.** Each galaxy is joined to the nearest brighter one, which gives a river system: small streams run into larger ones, and the largest meet where clusters are. A first version drew the gas as fog, and it looked like a nebula. The real threads are far too thin and faint to see, so the card calls them Modeled.
@@ -480,3 +482,24 @@ Six rounds of looking at every galaxy on High from far away, on arrival, from th
 - **`?bench` visits every galaxy, viewpoint and the edge,** and flies home from there. It takes several minutes longer than before.
 - **Checked:** every leg of Earth, Andromeda, the Pale Drifter, the Tempest, the Hearth, the edge and home was filmed frame by frame, and none has a visible cut.
 - **Known limits:** nothing was timed on a real graphics card or seen in Safari. The Duel is probably the slowest place, because it draws two pictures at once. M87 is plain, as in real photographs. Up close the Cigar's disk is murky.
+
+## The Last Journey: foundation
+
+It replaces the ending. The edge is no destination any more: nothing names it, and one symbol leads to it.
+
+- **What counts as a visit:** two seconds beside a galaxy, stopped or steering, not on a trip past it. Nine count: Andromeda, the Cigar, the Sombrero, M87, the Antennae, the Cartwheel, the Tempest, the Hearth and the Pale Drifter. The Magellanic Clouds, M32 and M110 are small companions, and the Domes, the Duel and Beneath the Bell are viewpoints, so they do not.
+- **The setting "Unlock it now" is the same as having earned it.** The symbol still shows only outside the Milky Way.
+- **The symbol is a thin ring with one warm light on it:** the horizon of what we can see, and home. It sits alone above the speeds. The first time it grows out of a point with rings that spread from it, and it keeps sending out a ring now and then until the mouse has been on it.
+- **One schedule for every start.** After about 12 seconds the ship is equally far along wherever it began, so the music and the pictures fit every time. From the Tempest or the Hearth the straight line to the edge would lead back past home, and the galaxies would grow younger and then older again. So from more than a billion light-years out the ship first heads straight away from home, then bends.
+- **It steps aside for a galaxy in its way,** and faces straight away from home while the wall grows, because that is where the wall is nearest.
+- **From beyond 36 billion light-years it begins at the wall.** There is nothing left to travel through.
+- **On the way out galaxies are few and far too large.** They stand at true distances and look the way galaxies did when their light left. But the ship crosses a billion light-years a second, and at true size every one of them would be gone in a hundredth of a second. So about one in 100 million is drawn, hundreds of times too large. The info panel must say so.
+- **The wall is a sphere around home,** 160 million light-years short of where the ship comes to rest. From far off it is a faint glow straight ahead that widens. The real one is microwaves and looks the same on every side.
+- **The ship slows down among the galaxies just as the mist opens,** so the large spiral stands ahead before the turn begins.
+- **Home sinks into a glow that comes up around it.** The warm point stands alone first, then reddens and spreads, and the same light as the wall's closes over it.
+- **"Go home" is the fall only in the stillness.** From Andromeda a way home through darkness and first stars would make no sense, so there it stays the 30-second Cruise.
+- **Skipping goes through a short dark,** never through a jump that can be seen. Leaving the window slows the story to a stop, and coming back sets it going again.
+- **With reduced motion** eight still views follow each other on the way out and eight on the way home, with slow fades.
+- **The threads no longer show during the flight,** and at the place itself only the strongest are left, at about a quarter of their light.
+- **The view the player had is kept.** Whoever starts in the cockpit stays in it.
+- **Known limits:** the pictures are a first version. The wall and the mist are flat, the galaxies on the way are plain, and nothing yet draws the eye toward home when it returns outside the view. The card still has the old text of the edge.

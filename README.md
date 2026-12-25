@@ -37,7 +37,7 @@ The Universe tab leads out of the Milky Way. On the way, the ship looks back whi
 
 - **Real galaxies:** Andromeda with its two companions, both Magellanic Clouds, the Cigar with its red wind, the Sombrero, M87 and its jet, the Antennae tearing at each other, and the Cartwheel. They are built from telescope maps, with their depth Modeled, so you can fly around them.
 - **Imagined galaxies:** the Tempest, three galaxies in one collision; the Hearth, an old giant in shells of light; and the Pale Drifter, whose stars trail behind it like tentacles. Each has a second viewpoint inside.
-- **The edge of everything we can see.** Go there last. Stay a while, then press Go home.
+- **The Last Journey.** Visit three galaxies, and something appears.
 
 Hold `Y` for the telescope, which looks at any of them from where you are.
 

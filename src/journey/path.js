@@ -19,6 +19,7 @@ export const WALL_SHORT_OF_REST_LY = 1.6e8;
 
 const FIRST_TURN = [0.2, 7.6]; // seconds, to face the edge
 const LAST_TURN = [MOMENTS.out.turns, MOMENTS.out.facesHome];
+const OUTWARD = [18, 36]; // to face straight away from home
 const RIGHTED = [9, 38]; // to come the right way up for the place beyond
 const JOIN = [50, 54]; // counted from the start before this, from the end after it
 const START_SHARE = 0.04; // of the distance to the nearest galaxy: the scale on which the ship sets off
@@ -31,7 +32,7 @@ const WATCHED_LY = 8e7; // galaxies farther away than this are passed too fast t
 /** How far the ship has come, in km: `[seconds, km]`. The first ones follow from `nearKm`. */
 const FROM_START = [[11, 0.09], [15, 0.6], [20, 2.5], [28, 8.5], [36, 17.8], [43, 26.4], [49, 33.9], [54, 40.2], [58, 45]];
 /** And how far it still has to go, in light-years. */
-const TO_REST = [[48, 1.3e10], [54, 5e9], [57, 1.1e9], [60, 2e8], [63, 6e7], [66, 2.2e7], [69, 7e6], [73, 1.3e6], [80, 8e4], [90, 1e3]];
+const TO_REST = [[48, 1.3e10], [54, 5e9], [57, 1.1e9], [60, 2e8], [63, 4.5e7], [66, 9e6], [69, 1.6e6], [72, 3.5e5], [77, 6e4], [83, 1e4], [90, 1e3]];
 
 /**
  * How to pass clear of the galaxies near the start. @returns `{ aside, km, by }`: how far to move over,
@@ -124,7 +125,9 @@ export function createWayOut({ position, orientation, home, rest, axes, around =
       const [ahead, side] = [scale(axes.back, -1), axes.right];
       return quatLookAlong(add(scale(ahead, Math.cos(angle)), scale(side, Math.sin(angle))), axes.up);
     }
-    const ahead = normalize(between(wayAt(Math.min(seconds, 57)), edgeward, smooth(38, 56, seconds)));
+    // First along its way, then straight away from home, where the wall is nearest, and at last to the edge.
+    const fromHome = normalize(add(start, moved(Math.min(seconds, 57))));
+    const ahead = normalize(between(between(wayAt(Math.min(seconds, 57)), fromHome, smooth(...OUTWARD, seconds)), edgeward, smooth(50, 57, seconds)));
     const up = add(scale(upAtStart, 1 - smooth(...RIGHTED, seconds)), scale(axes.up, smooth(...RIGHTED, seconds)));
     const goalNow = quatLookAlong(ahead, upright(up, ahead));
     const share = smooth(...FIRST_TURN, seconds);

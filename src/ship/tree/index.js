@@ -18,7 +18,7 @@ import { createWoodBuilder, crownShade, growCrown, growHull, growHusk, growVines
 // Root light: sea green in normal flight, violet above light speed, ember in reverse.
 const SAP = { forward: new THREE.Color(0.05, 0.95, 0.6), ftl: new THREE.Color(0.46, 0.2, 1.0), reverse: new THREE.Color(1.0, 0.36, 0.07) };
 
-// At the ending everything the ship lights dims, and rises and falls together, as slowly as breath in sleep.
+// On The Last Journey everything the ship lights dims, and rises and falls together, as slowly as breath in sleep.
 const BLOOM = new THREE.Color(0.95, 0.34, 0.62);
 const BREATH_SECONDS = 10;
 const DIMMED = Object.freeze({ bloom: [0.14, 0.62], sap: 0.17, starlight: 0.29 });
