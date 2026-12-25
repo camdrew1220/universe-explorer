@@ -6,6 +6,7 @@ import { KM_PER_LIGHT_YEAR, displacementKm, distanceKm } from '../../src/core/fr
 import { createSolarSystem } from '../../src/core/solar-system.js';
 import { dot, length, normalize, rotate, sub, vec } from '../../src/core/vec3.js';
 import { FALL_SECONDS, SUNRISE_SECONDS, createFall } from '../../src/flight/fall.js';
+import { lightsAt } from '../../src/flight/night-lights.js';
 import { sunVisibility } from '../../src/sky/sun-visibility.js';
 import { PLACES } from '../../src/galaxy/places/index.js';
 import { UNIVERSE_PLACES } from '../../src/universe/places/index.js';
@@ -83,4 +84,16 @@ test('it takes about 40 seconds and passes through the galaxy on the way', () =>
   };
   assert.ok(secondsWithin(5e5) - secondsWithin(5) > 6, 'time to see the Milky Way grow and its stars pass');
   assert.ok(fall.topSpeedKmS > KM_PER_LIGHT_YEAR * 1e9);
+});
+
+test('it ends over city lights where the morning side offers a choice', () => {
+  // Pretend that only one half of Earth is lit: the fall must not end over the other if both are free.
+  const { atlas, earth, sun, bodies, fall } = fallOn('2026-12-25T14:00:00Z');
+  const plain = normalize(sub(fall.at(FALL_SECONDS).position, earth.position));
+  const ends = [-1, 1].map((half) => {
+    const lit = createFall({ position: atlas.get('edge').position, orientation: STILL, earth, sun, bodies, lightsBelow: (d) => (d.z * half > 0.75 ? 9 : 0) });
+    return normalize(sub(lit.at(FALL_SECONDS).position, earth.position));
+  });
+  assert.ok(ends[1].z >= plain.z - 1e-9 && ends[1].z > ends[0].z + 0.05, 'the lights change where it ends');
+  assert.ok(lightsAt(0.62, 2.44) > 4 && lightsAt(0, -2.6) === 0 && lightsAt(0.7, -1.29) > 3, 'Tokyo and New York shine, the Pacific does not');
 });

@@ -73,7 +73,7 @@ export const PORTRAIT = `
     float along = log(max(r, 0.02)), across_ = angle - pitch * 0.92 * along;
     vec2 ring = vec2(cos(across_), sin(across_));
     float wide_ = textureLod(uNoise, vec3(ring * 0.62, along * 0.34 + seed * 3.1), max(0.0, log2(40.0 / (max(r, 0.05) * px)))).a;
-    float thin_ = textureLod(uNoise, vec3(ring * 1.7, along * 0.8 + seed * 5.7), max(0.0, log2(109.0 / (max(r, 0.05) * px)))).a;
+    float thin_ = textureLod(uNoise, vec3(ring * 1.7, along * 2.4 + seed * 5.7), max(0.0, log2(109.0 / (max(r, 0.05) * px)))).a;
     float feathers = smoothstep(0.42, 0.95, wide_ + 0.25 * mid.r) * 0.75 + smoothstep(0.42, 0.95, thin_ + 0.25 * mid.b) * 0.6;
     float soot = lane * (0.55 + 0.8 * torn + 0.5 * feathers) + 0.62 * on * feathers * exp(-1.6 * r);
     light *= exp(-soot * vec3(0.75, 1.15, 1.6) * (0.75 + 0.45 / max(open, 0.35)));

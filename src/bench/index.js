@@ -116,10 +116,13 @@ export function createBench(ctx, { only = null, seconds = 1 } = {}) {
     }
     let waited = 0;
     let readySeconds = null;
+    let painting = false, painted = false; // the edge paints what lies around it
     where += ', arriving';
     await during((ms, { index }) => {
       waited += ms / 1000;
-      if (index > started + 2 && isReady()) readySeconds = waited;
+      const scene = ctx.galaxy.sceneOf(id);
+      if (scene?.painted && !painting) { painting = true; scene.painted.then(() => { painting = false; painted = true; }); }
+      if (index > started + 2 && isReady() && (!scene?.painted || painted)) readySeconds = waited;
       return readySeconds !== null || waited > PATIENCE_SECONDS;
     });
     await frames(SETTLE_SECONDS);
