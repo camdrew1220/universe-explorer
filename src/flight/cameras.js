@@ -86,6 +86,7 @@ export function createCameras(baseFov) {
   let zoomGoal = 1;
   let look = { yaw: 0, pitch: 0 };
   let restSeconds = 0; // since the mouse let go
+  let holding = false; // the mouse button is down this frame
 
   return {
     /** Cut straight to the right view, after a jump or a change of view. */
@@ -113,6 +114,7 @@ export function createCameras(baseFov) {
     /** Free look. @param pressed true while the mouse button is down */
     look(yaw, pitch, pressed) {
       if (yaw || pitch || pressed) restSeconds = 0;
+      holding = pressed;
       look = { yaw: look.yaw + yaw, pitch: look.pitch + pitch };
     },
     get isLooking() { return Math.hypot(look.yaw, look.pitch) > 0.02; },
@@ -180,7 +182,8 @@ export function createCameras(baseFov) {
       lastView = view;
 
       // Free look
-      restSeconds += dt;
+      restSeconds = holding ? 0 : restSeconds + dt; // one slow frame must not pull the view back out of someone's hand
+      holding = false;
       if (!free && restSeconds > LOOK_REST) {
         const keep = 1 - approach(dt, 0.35);
         look.yaw = Math.atan2(Math.sin(look.yaw), Math.cos(look.yaw)) * keep;

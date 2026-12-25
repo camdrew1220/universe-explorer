@@ -219,6 +219,7 @@ export function createMist(ctx) {
       refiner.draw({
         material: walk, screen, rect: rect.set(-1, -1, 1, 1), budget: rays, eye: uniforms.uEye.value, turn: uniforms.uTurn.value, spread: uniforms.uSpread.value,
         near: 1, changed, show,
+        parts: 1, // it is soft, so it can take its time to settle
       });
       show.uShown.value = lights.mist;
       show.uGlow.value = lights.bank;
