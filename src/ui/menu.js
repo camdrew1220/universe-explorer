@@ -69,7 +69,7 @@ const SETTINGS = [
     { key: 'unlockJourney', name: 'Unlock it now', note: 'It opens by itself once you have visited three galaxies besides the Milky Way. Its symbol shows whenever you are outside the Milky Way.' },
   ]],
   ['Motion', [
-    { key: 'reducedMotion', name: 'Reduced motion', note: 'Turns off drifting dust, camera sway and the wider view at speed, and keeps the title scene still.' },
+    { key: 'reducedMotion', name: 'Reduced motion', note: 'Turns off drifting dust, camera sway and the wider view at speed, keeps the title scene still, and turns The Last Journey into still views with slow fades between them.' },
   ]],
   ['Sound', [
     { key: 'muted', name: 'Mute everything' },

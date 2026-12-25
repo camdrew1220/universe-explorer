@@ -298,7 +298,10 @@
 #ui.is-away > :not(.bench) { opacity: 0; visibility: hidden; transition: opacity 1.6s, visibility 0s 1.6s; }
 #ui.is-away * { pointer-events: none !important; }
 #ui.is-ending:not(.is-away) > * { transition: opacity .4s, visibility 0s; }
-body.is-ridden #view { cursor: none; }
+body:is(.is-ridden, .is-resting) #view { cursor: none; }
+/* Asked back in the stillness, it shows where you are and the way home, and leaves the rest of the view alone */
+#ui.is-still { --dash: 16px; }
+#ui.is-still :is(.dash, .labels, .guide, .telescope, .free-cam, .far) { display: none; }
 
 /* Entering a place we made up */
 #ui .crossing {

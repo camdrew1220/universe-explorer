@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { SUNLIT_WHITE } from '../../engine/sunlight.js';
 import { EYE, OPENING } from './cabin.js';
+import { STIR_M } from './waking.js';
 
 export const MAX_SHADES = 6;
 
@@ -33,6 +34,10 @@ export function createSharedUniforms() {
     uWake: { value: 1e3 }, // how far the light has spread from it, in meters
     uSpark: { value: 1 }, // the first blossom's own light
     uStarlight: { value: 1 },
+    // On The Last Journey they fall asleep, breathing, and wake again near home.
+    uStirAt: { value: new THREE.Vector3() }, // the first to wake
+    uStir: { value: 1e3 }, // how far the waking has spread from it, in meters
+    uAsleep: { value: new THREE.Vector2(1, 1) }, // a sleeping blossom's light, and how far it is open
     uSap: color(0.1, 0.9, 0.7),
     uBloom: color(0.95, 0.34, 0.62),
     uShadeCenter: { value: Array.from({ length: MAX_SHADES }, () => new THREE.Vector3(0, 99, 0)) },
@@ -62,6 +67,12 @@ export const COMMON = `
   uniform float uWake;
   uniform float uSpark;
   uniform float uStarlight;
+  uniform vec3 uStirAt;
+  uniform float uStir;
+  uniform vec2 uAsleep;
+  /** Is a blossom here stirring from its sleep? 0 to 1. And how brightly does it shine? It flares a little as it wakes. */
+  float stirred(vec3 p) { float away = distance(p, uStirAt); return smoothstep(away, away + ${STIR_M.toFixed(2)}, uStir); }
+  float shine(vec3 p) { float s = stirred(p); return mix(uAsleep.x, 1.0, s) + 2.4 * s * (1.0 - s); }
   /** Is a blossom here awake yet? 0 to 1. */
   float awake(vec3 p) {
     float away = distance(p, uWakeAt);
@@ -139,7 +150,7 @@ export const LIGHT = `
     // The roots light the tail of the ship.
     float tail = smoothstep(1.0, 9.0, p.z) * (0.25 + 1.6 * uPower);
     c += albedo * uSap * tail * ao * (0.6 + 0.4 * n.z);
-    c += uInside * albedo * vec3(0.17, 0.115, 0.062) * ao; // amber light in the cabin
+    c += uInside * albedo * vec3(0.17, 0.115, 0.062) * uStarlight * ao; // amber light in the cabin
     return c;
   }`;
 

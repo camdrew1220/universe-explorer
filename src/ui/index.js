@@ -21,6 +21,7 @@ import { createTelescopeView } from './telescope-view.js';
 
 const REFRESH_MS = 100;
 const MESSAGE_MS = 6000;
+const STILL_KEYS = ['KeyI', 'KeyP', 'KeyM', 'KeyH']; // what the stillness of The Last Journey has room for
 
 export function createUI(ctx, root) {
   const { view, atlas, settings, events, input, flight } = ctx;
@@ -73,8 +74,8 @@ export function createUI(ctx, root) {
   }, 'Telescope', key('Y'));
   const top = h('nav.top', { 'aria-label': 'Menus' },
     homeButton,
-    h('button', { onclick: () => toggleDestinations() }, 'Destinations', key('O')),
-    h('button', { onclick: () => toggleMap() }, 'Map', key('K')),
+    h('button.far', { onclick: () => toggleDestinations() }, 'Destinations', key('O')),
+    h('button.far', { onclick: () => toggleMap() }, 'Map', key('K')),
     telescopeButton,
     freeCamButton,
     h('button', { onclick: () => togglePhoto() }, 'Photo', key('P')),
@@ -122,7 +123,7 @@ export function createUI(ctx, root) {
   }
   /** The map keeps its setting, and steps aside while the destinations are open. */
   function showMap() {
-    const wanted = settings.get('galaxyMap') && !destinations.isOpen;
+    const wanted = settings.get('galaxyMap') && !destinations.isOpen && ctx.journey.phase === 'off';
     if (wanted !== map.isOpen) wanted ? map.open() : map.close();
   }
   function toggleMap() {
@@ -181,7 +182,8 @@ export function createUI(ctx, root) {
       else journey.escape();
       return;
     }
-    if (journey.isAway && code !== 'KeyM') return;
+    if (journey.isAway && ctx.journey.phase !== 'still' && code !== 'KeyM') return;
+    if (ctx.journey.phase === 'still' && !STILL_KEYS.includes(code)) return;
     if (target instanceof Element && target.matches('input[type="search"], input[type="text"], textarea, select')) return;
     if (photo.isOpen) {
       if (code === 'KeyP') togglePhoto();
@@ -258,6 +260,7 @@ export function createUI(ctx, root) {
       const now = performance.now();
       if (now >= redrawAt || ctx.loop.frame.dt === 0) {
         redrawAt = now + REFRESH_MS;
+        homeButton.title = ctx.journey.phase === 'still' ? 'Begin the way home' : 'Fly back to Earth in one Cruise';
         if (photo.isOpen) photo.draw();
         else {
           hud.draw();

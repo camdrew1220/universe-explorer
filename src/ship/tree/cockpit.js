@@ -130,5 +130,5 @@ export function createTreeCockpit(shared, bark) {
   const lights = [...blossoms.map(({ point, size }) => ({ point, size: size * 0.9 })), ...beads.map(({ point, size }) => ({ point, size: size }))];
   group.add(createWood(createWoodMaterial(shared, bark, THREE.DoubleSide), wood, lights),
     createLeaves(shared, leaves), createBlossoms(shared, blossoms), createBeads(shared, beads), createResin(shared));
-  return { group };
+  return { group, blossoms: blossoms.map(({ point }) => point) };
 }

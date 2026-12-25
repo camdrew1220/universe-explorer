@@ -41,7 +41,7 @@ const PLACE_KIND = {
   cluster: 'Star cluster', nebula: 'Nebula', region: 'Imagined place', galaxy: 'Galaxy',
 };
 
-const PLACE_KIND_IN = { imagined: { galaxy: 'Imagined galaxy' }, edge: { region: 'The edge of what we can see' } };
+const PLACE_KIND_IN = { imagined: { galaxy: 'Imagined galaxy' }, edge: { region: 'Past the edge of what we can see' } };
 
 const SUN_RADIUS_KM = 695700;
 const roundTo = (value, step) => Math.round(value / step) * step;
@@ -58,7 +58,7 @@ export function buildPlaceCard(place, atlas, units, look) {
   const rows = [];
   const sunWidths = place.radiusKm / SUN_RADIUS_KM;
   const wide = formatDistance(place.radiusKm * 2, units);
-  rows.push(['Width', place.kind === 'star' && sunWidths > 0.05 ? `${wide} (${trimmed(sunWidths)} Suns)` : wide]);
+  if (place.group !== 'edge') rows.push(['Width', place.kind === 'star' && sunWidths > 0.05 ? `${wide} (${trimmed(sunWidths)} Suns)` : wide]);
   if (place.star) {
     rows.push(['Brightness', compared(place.star.luminosity)]);
     rows.push(['Surface temperature', formatTemperature([roundTo(place.star.kelvin - 273, 100)], units)]);
@@ -71,7 +71,7 @@ export function buildPlaceCard(place, atlas, units, look) {
     if (!place.extragalactic) rows.push(['Its light reaches us in', formatDuration(km / LIGHT_SPEED_KM_S)]);
     else rows.push(['Its light traveled for', `${formatQuantity(lookbackYears(km / KM_PER_LIGHT_YEAR))} years`]);
   }
-  const truth = (facts.truth ?? []).map(([label, text]) => ({ label, text }));
+  const truth = (facts.truth ?? place.truth ?? []).map(([label, text]) => ({ label, text }));
   truth.push({ label: look.label, text: look.note, isLook: truth.length > 0 });
   return {
     summary: (units === 'km' && facts.metricSummary) || facts.summary || (place.summary ?? ''), rows, truth,
