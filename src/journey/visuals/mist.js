@@ -31,13 +31,18 @@ const WALK = `
   uniform vec4 uHomeLight; // the color of home on the cloud around it, and how much
   ${HELPERS}
   ${EMBERS}
+  /** Noise read with rounded corners. From close by, straight steps between its grid points show as soft boxes. */
+  vec4 rounded(vec3 p, float lod) {
+    vec3 q = p * 64.0 - 0.5, i = floor(q), f = q - i, s = f * f * (3.0 - 2.0 * f);
+    return textureLod(uNoise, (i + mix(s, f, clamp(lod, 0.0, 1.0)) + 0.5) / 64.0, lod);
+  }
   float lodAt; // how coarse the noise may be here, for a block of one unit
   /** x: how thick the cloud is here, w: the haze between its lumps, y: how hot, z: how much it faces the light. */
   vec4 cloud(vec3 p) {
     vec3 a = TURN_A * p, b = TURN_B * p, c = TURN_C * p;
-    vec4 big = textureLod(uNoise, a * 0.0135 + 0.21, lodAt - 6.2);
+    vec4 big = rounded(a * 0.0135 + 0.21, lodAt - 6.2);
     vec3 bend = (big.rgb - 0.5) * 0.22;
-    vec4 mid = textureLod(uNoise, b * 0.043 + bend, lodAt - 4.5);
+    vec4 mid = rounded(b * 0.043 + bend, lodAt - 4.5);
     float lumps_ = (big.r - 0.5) * 0.9 + (mid.r - 0.5) * 0.8;
     float z = p.z + (big.b - 0.5) * 30.0; // the faces are no planes
     float inside = smoothstep(-30.0, 16.0, z) * smoothstep(${(THICK + 24).toFixed(1)}, ${(THICK - 10).toFixed(1)}, z);
@@ -48,10 +53,10 @@ const WALK = `
     float d = inside * 1.0 + lumps_ * mix(2.6, 2.1, uBehind) - mix(0.78, 0.50, uBehind);
     float haze = inside * (0.6 + 1.6 * (mid.b - 0.5));
     if (d < -0.6) return vec4(0.0, 0.0, 0.0, haze); // the finer noise cannot fill this
-    vec4 fine = textureLod(uNoise, c * 0.15 + (mid.gba - 0.5) * 0.4, lodAt - 2.75);
+    vec4 fine = rounded(c * 0.15 + (mid.gba - 0.5) * 0.4, lodAt - 2.75);
     vec4 finest = textureLod(uNoise, a.yzx * 0.52 + (fine.gba - 0.5) * 0.3, lodAt - 0.95);
     d += (fine.r - 0.5) * 0.55 + (fine.b - 0.5) * 0.35 + (finest.b - 0.5) * 0.28;
-    float turned = textureLod(uNoise, b * 0.043 + bend + TURN_B * vec3(0.05, 0.15, 0.09), lodAt - 4.5).r - mid.r + 0.4 * (fine.r - 0.5);
+    float turned = rounded(b * 0.043 + bend + TURN_B * vec3(0.05, 0.15, 0.09), lodAt - 4.5).r - mid.r + 0.4 * (fine.r - 0.5);
     float deep = min(z + 14.0, ${(THICK + 14).toFixed(1)} - z);
     float heat = 0.10 + (1.0 - uBehind) * (0.10 + 0.20 * smoothstep(14.0, -8.0, z)) + mix(0.40, 0.60, uBehind) * smoothstep(0.0, 34.0, deep) + (big.b - 0.5) * 0.7 + (mid.b - 0.5) * mix(0.75, 0.45, uBehind) + (fine.a - 0.5) * mix(0.42, 0.13, uBehind) + (finest.a - 0.5) * mix(0.16, 0.07, uBehind);
     return vec4(clamp(d * 1.7, 0.0, 1.0), clamp(heat, 0.0, 1.0), clamp(0.5 - mix(3.6, 2.2, uBehind) * turned, 0.0, 1.0), haze);
@@ -133,7 +138,7 @@ const BEFORE_SHIP = `
     vec2 at = (vUv - 0.5) * uSpread;
     float a = soft(vec3(at * 0.34, uDepth * 0.020 + 0.2)), b = soft(vec3(at.yx * 0.9 + 0.4, uDepth * 0.045));
     float thick = clamp(0.07 + 0.7 * a + 0.3 * b, 0.0, 0.34) * uVeil;
-    outColor = vec4(embers(0.66 + 0.5 * b) * 0.8 * thick, 1.0 - thick);
+    outColor = vec4(embers(mix(0.50, 0.66, smoothstep(5.0, 20.0, uDepth)) + 0.5 * b) * 0.8 * thick, 1.0 - thick);
   }`;
 
 /** What others need who draw over it: how much of what lies behind shows through, and how much that counts. */

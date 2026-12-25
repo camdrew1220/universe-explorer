@@ -81,7 +81,7 @@ export function createWayOut({ position, orientation, home, rest, axes, around =
 
   const nearestKm = Math.min(...around.map((one) => length(displacementKm(position, one.position))), NEAR_LY[1] * LY);
   const unit = Math.max(NEAR_LY[0] * LY, nearestKm) * START_SHARE;
-  const begin = curveThrough([[0, 0], [2, 0.12], [5.2, Math.log1p(0.8 / START_SHARE)], [8, Math.log1p(14 / START_SHARE)],
+  const begin = curveThrough([[0, 0], [2, 0.12], [5.2, Math.log1p(1.3 / START_SHARE)], [8, Math.log1p(28 / START_SHARE)],
     ...FROM_START.map(([seconds, gly]) => [seconds, Math.log1p((gly * GLY) / unit)])]);
   const left = curveThrough([...TO_REST.map(([seconds, ly]) => [seconds, Math.log(ly)]), [OUT_SECONDS, 0]]);
   /** How far along the way, 0 to `restKm`. */

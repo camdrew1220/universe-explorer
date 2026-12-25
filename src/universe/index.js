@@ -187,9 +187,9 @@ export function createUniverse(ctx) {
         if (place.galaxy.inSkyMap) share *= 1 - mapped; // Gaia's map of the sky holds it already
         if (share > 0) cards.push({ place: [km.x, km.y, km.z].map((value) => value / KM_PER_MPC), share, portrait: place.id === 'milky-way' ? undefined : portraitOf(place, km), ...lookOf(place) });
       }
-      dark = Math.max(dark, gathered);
       // On The Last Journey the universe as it is today gives way to older light, and comes back.
-      const { lights } = ctx.journey;
+      const { lights, phase, time } = ctx.journey;
+      dark = Math.max(dark, gathered, phase === 'out' ? smooth(3, 6.5, time) : 0); // it has turned away from the galaxy it was at
       const today = lights.today * (1 - QUIET * lights.beyond);
       const { limit } = level();
       field.update({
