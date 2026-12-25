@@ -5,12 +5,12 @@
 //   still:65    the stillness, after 65 seconds; still:65@180,10 looks 180 degrees around and 10 up
 //   home:12     the way home; home:0..74/4 takes one every 4 seconds
 // Writes screenshots/<name>-<moment>.jpg, and all of them on one sheet, screenshots/<name>.jpg.
-// `reduced=1` shows it with reduced motion, `ship=0` leaves out the ship, `paint=0` does not wait for the
+// `reduced=1` shows it with reduced motion, `ship=0` leaves out the ship, `model=wren` flies the simple one, `camera=cockpit` looks out of it, `paint=0` does not wait for the
 // slowest pictures of the place beyond.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { openApp } from './browser.mjs';
 
-const options = { from: 'andromeda', quality: 'low', size: '900x506', name: 'journey', columns: '4', ship: '1', paint: '1', reduced: '0' };
+const options = { from: 'andromeda', quality: 'low', size: '900x506', name: 'journey', columns: '4', ship: '1', model: 'tree', camera: 'chase', paint: '1', reduced: '0' };
 const moments = process.argv.slice(2).filter((word) => {
   const [key, value] = word.split('=');
   if (value) options[key] = value;
@@ -27,10 +27,11 @@ if (!moments.length) moments.push(...Array.from({ length: 20 }, (_, i) => ({ pha
 const [width, height] = options.size.split('x').map(Number);
 const { page, problems, close } = await openApp(`paused&date=${options.date ?? '2026-12-23T19:00:00Z'}`, { width, height });
 page.setDefaultTimeout(900000);
-await page.evaluate(async ({ from, quality, ship, reduced }) => {
+await page.evaluate(async ({ from, quality, ship, model, camera, reduced }) => {
   const { settings, loop, sky, galaxy, universe, flight } = explorer;
   settings.set('quality', quality);
   settings.set('galaxyMap', false);
+  settings.set('ship', model);
   settings.set('reducedMotion', reduced === '1');
   loop.step(0);
   await sky.allReady;
@@ -38,6 +39,7 @@ await page.evaluate(async ({ from, quality, ship, reduced }) => {
   loop.step(0.016);
   await galaxy.whenReady();
   await universe.whenReady();
+  flight.setCameraMode(camera);
   for (let i = 0; i < 30; i++) loop.step(0.1);
   if (ship === '0') flight.ship.root.traverse((part) => part.layers.disableAll());
   globalThis.sheet = [];

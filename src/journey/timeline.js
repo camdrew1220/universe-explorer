@@ -163,8 +163,8 @@ export const PROGRAMS = Object.freeze({
   }),
   reduced: Object.freeze({
     out: freeze([
-      { from: 0, to: 0.4, seconds: 2 }, { from: 14, to: 14.3, seconds: 6 }, { from: 27, to: 27.2, seconds: 6 }, { from: 40, to: 40.2, seconds: 6 },
-      { from: 50, to: 50.3, seconds: 5 }, { from: 56, to: 56.2, seconds: 6 }, { from: 65, to: 70, seconds: 10 }, { from: 84.5, to: OUT_SECONDS, seconds: 13 },
+      { from: 0, to: 0.4, seconds: 2 }, { from: 14, to: 14.3, seconds: 6 }, { from: 27, to: 27.2, seconds: 6 }, { from: 43.6, to: 43.8, seconds: 6 },
+      { from: 50, to: 50.3, seconds: 5 }, { from: 58.8, to: 59, seconds: 6 }, { from: 65, to: 70, seconds: 10 }, { from: 84.5, to: OUT_SECONDS, seconds: 13 },
     ]),
     home: freeze([
       { from: 0, to: 0.3, seconds: 2 }, { from: 12, to: 12.2, seconds: 4 }, { from: 17, to: 17.2, seconds: 6 }, { from: 26, to: 26.2, seconds: 6 },

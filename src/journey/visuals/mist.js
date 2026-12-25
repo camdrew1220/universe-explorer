@@ -8,12 +8,15 @@
 import * as THREE from 'three';
 import { createRefiner, SHOW, showUniforms, showVertex } from '../../engine/refine.js';
 import { HELPERS } from '../../galaxy/nebulae/bake.js';
+import { dot, rotate, vec } from '../../core/vec3.js';
 import { smooth } from '../steer.js';
 import { EDGE_AXES } from '../../universe/places/edge.js';
 import { THICK, depthAt, gapAt } from './crossing.js';
 import { EMBERS } from './embers.js';
 
 const LEVELS = { low: { rays: 9e4, steps: 34 }, medium: { rays: 2.2e5, steps: 44 }, high: { rays: 6e5, steps: 56 } };
+const CLEAR_DEPTH = -30; // beyond the cloud by this much, whoever looks away from it sees none of it
+const CLOUD_ENDS = 80; // degrees from the way home
 const SEE_THROUGH = 0.004; // a cloud thinner than this everywhere is not drawn
 
 const WALK = `
@@ -197,16 +200,22 @@ export function createMist(ctx) {
   applyQuality();
   const rect = new THREE.Vector4();
   const before = { gap: -1, glow: '' };
+  function isInView() {
+    const { width, height } = view.size;
+    const corner = Math.atan(Math.tan((view.camera.fov * Math.PI) / 360) * Math.hypot(1, width / height));
+    const fromHome = Math.acos(Math.min(1, Math.max(-1, dot(rotate(view.camera.orientation, vec(0, 0, -1)), EDGE_AXES.back))));
+    return fromHome - corner < (CLOUD_ENDS * Math.PI) / 180;
+  }
 
   return {
     object, beforeShip, applyQuality,
     prepare: () => refiner.prepare(work, walk),
     update({ lights, phase, time }, tint) {
-      object.visible = lights.mist > SEE_THROUGH;
-      mistOver.uMistShown.value = object.visible ? lights.mist : 0;
       const depth = depthAt(phase, time);
+      object.visible = lights.mist > SEE_THROUGH && (depth > CLEAR_DEPTH || isInView());
+      mistOver.uMistShown.value = object.visible ? lights.mist : 0;
       veil.uVeil.value = (phase === 'out' ? 1 : 0.25) * lights.mist * smooth(-4, 14, depth) * (1 - smooth(THICK - 6, THICK + 8, depth));
-      beforeShip.visible = veil.uVeil.value > SEE_THROUGH;
+      beforeShip.visible = veil.uVeil.value > SEE_THROUGH && ctx.flight.state.cameraMode !== 'cockpit'; // or it would drift through the cabin
       if (!object.visible) { refiner.skip(); return; }
       const { width, height, pixelRatio } = view.size;
       const tall = Math.tan((view.camera.fov * Math.PI) / 360);

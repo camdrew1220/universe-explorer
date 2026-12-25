@@ -537,3 +537,19 @@ It replaces the ending. The edge is no destination any more: nothing names it, a
 - **When home returns, waves of its light cross the sky,** one with every breath of the ship. From any view they come from home's side.
 - **The way back leads through the gap,** which has become a tunnel with home at its end.
 - **Known limits:** nothing was timed on a real graphics card or seen in Safari. While the gap closes the cloud is a little soft, because it changes in every frame; it sharpens as soon as it is still.
+
+## The Last Journey: final review
+
+Seven rounds of pictures, from Andromeda, the Tempest and the Cartwheel, out and home.
+
+- **Large galaxies stand between the ship and the wall.** Around home the view was nothing but cloud, so it could not say where the ship was. Now four galaxies hang in front of it: the ship is among them, the wall is behind them, and home is behind the wall.
+- **The wall fades toward the sides of the view** and is brightest around home, so the eye goes there first.
+- **Home sinks more slowly.** It reddens while the gap closes, and its last light glows through the cloud. Before, the gap was empty for a moment and looked like a black hole.
+- **Inside the wall there is near and far.** Farther clouds are deeper in color and the shadows are red-brown, instead of one plain cream.
+- **The wall opens sooner and wider.** The cloud is gone by about 70 s, the large spiral stands a quarter nearer, and the turn begins 1.5 seconds later, so there is time to look. The turn passes a pair of galaxies.
+- **In the stillness the wall pales within half a minute but never goes.** Someone who has looked around can still tell which way home lies. When home returns, it does so through a gap in that same cloud.
+- **On the way back home stays in sight** as one warm point until the Milky Way takes its place. It used to go out ten seconds before.
+- **The eye adapts sooner at the start,** once the last galaxy is out of view, so the first seconds are full of distant galaxies.
+- **Reduced motion stops at better moments:** at the first stars themselves, and inside the wall where it has shape.
+- **No mist drifts through the cockpit.**
+- **?bench plays nine stretches of the journey** at their own pace. They have no time at rest.
