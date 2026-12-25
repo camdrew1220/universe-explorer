@@ -26,7 +26,7 @@ export function depthAt(phase, time) {
 
 /** How wide the gap is through which home is seen, in the same units. Below 0 it is closed and the cloud is thickest there. */
 export function gapAt(phase, time) {
-  if (phase === 'out') return 15 * smooth(66, 74, time) - (15 - CLOSED) * smooth(out.reddens + 1, out.gone + 1, time);
+  if (phase === 'out') return 15 * smooth(66, 74, time) - (15 - CLOSED) * smooth(out.reddens + 1.5, out.gone + 1.8, time);
   if (phase === 'still') return CLOSED + (15 - CLOSED) * smooth(still.homeReturns, still.homeIsBack, time);
   // On the way back it is a tunnel, with home at its end.
   return phase === 'home' ? 15 - 9 * smooth(0, 4.5, time) : 0;

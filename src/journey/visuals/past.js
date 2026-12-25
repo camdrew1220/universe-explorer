@@ -17,7 +17,7 @@ import { YOUTH } from './youth.js';
 
 const COUNTS = { 9000: 1300, 41000: 2000, 118000: 2700 }; // in each herd, by the quality level's star count
 /** The side of the block after which each herd repeats, and where from home it begins and ends, in billions of light-years. */
-const HERDS = [{ side: 0.7, from: [0, 0.02], to: [0.7, 1.5] }, { side: 2.8, from: [0.5, 1.3], to: [5, 9] }, { side: 9, from: [4, 8], to: [90, 99] }];
+const HERDS = [{ side: 0.7, from: [0, 0.02], to: [0.7, 1.5] }, { side: 3.6, from: [0.5, 1.3], to: [6, 10] }, { side: 13, from: [5, 9], to: [90, 99] }];
 const LARGEST = 0.030; // radius of a large galaxy today, as a share of its block's side
 const AGES = 512; // steps in the table of redshifts
 
@@ -74,7 +74,7 @@ export function createPast(ctx) {
         float old = smoothstep(2.0, 0.4, vRedshift);
         vKind = type < 0.18 * old ? 2 : type < 0.62 ? 0 : type < 0.88 ? 1 : 3;
         vRed = vKind == 2 ? 0.6 + 0.4 * vLuck : (0.08 + 0.5 * fract(axis.w * 53.3)) * (0.3 + 0.7 * old);
-        vLight = uShown * there * smoothstep(side_ * 0.5, side_ * 0.3, gly) * smoothstep(0.55, 0.25, radius / gly);
+        vLight = uShown * there * smoothstep(side_ * 0.5, side_ * 0.3, gly) * smoothstep(0.36, 0.17, radius / gly);
         vLight *= smoothstep(band.x, band.y, fromHome) * smoothstep(band.w, band.z, fromHome) * (vKind == 3 ? 0.7 : 1.0);
         float drawn = max(vPx * 1.3, 2.6);
         vLight *= pow(min(1.0, vPx * 1.3 / 2.6), 1.25);
