@@ -86,7 +86,7 @@ const threadVertex = (inFlight) => `
     vec3 tint = mix(vec3(0.15, 0.32, 0.85), vec3(0.46, 0.30, 0.66), smoothstep(2.0, 6.5, order));
     tint = mix(tint, vec3(1.0, 0.58, 0.34), 0.85 * smoothstep(5.0, 9.0, order));
     tint = mix(tint, vec3(0.62, 0.26, 0.26), 0.6 * smoothstep(110.0, 330.0, far));
-    vColor = tint * uShown * meets * (0.0052 + 0.0014 * order * order) * (px / drawn) * smoothstep(0.03, 0.45, along)
+    vColor = tint * uShown * meets * (0.0030 + 0.0019 * order * order) * (px / drawn) * smoothstep(0.03, 0.45, along)
       * ${inFlight ? 'smoothstep(14.0, 95.0, far) * 1.15' : 'smoothstep(55.0, 160.0, far) * 0.9'} * smoothstep(uFarthest, uFarthest * 0.55, far) * (0.4 + 0.6 * exp(-far / 200.0));
     // Left out as a whole or not at all: with one end missing, the rest would be a streak across the view.
     float middle = length(a + way * 0.5);

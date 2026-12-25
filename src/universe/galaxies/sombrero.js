@@ -6,6 +6,8 @@
 
 import { createIsland, makeDots } from '../island.js';
 import { SOMBRERO } from '../places/galaxies.js';
+import { greatness, height, share } from './sprinkle.js';
+import { createRandom } from '../imagined/random.js';
 
 // Everything in thousands of light-years.
 const MATTER = `
@@ -43,13 +45,9 @@ const MATTER = `
   }`;
 
 /** About 2,000 globular clusters, more than ten times as many as our galaxy has. */
-function clusters() {
+function clusters(share) {
   const bag = makeDots();
-  let state = 4594;
-  const random = () => {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return state / 2 ** 32;
-  };
+  const random = createRandom(4594);
   for (let i = 0; i < 1900; i++) {
     const r = 17 / Math.sqrt((0.01 + 0.92 * random()) ** (-2 / 3) - 1);
     const z = 2 * random() - 1;
@@ -57,6 +55,15 @@ function clusters() {
     const flat = Math.sqrt(1 - z * z);
     const red = random();
     bag.add([r * flat * Math.cos(angle), r * flat * Math.sin(angle), r * z * 0.85], red < 0.5 ? [1, 0.76, 0.5] : [0.94, 0.9, 0.86], 0.03, 0.10 + 0.75 * random() ** 3.5);
+  }
+  // The brightest stars of the disk itself.
+  for (let i = 0; i < 9000 * share; i++) {
+    const inRing = random() < 0.35;
+    const r = inRing ? 19 + 15 * random() : -8 * Math.log(1 - 0.98 * random());
+    const angle = 2 * Math.PI * random();
+    const great = greatness(random);
+    const young = inRing && random() < 0.4;
+    bag.add([r * Math.cos(angle), r * Math.sin(angle), height(random, 0.3)], young ? [0.6, 0.78, 1] : [1, 0.74 + 0.12 * random(), 0.48 + 0.2 * random()], 0.03 * great ** 0.3, 0.085 * great ** 0.8, true);
   }
   return bag.dots;
 }
@@ -70,11 +77,11 @@ export const create = (ctx, place) => createIsland(ctx, place, {
   layer: 0.42,
   glsl: MATTER,
   balls: [
-    { size: 0.8, squash: [1, 1, 1.3], color: [1, 0.84, 0.64], light: 3.6 },
-    { size: 3.4, squash: [1, 1, 1.25], color: [1, 0.82, 0.60], light: 1.5 },
-    { size: 11, squash: [1, 1, 1.35], color: [1, 0.84, 0.66], light: 0.34 },
+    { size: 0.8, squash: [1, 1, 1.3], color: [1, 0.80, 0.56], light: 2.6 },
+    { size: 3.4, squash: [1, 1, 1.25], color: [1, 0.76, 0.50], light: 0.80 },
+    { size: 11, squash: [1, 1, 1.35], color: [1, 0.79, 0.56], light: 0.27 },
     { size: 27, squash: [1, 1, 1.15], color: [0.98, 0.86, 0.72], light: 0.040 },
   ],
-  dots: clusters(),
+  dots: clusters(share(ctx.settings)),
   exposure: ({ radii }) => 1.0 + 0.4 * Math.min(1, radii / 3),
 });

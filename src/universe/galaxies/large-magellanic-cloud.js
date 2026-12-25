@@ -9,6 +9,7 @@ import { createIsland } from '../island.js';
 import { LARGE_CLOUD } from '../places/galaxies.js';
 import { file } from './file.js';
 import { loadKnots } from './knots.js';
+import { greatness, height, share, sprinkle } from './sprinkle.js';
 
 // Everything in thousands of light-years.
 const MATTER = `
@@ -25,7 +26,7 @@ const MATTER = `
     if (h > 5.0) return;
     vec4 wide = lumps(TURN * p * 0.23, blur * 0.23);
     float old = disk(p.xy + (wide.rg - 0.5) * 1.2, max(blur, 0.35)).b;
-    light += vec3(1.0, 0.85, 0.69) * pow(old, 2.0) * (exp(-h / 0.75) * 0.115 + exp(-h / 1.8) * smoothstep(5.0, 3.0, h) * 0.010) * (0.8 + 0.4 * wide.b);
+    light += vec3(1.0, 0.85, 0.69) * pow(old, 2.0) * (exp(-h / 0.75) * 0.075 + exp(-h / 1.8) * smoothstep(5.0, 3.0, h) * 0.010) * (0.8 + 0.4 * wide.b);
     if (h > 1.9) return;
     vec4 fine = lumps(p * TURN * 0.95 + wide.rgb * 0.25, blur * 0.95);
     vec4 wisp = lumps(TURN * p.zxy * 3.3 + fine.rgb * 0.25, blur * 3.3);
@@ -48,7 +49,15 @@ const MATTER = `
   }`;
 
 export async function create(ctx, place) {
-  const { dots } = await loadKnots(file('large-magellanic-cloud.bin'), 24, { light: 0.8 });
+  const bag = await loadKnots(file('large-magellanic-cloud.bin'), 24, { light: 0.8 });
+  // The bar and the disk are old, faint stars by the billion. These stand for the brightest of them.
+  await sprinkle(bag, file('large-magellanic-cloud.webp'), {
+    half: 20, channel: 2, power: 3, count: 16000 * share(ctx.settings), seed: 1987,
+    dot: (random) => {
+      const great = greatness(random);
+      return { z: height(random, 0.55), color: [1, 0.72 + 0.16 * random(), 0.46 + 0.3 * random()], size: 0.012 * great ** 0.3, light: 0.17 * great ** 0.8 };
+    },
+  });
   return createIsland(ctx, place, {
     unitLy: 1000,
     axes: LARGE_CLOUD.axes,
@@ -59,7 +68,7 @@ export async function create(ctx, place) {
     glsl: MATTER,
     maps: { uDisk: file('large-magellanic-cloud.webp') },
     balls: [{ size: 9, squash: [1, 1.1, 1.5], color: [1, 0.86, 0.7], light: 0.004 }],
-    dots,
+    dots: bag.dots,
     exposure: ({ radii }) => 1.3 + 0.5 * Math.min(1, radii / 3),
   });
 }

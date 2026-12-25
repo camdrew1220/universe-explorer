@@ -29,7 +29,8 @@ const SWING = [10, 31]; // seconds during which it comes around to the night sid
 /** How far the ship is around Earth, as a share of where the Sun touches Earth's edge: at 1 it does. */
 const SUN_CLIMBS = [[0, 0.72], [36, 0.76], [38.6, 1.0], [FALL_SECONDS, 1.12]];
 /** Degrees from north toward the east, where it is morning: which part of the edge the Sun rises over, tried in turn. */
-const ROLLS = [55, 70, 40, 85, 25, 100, 5, -25, 130, -55, 160, -85, -120];
+const ROLLS = [55, 70, 40, 85, 25, 100, 5, 115, -25, 130, -55, 160, -85, -120];
+const MORNING = 8; // as many of them are on the morning side, and the one with the most city lights is taken
 const ROOM = 4; // times the safety limit to keep from everything on the way
 const GALACTIC_NORTH = directionFromGalactic(0, 90);
 const ECLIPTIC_NORTH = vec(0, 0, 1);
@@ -80,9 +81,10 @@ function passes(a, b, p) {
 /**
  * @param position where the ship is, in any frame, @param orientation how it is turned
  * @param earth, sun from the atlas, @param bodies what to keep clear of in the solar system
+ * @param lightsBelow (direction from Earth's center) how brightly its cities shine there, optional: it ends where most of them are in view
  * @returns {{seconds, distanceKm, topSpeedKmS, at(seconds)}} `at` gives `{ position, orientation, direction, remainingKm, speedKmS }`
  */
-export function createFall({ position, orientation, earth, sun, bodies }) {
+export function createFall({ position, orientation, earth, sun, bodies, lightsBelow = () => 0 }) {
   const out = displacementKm(earth.position, position);
   const startKm = length(out);
   const from = normalize(out);
@@ -117,7 +119,19 @@ export function createFall({ position, orientation, earth, sun, bodies }) {
   const north = normalize(addScaled(ECLIPTIC_NORTH, toSun, -dot(ECLIPTIC_NORTH, toSun)));
   const aside = cross(toSun, north);
   const rises = ROLLS.map((degrees) => add(scale(north, Math.cos((degrees * Math.PI) / 180)), scale(aside, Math.sin((degrees * Math.PI) / 180))));
-  const rise = rises.find((one) => isClear(along(one))) ?? rises[0];
+  // What is in view at the end: from right below the ship to where the Sun comes up.
+  const worth = (one) => {
+    const { outward } = along(one)(FALL_SECONDS);
+    const sideways = cross(outward, toSun);
+    let sum = 0;
+    for (const ahead of [0, 10, 20, 30, 40]) for (const side of [-16, 0, 16]) {
+      const [a, b] = [(ahead * Math.PI) / 180, (side * Math.PI) / 180];
+      sum += lightsBelow(normalize(add(addScaled(scale(outward, Math.cos(a)), toSun, Math.sin(a)), scale(sideways, Math.sin(b))))) * (side ? 0.6 : 1);
+    }
+    return sum;
+  };
+  const fit = rises.filter((one, i) => i < MORNING && isClear(along(one)));
+  const rise = fit.length ? fit.map((one) => [one, worth(one)]).reduce((best, one) => (one[1] > best[1] * 1.15 ? one : best))[0] : rises.find((one) => isClear(along(one))) ?? rises[0];
   const spot = along(rise);
 
   /** It turns to the side, not head over heels. */

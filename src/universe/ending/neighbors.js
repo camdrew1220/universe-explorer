@@ -16,7 +16,7 @@ const DEG = Math.PI / 180;
  * on the sky in degrees, `red` 0 young to 1 old.
  */
 const LARGE = [
-  { turn: 11, lift: 5, mpc: 0.52, kly: 128, kind: 'spiral', open: 0.72, lean: 24, red: 0.22, glow: 1 },
+  { turn: 11, lift: 5, mpc: 0.27, kly: 124, kind: 'spiral', open: 0.72, lean: 24, red: 0.22, glow: 1 },
   { turn: 19.5, lift: -1.2, mpc: 0.60, kly: 40, kind: 'round', open: 0.8, lean: 60, red: 0.8, glow: 0.9 }, // its companion
   { turn: -27, lift: 13, mpc: 0.95, kly: 118, kind: 'spiral', open: 0.09, lean: -31, red: 0.45, glow: 1 },
   { turn: 41, lift: -13, mpc: 1.25, kly: 105, kind: 'barred', open: 0.86, lean: 80, red: 0.3, glow: 0.9 },

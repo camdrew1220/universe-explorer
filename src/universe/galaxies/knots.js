@@ -24,7 +24,9 @@ export async function loadKnots(url, span, { bag = makeDots(), light = 1, size =
     const place = [0, 2, 4].map((k) => (data.getInt16(at + k, true) / 32767) * span);
     const heat = data.getUint8(at + 8) / 255;
     const own = heat < 0.5 ? mix(BLUE, WHITE, heat * 2) : mix(WHITE, RED, heat * 2 - 1);
-    bag.add(place, mix(own, PINK, data.getUint8(at + 9) / 255), size * 10 ** (data.getUint8(at + 7) / 63.75 - 3), light * 10 ** (data.getUint8(at + 6) / 85 - 2));
+    const pink = data.getUint8(at + 9) / 255;
+    // From close by a star stays a point and only a cloud of gas grows.
+    bag.add(place, mix(own, PINK, pink), size * 10 ** (data.getUint8(at + 7) / 63.75 - 3), light * 10 ** (data.getUint8(at + 6) / 85 - 2), pink < 0.4);
   }
   return bag;
 }

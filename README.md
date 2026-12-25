@@ -33,7 +33,15 @@ A Cruise of 30 seconds is a good way to reach any of them. `Home` brings you bac
 
 ## Beyond the galaxy
 
-The Universe tab leads out of the Milky Way. On the way, the ship looks back while our galaxy shrinks to one glow among thousands. The galaxies out there are real, at their measured places. Where no survey has looked, a Modeled cosmic web goes on. The first place to land your eyes on is the Andromeda Galaxy.
+The Universe tab leads out of the Milky Way. On the way, the ship looks back while our galaxy shrinks to one glow among thousands. The galaxies out there are real, at their measured places. Where no survey has looked, a Modeled cosmic web goes on. Places to visit:
+
+- **Real galaxies:** Andromeda with its two companions, both Magellanic Clouds, the Cigar with its red wind, the Sombrero, M87 and its jet, the Antennae tearing at each other, and the Cartwheel. They are built from telescope maps, with their depth Modeled, so you can fly around them.
+- **Imagined galaxies:** the Tempest, three galaxies in one collision; the Hearth, an old giant in shells of light; and the Pale Drifter, whose stars trail behind it like tentacles. Each has a second viewpoint inside.
+- **The edge of everything we can see.** Go there last. Stay a while, then press Go home.
+
+Hold `Y` for the telescope, which looks at any of them from where you are.
+
+![The Cartwheel Galaxy, seen from above one side](docs/cartwheel.jpg)
 
 ## Controls
 

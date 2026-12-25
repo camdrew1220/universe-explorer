@@ -355,6 +355,7 @@
   #ui .dash { grid-template-columns: 215px minmax(0, 660px) 275px; gap: 18px; justify-content: space-between; }
   #ui .fine { display: none; }
   #ui .top kbd { display: none; }
+  #ui .place { top: 54px; } /* long names would run into the buttons */
 }
 @media (max-width: 1060px) {
   #ui { --dash: 262px; }
@@ -367,7 +368,8 @@
   #ui .top kbd, #ui .more, #ui .fine, #ui .stop-key, #ui .actions kbd, #ui .keep kbd { display: none; }
   #ui .top { top: 10px; gap: 4px; flex-wrap: wrap; justify-content: flex-end; max-width: 60%; }
   #ui .top button { min-height: 28px; padding: 2px 7px; font-size: 12px; }
-  #ui .place h1 { font-size: 26px; }
+  #ui .place { top: 14px; max-width: 38%; }
+  #ui .place h1 { font-size: 26px; line-height: 1.1; }
   #ui .dash { grid-template-columns: 1fr 1fr; gap: 4px 14px; padding-top: 14px; }
   #ui .number { font-size: 22px; }
   #ui .ftl .caption { font-size: 11px; line-height: 1.2; white-space: normal; }

@@ -8,7 +8,7 @@ import { PLACES } from '../../../src/galaxy/places/index.js';
 import { UNIVERSE_PLACES } from '../../../src/universe/places/index.js';
 import { createSolarSystem } from '../../../src/core/solar-system.js';
 import { dot, length } from '../../../src/core/vec3.js';
-import { JET, jetAt } from '../../../src/universe/imagined/jets.js';
+import { JET, jetAt, jets } from '../../../src/universe/imagined/jets.js';
 import { BELL, strands } from '../../../src/universe/imagined/strands.js';
 import { readSwarm } from '../../../src/universe/imagined/swarm.js';
 import { APART, DRIFTER_AXES, HEARTH_AXES, TEMPEST_AXES } from '../../../src/universe/imagined/views.js';
@@ -93,4 +93,14 @@ test('the tentacles hang from the rim, fork like roots, and never jump', () => {
     }
     assert.ok(points[0][2] <= BELL.middle + 41);
   }
+});
+
+test('the jets start at the hearts, bend, and stay thin next to the galaxies', () => {
+  const dots = [];
+  jets({ add: (at, color, size, light) => dots.push({ at, size, light }) });
+  assert.ok(dots.length > 5000 && dots.length < 40000, `${dots.length} dots`);
+  assert.ok(dots.every(({ at, size, light }) => [...at, size, light].every(Number.isFinite) && size > 0 && light >= 0));
+  assert.ok(Math.max(...dots.map(({ at }) => Math.abs(at[2]))) < JET.reach * 1.6);
+  const brightest = dots.reduce((best, one) => (one.light > best.light ? one : best));
+  assert.ok(length({ x: brightest.at[0], y: brightest.at[1], z: brightest.at[2] }) < 30, 'brightest near the hearts');
 });

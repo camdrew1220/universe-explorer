@@ -1,7 +1,7 @@
 // Flies between the solar system and the galaxy, out and back, and looks for a cut: a frame
 // that differs from the last one much more than the frames around it do.
 // Usage: node tools/journey.mjs [quality=low] [place ...]   writes screenshots/journey-<place>.jpg, a strip of the way
-// A place is flown to from Earth and back. A tour names every stop: earth/proxima/orion-nebula/earth
+// `edge/earth` is the fall home. A place is flown to from Earth and back. A tour names every stop: earth/proxima/orion-nebula/earth
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { openApp } from './browser.mjs';
 
@@ -38,7 +38,9 @@ async function fly(place) {
     for (const [from, to] of legs) {
       flight.jumpTo(from);
       flight.setTarget(to);
-      flight.engageAutopilot();
+      const falls = from === 'edge' && to === 'earth'; // the way home from there is longer, and a path of its own
+      if (falls) await galaxy.whenReady().then(() => galaxy.sceneOf('edge')?.painted);
+      if (falls) flight.goHome(); else flight.engageAutopilot();
       // Turn the ship first: that is a real change of view.
       for (let i = 0; i < 40; i++) loop.step(0.02);
       await Promise.all([galaxy.whenReady(), worlds.whenReady()]);
@@ -46,10 +48,12 @@ async function fly(place) {
       shots = row++ * 12; // three rows for each leg
       const frames = new Set();
       let before = null;
-      for (let i = 0; i < FRAMES + 30 && arrived !== to; i++) {
-        loop.step(SECONDS / FRAMES);
+      const count = falls ? 1300 : FRAMES;
+      const dt = falls ? 43 / count : SECONDS / FRAMES;
+      for (let i = 0; i < count + 30 && arrived !== to; i++) {
+        loop.step(dt);
         pen.drawImage(view.canvas, 0, 0, 96, 54);
-        if (i % 50 === 25 && shots < 12 * legs.length) stripPen.drawImage(view.canvas, (shots % 4) * 480, Math.floor(shots++ / 4) * 270, 480, 270);
+        if (i % (count / 12) < 1 && i > 1 && shots < 12 * legs.length) stripPen.drawImage(view.canvas, (shots % 4) * 480, Math.floor(shots++ / 4) * 270, 480, 270);
         const { data } = pen.getImageData(0, 0, 96, 54);
         if (before) {
           let sum = 0;

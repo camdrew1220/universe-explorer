@@ -219,7 +219,7 @@ export function createShip(renderer) {
      * @param power 0 to 1; `ftl` turns the engines violet, `reverse` amber
      * @param light { sunlit: 0..1, bounceDirection, bounceColor: [r, g, b] }
      */
-    update({ dt, time, power, ftl, reverse = 0, inCockpit, light }) {
+    update({ dt, time, power, ftl, reverse = 0, inCockpit, light, calm = 0 }) {
       engine.power += (power - engine.power) * approach(dt, power > engine.power ? 0.22 : 0.45);
       engine.color.lerp(reverse > 0.5 ? REVERSE_GLOW : ftl ? FTL_GLOW : SUBLIGHT_GLOW, approach(dt, 0.4));
       const p = engine.power;
@@ -229,11 +229,12 @@ export function createShip(renderer) {
       for (const { plume, size } of plumes) plume.scale.set(size, size, size * (0.7 + 6.5 * p * (1 - 0.85 * reverse)));
       const beat = time % 1.6;
       const flash = beat < 0.06 || (beat > 0.18 && beat < 0.24);
-      for (const strobe of strobes) strobe.visible = flash;
+      for (const strobe of strobes) strobe.visible = flash && calm < 0.3;
 
       materials.light.sunlit.value = light.sunlit;
       materials.light.bounceDirection.value.copy(light.bounceDirection);
-      materials.light.bounceColor.value.setRGB(...light.bounceColor);
+      // With no star near, the glow of all the galaxies is the only light on it.
+      materials.light.bounceColor.value.setRGB(...light.bounceColor.map((x, i) => x + calm * [0.16, 0.17, 0.24][i]));
       for (const part of outsideOnly) part.visible = !inCockpit;
       cockpit.group.visible = inCockpit;
       cockpit.update(p, engine.color);

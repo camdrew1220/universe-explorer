@@ -26,6 +26,7 @@
 //   dots      { positions, colors, sizes, lights } single bright things, in units; see `makeDots`
 //   veil      GLSL, optional: `vec3 veil(vec3 from, vec3 to)`, how much of a dot's light gets through the dust between
 //             the eye and it. Runs once for each dot, and may use `lumps` and the recipe's uniforms, which it must declare
+//   dim       GLSL, optional: `float dim(vec3 eye, vec3 at)`, how much of a dot to show from there, whatever the dust
 //   exposure  a number, or a function of { radii, above, eye } for an eye that adapts close by
 //   levels    { low, medium, high }: { rays, steps }, if it needs others than LEVELS
 //   tick(uniforms, frame) optional, called every frame before drawing
@@ -44,6 +45,15 @@ const LEVELS = {
 };
 const MOST_BALLS = 4;
 const HOME = Object.freeze({ x: 0, y: 0, z: 0, frame: 'solar' });
+
+// The noise repeats. From so far away that a block of it is only a few pixels wide its repeats would show as a
+// weave, so there it gives way to its average.
+const LUMPS = `vec4 lumps(vec3 p, float blur) {
+    float lod = max(log2(blur * 64.0), 0.0);
+    if (lod >= 3.5) return textureLod(uNoise, p, 6.0);
+    vec4 near = textureLod(uNoise, p, lod);
+    return lod > 2.0 ? mix(near, textureLod(uNoise, p, 6.0), smoothstep(2.0, 3.5, lod)) : near;
+  }`;
 
 const TRIANGLE = `
   in vec3 position;
@@ -69,7 +79,7 @@ const march = (recipe, steps) => {
   ${Object.keys(recipe.maps ?? {}).map((name) => `uniform sampler2D ${name};`).join('\n  ')}
   const float LAYER = ${(recipe.layer ?? 0).toFixed(4)};
 
-  vec4 lumps(vec3 p, float blur) { return textureLod(uNoise, p, max(log2(blur * 64.0), 0.0)); }
+  ${LUMPS}
   vec2 fromEarth(vec3 p) { return vec2(dot(p, uEast), dot(p, uNorth)); }
   ${recipe.glsl}
   ${recipe.sheets ?? ''}
@@ -171,13 +181,14 @@ const dotShader = (recipe) => `
   varying vec3 vColor;
   ${recipe.veil ? `precision highp sampler3D;
   uniform sampler3D uNoise;
-  vec4 lumps(vec3 p, float blur) { return textureLod(uNoise, p, max(log2(blur * 64.0), 0.0)); }
+  ${LUMPS}
   ${recipe.veil}` : ''}
+  ${recipe.dim ?? ''}
   void main() {
     vec3 away = position - uEye;
     float distance = length(away), wide = abs(size) / distance, sigma = (size < 0.0 ? min(wide, 0.0025) : wide) * focal, drawn = max(sigma, 0.62);
     float seen = smoothstep(0.05, 0.015, wide); // too near to be one soft spot
-    vColor = color * uShown * uExposure * seen * min(light * sigma * sigma / (drawn * drawn), 5.0);
+    vColor = color * uShown * uExposure * seen * ${recipe.dim ? 'dim(uEye, position) * ' : ''}min(light * sigma * sigma / (drawn * drawn), 5.0);
     vec4 on = projectionMatrix * vec4(uToView * away / distance * 10.0, 1.0);
     vec2 uv = (on.xy / on.w - uRect.xy) / (uRect.zw - uRect.xy);
     ${recipe.veil ? 'if (max(vColor.r, max(vColor.g, vColor.b)) > 0.002) vColor *= veil(uEye, position);' : `if (on.w > 0.0 && min(uv.x, uv.y) > 0.0 && max(uv.x, uv.y) < 1.0) { // on average, half of the dust is in front

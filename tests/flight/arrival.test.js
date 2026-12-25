@@ -12,6 +12,7 @@ import { dot, length, normalize, scale } from '../../src/core/vec3.js';
 import { bestSpot, upAt } from '../../src/flight/arrival.js';
 import { arrivalSpot, planRoute } from '../../src/flight/route.js';
 import { PLACES } from '../../src/galaxy/places/index.js';
+import { UNIVERSE_PLACES } from '../../src/universe/places/index.js';
 
 const system = createSolarSystem(new Date('2026-12-23T19:00:00Z'));
 const atlas = createAtlas(system, PLACES.map((place) => ({ ...place, drawn: true })));
@@ -83,6 +84,14 @@ test('above the disk the ship is at the Milky Way, and in it, it is not', () => 
   assert.equal(wayTo(earth, galaxy).here, false);
   for (const id of ['vega', 'orion-nebula', 'sagittarius-a', 'omega-centauri']) assert.equal(currentPlace({ position: stops.get(id) }, atlas).body.id, id);
   assert.notEqual(currentPlace({ position: earth }, atlas).body, galaxy);
+});
+
+test('on arrival at a galaxy the display names it, however far away the best view is', () => {
+  const all = createAtlas(system, [...PLACES, ...UNIVERSE_PLACES]);
+  for (const place of all.places.filter(({ kind, scene, extragalactic }) => kind === 'galaxy' && scene && extragalactic)) {
+    const { body, near } = currentPlace({ position: all.rehome(bestSpot(earth, place, all)) }, all);
+    assert.ok(near && body.id === place.id, `at ${place.id} it says ${body?.id}`);
+  }
 });
 
 test('a Cruise across the galaxy gives both ends their time', () => {

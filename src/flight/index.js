@@ -19,6 +19,7 @@ import { createCameras, inCockpitView } from './cameras.js';
 import { createControls } from './controls.js';
 import { createDust } from './dust.js';
 import { SUNRISE_SECONDS, createFall } from './fall.js';
+import { lightsAt } from './night-lights.js';
 import { approach, createHandling, headingOf, moveShip, sunVisibility } from './handling.js';
 import { arrivalSpot, planRoute } from './route.js';
 import { createTelescope } from './telescope.js';
@@ -316,7 +317,13 @@ export function createFlight(ctx) {
   /** Home from the far end of everything, in one unbroken fall. */
   function fallHome() {
     const earth = atlas.get('earth');
-    const fall = createFall({ position: state.position, orientation: state.orientation, earth, sun, bodies: atlas.solidsIn('solar') });
+    const { x, y, z, w } = system.orientationAt(earth, ctx.loop.frame.time);
+    const toEarth = { x: -x, y: -y, z: -z, w };
+    const lightsBelow = (direction) => {
+      const d = rotate(toEarth, direction); // +X is longitude 0, +Y is north, -Z is 90 degrees east
+      return lightsAt(Math.asin(Math.min(1, Math.max(-1, d.y))), Math.atan2(-d.z, d.x));
+    };
+    const fall = createFall({ position: state.position, orientation: state.orientation, earth, sun, bodies: atlas.solidsIn('solar'), lightsBelow });
     commands.keepInView(null);
     cameras.recenter();
     const { seconds, topSpeedKmS, distanceKm: wayKm } = fall;

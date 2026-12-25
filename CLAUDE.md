@@ -14,7 +14,7 @@ A true-to-scale 3D space explorer: the solar system, the Milky Way and the galax
 - `node tools/title.mjs [second ...]` — pictures of the title at any moment; `20+0.4` is the dive from 20 s, 40% done and `s58` is 58 seconds after opening (`MODE=calm`, `QUALITY=high`, `TEXT=1`)
 - `node tools/title-text.mjs` — real browser: title words, Begin, sound button, Replay intro, return visits, Play from the beginning
 - `node tools/jitter.mjs` — measures jitter at four planets and two far stars
-- `node tools/journey.mjs [quality=low] [place ...]` — flies from Earth to a place in the galaxy and back, or on a tour such as `earth/proxima/orion-nebula/earth`, or `andromeda`, and fails on any visible cut
+- `node tools/journey.mjs [quality=low] [place ...]` — flies from Earth to a place in the galaxy and back, or on a tour such as `earth/proxima/orion-nebula/earth`, or `andromeda`, and fails on any visible cut. A leg `edge/earth` is the fall home
 - `node tools/nebula.mjs <place> [quality=low] [view ...]` — one nebula or region from any side: `40,10,2` (degrees around, above, radii), `x,y,z>x,y,z@fov` in its own units, or `ship`
 - `node tools/galaxy.mjs [view ...]` — pictures from anywhere in the galaxy: `vega`, `vega*4*50@30` (4 radii away, turned 50 degrees, 30 degree lens, no ship), or a free camera such as `0,90,60000>center@60`; `frames=14` for the sharpness it has at rest
   From outside the galaxy too: `0,60,3e6>center@50` (3 million light-years up, looking back), `andromeda*3*180@45`
@@ -39,7 +39,7 @@ A true-to-scale 3D space explorer: the solar system, the Milky Way and the galax
 - `node tools/shots.mjs [body ...]` — screenshots into `screenshots/` (not committed)
 
 The browser tools need Playwright: if it is installed globally, `export NODE_PATH=$(npm root -g)`.
-URL options: `?title=intro|cathedral|calm|off`, `?t=21` (start the title at this second), `?date=2030-01-01T00:00:00Z`, `?at=saturn`, `?fps` (shows the frame rate), `?bench` or `?bench=saturn,orion-nebula` (the speed test in `src/bench/`), `?paused` (then call `explorer.loop.step(dt)`). `explorer` in the console is `ctx`.
+URL options: `?title=intro|cathedral|calm|off`, `?t=21` (start the title at this second), `?date=2030-01-01T00:00:00Z`, `?at=saturn`, `?fps` (shows the frame rate), `?bench` or `?bench=saturn,orion-nebula` (the speed test in `src/bench/`; add a new place to `stops.js` there), `?paused` (then call `explorer.loop.step(dt)`). `explorer` in the console is `ctx`.
 
 ## Who owns what
 
@@ -145,13 +145,13 @@ Everything beyond our galaxy. `src/universe/index.js` puts it together; `ctx.uni
 
 **Portraits.** `portraits.js` gives the famous galaxies their true shape from about Earth's direction: small pictures taken from their own scenes. After changing how one looks from Earth, run `node tools/galaxies/portraits.mjs <id>`.
 
-**Real galaxies.** `src/universe/galaxies/`: maps from telescopes seen from above (`assets/galaxies/`, square roots of the light, X of the disk to the right), `knots.js` for single clusters and stars, `companion.js` for round glows beside or around a galaxy.
+**Real galaxies.** `src/universe/galaxies/`: maps from telescopes seen from above (`assets/galaxies/`, square roots of the light, X of the disk to the right), `knots.js` for single clusters and stars, `sprinkle.js` to scatter stars as densely as a map has light (without them a disk looks like fog from the side), `companion.js` for round glows beside or around a galaxy.
 
 **Adding a galaxy.** A record as in “Adding a place”, in your file in `src/universe/places/`, with these differences. `places/galaxies.js` and `galaxies/andromeda.js` there are the worked example.
 
 - `at`: `{ ra, dec, mly }` (millions of light-years from the Sun), or `{ x, y, z, frame: 'universe' }` in megaparsecs. `group` is `galaxies`, `imagined` or `edge`.
 - `galaxy: { magnitude, redness, up, luck }`: how the field draws it from far away. Absolute magnitude (a large spiral has -22), color from 0 (blue) to 1 (gold), the axis of its disk, and 0 to 1 for its shape (`look.js`), or `shapeless: true` instead of `luck` for one that is no disk: it is a plain glow and is drawn in full sooner. Match your scene, or the change shows. Also `within: id` for a companion that its large neighbor's scene draws, and `inSkyMap: true` if Gaia's map of the sky already shows it from home (both Magellanic Clouds).
-- `scene` returns what “Scenes” describes. For most, `createIsland(ctx, place, recipe)` in `src/universe/island.js` does all of it; the recipe is explained at its top. `diskAxes` in `tilt.js` turns a measured tilt into axes. `createCloud` in `src/galaxy/nebulae/cloud.js` works for a galaxy too, and knows `share`.
+- `scene` returns what “Scenes” describes. For most, `createIsland(ctx, place, recipe)` in `src/universe/island.js` does all of it; the recipe is explained at its top. Look at it from the side and close up too, not only from Earth. `diskAxes` in `tilt.js` turns a measured tilt into axes. `createCloud` in `src/galaxy/nebulae/cloud.js` works for a galaxy too, and knows `share`.
 - Autopilot arrives on Earth's side with north up, so a real galaxy is first seen as in photographs. `arriveFrom` and `arriveUp` change that.
 - NGC 205, 221, 224, 292, 598, 3034, 4038, 4039, 4486, 4594 and the Cartwheel are left out of the catalogs, because they get records of their own (or, for 598, a line in `places/spots.js`). For any other, add it to `NAMED` in `tools/universe/build-galaxies.py`. A test fails if one is drawn twice. The space around a record is kept clear of Modeled galaxies.
 
@@ -169,7 +169,7 @@ Everything beyond our galaxy. `src/universe/index.js` puts it together; `ctx.uni
 | Flight, interface and sound | the rest of `src/flight/`, `src/ui/`, `src/audio/`, `src/core/`, `css/`, `tests/ui/`; the telescope in a new `src/flight/telescope.js` |
 | Shared: small, additive changes only | the other files in `src/universe/`, `src/galaxy/scenes.js`, `tests/universe/universe.test.js` |
 
-**The ending.** `src/universe/ending/` is the place `edge`. `index.js` there sets `ctx.universe.ending.calm` (0 to 1, for the music and ship) and `hush` (for the display; it stays up through the fall home). `vista.js` draws the galaxies around the ship (`neighbors.js`), the threads (`threads.js`, pure) and the oldest light; `painted` on the scene settles when all is there. `goHome()` from far enough away is the fall in `src/flight/fall.js` (pure): its times are at the top. A record's `clearing` is how many radii around it stay free of Modeled galaxies.
+**The ending.** `src/universe/ending/` is the place `edge`. `index.js` there sets `ctx.universe.ending.calm` (0 to 1, for the music and ship) and `hush` (for the display; it stays up through the fall home). `vista.js` draws the galaxies around the ship (`neighbors.js`), the threads (`threads.js`, pure) and the oldest light; `painted` on the scene settles when all is there. `goHome()` from far enough away is the fall in `src/flight/fall.js` (pure): its times are at the top, and it ends where the most city lights are in view (`night-lights.js`). A record's `clearing` is how many radii around it stay free of Modeled galaxies.
 
 **Cards.** Facts for real galaxies are in `src/ui/galaxy-facts.js`; the rest show their record's own `summary`, `seen` and `rows`. Never write a distance or the age of light in a card: both come from the record. `src/ui/history.js` has what happened on Earth for every age of light, and `tests/ui/universe.test.js` checks it against the records.
 

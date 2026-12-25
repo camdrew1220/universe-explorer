@@ -6,6 +6,7 @@ import { length, quatFromAxisAngle, quatMultiply, scale } from '../core/vec3.js'
 import { refinerReport } from '../engine/refine.js';
 import { h, setText } from '../ui/dom.js';
 import { causesOf, summarize, writeReport } from './report.js';
+import { STOPS } from './stops.js';
 
 const TURN_SECONDS = 3;
 const STILL_SECONDS = 2; // timed once every cloud is finished
@@ -16,18 +17,6 @@ const TURN_DEGREES = 8; // a second
 const TRIP_SECONDS = 10;
 const STALL_MS = 50;
 const STALLS_SHOWN = 12;
-
-/** `inside`: how far from the middle, in radii. */
-const STOPS = [
-  { id: 'earth' }, { id: 'moon' }, { id: 'jupiter' }, { id: 'saturn' }, { id: 'sun' },
-  { trip: 'orion-nebula', from: 'Earth' },
-  { id: 'orion-nebula' }, { id: 'orion-nebula', inside: 0.3 },
-  { id: 'eagle-nebula' }, { id: 'pillars-of-creation' }, { id: 'carina-nebula' }, { id: 'ring-nebula' }, { id: 'helix-nebula' },
-  { id: 'crab-nebula' }, { id: 'crab-nebula', inside: 0.4 },
-  { id: 'sagittarius-a' }, { id: 'betelgeuse' }, { id: 'pleiades' }, { id: 'omega-centauri' }, { id: 'milky-way' },
-  { id: 'cathedral' }, { id: 'cathedral', inside: 0.3 }, { id: 'still-sea' }, { id: 'lantern' }, { id: 'lantern', inside: 0.3 },
-  { trip: 'earth', from: 'the Lantern' },
-];
 
 function describeBrowser() {
   const agent = navigator.userAgent;
@@ -53,7 +42,7 @@ export function createBench(ctx, { only = null, seconds = 1 } = {}) {
   const main = h('button.primary', { onclick: () => run() }, 'Start');
   const output = h('textarea', { hidden: true, readOnly: true, rows: 34, spellcheck: false, 'aria-label': 'Results' });
   const copy = h('button.primary', { hidden: true, onclick: copyAll }, 'Copy results');
-  const intro = h('p', {}, `This visits ${stops.length} places and flies two trips, which takes about ${Math.ceil((stops.length * 13) / 60)} minutes. Make the window as large as you usually fly with, keep it in front, and leave the mouse and keyboard alone until it is done.`);
+  const intro = h('p', {}, `This makes ${stops.length} stops, trips among them, which takes about ${Math.ceil((stops.length * 13) / 60)} minutes. Make the window as large as you usually fly with, keep it in front, and leave the mouse and keyboard alone until it is done.`);
   const levels = h('span.choices', {}, ...['low', 'medium', 'high'].map((level) => h('button', { onclick: () => settings.set('quality', level), 'data-level': level }, level[0].toUpperCase() + level.slice(1))));
   const panel = h('section.bench', { 'aria-label': 'Speed test' }, h('h2', {}, 'Speed test'), intro, levels, status, output, h('div.actions', {}, main, copy));
   document.getElementById('ui').append(panel);
@@ -111,10 +100,13 @@ export function createBench(ctx, { only = null, seconds = 1 } = {}) {
     }
     let waited = 0;
     let readySeconds = null;
+    let painting = false, painted = false; // the edge paints what lies around it
     where += ', arriving';
     await during((ms, { index }) => {
       waited += ms / 1000;
-      if (index > started + 2 && isReady()) readySeconds = waited;
+      const scene = ctx.galaxy.sceneOf(id);
+      if (scene?.painted && !painting) { painting = true; scene.painted.then(() => { painting = false; painted = true; }); }
+      if (index > started + 2 && isReady() && (!scene?.painted || painted)) readySeconds = waited;
       return readySeconds !== null || waited > PATIENCE_SECONDS;
     });
     await frames(SETTLE_SECONDS);
