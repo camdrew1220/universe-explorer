@@ -118,9 +118,14 @@ const BEFORE_SHIP = `
   uniform float uVeil, uDepth;
   uniform vec2 uSpread;
   ${EMBERS}
+  /** The noise is coarse here, so round off its corners. */
+  float soft(vec3 p) {
+    vec3 q = p * 64.0 - 0.5, i = floor(q), f = q - i;
+    return textureLod(uNoise, (i + f * f * (3.0 - 2.0 * f) + 0.5) / 64.0, 0.0).b - 0.5;
+  }
   void main() {
     vec2 at = (vUv - 0.5) * uSpread;
-    float a = textureLod(uNoise, vec3(at * 0.34, uDepth * 0.020 + 0.2), 1.0).b - 0.5, b = textureLod(uNoise, vec3(at.yx * 0.9 + 0.4, uDepth * 0.045), 1.0).b - 0.5;
+    float a = soft(vec3(at * 0.34, uDepth * 0.020 + 0.2)), b = soft(vec3(at.yx * 0.9 + 0.4, uDepth * 0.045));
     float thick = clamp(0.13 + 0.7 * a + 0.3 * b, 0.0, 0.34) * uVeil;
     outColor = vec4(embers(0.66 + 0.5 * b) * 0.8 * thick, 1.0 - thick);
   }`;
@@ -189,7 +194,7 @@ export function createMist(ctx) {
       object.visible = lights.mist > SEE_THROUGH;
       mistOver.uMistShown.value = object.visible ? lights.mist : 0;
       const depth = depthAt(phase, time);
-      veil.uVeil.value = lights.mist * smooth(-4, 14, depth) * (1 - smooth(THICK - 6, THICK + 8, depth));
+      veil.uVeil.value = (phase === 'out' ? 1 : 0.25) * lights.mist * smooth(-4, 14, depth) * (1 - smooth(THICK - 6, THICK + 8, depth));
       beforeShip.visible = veil.uVeil.value > SEE_THROUGH;
       if (!object.visible) { refiner.skip(); return; }
       const { width, height, pixelRatio } = view.size;

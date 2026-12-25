@@ -4,8 +4,8 @@
 
 import * as THREE from 'three';
 import { displacementKm } from '../../core/frames.js';
+import { BREATH_SECONDS } from '../timeline.js';
 
-const BREATH_SECONDS = 10;
 const GOLD = new THREE.Vector3(1, 0.78, 0.50);
 const ORANGE = new THREE.Vector3(1, 0.42, 0.13);
 const RED = new THREE.Vector3(0.85, 0.09, 0.03);
@@ -43,9 +43,9 @@ export function createHome(ctx) {
         float glow = 0.060 / (1.0 + pow(off / 0.010, 2.0)) + 0.040 * exp(-off / 0.045) + 0.006 * exp(-off / 0.2);
         vec3 light = (mix(uTint, vec3(1.0), 0.45 * (1.0 - uSunk)) * core * mix(11.0, 1.2, uSunk) + uTint * mix(vec3(1.0), vec3(1.0, 0.72, 0.52), smoothstep(0.004, 0.06, off)) * glow * mix(3.2, 2.0, uSunk)) * uPoint;
         if (uWaves > 0.0) {
-          float behind = uWave - off, wave = behind < 0.0 ? exp(-behind * behind / 0.012) : exp(-behind / 0.42);
+          float behind = uWave - off, wave = behind < 0.0 ? exp(-behind * behind / 0.05) : exp(-behind / 0.42);
           float ripple = 0.55 + 1.5 * (textureLod(uNoise, ray * 0.45 + 0.3, 1.0).b - 0.5) + 0.8 * (textureLod(uNoise, ray.zxy * 1.3, 0.0).b - 0.5);
-          light += uTint * uWaves * (wave * max(ripple, 0.0) * 0.075 * exp(-uWave * 0.45) + 0.028 * exp(-off / 0.8));
+          light += uTint * uWaves * (wave * max(ripple, 0.0) * 0.15 * exp(-uWave * 0.40) + 0.055 * exp(-off / 0.8)) * smoothstep(0.25, 1.2, off);
         }
         gl_FragColor = vec4(light, 1.0);
       }`,
@@ -69,7 +69,7 @@ export function createHome(ctx) {
       uniforms.uHome.value.set(x, y, z).normalize();
       uniforms.uSunk.value = lights.sunk;
       const isStill = phase === 'still';
-      uniforms.uPoint.value = lights.home * (isStill ? 0.75 + 0.6 * (breath ?? 0.5) : 1);
+      uniforms.uPoint.value = lights.home * (isStill ? 0.75 + 0.6 * breath : 1);
       uniforms.uWaves.value = isStill ? lights.home : 0;
       uniforms.uWave.value = ((seconds % BREATH_SECONDS) / BREATH_SECONDS) * 5.4 - 0.4;
     },

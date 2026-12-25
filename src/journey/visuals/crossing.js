@@ -14,7 +14,7 @@ export const REST_DEPTH = -46;
 
 const { out, home, still } = MOMENTS;
 const OUT = curveThrough([[52, 74], [55, 52], [out.wallFills, 36], [59.5, 21], [out.opens, 11], [64, 5], [66, -1], [68, -7.5], [70, -14.5], [72, -21], [76, -30], [out.facesHome, -40], [95, REST_DEPTH]]);
-const HOME = curveThrough([[0, REST_DEPTH], [3, -43], [5.5, -33], [7, -20], [8.2, -4], [9.2, 14], [10.2, 34], [home.dark, 52], [12.5, 90]]);
+const HOME = curveThrough([[0, REST_DEPTH], [3, -42], [5, -31], [6.5, -17], [7.8, -1], [9, 16], [10.1, 35], [home.dark, 52], [12.5, 90]]);
 
 /** The ship's depth in the wall. */
 export function depthAt(phase, time) {
@@ -27,5 +27,6 @@ export function depthAt(phase, time) {
 export function gapAt(phase, time) {
   if (phase === 'out') return 15 * smooth(66, 74, time) * (1 - smooth(out.reddens + 1, out.gone + 0.6, time));
   if (phase === 'still') return 15 * smooth(still.homeReturns, still.homeIsBack, time);
-  return phase === 'home' ? 15 : 0;
+  // On the way back it is a tunnel, with home at its end.
+  return phase === 'home' ? 15 - 12 * smooth(0, 4.5, time) : 0;
 }
