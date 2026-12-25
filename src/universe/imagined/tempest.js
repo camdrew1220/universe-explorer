@@ -114,12 +114,12 @@ const GLSL = `${SWARM}
     light += mix(vec3(1.0, 0.035, 0.07), vec3(1.0, 0.22, 0.10), f * g) * shock * thread * (0.35 + thread) * 30.0;
 
     // Dust, torn out with the gas: lanes across the bright middle.
-    float lane = max(smoothstep(0.55, 1.05, broad.a + (fine.b - 0.5) * 0.35), 0.45 * smoothstep(0.55, 0.92, mid.a) * smoothstep(0.10, 0.01, stars.w)) * (0.25 + 1.1 * f + 0.4 * g);
-    lane *= 1.0 - core;
+    float lane = max(smoothstep(0.48, 1.12, broad.a + (fine.b - 0.5) * 0.45 + (mid.b - 0.5) * 0.25), 0.20 * smoothstep(0.50, 0.95, mid.a) * smoothstep(0.10, 0.01, stars.w)) * (0.25 + 1.1 * f + 0.4 * g);
+    lane *= (1.0 - core) * mix(0.42, 1.0, smoothstep(0.004, 0.05, stars.w)); // thinner in the tails, or it would look like holes
     float soot = min(lane, 1.0) * smoothstep(0.003, 0.05, gas) * smoothstep(1.0, 9.0, length(p));
-    dust = pow(gas, 0.62) * soot * 13.0 * vec3(0.60, 1.0, 1.5);
+    dust = pow(gas, 0.62) * soot * 9.0 * vec3(0.60, 1.0, 1.5);
     dust += arcs * core * 0.75 * vec3(0.55, 1.0, 1.6);
-    light *= 1.0 - 0.85 * max(soot, min(arcs, 1.0) * core); // stars glow between the clouds, not in them
+    light *= 1.0 - max(0.62 * soot, 0.85 * min(arcs, 1.0) * core); // stars glow between the clouds, not in them
   }`;
 
 /** Single clusters: blue ones born where gas was squeezed, pink clouds around the youngest, and old stars in the tails. */
