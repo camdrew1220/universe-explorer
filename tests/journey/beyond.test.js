@@ -1,18 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createAtlas } from '../../../src/core/atlas.js';
-import { OLDEST_LIGHT_LY } from '../../../src/core/cosmology.js';
-import { distanceKm, moveKm } from '../../../src/core/frames.js';
-import { viewingDistanceKm } from '../../../src/core/navigation.js';
-import { createSolarSystem } from '../../../src/core/solar-system.js';
-import { dot, length } from '../../../src/core/vec3.js';
-import { PLACES } from '../../../src/galaxy/places/index.js';
-import { luck, WEB_BLOCK_MPC } from '../../../src/universe/catalog.js';
-import { createEnding } from '../../../src/universe/ending/index.js';
-import { neighbors } from '../../../src/universe/ending/neighbors.js';
-import { COLUMNS, findThreads, joinUp, largestThreads, threadsAround } from '../../../src/universe/ending/threads.js';
-import { EDGE_AXES } from '../../../src/universe/places/edge.js';
-import { UNIVERSE_PLACES } from '../../../src/universe/places/index.js';
+import { createAtlas } from '../../src/core/atlas.js';
+import { OLDEST_LIGHT_LY } from '../../src/core/cosmology.js';
+import { viewingDistanceKm } from '../../src/core/navigation.js';
+import { createSolarSystem } from '../../src/core/solar-system.js';
+import { dot, length } from '../../src/core/vec3.js';
+import { PLACES } from '../../src/galaxy/places/index.js';
+import { luck, WEB_BLOCK_MPC } from '../../src/universe/catalog.js';
+import { neighbors } from '../../src/journey/visuals/neighbors.js';
+import { COLUMNS, findThreads, joinUp, largestThreads, threadsAround } from '../../src/journey/visuals/threads.js';
+import { EDGE_AXES } from '../../src/universe/places/edge.js';
+import { UNIVERSE_PLACES } from '../../src/universe/places/index.js';
 
 const atlas = createAtlas(createSolarSystem(new Date('2026-12-23T19:00:00Z')), [...PLACES, ...UNIVERSE_PLACES]);
 const edge = atlas.get('edge');
@@ -73,25 +71,4 @@ test('threads grow as they join, and the copies around the ship line up with the
     const x = (((around[at] + eye[0]) % WEB_BLOCK_MPC) + WEB_BLOCK_MPC) % WEB_BLOCK_MPC;
     assert.ok([-0.1, 0, 0.1].some((off) => starts.has(Math.round((x + off) * 10) / 10)));
   }
-});
-
-test('it grows quiet on arrival, and the display stays away until the Sun rises at home', () => {
-  const state = { position: moveKm(edge.position, EDGE_AXES.back, edge.radiusKm * 50), trip: null };
-  const ending = createEnding({ atlas, flight: { state } });
-  const run = (seconds) => { for (let t = 0; t < seconds; t += 0.05) ending.update({ dt: 0.05 }); };
-  run(5);
-  assert.deepEqual([ending.calm, ending.hush, ending.seconds], [0, 0, 0]);
-  state.position = moveKm(edge.position, EDGE_AXES.back, edge.radiusKm * 0.03);
-  assert.ok(distanceKm(state.position, edge.position) < edge.radiusKm);
-  run(3);
-  assert.ok(ending.calm > 0 && ending.calm < 1 && ending.hush > ending.calm);
-  run(8);
-  assert.deepEqual([ending.calm, ending.hush], [1, 1]);
-  state.trip = { targetId: 'earth', skippable: true, remainingSeconds: 30 };
-  run(5);
-  assert.deepEqual([ending.calm, ending.hush], [0, 1]);
-  state.position = atlas.get('earth').position;
-  state.trip.remainingSeconds = 4;
-  run(5);
-  assert.equal(ending.hush, 0);
 });

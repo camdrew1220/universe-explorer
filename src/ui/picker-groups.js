@@ -35,7 +35,7 @@ export function pickerSections(atlas) {
     for (const body of mine) left.splice(left.indexOf(body), 1);
     return { tab, title, imagined, groups: mine.map((body) => ({ body, moons: atlas.places.filter((place) => place.drawn && hostOf(place) === body.id) })) };
   };
-  const places = (far) => atlas.places.filter((place) => place.drawn && !hostOf(place) && place.extragalactic === far)
+  const places = (far) => atlas.places.filter((place) => place.drawn && !place.secret && !hostOf(place) && place.extragalactic === far)
     .sort((a, b) => distanceKm(a.position, sun) - distanceKm(b.position, sun));
   const galaxy = SECTIONS.map(section('galaxy', places(false)));
   const universe = UNIVERSE_SECTIONS.map(section('universe', places(true)));

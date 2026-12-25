@@ -1,4 +1,5 @@
-// The edge of everything we can see. Owned by the ending. The record format is in CLAUDE.md.
+// Where The Last Journey ends. The record format is in CLAUDE.md. It is `secret`: no list, search, map,
+// name or telescope gives it away, and only the journey leads here (?at=edge opens it for testing).
 //
 // It lies toward the patch of sky in Ursa Major that Hubble stared at for ten days in 1995, and
 // found full of galaxies: the Hubble Deep Field. The way back from there also comes in high above
@@ -14,14 +15,14 @@ const right = normalize(cross(outward, directionFromRaDec(0, 90)));
 /** The place's own axes: to the right of the arriving ship, up, and back the way it came. */
 export const EDGE_AXES = Object.freeze({ right, up: cross(right, outward), back: scale(outward, -1) });
 
-// It is made as soon as the ship is more than halfway there, and let go half again as far away: just before home.
+// It is made as soon as the ship is more than halfway there, and let go half again as far away.
 export const EDGE = [
   {
     id: 'edge', name: 'Edge of What We Can See', kind: 'region', group: 'edge',
     at: { ...DEEP_FIELD, mly: OLDEST_LIGHT_LY / 1e6 }, radiusLy: 1e7, viewingLy: 3e5, loadLy: 3e10,
     arriveUp: EDGE_AXES.up, clearing: 1,
-    label: 'modeled', drawn: true,
-    scene: () => import('../ending/vista.js'),
+    label: 'modeled', drawn: true, secret: true,
+    scene: () => import('../../journey/visuals/beyond.js'),
     note: 'Real: how far this is, and that the universe goes on here. Modeled: every galaxy and thread around you, with the sizes, colors and spacing that surveys find nearer home, '
       + 'and the glow behind them. Imagined: being here. Light cannot make the trip, so nobody ever will.',
     also: ['Observable universe', 'Cosmic horizon', 'Oldest light', 'Cosmic microwave background', 'The end'],

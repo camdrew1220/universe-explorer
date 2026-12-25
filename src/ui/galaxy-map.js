@@ -68,7 +68,7 @@ function paintChart(herds, halfLy) {
 export function createGalaxyMap({ flight, atlas, settings, universe }, { close }) {
   const { state } = flight;
   const sun = atlas.get('sun');
-  const places = atlas.places.filter(({ id, drawn, parent }) => drawn && !parent && id !== 'milky-way').map((place) => ({
+  const places = atlas.places.filter(({ id, drawn, parent, secret }) => drawn && !secret && !parent && id !== 'milky-way').map((place) => ({
     place, map: onMap(place.position), ly: distanceKm(place.position, sun.position) / KM_PER_LIGHT_YEAR,
     node: h('button.map-name', { hidden: true, title: `Set ${place.name} as your target`, onclick: () => flight.setTarget(place.id) }, place.name),
     width: 0,

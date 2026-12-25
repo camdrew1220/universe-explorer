@@ -85,7 +85,7 @@ export function createTelescope({ atlas, view }) {
     const isAway = atlas.lyFromHome(from) > 0.05;
     const list = [];
     for (const place of [...(isAway ? [atlas.get('sun')] : atlas.system.bodies), ...atlas.places]) {
-      if (place.galactic && !place.drawn) continue;
+      if (place.galactic && (!place.drawn || place.secret)) continue;
       const km = distanceKm(from, place.position);
       if (!place.solid && place.galactic && km < place.radiusKm) continue; // inside it
       list.push({ id: place.id, km, solid: !place.galactic || place.solid, cloud: place.group === 'nebulae' || place.kind === 'region', host: place.parent ?? place.galaxy?.within ?? null, direction: directionTo(from, place.position), radius: seenRadius(place.rings?.prominent ? place.rings.outerKm : place.radiusKm, km) });

@@ -95,8 +95,11 @@ export function createCameras(baseFov) {
       held = null;
       look = { yaw: 0, pitch: 0 };
     },
-    /** Start easing free look back now. */
-    recenter() { restSeconds = Math.max(restSeconds, LOOK_REST); },
+    /** Start easing free look back now. @param zoomToo and the zoom with it */
+    recenter(zoomToo = false) {
+      restSeconds = Math.max(restSeconds, LOOK_REST);
+      if (zoomToo) zoomGoal = 1;
+    },
     /** Free cam. On, the view stays where it is left. Off, it glides back to where it was. */
     setFree(on) {
       if (free === on) return;

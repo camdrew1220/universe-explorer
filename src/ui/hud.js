@@ -116,7 +116,6 @@ export function createHud({ flight, system, atlas, settings, accuracyOf }, actio
   const flyButton = h('button.primary', { onclick: () => flight.engageAutopilot() });
   // It takes the place of "Fly there", so the second half of a double-click must not end the trip.
   const endTrip = h('button.stop-trip', { hidden: true, onclick: (event) => event.detail < 2 && flight.cancelAutopilot() }, 'Stop', key('X'));
-  const skipButton = h('button.skip-trip', { hidden: true, onclick: (event) => event.detail < 2 && flight.skipTrip() }, 'Skip', key('Esc'));
   const tripStyle = createTripStyle(() => settings.get('cruiseSeconds'), (seconds) => settings.set('cruiseSeconds', seconds));
   const unselectButton = h('button.unselect', { title: 'Unselect, and fly freely  U', 'aria-label': 'Unselect', onclick: () => flight.unselect() }, '✕');
   const keepText = h('span', {}, 'Keep in view');
@@ -133,7 +132,7 @@ export function createHud({ flight, system, atlas, settings, accuracyOf }, actio
   const clock = h('p.clock.dim', { title: 'Trip time as measured from Earth' });
   const targetBlock = h('section.target', { 'aria-label': 'Target' },
     h('div.target-head', {}, targetName, unselectButton, keepButton), numbers, tripStyle.node, progress, clock,
-    h('div.actions', {}, flyButton, skipButton, endTrip, jumpButton, pickButton));
+    h('div.actions', {}, flyButton, endTrip, jumpButton, pickButton));
 
   const bottom = h('div.dash', {}, speedBlock, selector, targetBlock);
 
@@ -202,7 +201,6 @@ export function createHud({ flight, system, atlas, settings, accuracyOf }, actio
     setHidden(progress, !trip);
     setHidden(clock, !trip);
     setHidden(endTrip, !trip);
-    setHidden(skipButton, !trip?.skippable);
     setHidden(tripStyle.node, !target || Boolean(trip));
     setHidden(keepButton, !target);
     setHidden(flyButton, !target || (Boolean(trip) && !elsewhere));

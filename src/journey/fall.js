@@ -12,64 +12,33 @@ import { clearanceRadiusKm } from '../core/collision.js';
 import { KM_PER_LIGHT_YEAR, KM_PER_MPC, directionFromGalactic, displacementKm } from '../core/frames.js';
 import { AU_KM } from '../core/units.js';
 import { add, addScaled, cross, dot, length, normalize, quatLookAlong, rotate, scale, sub, vec } from '../core/vec3.js';
+import { MOMENTS } from './timeline.js';
+import { between, curveThrough, smooth, upright } from './steer.js';
 
-export const FALL_SECONDS = 42;
-/** Where skipping lands: the Sun is still behind Earth, but not for long. */
-export const SUNRISE_SECONDS = 36.6;
+export const FALL_SECONDS = MOMENTS.home.arrived;
+const LATER = FALL_SECONDS - 42; // the last 42 seconds are timed from their own start
 
-/** Seconds, and how far from Earth, in km. The first is wherever the ship is. */
+/** Seconds, and how far from Earth, in km. The first is wherever the ship is. The distances down to a billion light-years mirror the way out. */
 const WAY = [
-  [8.6, 4600 * KM_PER_MPC], [11.6, 1350 * KM_PER_MPC], [14.6, 400 * KM_PER_MPC], [17.7, 30 * KM_PER_MPC], [20.6, 1.5 * KM_PER_MPC],
-  [24.6, 1.45e5 * KM_PER_LIGHT_YEAR], [28, 2200 * KM_PER_LIGHT_YEAR], [31.2, 3 * KM_PER_LIGHT_YEAR], [33.2, 32 * AU_KM],
+  [5, 4.505e10 * KM_PER_LIGHT_YEAR], [8, 4.47e10 * KM_PER_LIGHT_YEAR], [12, 4.1e10 * KM_PER_LIGHT_YEAR], [16, 3.6e10 * KM_PER_LIGHT_YEAR],
+  [22, 2.75e10 * KM_PER_LIGHT_YEAR], [27.5, 1.65e10 * KM_PER_LIGHT_YEAR], [32, 6.5e9 * KM_PER_LIGHT_YEAR], [35, 1.2e9 * KM_PER_LIGHT_YEAR],
+  [37.6, 45 * KM_PER_MPC], [LATER + 20.6, 1.5 * KM_PER_MPC],
+  [LATER + 24.6, 1.45e5 * KM_PER_LIGHT_YEAR], [LATER + 28, 2200 * KM_PER_LIGHT_YEAR], [LATER + 31.2, 3 * KM_PER_LIGHT_YEAR], [LATER + 33.2, 32 * AU_KM],
 ];
-const NEAR = [[35, 45], [36.4, 3.4], [FALL_SECONDS, 1.5]]; // the same, in Earth's radii
-const SET_OFF_SECONDS = 5; // to get under way
-const TURN_SECONDS = 7.5; // to turn around, while the place it leaves is still there to see
-const SWING = [10, 31]; // seconds during which it comes around to the night side
+const NEAR = [[LATER + 35, 45], [LATER + 36.4, 3.4], [FALL_SECONDS, 1.5]]; // the same, in Earth's radii
+const TURN_SECONDS = MOMENTS.home.facesHome; // to turn around, while the place it leaves is still there to see
+const SWING = [32, LATER + 31]; // seconds during which it comes around to the night side
 /** How far the ship is around Earth, as a share of where the Sun touches Earth's edge: at 1 it does. */
-const SUN_CLIMBS = [[0, 0.72], [36, 0.76], [38.6, 1.0], [FALL_SECONDS, 1.12]];
+const SUN_CLIMBS = [[0, 0.72], [LATER + 36, 0.76], [LATER + 38.6, 1.0], [FALL_SECONDS, 1.12]];
+/** Our galaxy's north is up while it is in view, and then the edge of Earth that the Sun comes over. */
+const NORTH_UP = [27, 37];
+const EARTH_UP = [LATER + 23, LATER + 33.5];
 /** Degrees from north toward the east, where it is morning: which part of the edge the Sun rises over, tried in turn. */
 const ROLLS = [55, 70, 40, 85, 25, 100, 5, 115, -25, 130, -55, 160, -85, -120];
 const MORNING = 8; // as many of them are on the morning side, and the one with the most city lights is taken
 const ROOM = 4; // times the safety limit to keep from everything on the way
 const GALACTIC_NORTH = directionFromGalactic(0, 90);
 const ECLIPTIC_NORTH = vec(0, 0, 1);
-
-const smooth = (from, to, x) => {
-  const t = Math.min(1, Math.max(0, (x - from) / (to - from)));
-  return t * t * t * (t * (t * 6 - 15) + 10);
-};
-
-/** A curve through [x, y] points that never overshoots them, and is level at both ends. */
-function curveThrough(points) {
-  const last = points.length - 1;
-  const slope = points.slice(1).map(([x, y], i) => (y - points[i][1]) / (x - points[i][0]));
-  const tangent = points.map(([x], i) => {
-    if (i === 0 || i === last || slope[i - 1] * slope[i] <= 0) return 0;
-    const [before, after] = [x - points[i - 1][0], points[i + 1][0] - x];
-    const [a, b] = [2 * after + before, after + 2 * before];
-    return (a + b) / (a / slope[i - 1] + b / slope[i]);
-  });
-  return (x) => {
-    const i = Math.max(0, Math.min(last - 1, points.findLastIndex(([start]) => start <= x)));
-    const [[x0, y0], [x1, y1]] = [points[i], points[i + 1]];
-    const h = x1 - x0;
-    const t = Math.min(1, Math.max(0, (x - x0) / h));
-    return y0 * (1 + 2 * t) * (1 - t) ** 2 + y1 * t * t * (3 - 2 * t) + h * (tangent[i] * t * (1 - t) ** 2 - tangent[i + 1] * t * t * (1 - t));
-  };
-}
-
-const anyAcross = (v) => normalize(cross(v, Math.abs(v.z) < 0.9 ? ECLIPTIC_NORTH : vec(1, 0, 0)));
-
-/** Part of the way from one direction to another, at an even pace. */
-function between(from, to, share) {
-  const cosine = Math.min(1, Math.max(-1, dot(from, to)));
-  const angle = Math.acos(cosine);
-  if (angle < 1e-9) return to;
-  const flat = addScaled(to, from, -cosine);
-  const side = length(flat) < 1e-6 ? anyAcross(from) : normalize(flat);
-  return add(scale(from, Math.cos(angle * share)), scale(side, Math.sin(angle * share)));
-}
 
 /** How near a straight line from a to b passes to p. */
 function passes(a, b, p) {
@@ -90,8 +59,8 @@ export function createFall({ position, orientation, earth, sun, bodies, lightsBe
   const from = normalize(out);
   const toSun = normalize(sub(sun.position, earth.position));
   const farKm = curveThrough([
-    [0, Math.log(startKm)], [SET_OFF_SECONDS, Math.log(startKm * 0.985)],
-    ...WAY.map(([seconds, km]) => [seconds, Math.log(km)]), ...NEAR.map(([seconds, radii]) => [seconds, Math.log(radii * earth.radiusKm)]),
+    [0, Math.log(startKm)],
+    ...WAY.filter(([, km]) => km < startKm).map(([seconds, km]) => [seconds, Math.log(km)]), ...NEAR.map(([seconds, radii]) => [seconds, Math.log(radii * earth.radiusKm)]),
   ]);
   const climbs = curveThrough(SUN_CLIMBS);
   const [upBefore, aheadBefore] = [vec(0, 1, 0), vec(0, 0, -1)].map((axis) => rotate(orientation, axis));
@@ -157,13 +126,12 @@ export function createFall({ position, orientation, earth, sun, bodies, lightsBe
       // It looks where it falls: at the Sun, which from far away is home.
       const home = normalize(sub(sun.position, place));
       const ahead = seconds < TURN_SECONDS ? turnAround(home, smooth(0, TURN_SECONDS, seconds)) : home;
-      let up = add(scale(upBefore, 1 - smooth(8, 16, seconds)), scale(GALACTIC_NORTH, smooth(8, 16, seconds)));
-      up = add(scale(normalize(up), 1 - smooth(23, 33.5, seconds)), scale(rise, smooth(23, 33.5, seconds)));
-      const flat = addScaled(up, ahead, -dot(up, ahead));
+      let up = add(scale(upBefore, 1 - smooth(...NORTH_UP, seconds)), scale(GALACTIC_NORTH, smooth(...NORTH_UP, seconds)));
+      up = add(scale(normalize(up), 1 - smooth(...EARTH_UP, seconds)), scale(rise, smooth(...EARTH_UP, seconds)));
       return {
         position: { ...place, frame: 'solar' }, direction: scale(here.outward, -1),
-        orientation: quatLookAlong(ahead, length(flat) > 0.02 ? normalize(flat) : anyAcross(ahead)),
-        remainingKm: Math.max(0, here.km - Math.exp(farKm(FALL_SECONDS))), speedKmS: seconds >= FALL_SECONDS ? 0 : speedAt(seconds),
+        orientation: quatLookAlong(ahead, upright(up, ahead)),
+        remainingKm: Math.max(0, here.km - Math.exp(farKm(FALL_SECONDS))), speedKmS: seconds >= FALL_SECONDS ? 0 : speedAt(seconds), fromHomeKm: here.km,
       };
     },
   });

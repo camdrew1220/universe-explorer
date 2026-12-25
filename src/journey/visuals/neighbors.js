@@ -5,7 +5,7 @@
 // and distances such groups have. The large ones are placed by hand, so that there is something to
 // look at whichever way the ship drifts. Only the way home is left open: nothing stands in front of it.
 
-import { luck } from '../catalog.js';
+import { luck } from '../../universe/catalog.js';
 
 export const KIND = Object.freeze({ spiral: 0, barred: 1, round: 2, ragged: 3 });
 const DEG = Math.PI / 180;

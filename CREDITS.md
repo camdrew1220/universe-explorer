@@ -148,10 +148,11 @@ Simple versions used until something better is available.
 - **What inspired them,** checked on pages of NASA, ESA/Hubble, JPL and Wikipedia: ESO 137-001 (jellyfish galaxy), Stephan's Quintet (shocked gas), 3C 75 (twin black holes with winding jets), NGC 474 (shells) and Abell 1689 (star clusters). From general reference knowledge: the Antennae, NGC 6240, Messier 87 and ALMA's rings of dust.
 - **How common shells are:** D. Malin and D. Carter (1983), and J. Kormendy's review in the NASA/IPAC Extragalactic Database.
 
-## Universe: the ending
+## The Last Journey
 
 - **Where the edge lies:** the direction of the Hubble Deep Field (R. Williams and others, 1996), from general reference knowledge.
 - **The oldest light:** its age, distance and the strength of its ripples follow the Planck Collaboration's published results (2018, credited above). The ripples shown are generated, not Planck's map.
+- **How the universe looked at each distance:** ages and distances follow the Planck Collaboration's values. That early galaxies are smaller, bluer and irregular, and that the first stars lit up when the universe was a few hundred million years old, follows Hubble and Webb surveys, from general reference knowledge. The galaxies shown on the way are generated.
 - **The galaxies and threads there** are generated. The threads join the galaxies of the Modeled web credited above.
 
 ## Universe: real galaxies

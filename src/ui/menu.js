@@ -65,6 +65,9 @@ const SETTINGS = [
     { key: 'lightFromHome', name: 'Light from home', note: 'Between the stars, tells when the light now reaching you left Earth, and what was happening then.' },
     { key: 'beltOverlay', name: 'Show where the belts are', note: 'Outlines the asteroid and Kuiper belts. In reality they look empty.' },
   ]],
+  ['The Last Journey', [
+    { key: 'unlockJourney', name: 'Unlock it now', note: 'It opens by itself once you have visited three galaxies besides the Milky Way. Its symbol shows whenever you are outside the Milky Way.' },
+  ]],
   ['Motion', [
     { key: 'reducedMotion', name: 'Reduced motion', note: 'Turns off drifting dust, camera sway and the wider view at speed, and keeps the title scene still.' },
   ]],
