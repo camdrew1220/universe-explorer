@@ -13,10 +13,10 @@ import { createGalaxyMap } from './galaxy-map.js';
 import { createGuide } from './guide.js';
 import { createHud, speedName } from './hud.js';
 import { createInfo } from './info.js';
+import { createJourneyDisplay } from './journey.js';
 import { createLabels } from './labels.js';
 import { createMenu } from './menu.js';
 import { createPhoto } from './photo.js';
-import { createQuiet } from './quiet.js';
 import { createTelescopeView } from './telescope-view.js';
 
 const REFRESH_MS = 100;
@@ -28,6 +28,7 @@ export function createUI(ctx, root) {
   const message = h('p.message', { role: 'status' });
   let messageTimer = 0;
   function say(text) {
+    if (journey.isAway || ctx.journey.phase === 'home') return; // no words on The Last Journey
     message.textContent = text;
     message.classList.add('is-on');
     clearTimeout(messageTimer);
@@ -49,7 +50,16 @@ export function createUI(ctx, root) {
   const photo = createPhoto(ctx, root, { close: () => togglePhoto(), say });
 
   const telescope = createTelescopeView(ctx);
-  const quiet = createQuiet(ctx, root);
+  const journey = createJourneyDisplay(ctx, root, { changed: () => {
+    if (ctx.journey.riding) {
+      message.classList.remove('is-on');
+      if (menu.isOpen) menu.close();
+      if (photo.isOpen) photo.close();
+      if (info.isOpen) info.close();
+      if (destinations.isOpen) destinations.close();
+    }
+    panelsChanged();
+  } });
 
   const soundText = h('span', {});
   const homeButton = h('button.home', { hidden: true, title: 'Fly back to Earth in one Cruise', onclick: () => goHome() }, 'Go home');
@@ -73,7 +83,7 @@ export function createUI(ctx, root) {
     h('button', { onclick: () => menu.open('controls') }, 'Help', key('H')),
     frameRate.element);
 
-  root.append(labels.layer, ...hud.elements, top, telescope.mark, telescope.card, info.panel, map.panel, destinations.panel, h('div.notices', {}, guide.card, crossing.card, message), photo.bar, menu.dialog);
+  root.append(labels.layer, ...hud.elements, top, journey.symbol, telescope.mark, telescope.card, info.panel, map.panel, destinations.panel, h('div.notices', {}, guide.card, crossing.card, message), photo.bar, menu.dialog);
 
   // Panels ---------------------------------------------------------------
   let boxesAge = Infinity;
@@ -86,7 +96,7 @@ export function createUI(ctx, root) {
     showMap();
     root.classList.toggle('has-info', info.isOpen);
     root.classList.toggle('has-destinations', destinations.isOpen); // they have their own trip buttons
-    input.blocked = titleOn() || menu.isOpen || destinations.isOpen;
+    input.blocked = titleOn() || menu.isOpen || destinations.isOpen || ctx.journey.riding;
     boxesAge = Infinity;
     redrawAt = 0;
     if (!input.blocked && !root.contains(document.activeElement?.closest('.info'))) view.canvas.focus({ preventScroll: true });
@@ -163,13 +173,15 @@ export function createUI(ctx, root) {
     const { target, code } = event;
     if (code === 'Escape') {
       if (menu.isOpen) return; // the dialog closes itself
-      if (destinations.isOpen) toggleDestinations();
+      if (ctx.journey.riding) journey.escape();
+      else if (destinations.isOpen) toggleDestinations();
       else if (flight.state.telescope?.isOn) flight.setTelescope(false);
-      else if (flight.state.trip?.skippable) flight.skipTrip();
       else if (photo.isOpen) togglePhoto();
       else if (info.isOpen) toggleInfo();
+      else journey.escape();
       return;
     }
+    if (journey.isAway && code !== 'KeyM') return;
     if (target instanceof Element && target.matches('input[type="search"], input[type="text"], textarea, select')) return;
     if (photo.isOpen) {
       if (code === 'KeyP') togglePhoto();
@@ -190,7 +202,6 @@ export function createUI(ctx, root) {
   // Messages -------------------------------------------------------------
   const nameOf = (id) => atlas.get(id).name;
   events.on('flight:arrived', ({ targetId, totalSeconds }) => {
-    if (atlas.get(targetId).group === 'edge') return; // no words there
     say(`You have arrived at ${nameOf(targetId)}. The trip took ${totalSeconds < 1 ? 'less than a second' : formatDuration(totalSeconds)}.`);
   });
   events.on('flight:blocked', ({ bodyId, backward }) => {
@@ -201,7 +212,7 @@ export function createUI(ctx, root) {
   });
   events.on('flight:canceled', () => say('Autopilot off. You have the controls.'));
   events.on('flight:target', ({ targetId }) => { if (!targetId) say('Nothing selected. Fly anywhere.'); });
-  events.on('flight:jumped', ({ targetId }) => say(`Jumped to ${nameOf(targetId)}.`));
+  events.on('flight:jumped', ({ targetId }) => atlas.get(targetId).secret || say(`Jumped to ${nameOf(targetId)}.`));
   events.on('flight:view', ({ bodyId }) => say(bodyId ? `Keeping ${nameOf(bodyId)} in view. Fly any direction.` : 'Looking ahead again.'));
   events.on('flight:free-cam', ({ on }) => {
     freeCamButton.setAttribute('aria-pressed', String(on));
@@ -242,7 +253,8 @@ export function createUI(ctx, root) {
     get isBehindMenu() { return !titleOn() && (menu.isOpen || destinations.isOpen); },
     update(frame) {
       frameRate.add(frame.dt);
-      quiet.update(info.isOpen || menu.isOpen || destinations.isOpen || photo.isOpen);
+      journey.update(info.isOpen || menu.isOpen || destinations.isOpen || photo.isOpen, frame.dt);
+      if (journey.isAway) return;
       const now = performance.now();
       if (now >= redrawAt || ctx.loop.frame.dt === 0) {
         redrawAt = now + REFRESH_MS;

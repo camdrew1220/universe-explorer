@@ -17,6 +17,7 @@ import { createWorlds } from './worlds/index.js';
 import { createFlight } from './flight/index.js';
 import { PLACES } from './galaxy/places/index.js';
 import { createGalaxy } from './galaxy/index.js';
+import { createJourney, journeyRequest } from './journey/index.js';
 import { createUniverse } from './universe/index.js';
 import { UNIVERSE_PLACES } from './universe/places/index.js';
 import { createSky } from './sky/index.js';
@@ -71,6 +72,7 @@ function start() {
   ctx.sky = createSky(ctx);
   ctx.galaxy = createGalaxy(ctx);
   ctx.universe = createUniverse(ctx);
+  ctx.journey = createJourney(ctx);
   /** The one label on screen: how true this place looks, or the open space around the ship. */
   ctx.accuracyOf = (place) => (!place ? ctx.universe.accuracy ?? ctx.sky.accuracy : place.galactic ? ctx.galaxy.accuracyOf(place) : ctx.worlds.accuracyOf(place));
   ctx.audio = createAudio(ctx);
@@ -89,12 +91,14 @@ function start() {
     if (chosenLimit() >= 60 && !ctx.loop.unlimited && !sharpening) pacer().add(frame.dt);
     tuning.haste = haste.add(frame.dt, isRefiningMotion() && chosenLimit() >= 60);
     tuning.patience = patience.add(frame.dt, sharpening && chosenLimit() >= 60);
+    ctx.journey.update(frame); // says where The Last Journey has come to
     ctx.flight.update(frame); // moves the ship, then calls view.setCamera
     sunlight.update(ctx.flight.state.telescope?.sunKm);
     ctx.worlds.update(frame);
     ctx.sky.update(frame);
     ctx.galaxy.update(frame);
     ctx.universe.update(frame);
+    ctx.journey.draw(frame);
     ctx.work.run(ctx.galaxy.waiting);
     ctx.audio.update(frame);
     ctx.ui.update(frame);
@@ -109,6 +113,8 @@ function start() {
   boot.textContent = '';
   const opening = titleRequest(params, settings);
   if (opening) ctx.title.start(opening.mode, opening.time);
+  const journey = !opening && journeyRequest(params);
+  if (journey) ctx.journey.seek(journey.phase, journey.time);
   if (!params.has('paused')) ctx.loop.start();
   if (params.has('bench')) import('./bench/index.js').then(({ createBench }) => { ctx.bench = createBench(ctx, benchOptions(params)); });
 }

@@ -11,7 +11,7 @@ import { lightFromHome } from '../../src/ui/history.js';
 import { MAP_VIEWS, WHOLE_GALAXY, mapMiddle, onMap, shortLy, viewFor } from '../../src/ui/map-math.js';
 import { matches, pickerSections, plain } from '../../src/ui/picker-groups.js';
 import { PLACE_FACTS } from '../../src/ui/place-facts.js';
-import { isHushed } from '../../src/ui/quiet.js';
+import { isDisplayed } from '../../src/ui/journey.js';
 import { UNIVERSE_PLACES } from '../../src/universe/places/index.js';
 
 const date = new Date('2026-12-24T19:00:00Z');
@@ -64,7 +64,7 @@ test('every place out there has a card that says what is real', () => {
 test('the Universe tab lists every place once, small ones beside their large neighbor', () => {
   const sections = pickerSections(atlas).filter(({ tab }) => tab === 'universe');
   const listed = sections.flatMap(({ groups }) => groups.flatMap(({ body, moons }) => [body.id, ...moons.map(({ id }) => id)]));
-  assert.deepEqual([...listed].sort(), beyond.map(({ id }) => id).sort());
+  assert.deepEqual([...listed].sort(), beyond.filter(({ secret }) => !secret).map(({ id }) => id).sort());
   const beside = (id) => sections.flatMap(({ groups }) => groups).find(({ body }) => body.id === id).moons.map((moon) => moon.id).sort();
   assert.deepEqual([beside('andromeda'), beside('tempest')], [['m110', 'm32'], ['duel']]);
   const [galaxies] = sections;
@@ -105,7 +105,15 @@ test('the map opens on the closest view that shows the ship and our galaxy', () 
   assert.deepEqual([shortLy(5000), shortLy(2e7), shortLy(1e10)], ['5,000 ly', '20 million ly', '10 billion ly']);
 });
 
-test('the display goes only at the edge, and only while nothing moves', () => {
-  assert.ok(isHushed(1, 10, false));
-  assert.ok(!isHushed(1, 1, false) && !isHushed(1, 10, true) && !isHushed(0, 100, false));
+test('on The Last Journey the display stays away until it is asked for in the stillness', () => {
+  assert.ok(isDisplayed('off', false, 100, false));
+  for (const phase of ['out', 'home']) assert.ok(!isDisplayed(phase, true, 0, true), phase);
+  assert.ok(!isDisplayed('still', false, 0, false), 'moving the mouse is not enough');
+  assert.ok(isDisplayed('still', true, 1, false) && !isDisplayed('still', true, 30, false), 'it goes again by itself');
+  assert.ok(isDisplayed('still', false, 100, true), 'but not from under an open panel');
+});
+
+test('no list gives the edge away', () => {
+  const listed = pickerSections(atlas).flatMap(({ groups }) => groups.flatMap(({ body, moons }) => [body, ...moons]));
+  assert.ok(listed.length > 60 && listed.every(({ id, secret }) => id !== 'edge' && !secret));
 });

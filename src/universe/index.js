@@ -15,7 +15,6 @@ import { length, normalize } from '../core/vec3.js';
 import { decodeCatalog, decodeSky, decodeSurvey, decodeWeb } from './catalog.js';
 import { lookAround, makeList, radiusByte, sortIntoCells } from './census.js';
 import { mapShare } from '../sky/handover.js';
-import { createEnding } from './ending/index.js';
 import { createField, magnitudeByte } from './field.js';
 import { createIslands } from './islands.js';
 import { portraitOf } from './portraits.js';
@@ -30,7 +29,7 @@ const LEVELS = { // by the quality level's star count
 const HOME_LIMIT = 12.4; // the faintest seen from inside our galaxy
 const HOME_EXPOSURE = 0.5;
 const EXPOSURE = 5;
-const QUIET = 0.48; // how much fainter the field is at the ending
+const QUIET = 0.48; // how much fainter the field is beyond the wall
 const SETTLE_SECONDS = 9;
 const CLEARING_RADII = 5; // around a place of its own, nothing is filled in
 const PASSING = [60, 200]; // megaparsecs a second at which single galaxies pass too fast to see
@@ -64,7 +63,6 @@ export function createUniverse(ctx) {
   const field = createField(ctx, veil);
   const islands = createIslands(ctx, layer, veil);
   layer.scene.add(field.object);
-  const ending = createEnding(ctx);
   // Galaxies with pictures of their own, and the empty space around them.
   const named = [...atlas.places.filter(({ extragalactic, galaxy: look, drawn }) => look && (extragalactic ? drawn : true)), ...SPOTS];
   const clearings = atlas.places.filter(({ extragalactic, drawn }) => extragalactic && drawn).map((place) => {
@@ -151,7 +149,6 @@ export function createUniverse(ctx) {
     get measured() { return herds.length > 1 ? herds.slice(0, 2).map(({ herd }) => herd) : null; },
     islands,
     field,
-    ending,
     update(frame) {
       layer.scene.visible = true;
       const at = toFrame(view.cameraPosition(), 'universe');
@@ -175,7 +172,6 @@ export function createUniverse(ctx) {
         if (far > last?.reach * 0.55 || !last || last.reach > 40 && speed < 5) lookNow(velocity, reach);
       }
 
-      ending.update(frame);
       veil.update();
       islands.update(frame);
       // The eye gets used to the brightest galaxy nearby, whichever it is. A telescope gathers light for it.
@@ -192,9 +188,12 @@ export function createUniverse(ctx) {
         if (share > 0) cards.push({ place: [km.x, km.y, km.z].map((value) => value / KM_PER_MPC), share, portrait: place.id === 'milky-way' ? undefined : portraitOf(place, km), ...lookOf(place) });
       }
       dark = Math.max(dark, gathered);
+      // On The Last Journey the universe as it is today gives way to older light, and comes back.
+      const { lights } = ctx.journey;
+      const today = lights.today * (1 - QUIET * lights.beyond);
       const { limit } = level();
       field.update({
-        eye, calm, named: cards, exposure: ctx.sky.dimming * THREE.MathUtils.lerp(HOME_EXPOSURE, EXPOSURE, dark) * (1 - QUIET * ending.calm), limit: THREE.MathUtils.lerp(HOME_LIMIT, limit, dark ** 0.7) + (state.telescope ? 5 * Math.log10(state.telescope.power) : 0),
+        eye, calm, named: cards, exposure: ctx.sky.dimming * THREE.MathUtils.lerp(HOME_EXPOSURE, EXPOSURE, dark) * today, limit: THREE.MathUtils.lerp(HOME_LIMIT, limit, dark ** 0.7) + (state.telescope ? 5 * Math.log10(state.telescope.power) : 0),
       });
     },
   };

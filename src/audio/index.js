@@ -65,7 +65,7 @@ export function createAudio(ctx) {
   for (const name of CUES) {
     events.on(`flight:${name}`, (payload) => {
       if (name === 'target' && !payload?.targetId) return;
-      if (name === 'arrived' && ctx.atlas.get(payload.targetId).group === 'edge') return; // arriving there is silent
+      if (name === 'jumped' && ctx.atlas.get(payload.targetId).group === 'edge') return; // arriving there is silent
       cue(name);
     });
   }
@@ -83,8 +83,8 @@ export function createAudio(ctx) {
   let lookedAt = -Infinity;
   let cathedral = null; // the title's instruments, while in that region
 
-  /** How far everything has quieted at the edge of what we can see, 0 to 1. */
-  const calm = () => ctx.universe?.ending.calm ?? 0;
+  /** How far everything has quieted on The Last Journey, 0 to 1. */
+  const calm = () => ctx.journey?.lights.calm ?? 0;
 
   function moodHere() {
     const { state } = ctx.flight;

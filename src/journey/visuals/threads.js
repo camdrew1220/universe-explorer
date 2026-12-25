@@ -6,7 +6,7 @@
 // stream carries all that joined it before, and the largest meet where clusters of galaxies are.
 // The block repeats, just as the web does.
 
-import { WEB_BLOCK_MPC as BLOCK_MPC, luck } from '../catalog.js';
+import { WEB_BLOCK_MPC as BLOCK_MPC, luck } from '../../universe/catalog.js';
 
 const CELL_MPC = 10; // to find neighbors
 const CELLS = BLOCK_MPC / CELL_MPC;

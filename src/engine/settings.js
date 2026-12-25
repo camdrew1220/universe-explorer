@@ -24,6 +24,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   ship: 'tree', // 'tree' | 'wren'
   reducedMotion: false, // starts on if the computer asks for less motion
   guideSeen: false,
+  unlockJourney: false, // offer The Last Journey without visiting three galaxies first
   introSeen: false, // later visits open the title sequence in the cathedral
 });
 

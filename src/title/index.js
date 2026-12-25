@@ -23,7 +23,7 @@ const OFF = Object.freeze({
 export function titleRequest(params, settings) {
   const asked = params.get('title');
   if (asked === 'off') return null;
-  if (asked === null && ['paused', 'at', 'bench'].some((name) => params.has(name))) return null;
+  if (asked === null && ['paused', 'at', 'bench', 'journey'].some((name) => params.has(name))) return null;
   const time = params.has('t') ? Number(params.get('t')) : undefined;
   return { mode: asked in STARTS ? asked : startMode(settings, params), time: Number.isFinite(time) ? time : undefined };
 }

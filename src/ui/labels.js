@@ -23,7 +23,7 @@ export function createLabels(ctx) {
   const outline = createOutline(ctx);
   const layer = h('div.labels', {});
   const sun = system.get('sun');
-  const names = new Map([...system.bodies, ...atlas.places.filter(({ drawn }) => drawn)].map((body) => {
+  const names = new Map([...system.bodies, ...atlas.places.filter(({ drawn, secret }) => drawn && !secret)].map((body) => {
     const node = h('button.name', {
       hidden: true, tabIndex: -1, title: `Set ${body.name} as your target`, onclick: () => flight.setTarget(body.id),
     }, body.name);
