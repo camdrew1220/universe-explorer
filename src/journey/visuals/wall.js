@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { KM_PER_LIGHT_YEAR, displacementKm, distanceKm } from '../../core/frames.js';
 import { length } from '../../core/vec3.js';
 import { WALL_SHORT_OF_REST_LY } from '../path.js';
+import { HELPERS } from '../../galaxy/nebulae/bake.js';
 import { EMBERS } from './embers.js';
 
 const GLY = KM_PER_LIGHT_YEAR * 1e9;
@@ -27,15 +28,14 @@ export function createWall(ctx) {
     vertexShader: 'varying vec2 vAt; void main() { vAt = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: `
       precision highp sampler3D;
-      uniform sampler3D uNoise;
       uniform mat3 uFromView;
       uniform vec2 uLens; // tangents of half the view
       uniform vec3 uShip; // from home, in billions of light-years
       uniform float uFar; // how long that is
       uniform float uWall;
       varying vec2 vAt;
-      const mat3 TURN = mat3(0.36, 0.48, -0.80, -0.80, 0.60, 0.00, 0.48, 0.64, 0.60);
       const float RADIUS = ${radius.toFixed(4)};
+      ${HELPERS}
       ${EMBERS}
       void main() {
         vec3 ray = normalize(uFromView * vec3(vAt * uLens, -1.0));
@@ -48,8 +48,11 @@ export function createWall(ctx) {
           float k = float(i) + part - 1.0, nth = float(i) - whole; // k is 0 for ripples as wide as the view; nth names a size for good
           float weight = pow(0.57, k) * smoothstep(-1.0, 0.8, k) * smoothstep(5.0, 3.0, k);
           vec3 p = at * exp2(nth);
-          p = mod(nth, 2.0) < 0.5 ? TURN * p.yzx : TURN * (TURN * p);
-          vec4 n = textureLod(uNoise, p * 0.31 + nth * 0.17, 0.0);
+          // Turned another way at every size, and bent, or straight edges of the noise's grid show.
+          float turn = mod(nth, 3.0);
+          p = turn < 0.5 ? TURN_A * p : turn < 1.5 ? TURN_B * p : TURN_C * p;
+          vec3 bend = textureLod(uNoise, p.zxy * 0.12 + nth * 0.29, 0.0).gbr - 0.5;
+          vec4 n = textureLod(uNoise, p * 0.31 + bend * 0.32 + nth * 0.17, 0.0);
           sum += ((n.b - 0.5) * 1.3 + (n.r - 0.5) * 0.7) * weight;
         }
         float fade = exp(-(far - nearest) / (0.4 + 7.0 / nearest)), close = exp(-nearest / 7.0);
