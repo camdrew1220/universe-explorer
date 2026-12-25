@@ -41,8 +41,8 @@ test('every galaxy with a record of its own follows the format in CLAUDE.md', ()
     assert.ok(place.group === 'edge' || viewingDistanceKm(place) > place.radiusKm, `${place.id}: seen from inside`);
     if (place.group === 'imagined') assert.equal(place.label, 'imagined', place.id);
     if (place.kind !== 'galaxy') continue;
-    const { magnitude, redness, up, luck } = place.galaxy; // how it looks from far away
-    assert.ok(magnitude < -10 && magnitude > -26 && redness >= 0 && redness <= 1 && luck >= 0 && luck <= 1, place.id);
+    const { magnitude, redness, up, luck, shapeless } = place.galaxy; // how it looks from far away
+    assert.ok(magnitude < -10 && magnitude > -26 && redness >= 0 && redness <= 1 && (shapeless === true ? luck === undefined : luck >= 0 && luck <= 1), place.id);
     assert.ok(Math.abs(length(up) - 1) < 1e-6, place.id);
   }
 });

@@ -6,6 +6,7 @@
 //   unitLy    light-years in one of its units. 1000 suits a disk
 //   axes      [X, Y, Z]: unit vectors in the app's axes. Z is the axis of the disk (`diskAxes` in tilt.js)
 //   block     { min, size }: a box around everything there is to see, in units
+//   seen      { min, size }, optional: a larger box, if `sheets` or `balls` reach out of the block
 //   layer     half the thickness of the thin sheet with the finest detail, around z = 0; 0 if it has none
 //   glsl      must define `void matter(vec3 p, float t, float blur, out vec3 light, out vec3 dust)`: how much red,
 //             green and blue light a unit of length gives at p, and how much dust takes away. t is the distance
@@ -14,11 +15,17 @@
 //               fromEarth(p)       where p is seen from Earth: units east and north of the center
 //               the maps, and uniforms of its own
 //   leap      GLSL, optional: `float leap(vec3 p)`, how far there is nothing at all around p. For shapes with much empty space
-//   balls     [{ size, squash: [x, y, z], color, light }], at most four: round glows of old stars with an exact sum
+//   balls     [{ size, squash: [x, y, z], color, light, at }], at most four: round glows of old stars with an exact sum,
+//             around the middle or `at`. `light` is how bright the middle looks, whatever the size (times 4/3)
+//   sheets    GLSL, optional: `vec3 sheets(vec3 eye, vec3 ray, out float far)`: light from thin surfaces, such as shells of
+//             stars, worked out exactly where the ray meets them, so they are sharp from anywhere. `far` is about how far
+//             away it comes from. It lies behind all of the dust
 //   fade      how far from the center those glows have faded to nothing, so that they never end at the block. It must fit inside
 //   maps      { uName: URL } pictures, or a texture
 //   uniforms  { uName: { value } }
 //   dots      { positions, colors, sizes, lights } single bright things, in units; see `makeDots`
+//   veil      GLSL, optional: `vec3 veil(vec3 from, vec3 to)`, how much of a dot's light gets through the dust between
+//             the eye and it. Runs once for each dot, and may use `lumps` and the recipe's uniforms, which it must declare
 //   exposure  a number, or a function of { radii, above, eye } for an eye that adapts close by
 //   levels    { low, medium, high }: { rays, steps }, if it needs others than LEVELS
 //   tick(uniforms, frame) optional, called every frame before drawing
@@ -65,6 +72,7 @@ const march = (recipe, steps) => {
   vec4 lumps(vec3 p, float blur) { return textureLod(uNoise, p, max(log2(blur * 64.0), 0.0)); }
   vec2 fromEarth(vec3 p) { return vec2(dot(p, uEast), dot(p, uNorth)); }
   ${recipe.glsl}
+  ${recipe.sheets ?? ''}
   ${recipe.leap ?? 'float leap(vec3 p) { return 0.0; }'}
 
   // Round glows of old stars, whose light along a ray has an exact sum (Plummer's law).
@@ -87,7 +95,7 @@ const march = (recipe, steps) => {
     vec3 a = (${vec3(min)} - uEye) / safe, b = (${vec3(min.map((x, i) => x + size[i]))} - uEye) / safe;
     vec3 low = min(a, b), high = max(a, b);
     float start = max(max(low.x, low.y), max(low.z, 0.0)), end = min(high.x, min(high.y, high.z));
-    ${balls.map(({ size: wide, squash = [1, 1, 1] }, i) => `Ball b${i} = ball(uEye * ${vec3(squash)}, ray * ${vec3(squash)}, ${wide.toFixed(4)});
+    ${balls.map(({ size: wide, squash = [1, 1, 1], at = [0, 0, 0] }, i) => `Ball b${i} = ball((uEye - ${vec3(at)}) * ${vec3(squash)}, ray * ${vec3(squash)}, ${wide.toFixed(4)});
     float s${i} = upTo(b${i}, 0.0);`).join('\n    ')}
     ${balls.length ? `float kept = ${recipe.fade ? `smoothstep(1.0, 0.35, length(uEye - ray * min(dot(uEye, ray), 0.0)) / ${recipe.fade.toFixed(2)})` : '1.0'};` : ''}
     float slope = max(abs(ray.z), 0.02);
@@ -126,6 +134,14 @@ const march = (recipe, steps) => {
       }
     }
     ${balls.map(({ color = [1, 0.76, 0.5], light = 1 }, i) => `c += clear * ${vec3(color.map((x) => x * light))} * (upTo(b${i}, 1e7) - s${i}) * kept;`).join('\n    ')}
+    ${recipe.sheets ? `float far;
+    // Seen through a telescope the eye is so far away that a number has no digits left for a thin sheet. So start just before it.
+    float skip = max(0.0, -dot(uEye, ray) - ${Math.hypot(...(recipe.seen ?? recipe.block).size).toFixed(1)});
+    vec3 thin = clear * sheets(uEye + ray * skip, ray, far);
+    far += skip;
+    c += thin;
+    sumT += dot(thin, vec3(1.0)) * far;
+    sumW += dot(thin, vec3(1.0));` : ''}
     c *= uExposure;
     c = c / (1.0 + max(c.r, max(c.g, c.b)) * 0.45); // the brightest parts keep their color
     outColor = vec4(c, dot(clear, vec3(0.3, 0.4, 0.3)));
@@ -144,7 +160,7 @@ const OVER = `
     outColor = vec4(c.rgb * uShown, mix(1.0, clamp(c.a, 0.0, 1.0), uShown));
   }`;
 
-const DOTS = `
+const dotShader = (recipe) => `
   attribute float size, light;
   uniform sampler2D image; // the picture they lie in, to dim them by its dust
   uniform vec2 uUsed;
@@ -153,17 +169,21 @@ const DOTS = `
   uniform mat3 uToView;
   uniform float focal, uShown, uExposure;
   varying vec3 vColor;
+  ${recipe.veil ? `precision highp sampler3D;
+  uniform sampler3D uNoise;
+  vec4 lumps(vec3 p, float blur) { return textureLod(uNoise, p, max(log2(blur * 64.0), 0.0)); }
+  ${recipe.veil}` : ''}
   void main() {
     vec3 away = position - uEye;
-    float distance = length(away), sigma = size / distance * focal, drawn = max(sigma, 0.62);
-    float seen = smoothstep(0.05, 0.015, size / distance); // too near to be one soft spot
+    float distance = length(away), wide = abs(size) / distance, sigma = (size < 0.0 ? min(wide, 0.0025) : wide) * focal, drawn = max(sigma, 0.62);
+    float seen = smoothstep(0.05, 0.015, wide); // too near to be one soft spot
     vColor = color * uShown * uExposure * seen * min(light * sigma * sigma / (drawn * drawn), 5.0);
     vec4 on = projectionMatrix * vec4(uToView * away / distance * 10.0, 1.0);
     vec2 uv = (on.xy / on.w - uRect.xy) / (uRect.zw - uRect.xy);
-    if (on.w > 0.0 && min(uv.x, uv.y) > 0.0 && max(uv.x, uv.y) < 1.0) { // on average, half of the dust is in front
+    ${recipe.veil ? 'if (max(vColor.r, max(vColor.g, vColor.b)) > 0.002) vColor *= veil(uEye, position);' : `if (on.w > 0.0 && min(uv.x, uv.y) > 0.0 && max(uv.x, uv.y) < 1.0) { // on average, half of the dust is in front
       float clear = clamp(textureLod(image, clamp(uv * uUsed, vec2(0.5), uUsed - 0.5) / vec2(textureSize(image, 0)), 0.0).a, 0.02, 1.0);
       vColor *= pow(vec3(clear), vec3(0.35, 0.52, 0.72));
-    }
+    }`}
     gl_Position = max(vColor.r, max(vColor.g, vColor.b)) < 0.002 ? vec4(2.0, 2.0, 2.0, 1.0) : on;
     gl_PointSize = drawn * 7.0;
   }`;
@@ -217,9 +237,9 @@ export async function createIsland(ctx, place, recipe) {
     geometry.setAttribute('size', new THREE.Float32BufferAttribute(recipe.dots.sizes, 1));
     geometry.setAttribute('light', new THREE.Float32BufferAttribute(recipe.dots.lights, 1));
     dots = new THREE.Points(geometry, new THREE.ShaderMaterial({
-      depthTest: false, depthWrite: false, transparent: true, blending: THREE.AdditiveBlending, vertexColors: true, vertexShader: DOTS,
+      depthTest: false, depthWrite: false, transparent: true, blending: THREE.AdditiveBlending, vertexColors: true, vertexShader: dotShader(recipe),
       uniforms: {
-        uEye: walk.uniforms.uEye, uExposure: walk.uniforms.uExposure, image: over.uniforms.image, uUsed: over.uniforms.uUsed, uRect: over.uniforms.uRect, uToView: { value: new THREE.Matrix3() }, focal: { value: 1000 }, uShown: over.uniforms.uShown,
+        ...recipe.uniforms, uNoise: walk.uniforms.uNoise, uEye: walk.uniforms.uEye, uExposure: walk.uniforms.uExposure, image: over.uniforms.image, uUsed: over.uniforms.uUsed, uRect: over.uniforms.uRect, uToView: { value: new THREE.Matrix3() }, focal: { value: 1000 }, uShown: over.uniforms.uShown,
       },
       fragmentShader: `varying vec3 vColor;
         void main() { vec2 p = (gl_PointCoord - 0.5) * 7.0; float d = dot(p, p); if (d > 12.25) discard; gl_FragColor = vec4(vColor * exp(-0.5 * d), 1.0); }`,
@@ -258,7 +278,7 @@ export async function createIsland(ctx, place, recipe) {
       const eye = uEye.value.toArray();
       uExposure.value = typeof recipe.exposure === 'function' ? recipe.exposure({ radii, above: Math.abs(eye[2]), eye }) : recipe.exposure ?? 1;
       recipe.tick?.(walk.uniforms, frame);
-      const part = share > 0 ? blockRect({ eye, turn: uTurn.value.elements, spread: uSpread.value.toArray(), ...recipe.block }) : null;
+      const part = share > 0 ? blockRect({ eye, turn: uTurn.value.elements, spread: uSpread.value.toArray(), ...(recipe.seen ?? recipe.block) }) : null;
       drawing = Boolean(part);
       overlay.visible = drawing;
       if (drawing) {
@@ -287,15 +307,15 @@ export async function createIsland(ctx, place, recipe) {
   }
 }
 
-/** Collects single bright things for `dots`. `size` is the radius of the soft spot in units, `light` its brightness in the middle. */
+/** Collects single bright things for `dots`. `size` is the radius of the soft spot in units, `light` its brightness in the middle. A `sharp` one stays a small point from close by. */
 export function makeDots() {
   const dots = { positions: [], colors: [], sizes: [], lights: [] };
   return {
     dots,
-    add([x, y, z], [r, g, b], size, light) {
+    add([x, y, z], [r, g, b], size, light, sharp = false) {
       dots.positions.push(x, y, z);
       dots.colors.push(r, g, b);
-      dots.sizes.push(size);
+      dots.sizes.push(sharp ? -size : size); // the sign tells the shader
       dots.lights.push(light);
     },
   };
