@@ -42,7 +42,8 @@ const WALK = `
     float z = p.z + (big.b - 0.5) * 30.0; // the faces are no planes
     float inside = smoothstep(-30.0, 16.0, z) * smoothstep(${(THICK + 24).toFixed(1)}, ${(THICK - 10).toFixed(1)}, z);
     float r = length(p.xy + (big.ba - 0.5) * 12.0) + (mid.b - 0.5) * 14.0;
-    if (uGap > 0.0) inside *= smoothstep(uGap * 0.35 - 3.0, uGap * 1.25 + 5.0, r);
+    if (uGap != 0.0) inside *= smoothstep(uGap * 0.35 - 3.0, uGap * 1.25 + 5.1, r);
+    inside += smoothstep(0.0, -8.0, uGap) * uBehind * 0.45 * exp(-dot(p.xy, p.xy) / 260.0) * smoothstep(-24.0, -4.0, z);
     if (inside < 0.004) return vec4(0.0);
     float d = inside * 1.0 + lumps_ * 2.1 - 0.50;
     vec4 fine = textureLod(uNoise, c * 0.15 + (mid.gba - 0.5) * 0.4, lodAt - 2.75);
@@ -71,7 +72,7 @@ const WALK = `
     // Steps grow with the distance, because what is far is seen more coarsely.
     float grow = 0.034;
     for (int i = 0; i < STEPS; i++) {
-      float step_ = max(0.34, t * grow) * (0.9 + 0.016 * float(i));
+      float step_ = max(mix(0.34, 1.1, uBehind), t * grow) * (0.9 + 0.016 * float(i));
       float at = t + step_ * shuffle;
       t += step_;
       if (at > to || through < 0.012) break;
@@ -85,7 +86,7 @@ const WALK = `
       thick *= mix(1.0, smoothstep(115.0, 50.0, aside), uBehind);
       float stops = 1.0 - exp(-thick * step_);
       vec3 glow = embers(c.y * mix(1.0, 0.74, uBehind) * (0.62 + 0.5 * c.z)) * (0.42 + 0.8 * c.z) * mix(1.0, 1.5, uBehind);
-      glow += uHomeLight.rgb * uHomeLight.a * exp(-aside / (3.0 + 0.06 * max(p.z + 20.0, 0.0))) * (1.0 - 0.6 * c.x) * 0.7;
+      glow += uHomeLight.rgb * uHomeLight.a * exp(-aside / (3.0 + 0.06 * max(p.z + 20.0, 0.0))) * (0.12 + 0.6 * smoothstep(0.0, 0.4, c.x)) * 0.8;
       glow *= mix(1.0, 0.12 + 0.88 * exp(-aside * aside / 1500.0), uBehind); // from beyond it fades into the dark around it
       light += glow * stops * through;
       met += at * stops * through; weight += stops * through;

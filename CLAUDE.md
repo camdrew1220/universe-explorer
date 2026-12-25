@@ -184,13 +184,21 @@ From any galaxy to the edge of what we can see, through the oldest light, around
 
 **The path.** `path.js` is the way out and `fall.js` the way home, both pure functions of story time: `at(seconds)` gives the position, the way the ship faces and its speed. The way out is one schedule of distance for every start. From more than a billion light-years out it first heads straight away from home and bends to the edge on the way, so farther always means older. `tests/journey/path.test.js` flies it from every galaxy.
 
-**The pictures.** `visuals/` holds `past.js` (the universe as its light reaches Earth: true places and ages, but few galaxies, drawn far too large), `wall.js` (the oldest light from inside, within and beyond, and home as one point), `beyond.js` (the place `edge`, with `neighbors.js`, `threads.js` and `portrait.js`; `painted` settles when all is there) and `curtain.js` (the dark). The place `edge` is `secret: true`: no list, search, map, label or telescope may name it.
+**The pictures.** `visuals/` holds:
+
+- `past.js`: the universe as its light reaches Earth: true places and ages, but few galaxies, drawn far too large. Three herds, each sparser and larger, keep the pace even as the ship speeds up. `youth.js` is how young galaxies and first stars look.
+- `wall.js`: the oldest light from far off, a sphere around home. From close by `mist.js` takes over: one cloud that the ship flies through and then looks back at, drawn by the refiner. `crossing.js` (pure) says how deep in it the ship is and how wide the gap around home is. `embers.js` has their colors. `MIST_OVER` lets something drawn later hide behind the cloud.
+- `home.js`: home as one point, and the waves of light that lead the eye to it.
+- `beyond.js`: the place `edge`, with `neighbors.js`, `threads.js` and `portrait.js`; `painted` settles when all is there. Neighbors marked `passed` stand along the way in and are gone before the turn.
+- `curtain.js`: the dark.
+
+The place `edge` is `secret: true`: no list, search, map, label or telescope may name it.
 
 **Who owns what in the journey.** When two threads work at once:
 
 | Area | Files |
 | --- | --- |
-| Pictures of every part | `src/journey/visuals/`, `src/universe/places/edge.js` (not its texts), `tests/journey/beyond.test.js` |
+| Pictures of every part | `src/journey/visuals/`, `src/universe/places/edge.js` (not its texts), `tests/journey/beyond.test.js`, `crossing.test.js` |
 | Music, ship, controls, skipping, reduced motion, info panel | `src/audio/`, `src/ship/`, `src/flight/`, `src/ui/`, `css/`, `src/journey/index.js`, the texts in `edge.js`, `tests/journey/progress.test.js`, `tests/ui/`, `tools/last-journey-ui.mjs` |
 | Shared: small changes, pull often | `timeline.js`, `path.js`, `fall.js`, `night-lights.js`, `steer.js` and their tests, `tools/last-journey.mjs` |
 
