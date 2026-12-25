@@ -55,13 +55,14 @@ const OFF = Object.freeze({
   past: 0,
   /** The oldest light, seen from inside: a sphere around home that the ship nears. */
   wall: 0,
-  /** Inside the wall: 1 when it is all there is to see. */
+  /** The cloud of the wall, for the ship to fly through and look back at: how solid it is. */
   mist: 0,
+  /** How brightly that cloud glows, from within and seen from beyond. */
+  bank: 0,
+  /** How much of it hangs in front of home. */
+  sunk: 0,
   /** The place beyond the wall: the galaxies the ship comes to rest among. */
   beyond: 0,
-  /** The same wall seen from beyond, around the way home, and how much of it hangs in front of home. */
-  bank: 0,
-  sunk: 0,
   /** What is left of it everywhere, once the eye is used to the dark. */
   oldest: 0,
   /** Home as one warm point: its light, and how far it has reddened. */
@@ -74,12 +75,12 @@ const OFF = Object.freeze({
 export const TRACKS = Object.freeze({
   out: Object.freeze({
     display: [[0, 1], [1.8, 0]],
-    today: [[9, 1], [20, 0], [62, 0], [69, 1]],
-    past: [[8, 0], [15, 1], [50, 1], [53, 0]],
-    wall: [[28, 0], [40, 0.10], [48, 0.28], [57, 1], [60, 1], [61, 0]],
-    mist: [[54.5, 0], [58.5, 1], [61, 1], [66, 0.34], [71, 0]],
-    beyond: [[61, 0], [69, 1]],
-    bank: [[70, 0], [80, 0.35], [86, 0.45], [92, 1], [95, 0.9]],
+    today: [[9, 1], [20, 0], [60, 0], [66, 1]],
+    past: [[8, 0], [14, 1], [47, 1], [50.5, 0]],
+    wall: [[30, 0], [41, 0.10], [49, 0.32], [55, 1], [58, 1], [59, 0]],
+    mist: [[54, 0], [57, 1]],
+    beyond: [[60, 0], [66, 1]],
+    bank: [[53, 0], [54, 1], [65, 1], [74, 0.5], [86, 0.3], [92, 0.55], [95, 0.5]],
     sunk: [[86, 0], [93, 1]],
     home: [[72, 0], [79, 1], [86, 1], [93, 0]],
     red: [[85, 0], [91.5, 1]],
@@ -89,7 +90,8 @@ export const TRACKS = Object.freeze({
   still: Object.freeze({
     display: [[0, 0]],
     beyond: [[0, 1]],
-    bank: [[0, 0.9], [30, 0.3], [60, 0.3], [68, 0.5]],
+    mist: [[0, 1], [20, 1], [48, 0]],
+    bank: [[0, 0.5], [40, 0.2]],
     sunk: [[0, 1], [60, 1], [68, 0]],
     home: [[60, 0], [68, 0.9]],
     red: [[0, 1], [62, 0.8], [72, 0.35]],
@@ -101,9 +103,9 @@ export const TRACKS = Object.freeze({
     today: [[0, 1], [4, 1], [7, 0], [30, 0], [36, 1]],
     past: [[13.5, 0], [16, 1], [31, 1], [36, 0]],
     beyond: [[0, 1], [3.5, 1], [6.5, 0]],
-    bank: [[0, 0.5], [3, 1], [6.5, 1], [8.5, 0]],
+    bank: [[0, 0.2], [6, 1]],
     sunk: [[0, 0]],
-    mist: [[4, 0], [6.8, 0.9], [8, 0.9], [11, 0]],
+    mist: [[0, 0], [4, 1], [9.5, 1], [11.5, 0]],
     home: [[0, 0.9], [2.5, 1], [12, 1], [20, 0.6], [32, 0]],
     red: [[0, 0.35], [6, 0.5], [26, 0]],
     oldest: [[0, 1], [6, 0]],

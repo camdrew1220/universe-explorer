@@ -1,7 +1,6 @@
 // The galaxies the ship comes to rest among, at the edge of everything we can see. Pure.
 //
-// Nothing about them is unusual, and that is the point: a loose group on a thread, much like the one
-// the Milky Way belongs to, with a few large galaxies, more small ones and many dwarfs, at the sizes
+// Nothing about them is unusual, and that is the point: a rich group on a thread, with a few large galaxies, more small ones and many dwarfs, at the sizes
 // and distances such groups have. The large ones are placed by hand, so that there is something to
 // look at whichever way the ship drifts. Only the way home is left open: nothing stands in front of it.
 
@@ -18,6 +17,12 @@ const DEG = Math.PI / 180;
 const LARGE = [
   { turn: 11, lift: 5, mpc: 0.27, kly: 124, kind: 'spiral', open: 0.72, lean: 24, red: 0.22, glow: 1 },
   { turn: 19.5, lift: -1.2, mpc: 0.60, kly: 40, kind: 'round', open: 0.8, lean: 60, red: 0.8, glow: 0.9 }, // its companion
+  { turn: -15, lift: -13, mpc: 0.52, kly: 108, kind: 'barred', open: 0.42, lean: -48, red: 0.32, glow: 1 },
+  { turn: 27, lift: 14, mpc: 0.58, kly: 96, kind: 'spiral', open: 0.24, lean: 66, red: 0.38, glow: 1 },
+  { turn: -4, lift: 16.5, mpc: 0.86, kly: 150, kind: 'round', open: 0.7, lean: 20, red: 0.9, glow: 1 },
+  { turn: 33, lift: -5, mpc: 0.66, kly: 88, kind: 'spiral', open: 0.66, lean: 130, red: 0.12, glow: 1 },
+  { turn: -35, lift: 3, mpc: 0.56, kly: 100, kind: 'spiral', open: 0.8, lean: 15, red: 0.2, glow: 1 },
+  { turn: 3, lift: -17, mpc: 1.0, kly: 112, kind: 'spiral', open: 0.5, lean: -75, red: 0.25, glow: 1 },
   { turn: -27, lift: 13, mpc: 0.95, kly: 118, kind: 'spiral', open: 0.09, lean: -31, red: 0.45, glow: 1 },
   { turn: 41, lift: -13, mpc: 1.25, kly: 105, kind: 'barred', open: 0.86, lean: 80, red: 0.3, glow: 0.9 },
   { turn: 62, lift: 9, mpc: 0.62, kly: 118, kind: 'spiral', open: 0.38, lean: -58, red: 0.15, glow: 1 },
@@ -32,8 +37,10 @@ const LARGE = [
   { turn: 80, lift: -50, mpc: 0.85, kly: 110, kind: 'spiral', open: 0.5, lean: 110, red: 0.3, glow: 1 },
   { turn: -40, lift: -48, mpc: 0.9, kly: 120, kind: 'round', open: 0.8, lean: 30, red: 0.9, glow: 1 },
 ];
-const SMALL = 90;
-const DWARFS = 260;
+const SMALL = 170;
+const DWARFS = 300;
+const PASSED = 130; // along the last of the way there: the first that show as the mist opens
+const PASSED_MPC = [0.8, 22];
 const HOME_CLEAR = 24; // degrees around the way home
 const NEAREST_MPC = 0.5;
 
@@ -41,14 +48,16 @@ const bell = (i, seed) => luck(i, seed) + luck(i, seed + 1) + luck(i, seed + 2) 
 
 /**
  * In axes of its own: x to the right of the arriving ship, y up, z back toward home. Megaparsecs.
- * @returns {{x, y, z, radius, kind, open, lean, red, glow, luck}[]}
+ * `passed` marks those the ship comes past on its way in. They stand around the line to home, so they are no longer
+ * drawn once they lie behind it: home has to hang there alone.
+ * @returns {{x, y, z, radius, kind, open, lean, red, glow, luck, passed}[]}
  */
 export function neighbors() {
   const all = LARGE.map((one, i) => {
     const [turn, lift] = [one.turn * DEG, one.lift * DEG];
     return {
       x: Math.sin(turn) * Math.cos(lift) * one.mpc, y: Math.sin(lift) * one.mpc, z: -Math.cos(turn) * Math.cos(lift) * one.mpc,
-      radius: one.kly / 3261.56, kind: KIND[one.kind], open: one.open, lean: one.lean * DEG, red: one.red, glow: one.glow, luck: luck(i, 71),
+      radius: one.kly / 3261.56, kind: KIND[one.kind], open: one.open, lean: one.lean * DEG, red: one.red, glow: one.glow, luck: luck(i, 71), passed: false,
     };
   });
   for (let i = 0; all.length < LARGE.length + SMALL + DWARFS; i++) {
@@ -68,7 +77,18 @@ export function neighbors() {
       kind: isDwarf ? (chance < 0.55 ? KIND.round : KIND.ragged) : chance < 0.45 ? KIND.spiral : chance < 0.7 ? KIND.barred : chance < 0.9 ? KIND.round : KIND.ragged,
       open: 0.1 + 0.9 * luck(i, 98), lean: luck(i, 99) * 2 * Math.PI,
       red: isDwarf ? 0.1 + 0.6 * luck(i, 100) : chance >= 0.7 && chance < 0.9 ? 0.75 + 0.25 * luck(i, 100) : 0.08 + 0.45 * luck(i, 100),
-      glow: isDwarf ? 0.16 + 0.2 * luck(i, 101) : 0.55 + 0.35 * luck(i, 101), luck: luck(i, 102),
+      glow: isDwarf ? 0.16 + 0.2 * luck(i, 101) : 0.55 + 0.35 * luck(i, 101), luck: luck(i, 102), passed: false,
+    });
+  }
+  for (let i = 0; i < PASSED; i++) {
+    const far = PASSED_MPC[0] * (PASSED_MPC[1] / PASSED_MPC[0]) ** ((i + luck(i, 110)) / PASSED);
+    // As far to the side as leaves the view full however fast the ship still is.
+    const [turn, aside, size, chance] = [i * 2.39996 + luck(i, 111), 0.12 + (0.04 + 0.26 * luck(i, 112)) * far ** 0.72, luck(i, 113), luck(i, 114)];
+    all.push({
+      x: Math.cos(turn) * aside, y: Math.sin(turn) * aside, z: far, radius: (34 + 96 * size ** 1.7) / 3261.56,
+      kind: chance < 0.5 ? KIND.spiral : chance < 0.75 ? KIND.barred : chance < 0.9 ? KIND.round : KIND.ragged,
+      open: 0.08 + 0.9 * luck(i, 115), lean: luck(i, 116) * 2 * Math.PI, red: chance >= 0.75 && chance < 0.9 ? 0.85 : 0.08 + 0.45 * luck(i, 117),
+      glow: 0.75 + 0.25 * luck(i, 118), luck: luck(i, 119), passed: true,
     });
   }
   return all;
