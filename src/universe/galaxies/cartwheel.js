@@ -6,9 +6,10 @@
 // companions stand where they are on the sky; how far in front or behind is not known, so they
 // lie in the plane of the wheel here.
 
-import { createIsland } from '../island.js';
+import { createIsland, makeDots } from '../island.js';
 import { CARTWHEEL } from '../places/galaxies.js';
 import { loadKnots } from './knots.js';
+import { greatness, height, share, sprinkle } from './sprinkle.js';
 import { createCompanion } from './companion.js';
 import { file } from './file.js';
 
@@ -28,6 +29,7 @@ const MATTER = `
     vec4 wide = lumps(TURN * p * 0.029, blur * 0.029);
     vec4 fine = lumps(p * TURN * 0.093 + wide.rgb * 0.35, blur * 0.093);
     vec4 wisp = lumps(TURN * p.zxy * 0.31 + fine.rgb * 0.45, blur * 0.31);
+    vec4 grain = blur < 0.6 ? mix(lumps(p * TURN * 1.13 + wisp.rgb * 0.35, blur * 1.13), wisp, smoothstep(0.3, 0.6, blur)) : wisp; // only from close by
     // Higher clouds have wandered from their place on the map, or they would stand up as curtains.
     vec2 q = p.xy + (vec2(wide.b, fine.b) - 0.5) * 0.9 * min(h, 1.0) + (vec2(fine.g, wisp.b) - 0.5) * 0.5;
     vec3 seen, soft;
@@ -39,8 +41,8 @@ const MATTER = `
       soft = textureLod(uDisk, p.xy / 200.0 + 0.5, 3.5).rgb;
     }
     seen *= seen; soft *= soft;
-    float torn = smoothstep(0.34, 0.64, fine.b * 0.45 + wisp.b * 0.55);
-    float veins = smoothstep(0.40, 0.62, fine.r * 0.4 + wisp.r * 0.35 + wisp.a * 0.25);
+    float torn = smoothstep(0.34, 0.64, fine.b * 0.40 + wisp.b * 0.35 + grain.b * 0.25);
+    float veins = smoothstep(0.40, 0.62, fine.r * 0.35 + wisp.r * 0.25 + grain.r * 0.2 + grain.a * 0.2);
     // Old stars, golden and in a thicker sheet; near the middle they swell into a bulge.
     float thick = 0.9 + 1.7 * exp(-r * r / 90.0);
     vec3 gold = mix(vec3(0.92, 0.86, 0.84), vec3(1.0, 0.76, 0.48), beside ? 0.4 : smoothstep(34.0, 8.0, r));
@@ -53,7 +55,18 @@ const MATTER = `
   }`;
 
 export async function create(ctx, place) {
-  const { dots } = await loadKnots(file('cartwheel.bin'), 170);
+  const bag = makeDots();
+  // The survey runs into its limit on the few brightest, so they are kept from outshining the ring.
+  await loadKnots(file('cartwheel.bin'), 170, { bag: { add: (at, color, size, light, sharp) => bag.add(at, color, Math.min(size, 0.36), Math.min(light, 2), sharp) } });
+  // Webb saw the largest clusters. Smaller ones by the thousand lie between them.
+  await sprinkle(bag, file('cartwheel.webp'), {
+    half: 100, channel: 1, power: 3, count: 15000 * share(ctx.settings), seed: 350,
+    dot: (random, bright, x, y) => {
+      const great = greatness(random);
+      const young = random() < 0.8 && Math.hypot(x, y) > 14;
+      return { z: height(random, young ? 0.35 : 0.8), color: young ? [0.50 + 0.2 * random(), 0.72, 1] : [1, 0.80, 0.60], size: 0.05 * great ** 0.3, light: 0.20 * great ** 0.8 };
+    },
+  });
   const island = await createIsland(ctx, place, {
     unitLy: 1000,
     axes: CARTWHEEL.axes,
@@ -67,7 +80,7 @@ export async function create(ctx, place) {
       { size: 5, squash: [1, 1, 1.4], color: [1, 0.79, 0.54], light: 0.22 },
       { size: 60, squash: [1, 1, 9], color: [0.9, 0.86, 0.9], light: 0.0012 },
     ],
-    dots,
+    dots: bag.dots,
     fade: 98,
     exposure: ({ radii }) => 1.3 + 0.5 * Math.min(1, radii / 3),
   });

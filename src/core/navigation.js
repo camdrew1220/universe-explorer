@@ -137,7 +137,8 @@ export function currentPlace(state, places) {
     const size = body.radiusKm / km;
     const isHere = km < body.radiusKm * (cloud ? VISITING_CLOUD_RADII : VISITING_RADII);
     if (isHere && (!visiting || km < visiting.km)) visiting = { body, km };
-    const isNear = km < body.radiusKm * (cloud ? NEAR_CLOUD_RADII : NEAR_RADII);
+    // Where autopilot stops for a galaxy or nebula always counts, however far back that is.
+    const isNear = km < (cloud ? Math.max(body.radiusKm * NEAR_CLOUD_RADII, viewingDistanceKm(body) * 1.05) : body.radiusKm * NEAR_RADII);
     if (isNear && (!largest || size > largest.size)) largest = { body, km, size };
     // From between the stars the whole solar system is one point, so call it the Sun.
     const counts = body.kind !== 'moon' && (!away || body.galactic || body.kind === 'star');

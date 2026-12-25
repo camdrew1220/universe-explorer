@@ -26,7 +26,12 @@ const STOPS = [
   { id: 'crab-nebula' }, { id: 'crab-nebula', inside: 0.4 },
   { id: 'sagittarius-a' }, { id: 'betelgeuse' }, { id: 'pleiades' }, { id: 'omega-centauri' }, { id: 'milky-way' },
   { id: 'cathedral' }, { id: 'cathedral', inside: 0.3 }, { id: 'still-sea' }, { id: 'lantern' }, { id: 'lantern', inside: 0.3 },
-  { trip: 'earth', from: 'the Lantern' },
+  { trip: 'andromeda', from: 'the Lantern' },
+  { id: 'andromeda' }, { id: 'large-magellanic-cloud' }, { id: 'small-magellanic-cloud' }, { id: 'cigar' }, { id: 'sombrero' }, { id: 'm87' },
+  { id: 'antennae' }, { id: 'cartwheel' },
+  { id: 'pale-drifter' }, { id: 'beneath-the-bell' }, { id: 'tempest' }, { id: 'tempest', inside: 0.2 }, { id: 'duel' }, { id: 'hearth' }, { id: 'domes' },
+  { id: 'edge' },
+  { trip: 'earth', from: 'the edge' },
 ];
 
 function describeBrowser() {
@@ -53,7 +58,7 @@ export function createBench(ctx, { only = null, seconds = 1 } = {}) {
   const main = h('button.primary', { onclick: () => run() }, 'Start');
   const output = h('textarea', { hidden: true, readOnly: true, rows: 34, spellcheck: false, 'aria-label': 'Results' });
   const copy = h('button.primary', { hidden: true, onclick: copyAll }, 'Copy results');
-  const intro = h('p', {}, `This visits ${stops.length} places and flies two trips, which takes about ${Math.ceil((stops.length * 13) / 60)} minutes. Make the window as large as you usually fly with, keep it in front, and leave the mouse and keyboard alone until it is done.`);
+  const intro = h('p', {}, `This makes ${stops.length} stops, trips among them, which takes about ${Math.ceil((stops.length * 13) / 60)} minutes. Make the window as large as you usually fly with, keep it in front, and leave the mouse and keyboard alone until it is done.`);
   const levels = h('span.choices', {}, ...['low', 'medium', 'high'].map((level) => h('button', { onclick: () => settings.set('quality', level), 'data-level': level }, level[0].toUpperCase() + level.slice(1))));
   const panel = h('section.bench', { 'aria-label': 'Speed test' }, h('h2', {}, 'Speed test'), intro, levels, status, output, h('div.actions', {}, main, copy));
   document.getElementById('ui').append(panel);

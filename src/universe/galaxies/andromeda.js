@@ -11,6 +11,7 @@ import { offsetIn } from '../tilt.js';
 import { addGiants, createCompanion } from './companion.js';
 import { file } from './file.js';
 import { loadKnots } from './knots.js';
+import { greatness, height, share, sprinkle } from './sprinkle.js';
 
 // Everything in thousands of light-years.
 const MATTER = `
@@ -73,6 +74,14 @@ function addSwarm(bag) {
 export async function create(ctx, place) {
   const bag = await loadKnots(file('andromeda.bin'), 90);
   addSwarm(bag);
+  // Young clusters in the rings, too small for a survey to tell apart.
+  await sprinkle(bag, file('andromeda.webp'), {
+    half: 88, channel: 1, power: 2.6, count: 13000 * share(ctx.settings), seed: 224,
+    dot: (random) => {
+      const great = greatness(random);
+      return { z: height(random, 0.25), color: [0.48 + 0.3 * random(), 0.72, 1], size: 0.04 * great ** 0.3, light: 0.13 * great ** 0.8 };
+    },
+  });
   // Messier 32 is small, dense and golden; Messier 110 wide and faint, with a few last clouds of dust.
   const own = (axes) => axes.map((axis) => offsetIn(ANDROMEDA_AXES, axis));
   const at = ({ at: spot }) => offsetIn(ANDROMEDA_AXES, spot, place).map((ly) => ly / 1000);
