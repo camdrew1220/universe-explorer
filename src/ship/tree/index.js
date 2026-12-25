@@ -21,7 +21,7 @@ const SAP = { forward: new THREE.Color(0.05, 0.95, 0.6), ftl: new THREE.Color(0.
 // At the ending everything the ship lights dims, and rises and falls together, as slowly as breath in sleep.
 const BLOOM = new THREE.Color(0.95, 0.34, 0.62);
 const BREATH_SECONDS = 10;
-const DIMMED = Object.freeze({ bloom: [0.14, 0.62], sap: 0.26, starlight: 0.38 });
+const DIMMED = Object.freeze({ bloom: [0.14, 0.62], sap: 0.17, starlight: 0.29 });
 
 const FRAMING = Object.freeze({
   chase: Object.freeze({ up: 4.6, back: 50, side: 24.5 }), // low and to the left, clear of the planet ahead and Saturn's rings

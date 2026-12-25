@@ -77,12 +77,30 @@ const GLSL = `${SWARM}
     float m = smoothstep(0.42, 0.95, mid.a), f = smoothstep(0.42, 0.95, fine.a), g = smoothstep(0.42, 0.95, grain.a);
     float thread = (0.15 + 1.3 * smoothstep(0.40, 0.66, mid.b)) * (0.10 + 1.7 * f) * (0.25 + 1.4 * g);
 
+    // Around the hearts the dust has settled into two warped rings that cross each other, one from each galaxy, as in
+    // Centaurus A. From any side they are dark bands across the glow, and there is no loose dust to make holes in it.
+    float core = smoothstep(80.0, 45.0, length(p)), arcs = 0.0;
+    if (core > 0.0) {
+      vec3 bent = p + (broad.rgb - 0.5) * 13.0 + (mid.rgb - 0.5) * 3.0;
+      for (int i = 0; i < 2; i++) {
+        vec3 q = i == 0 ? vec3(bent.x, 0.866 * bent.y + 0.5 * bent.z, 0.866 * bent.z - 0.5 * bent.y) : vec3(0.643 * bent.x - 0.766 * bent.z, bent.y, 0.643 * bent.z + 0.766 * bent.x);
+        float rho = length(q.xy), turn = atan(q.y, q.x);
+        float off = (q.z - 0.16 * rho * sin(turn + 0.045 * rho + float(i) * 2.0)) / (1.1 + 0.045 * rho);
+        float ring = i == 0 ? smoothstep(4.0, 9.0, rho) * smoothstep(48.0, 26.0, rho) : smoothstep(12.0, 18.0, rho) * smoothstep(62.0, 38.0, rho);
+        arcs += exp(-off * off) * ring * (0.30 + 1.0 * f + 0.5 * m);
+      }
+      arcs = min(arcs, 1.3);
+    }
+
     // Old stars: gold where they crowd. Each galaxy keeps its own color in its tail: one was old, one young, one in between.
     float crowd = pow(stars.w, 0.95) / (1.0 + 0.9 * sqrt(stars.w)); // the eye is not blinded by the middle
     vec3 kin = (stars.x * vec3(1.0, 0.74, 0.52) + stars.y * vec3(0.42, 0.62, 1.0) + stars.z * vec3(0.62, 0.42, 1.0) + vec3(1.0, 0.64, 0.42) * 1e-5) / (stars.x + stars.y + stars.z + 1e-5);
     vec3 old = mix(kin, vec3(1.0, 0.62, 0.28), smoothstep(0.01, 0.10, stars.w));
     crowd *= smoothstep(5e-5, 6e-3, stars.w); // where only a few are left, they are single dots and no haze
-    light += old * crowd * (0.05 + 0.17 * f + 0.12 * g);
+    // In the tails the stars are few enough to be told apart, so there they are dots, and this is only the shimmer between them.
+    float thin = smoothstep(0.05, 0.004, stars.w);
+    crowd *= mix(1.0, 0.22 + 0.75 * smoothstep(0.38, 0.66, broad.b * 0.35 + mid.b * 0.35 + fine.b * 0.3), core);
+    light += old * crowd * mix(0.03 + 0.19 * f * (0.4 + mid.b * 1.2) + 0.10 * g, (0.012 + 0.22 * f * (0.3 + g) + 0.10 * smoothstep(0.45, 0.7, mid.b)) * 0.75, thin);
 
     // Young stars, along the threads of the gas, and in bursts where it is squeezed hardest.
     float young = pow(gas, 0.66) / (1.0 + 9.0 * sqrt(gas));
@@ -96,10 +114,12 @@ const GLSL = `${SWARM}
     light += mix(vec3(1.0, 0.035, 0.07), vec3(1.0, 0.22, 0.10), f * g) * shock * thread * (0.35 + thread) * 30.0;
 
     // Dust, torn out with the gas: lanes across the bright middle.
-    float lane = max(smoothstep(0.58, 0.90, broad.a), 0.45 * smoothstep(0.55, 0.92, mid.a) * smoothstep(0.3, 0.05, stars.w)) * (0.25 + 1.1 * f + 0.4 * g);
+    float lane = max(smoothstep(0.55, 1.05, broad.a + (fine.b - 0.5) * 0.35), 0.45 * smoothstep(0.55, 0.92, mid.a) * smoothstep(0.10, 0.01, stars.w)) * (0.25 + 1.1 * f + 0.4 * g);
+    lane *= 1.0 - core;
     float soot = min(lane, 1.0) * smoothstep(0.003, 0.05, gas) * smoothstep(1.0, 9.0, length(p));
     dust = pow(gas, 0.62) * soot * 13.0 * vec3(0.60, 1.0, 1.5);
-    light *= 1.0 - 0.85 * soot; // stars glow between the clouds, not in them
+    dust += arcs * core * 0.75 * vec3(0.55, 1.0, 1.6);
+    light *= 1.0 - 0.85 * max(soot, min(arcs, 1.0) * core); // stars glow between the clouds, not in them
   }`;
 
 /** Single clusters: blue ones born where gas was squeezed, pink clouds around the youngest, and old stars in the tails. */
@@ -114,11 +134,12 @@ function clusters({ count, positions, from, gas }, share) {
     const far = Math.min(1, Math.hypot(...at) / 90); // in the crowded middle, single stars are lost in the glow
     if (gas[i] && luck < 0.06) {
       const great = Math.min(9, (1 - random()) ** -0.6);
-      const pink = random() < 0.2;
+      const pink = random() < 0.05 + 0.15 * far;
       bag.add(at, pink ? [1, 0.16, 0.30] : [0.36 + 0.2 * random(), 0.62, 1], (pink ? 0.2 : 0.085) * great ** 0.4, (0.10 + 0.26 * far) * great ** 0.6, !pink);
     } else if (random() < 0.25 + 0.75 * far) {
       const great = Math.min(26, (1 - random()) ** -0.62);
-      bag.add(at, [[1, 0.74, 0.50], [0.58, 0.76, 1], [0.92, 0.72, 1]][from[i]], 0.12, (0.012 + 0.12 * far) * great, true);
+      const heat = random();
+      bag.add(at, [[1, 0.62 + 0.24 * heat, 0.34 + 0.32 * heat], [0.46 + 0.3 * heat, 0.70 + 0.12 * heat, 1], [0.92, 0.66 + 0.16 * heat, 1]][from[i]], 0.12, (0.012 + 0.18 * far) * great, true);
     }
   }
   // Bursts: where gas was squeezed, whole crowds of clusters were born at once. They follow the streams their gas is in.
@@ -142,7 +163,7 @@ function clusters({ count, positions, from, gas }, share) {
       if (near <= 0 || random() > near * rich * 3 * share) continue;
       for (let n = 0; n < 3; n++) {
         const great = Math.min(10, (1 - random()) ** -0.6);
-        const pink = random() < 0.09;
+        const pink = random() < 0.05;
         bag.add(at.map((x) => x + bell() * 0.4), pink ? [1, 0.10, 0.24] : [0.12 + 0.2 * random(), 0.42, 1], (pink ? 0.26 : 0.07) * great ** 0.4, (pink ? 0.16 : 0.26) * great ** 0.55, !pink);
       }
     }

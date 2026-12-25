@@ -118,6 +118,32 @@ function swarmOf(all, random, bell) {
   return { count: arms.length, positions, channel: (i) => arms[i] };
 }
 
+/** Fine threads of gas wound around each strand: what makes a tentacle look like silk and not like a string. */
+function silk(bag, all, random, bell, share) {
+  for (const { points, width, arm, young } of all) {
+    const many = Math.max(1, Math.round((arm ? 1 : 1.4 + 2.2 * young) * share));
+    for (let n = 0; n < many; n++) {
+      const phase = 6.283 * random(), turns = (0.05 + 0.10 * random()) * (random() < 0.5 ? 1 : -1), rich = 0.12 + 1.0 * random() ** 3;
+      const from = Math.floor(points.length * 0.35 * random() ** 2), to = Math.floor(points.length * (0.55 + 0.45 * random()));
+      const fine = 0.24 + 0.34 * random();
+      let clot = 1;
+      for (let i = from; i < to - 1; i++) {
+        const [a, b] = [points[i], points[i + 1]];
+        const steps = Math.ceil(3 / (fine * 2.3));
+        for (let k = 0; k < steps; k++) {
+          const t = k / steps, along = i + t;
+          const wide = width * (0.9 + 0.7 * Math.sin(along * 0.11 + phase)) * (1 + 0.5 * a[3]);
+          clot = Math.max(0.02, clot + (random() - 0.5) * 0.5 + (0.9 - clot) * 0.03);
+          const fade = Math.min(1, (along - from) / 10) * Math.min(1, (to - along) / 22);
+          const at = [0, 1, 2].map((q) => a[q] + (b[q] - a[q]) * t);
+          bag.add([at[0] + wide * Math.cos(along * turns + phase), at[1] + wide * Math.sin(along * turns + phase), at[2]],
+            [0.52 + 0.22 * a[3], 0.74 - 0.10 * a[3], 1], fine, (0.075 * rich * clot * fade * (arm ? 0.6 : 1)) / share ** 0.5);
+        }
+      }
+    }
+  }
+}
+
 /** Newborn clusters: beads along the strands, blue, some still in a pink cloud. And the older stars of the bell. */
 function newborn(all, random, bell, share) {
   const bag = makeDots();
@@ -146,6 +172,7 @@ function newborn(all, random, bell, share) {
       }
     }
   }
+  silk(bag, all, random, bell, share);
   // The veils are made of stars, so up close they break up into clusters.
   for (let i = 0; i < 15000 * share; i++) {
     const [wide, high, lift, low] = [[110, 104, 0, -0.1], [106, 92, 1, -0.1], [97, 76, 6, 0.15], [80, 57, 14, 0.25], [46, 40, 26, 0]][Math.floor(random() * 5)];
