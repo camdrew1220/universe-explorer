@@ -8,7 +8,9 @@ import * as THREE from 'three';
 import { displacementKm, toFrame, KM_PER_MPC } from '../../core/frames.js';
 import { dot } from '../../core/vec3.js';
 import { EDGE_AXES } from '../../universe/places/edge.js';
+import { MOMENTS } from '../timeline.js';
 import { neighbors } from './neighbors.js';
+import { MIST_OVER, mistOver } from './mist.js';
 import { PORTRAIT } from './portrait.js';
 import { WEB_BLOCK_MPC } from '../../universe/catalog.js';
 import { COLUMNS, findThreads, largestThreads, threadsAround } from './threads.js';
@@ -16,8 +18,8 @@ import { COLUMNS, findThreads, largestThreads, threadsAround } from './threads.j
 /** Pixels along a side of the cube, and how far the threads in it reach. */
 const LEVELS = { low: { face: 768, reach: 190 }, medium: { face: 1024, reach: 260 }, high: { face: 2048, reach: 330 } };
 const THREADS_AT_ONCE = 6000;
-const LEAST_AROUND = 9; // galaxies upstream: a thread with fewer is left out
-const THREADS = 0.28; // how bright the threads are: a hint, no more
+const LEAST_AROUND = 40; // galaxies upstream: a thread with fewer is left out
+const THREADS = 0.11; // how bright the threads are: barely there
 const BENDS = 10; // pieces in each thread
 const NEAR_MPC = [400, 120]; // from the resting place: where the galaxies show if no journey says otherwise
 const WIDEST = 1.35; // radii that a galaxy's picture covers
@@ -68,14 +70,12 @@ const THREAD_VERTEX = `
     // 1 for the thinnest, about 10 for the largest. Each grows into the one it joins, or fades where all of them meet.
     float order = mix(log(start.w), log(end.w > 0.0 ? end.w : start.w), t * t) / log(2.0);
     float meets = end.w > 0.0 ? 1.0 : 1.0 - smoothstep(0.35, 1.0, t);
-    float wide = 0.55 + 0.30 * order;      // megaparsecs, to the edge of its glow
+    float wide = 1.1 + 0.55 * order;      // megaparsecs, to the edge of its glow
     float px = wide / far * uFocal, drawn = max(px, 2.2);
     vec3 side = normalize(cross(run, at));
     gl_Position = uSide * vec4(at / far * 10.0 + side * position.y * drawn / uFocal * 10.0, 1.0);
     float along = length(cross(normalize(run), at / far)); // seen from its end it would be a bright dot
-    vec3 tint = mix(vec3(0.15, 0.32, 0.85), vec3(0.46, 0.30, 0.66), smoothstep(2.0, 6.5, order));
-    tint = mix(tint, vec3(1.0, 0.58, 0.34), 0.85 * smoothstep(5.0, 9.0, order));
-    tint = mix(tint, vec3(0.62, 0.26, 0.26), 0.6 * smoothstep(110.0, 330.0, far));
+    vec3 tint = mix(vec3(0.30, 0.40, 0.62), vec3(0.80, 0.56, 0.44), smoothstep(5.0, 10.0, order));
     vColor = tint * uShown * meets * (0.0030 + 0.0019 * order * order) * (px / drawn) * smoothstep(0.03, 0.45, along)
       * smoothstep(55.0, 160.0, far) * 0.9 * smoothstep(uFarthest, uFarthest * 0.55, far) * (0.4 + 0.6 * exp(-far / 200.0));
     // Left out as a whole or not at all: with one end missing, the rest would be a streak across the view.
@@ -101,11 +101,11 @@ const THREAD_FRAGMENT = `
     float sway = textureLod(uNoise, vec3(vAt.x * 0.030, seed, 0.3), vLod).r - 0.5;
     y += sway * 0.9;
     vec2 fine = textureLod(uNoise, vec3(vAt.x * 0.022, y * 0.42 + seed, 0.7), vLod).ab - 0.5;
-    float fibers = exp(-abs(fine.x) * 15.0) * 1.5 + 0.38 + 1.3 * fine.y;
+    float fibers = exp(-abs(fine.x) * 6.0) * 0.5 + 0.55 + 0.7 * fine.y;
     // The smallest begin softly, not cut off.
     float over = max(1.0 - vEnds, 0.0);
     float d = y * y + over * over * 0.7;
-    float light = (exp(-d * 34.0) * 0.55 + exp(-d * 7.0)) * max(fibers, 0.05) * smoothstep(1.0, 0.45, length(vec2(vAt.y, over)));
+    float light = exp(-d * 5.0) * max(fibers, 0.05) * smoothstep(1.0, 0.45, length(vec2(vAt.y, over)));
     outColor = vec4(vColor * light, 0.0);
   }`;
 
@@ -169,7 +169,7 @@ function createGroup(ctx, toView) {
   const quad = new THREE.InstancedBufferGeometry();
   quad.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3));
   quad.setIndex([0, 1, 2, 1, 3, 2]);
-  const columns = { place: 4, axis: 3, kind: 4 };
+  const columns = { place: 4, axis: 4, kind: 4 };
   const data = Object.fromEntries(Object.entries(columns).map(([name, size]) => [name, new Float32Array(list.length * size)]));
   const [x, y, z, n, side, up] = Array.from({ length: 6 }, () => new THREE.Vector3());
   list.forEach((one, i) => {
@@ -180,22 +180,22 @@ function createGroup(ctx, toView) {
     x.copy(side).multiplyScalar(Math.cos(one.lean)).addScaledVector(up, Math.sin(one.lean));
     n.copy(z).multiplyScalar(one.open).addScaledVector(x, Math.sqrt(1 - one.open ** 2) * (one.luck < 0.5 ? 1 : -1));
     data.place.set([one.x, one.y, one.z, one.radius], i * 4);
-    data.axis.set([n.x, n.y, n.z], i * 3);
+    data.axis.set([n.x, n.y, n.z, one.passed ? 1 : 0], i * 4);
     data.kind.set([one.kind, one.red, one.luck, one.glow], i * 4);
   });
   for (const [name, size] of Object.entries(columns)) quad.setAttribute(name, new THREE.InstancedBufferAttribute(data[name], size));
   quad.instanceCount = list.length;
   const uniforms = {
-    uNoise: { value: ctx.noise }, uToView: { value: toView }, uEye: { value: y }, focal: { value: 1000 }, uShown: { value: 0 }, uScreen: { value: new THREE.Vector2() },
+    uNoise: { value: ctx.noise }, uToView: { value: toView }, uEye: { value: y }, focal: { value: 1000 }, uShown: { value: 0 }, uPassed: { value: 0 }, uScreen: { value: new THREE.Vector2() }, ...mistOver,
   };
   const mesh = new THREE.Mesh(quad, new THREE.ShaderMaterial({
     ...blending, uniforms,
     vertexShader: `
       attribute vec4 place, kind;
-      attribute vec3 axis;
+      attribute vec4 axis; // and is it one of those passed on the way in?
       uniform mat3 uToView; // from the place's own axes
       uniform vec3 uEye;    // in them, in megaparsecs
-      uniform float focal, uShown;
+      uniform float focal, uShown, uPassed;
       uniform vec2 uScreen;
       varying vec2 vAt;
       varying vec3 vNormal;
@@ -209,9 +209,9 @@ function createGroup(ctx, toView) {
         vKind = kind;
         vSpot = max(vPx * 0.16, 0.62);
         // Too small to draw is dimmer instead. About to be flown into, it melts away: there is nothing inside a picture.
-        vLight = uShown * kind.w * pow(min(1.0, vPx * 0.16 / vSpot), 1.6) * smoothstep(1.6, 0.6, place.w / mpc);
+        vLight = uShown * mix(1.0, uPassed, axis.w) * kind.w * pow(min(1.0, vPx * 0.16 / vSpot), 1.6) * smoothstep(1.6, 0.6, place.w / mpc);
         vec3 toEye = -ray, side = normalize(cross(vec3(0.0, 1.0, 0.0), toEye)), up = cross(toEye, side);
-        vec3 n = uToView * axis;
+        vec3 n = uToView * axis.xyz;
         vNormal = vec3(dot(n, side), dot(n, up), dot(n, toEye));
         float reach = max(vPx * ${WIDEST.toFixed(2)}, vSpot * 4.0);
         vAt = position.xy * reach;
@@ -223,16 +223,18 @@ function createGroup(ctx, toView) {
       varying vec3 vNormal;
       varying vec4 vKind;
       varying float vPx, vLight, vSpot;
+      uniform vec2 uScreen;
       ${PORTRAIT}
+      ${MIST_OVER}
       void main() {
         vec3 light = mix(vec3(0.72, 0.82, 1.0), vec3(1.0, 0.80, 0.56), smoothstep(0.05, 0.6, vKind.y)) * exp(-0.5 * dot(vAt, vAt) / (vSpot * vSpot)) * 0.6;
         float open = smoothstep(2.5, 6.0, vPx);
         if (open > 0.0) light = mix(light, portrait(vAt / vPx, normalize(vNormal), int(vKind.x + 0.5), vKind.y, vKind.z, vPx), open);
-        gl_FragColor = vec4(light * vLight, 1.0);
+        gl_FragColor = vec4(light * vLight * throughMist(gl_FragCoord.xy / uScreen), 1.0);
       }`,
   }));
   mesh.frustumCulled = false;
-  mesh.renderOrder = 2;
+  mesh.renderOrder = 300; // over the cloud of the wall, which hides them itself where it must
   return { mesh, uniforms };
 }
 
@@ -347,6 +349,7 @@ export async function create(ctx, place) {
       group.uniforms.focal.value = view.focalPx();
       group.uniforms.uScreen.value.set(width * pixelRatio, height * pixelRatio);
       group.uniforms.uShown.value = shown;
+      group.uniforms.uPassed.value = phase === 'out' ? 1 - smooth(MOMENTS.out.turns, MOMENTS.out.turns + 1.5, ctx.journey.time) : 0;
       group.mesh.visible = shown > 0;
     },
     dispose() {

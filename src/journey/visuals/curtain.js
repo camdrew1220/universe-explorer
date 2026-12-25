@@ -1,8 +1,8 @@
-// Darkness over the whole picture, 0 to 1.
+// Darkness over the whole picture, 0 to 1. What else is drawn in front of the ship is under it.
 
 import * as THREE from 'three';
 
-export function createCurtain(view) {
+export function createCurtain(view, ...others) {
   const layer = view.addLayer({ name: 'curtain', order: 100, near: 0.1, far: 10, flat: true });
   const uDark = { value: 0 };
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
@@ -12,7 +12,8 @@ export function createCurtain(view) {
   }));
   mesh.frustumCulled = false;
   mesh.visible = false;
-  layer.scene.add(mesh);
+  mesh.renderOrder = 1;
+  layer.scene.add(...others, mesh);
   return {
     update(dark) {
       uDark.value = dark * dark * (3 - 2 * dark);

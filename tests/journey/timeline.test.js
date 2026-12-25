@@ -37,7 +37,8 @@ test('the story tells itself: the past fades before the wall, and home is gone b
   assert.ok(dark.past === 0 && dark.today === 0 && dark.beyond === 0 && dark.wall > 0.2, 'nothing but the wall');
   assert.equal(lightsAt('out', out.facesHome).home, 1);
   const gone = lightsAt('out', out.gone);
-  assert.ok(gone.home === 0 && gone.sunk === 1 && gone.red === 1 && gone.bank > 0.8);
+  assert.ok(gone.home === 0 && gone.sunk === 1 && gone.red === 1 && gone.mist === 1);
+  assert.ok(gone.bank > lightsAt('out', out.facesHome).bank * 1.5, 'the cloud brightens as home goes out');
   assert.equal(lightsAt('still', 30).home, 0);
   assert.ok(lightsAt('still', MOMENTS.still.homeIsBack).home > 0.8 && lightsAt('still', 600).home > 0.8);
 });

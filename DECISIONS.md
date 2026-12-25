@@ -502,7 +502,7 @@ It replaces the ending. The edge is no destination any more: nothing names it, a
 - **With reduced motion** eight still views follow each other on the way out and eight on the way home, with slow fades.
 - **The threads no longer show during the flight,** and at the place itself only the strongest are left, at about a quarter of their light.
 - **The view the player had is kept.** Whoever starts in the cockpit stays in it.
-- **Known limits:** the pictures are a first version. The wall and the mist are flat, the galaxies on the way are plain, and nothing yet draws the eye toward home when it returns outside the view.
+- The pictures of this first version were replaced: see “The Last Journey: pictures”.
 
 ## The Last Journey: music, ship and controls
 
@@ -521,3 +521,19 @@ It replaces the ending. The edge is no destination any more: nothing names it, a
 - **The place is called "Beyond the Oldest Light",** because the point is that there is no edge. Its card has a line each for what is real, Modeled and Imagined.
 - **Fixed on the way: the simple ship was black everywhere beyond the galaxy.** The light it gets from the nearest star had numbers too large for the graphics card. Past 100 light-years the light now stands nearer and is as much weaker.
 - **Known limits:** nobody has listened to the music on real speakers yet; its loudness is measured by `tools/sound.mjs`.
+
+## The Last Journey: pictures
+
+- **The wall is one cloud with a front and a back.** The ship flies into it, through it and out of it, and after the turn looks back at the very same cloud. That is what says “home is behind the wall” without a word. Three separate pictures (wall, mist, glow) could not.
+- **The cloud has a measure of its own.** The ship slows down ten-thousandfold while it crosses, and no cloud could keep its shape through that. So `crossing.js` says how deep in it the ship is, at a pace the eye can follow. The true distances still rule everything else.
+- **Home hangs in a gap that closes.** The gap is dark, so one warm point is all there is to look at. Then the point reddens and the cloud closes over it. The cloud is dim while home shines, and brightens as it goes out.
+- **The wall is seen coming for half a minute.** Its ripples are drawn at every size at once, so they keep growing toward the ship however far away it still is. It is brightest where it is nearest, straight away from home, which follows from its true shape.
+- **A little mist drifts between the camera and the ship,** or the ship would look cut out and pasted on.
+- **Three herds of galaxies on the way out.** The ship speeds up from millions to a billion light-years a second. Each herd is sparser and larger than the one before, so they pass at about the same pace. They are drawn 350 to 6,500 times too large, which the card says in words. This replaces the “hundreds of times” above.
+- **What they look like follows their redshift.** Spirals and old round galaxies up to a redshift of about 1; then clumps, chains, tadpoles and pairs that tear at each other; small red dots from about 4; the first stars, each in a bubble it has burned into the gas, from about 10; nothing beyond about 20. No galaxy is seen among the first stars, and nothing at all for some seconds before the wall fills the view.
+- **Young galaxies are blue, not red.** Their light reaches Earth reddened, and telescopes translate it back. The same is done here.
+- **The place beyond is a rich group instead of a loose one,** with 21 large galaxies set by hand. About 130 more stand along the last of the way in, so that there are galaxies to see the moment the mist parts. They are left out once they lie behind the ship, because home has to hang there alone.
+- **The threads are barely there:** far fewer, twice as wide, without fibers and without purple.
+- **When home returns, waves of its light cross the sky,** one with every breath of the ship. From any view they come from home's side.
+- **The way back leads through the gap,** which has become a tunnel with home at its end.
+- **Known limits:** nothing was timed on a real graphics card or seen in Safari. While the gap closes the cloud is a little soft, because it changes in every frame; it sharpens as soon as it is still.

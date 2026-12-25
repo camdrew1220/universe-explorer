@@ -34,9 +34,13 @@ test('the edge lies where the oldest light we see comes from', () => {
 
 test('nothing stands in front of home, or on top of the ship', () => {
   const all = neighbors();
-  assert.equal(all.length, 365);
-  for (const { x, y, z, radius } of all) {
+  assert.ok(all.length > 400 && all.filter(({ passed }) => passed).length > 60);
+  for (const { x, y, z, radius, passed } of all) {
     const mpc = Math.hypot(x, y, z);
+    if (passed) { // the ship flies in along this line, so it may touch none, and they are gone before it turns
+      assert.ok(z > 0.5 && Math.hypot(x, y) > radius * 1.5);
+      continue;
+    }
     assert.ok(mpc >= 0.25 && radius / mpc < 0.15);
     assert.ok(Math.acos(z / mpc) - Math.asin(radius / mpc) > (20 * Math.PI) / 180);
   }

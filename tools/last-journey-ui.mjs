@@ -85,9 +85,10 @@ try {
   await until(() => !document.querySelector('#ui').classList.contains('is-away'));
   await page.waitForTimeout(900);
   assert.ok((await showing()).length > 2, 'the top of the screen does');
-  await picture('stillness-display');
-  // It says where this is and how to get home, and leaves out what has no meaning here.
+  // It says where this is and how to get home, and leaves out what has no meaning here. Read it at
+  // once: it goes away after a few seconds, and a picture can take that long without a graphics card.
   const words = await page.locator('#ui').innerText();
+  await picture('stillness-display');
   assert.match(words, /Beyond the Oldest Light/);
   assert.match(words, /Go home/);
   assert.doesNotMatch(words, /Destinations|Telescope|Choose a destination|light speed|Impossible/);
@@ -111,7 +112,7 @@ try {
   await page.mouse.move(400, 300);
   await page.mouse.down();
   await page.mouse.move(520, 320, { steps: 4 });
-  assert.ok(await run(() => explorer.flight.state.looking));
+  await until(() => explorer.flight.state.looking);
   await page.mouse.up();
   await until(() => document.body.classList.contains('is-resting'));
 

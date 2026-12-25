@@ -277,3 +277,15 @@ test('the cockpit can look sideways but not straight back', () => {
   assert.ok(inCockpitView(orientation, headingOf(orientation)));
   assert.ok(!inCockpitView(orientation, scale(headingOf(orientation), -1)));
 });
+
+test('a frame that takes a second does not pull the view back while the mouse button is down', () => {
+  const cameras = createCameras(50);
+  const orientation = quatIdentity();
+  const options = { mode: 'chase', framing };
+  cameras.update(1, orientation, options);
+  cameras.look(1, 0, true);
+  cameras.update(1.2, orientation, options);
+  assert.ok(cameras.isLooking);
+  for (let i = 0; i < 5; i++) { cameras.look(0, 0, false); cameras.update(1.2, orientation, options); }
+  assert.ok(!cameras.isLooking, 'it eases back once let go');
+});
