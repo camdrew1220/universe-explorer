@@ -38,6 +38,7 @@ const GO_HOME_SECONDS = 30; // unless another Cruise is chosen
 // Steering is gentle there, and the throttle glides among the galaxies, whatever speed was chosen before.
 const DRIFT = Object.freeze({ kmS: 1.2e16, turn: 0.0032, sway: 0.0011 });
 const GENTLE = Object.freeze({ turn: 0.4, kmS: 2.4e17 });
+const CARRIED = 0.3; // how hard the ship seems to work on the fall home
 const STILL_KEYS = ['Home', 'KeyC', 'KeyX', 'Space']; // the only ones that do anything there
 const LONG_WAIT_S = 1800; // a place picked through the telescope is reached by Cruise if the chosen speed would take longer
 const NO_AIM = Object.freeze({ pitch: 0, yaw: 0, dragYaw: 0, dragPitch: 0, lookYaw: 0, lookPitch: 0, looking: false, dragging: false, wheel: 0 });
@@ -593,6 +594,7 @@ export function createFlight(ctx) {
       if (standing === 'last') standing = null;
       clock = time;
       let axes = controls.read();
+      if ((ctx.journey?.phase ?? 'off') !== 'off') { axes.telescope = false; telescopeKept = false; } // it would look for places by name
       if (!axes.telescope) telescopeSpent = false;
       telescope.set((axes.telescope && !telescopeSpent) || telescopeKept);
       if (telescope.isOn) {
@@ -612,7 +614,9 @@ export function createFlight(ctx) {
       offerSpeeds();
 
       const calm = ctx.journey?.lights.calm ?? 0;
-      const effort = speedEffort(state.speedKmS) * (1 - calm); // in the quiet nothing works, however fast it goes
+      const isGoingHome = ctx.journey?.phase === 'home';
+      // In the quiet nothing works, however fast it goes. On the way home it is carried, so its roots stay soft and green, and its blossoms are what shines.
+      const effort = speedEffort(state.speedKmS) * (1 - calm) * (isGoingHome ? CARRIED : 1);
       const selected = getSpeed(state.speedId).kmPerSecond;
       // Faster settings burn brighter. A cruise has no setting, so it follows the real speed.
       const power = plan?.cruise || rider || calm > 0
@@ -648,7 +652,7 @@ export function createFlight(ctx) {
       view.place(ship.root, state.position);
       ship.root.quaternion.copy(state.orientation);
       ship.update({
-        dt, time, power, effort, calm, ftl: state.speedKmS > LIGHT_SPEED_KM_S && calm < 0.5,
+        dt, time, power, effort, calm, breath: ctx.journey?.breath, awake: ctx.journey?.lights.awake, ftl: state.speedKmS > LIGHT_SPEED_KM_S && calm < 0.5 && !isGoingHome,
         speedKmS: state.speedKmS, throttle: state.throttle, reverse: backing, reducedMotion,
         inCockpit: state.cameraMode === 'cockpit', light,
       });

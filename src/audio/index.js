@@ -5,7 +5,10 @@
 
 import { FINE_SPEEDS, SPEEDS } from '../core/speeds.js';
 import { LIGHT_SPEED_KM_S } from '../core/units.js';
+import { createJourneyConductor } from './journey.js';
+import { engineAt } from './journey-score.js';
 import { createMixer } from './mixer.js';
+import { GALAXIES_NEEDED } from '../journey/progress.js';
 import { distanceKm } from '../core/frames.js';
 import { currentPlace, galacticPlace } from '../core/navigation.js';
 import { createMusic } from './music.js';
@@ -18,7 +21,6 @@ const CUES = ['target', 'departed', 'arrived', 'canceled', 'blocked', 'jumped', 
 const VOLUME_KEYS = ['masterVolume', 'musicVolume', 'effectsVolume', 'muted'];
 const LOOK_AGAIN_SECONDS = 0.5; // how often to ask what is nearby
 const SETTLE_SECONDS = 2.5; // a place flown past in less than this does not change the music
-const EDGE_CALM = 0.35; // from here on there are only single notes
 const SPEED_ORDER = [...FINE_SPEEDS, ...SPEEDS].map((speed) => speed.id);
 
 export function createAudio(ctx) {
@@ -69,6 +71,8 @@ export function createAudio(ctx) {
       cue(name);
     });
   }
+  // The third galaxy: the symbol of The Last Journey appears, with the note that will stand for home.
+  events.on('journey:visited', ({ count }) => { if (count === GALAXIES_NEEDED) cue('found'); });
   events.on('flight:speed', ({ speedId }) => cue('speed', { step: SPEED_ORDER.indexOf(speedId) }));
 
   /** The planet a place belongs to: moons share their planet's music. */
@@ -83,13 +87,10 @@ export function createAudio(ctx) {
   let lookedAt = -Infinity;
   let cathedral = null; // the title's instruments, while in that region
 
-  /** How far everything has quieted on The Last Journey, 0 to 1. */
-  const calm = () => ctx.journey?.lights.calm ?? 0;
-
   function moodHere() {
     const { state } = ctx.flight;
     const here = currentPlace(state, ctx.atlas);
-    if (calm() > EDGE_CALM) return 'edge';
+    if (ctx.journey?.phase === 'still') return 'edge'; // only single notes
     if (here.away) return moodAmongStars(here, galacticPlace(state.position).centerLy);
     const planet = planetOf(state.nearestId);
     const known = moodFor(planet.id, state.altitudeKm, planet.radiusKm);
@@ -119,14 +120,15 @@ export function createAudio(ctx) {
     music ??= createMusic(sound.context, sound.mixer.music, { firstMove });
     music.update(MOODS[mood]);
   }
-  function stopFlightMusic() {
-    music?.stop();
+  function stopFlightMusic(seconds) {
+    music?.stop(seconds);
     cathedral?.finish();
     music = cathedral = mood = null;
     next = { mood: null, since: 0 };
   }
 
   const conductor = createTitleConductor(ctx);
+  const journeyConductor = createJourneyConductor(ctx);
 
   return {
     /** Starts sound. The browser allows it only inside a click, tap or key press. */
@@ -139,6 +141,7 @@ export function createAudio(ctx) {
       const settling = conductor.update(sound?.context.state === 'running' ? sound : null);
       if (sound?.context.state !== 'running') return;
       if (titleOn()) {
+        journeyConductor.update(sound); // it ends when the title is played again
         // Near the end of the dive the flight music begins under the last chord.
         if (settling && ctx.flight) playFlightMusic(0);
         else if (!settling && (music || cathedral)) stopFlightMusic();
@@ -146,11 +149,13 @@ export function createAudio(ctx) {
         return;
       }
       if (!ctx.flight) return;
-      playFlightMusic();
+      const { phase = 'off', time } = ctx.journey ?? {};
+      if (journeyConductor.update(sound)) playFlightMusic(phase === 'home' ? 0 : null);
+      else if (music || cathedral) stopFlightMusic(6);
       ship ??= createShipSound(sound.context, sound.mixer.effects);
       const { speedKmS } = ctx.flight.state;
       ship.setEngine(speedKmS, speedKmS > LIGHT_SPEED_KM_S * 1.001);
-      ship.setPresence(1 - calm());
+      ship.setPresence(engineAt(phase, time));
     },
   };
 }

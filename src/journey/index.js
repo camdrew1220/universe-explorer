@@ -14,7 +14,7 @@ import { createFall } from './fall.js';
 import { lightsAt as cityLightsAt } from './night-lights.js';
 import { createWayOut } from './path.js';
 import { createProgress } from './progress.js';
-import { MOMENTS, OUT_PARTS, createJourneyClock } from './timeline.js';
+import { BREATH_SECONDS, MOMENTS, OUT_PARTS, breathAt, createJourneyClock } from './timeline.js';
 
 const BEYOND_LY = 3.6e10; // from out here the way out starts at the wall, because the rest of it lies behind the ship
 const HOME_SEEN = 0.25; // how bright the point of home must be to be clicked or flown to
@@ -47,6 +47,7 @@ export function createJourney(ctx) {
   let cut = false;
   let toward = 0; // seconds of flying toward home
   let away = false; // the viewer is in another window
+  let breathing = 0; // seconds into a breath
   let leaving = false; // it ends because the ship goes elsewhere
 
   addEventListener('blur', () => { away = true; });
@@ -90,6 +91,10 @@ export function createJourney(ctx) {
     get seconds() { return state.seconds; },
     /** Is the story standing still because the viewer left or something is loading? */
     get paused() { return state.phase !== 'off' && state.rate === 0; },
+    /** Has the viewer left the window? */
+    get away() { return state.phase !== 'off' && away; },
+    /** 0 to 1, slowly in and out: what is alive in the quiet follows this one breath. */
+    get breath() { return breathAt(breathing); },
 
     /** Earned, or unlocked in the settings. */
     get unlocked() { return isUnlocked(); },
@@ -172,6 +177,7 @@ export function createJourney(ctx) {
         if (journey.offered) load();
       }
       clock.update(frame.dt, { away, ready: isReady });
+      if (!away) breathing = (breathing + Math.min(frame.dt, 0.1)) % BREATH_SECONDS;
       if (state.cuts !== cutsBefore) { cutsBefore = state.cuts; cut = true; }
       if (way && (state.phase === 'still' || state.phase === 'off')) release();
       announce();

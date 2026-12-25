@@ -49,7 +49,7 @@ const WOOD_FRAGMENT = `
     float ao = vShade.x * (0.45 + 0.55 * bark.r);
 
     vec3 c = light(albedo, bumped, v, vP, sunAt(vP + n * 0.05), ao, 0.12 * (1.0 - moss));
-    c += albedo * uBloom * vShade.z * awake(vP) * (0.8 + 0.2 * sin(uPulse)) * mix(1.6, 0.9, uInside);
+    c += albedo * uBloom * vShade.z * awake(vP) * shine(vP) * (0.8 + 0.2 * sin(uPulse)) * mix(1.6, 0.9, uInside);
 
     // Sap glows down in the cracks, in slow waves that run from nose to roots.
     float crack = 1.0 - smoothstep(0.0, 0.4, bark.g);
@@ -299,8 +299,9 @@ export function createBlossoms(shared, blossoms) {
       varying vec3 vP; varying vec3 vN; varying vec4 vPetal; varying float vWake; // across, along, ring, pulse
       void main() {
         ${basis}
-        float wake = awake(spot.xyz);
-        float pulse = (0.5 + 0.5 * sin(uPulse + axis.w)) * wake;
+        float stir = stirred(spot.xyz);
+        float wake = awake(spot.xyz) * mix(uAsleep.y, 1.0, stir); // how far it is open
+        float pulse = (0.5 + 0.5 * stir * sin(uPulse + axis.w)) * wake; // asleep, they all breathe together
         float angle = petal + axis.w;
         vec3 out1 = x * cos(angle) + y * sin(angle);
         vec3 side = -x * sin(angle) + y * cos(angle);
@@ -320,7 +321,7 @@ export function createBlossoms(shared, blossoms) {
         }
         p = spot.xyz + p * spot.w * mix(0.55, 1.0, wake);
         vP = p;
-        vWake = wake;
+        vWake = awake(spot.xyz) * shine(spot.xyz);
         vPetal = vec4(position.x, position.y, position.z, pulse);
         //PROJECT
       }`,
@@ -364,7 +365,7 @@ export function createBlossoms(shared, blossoms) {
         vec3 v = normalize(uEye - center);
         vec3 x = normalize(cross(vec3(0.0, 1.0, 0.001), v)), y = cross(v, x);
         vec3 p = center + v * spot.w * 0.6 + (x * position.x + y * position.y) * spot.w * 2.4;
-        vWake = awake(spot.xyz);
+        vWake = awake(spot.xyz) * shine(spot.xyz);
         vGlow = vec3(position.xy, 0.5 + 0.5 * sin(uPulse + axis.w));
         //PROJECT
       }`,

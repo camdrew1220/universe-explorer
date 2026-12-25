@@ -69,6 +69,8 @@ const OFF = Object.freeze({
   red: 0,
   /** How deep the quiet is: the ship's lights dim and breathe, the engine and the music thin. */
   calm: 0,
+  /** How many of the ship's blossoms are awake, as a share: they fall asleep one by one, and wake one by one. */
+  awake: 1,
 });
 /** How strong each thing is, as [time, value] with smooth steps between. What is not listed stays as in OFF. */
 export const TRACKS = Object.freeze({
@@ -85,6 +87,7 @@ export const TRACKS = Object.freeze({
     red: [[85, 0], [91.5, 1]],
     oldest: [[80, 0], [95, 0.4]],
     calm: [[1, 0], [14, 0.6], [44, 1]],
+    awake: [[3, 1], [44, 0]],
   }),
   still: Object.freeze({
     display: [[0, 0]],
@@ -95,6 +98,7 @@ export const TRACKS = Object.freeze({
     red: [[0, 1], [62, 0.8], [72, 0.35]],
     oldest: [[0, 0.4], [40, 1]],
     calm: [[0, 1]],
+    awake: [[0, 0]],
   }),
   home: Object.freeze({
     display: [[MOMENTS.home.display - 0.2, 0], [MOMENTS.home.display, 1]],
@@ -108,6 +112,7 @@ export const TRACKS = Object.freeze({
     red: [[0, 0.35], [6, 0.5], [26, 0]],
     oldest: [[0, 1], [6, 0]],
     calm: [[0, 1], [26, 1], [56, 0]],
+    awake: [[MOMENTS.home.young, 0], [MOMENTS.home.sunrise + 2, 1]],
   }),
 });
 
@@ -125,6 +130,14 @@ export function readTrack(track, time) {
     return mix(from, to, smooth((time - start) / (end - start)));
   }
   return track.at(-1)[1];
+}
+
+/** In the quiet, the blossoms and the note for home rise and fall together, as slowly as breath in sleep. */
+export const BREATH_SECONDS = 10;
+/** 0 to 1: in a little faster than out, and a rest before the next. */
+export function breathAt(seconds) {
+  const share = (seconds / BREATH_SECONDS) % 1;
+  return share < 0.42 ? smooth(share / 0.42) : 1 - smooth(clamp01((share - 0.42) / 0.5));
 }
 
 const PARTS = { out: OUT_PARTS, still: [STILL_PART], home: HOME_PARTS };
@@ -153,7 +166,7 @@ export const PROGRAMS = Object.freeze({
     ]),
     home: freeze([
       { from: 0, to: 0.3, seconds: 2 }, { from: 12, to: 12.2, seconds: 4 }, { from: 17, to: 17.2, seconds: 6 }, { from: 26, to: 26.2, seconds: 6 },
-      { from: 38, to: 38.1, seconds: 6 }, { from: 44, to: 44.1, seconds: 6 }, { from: 48, to: 48.1, seconds: 5 }, { from: 56, to: HOME_SECONDS, seconds: 24 },
+      { from: 38, to: 38.1, seconds: 6 }, { from: 44, to: 44.1, seconds: 6 }, { from: 48, to: 48.1, seconds: 5 }, { from: 56, to: 56.1, seconds: 6 }, { from: 59.8, to: HOME_SECONDS, seconds: 20 },
     ]),
   }),
 });

@@ -2,7 +2,7 @@
 
 import { FINE_SPEEDS, FTL_WARNING, SPEEDS, getSpeed } from '../core/speeds.js';
 import { LIGHT_SPEED_KM_S, formatDistance, formatDuration } from '../core/units.js';
-import { KM_PER_LIGHT_YEAR } from '../core/frames.js';
+import { KM_PER_LIGHT_YEAR, distanceKm } from '../core/frames.js';
 import { galacticPlace } from '../core/navigation.js';
 import { h, key, setHidden, setText, setTruth, truthMark } from './dom.js';
 import { formatShipSpeed, formatTripTime, formatTrueSpeed, splitUnit } from './format.js';
@@ -141,6 +141,7 @@ export function createHud({ flight, system, atlas, settings, accuracyOf }, actio
     const far = formatDistance(altitudeKm, units);
     setText(placeName, near ? body.name : 'Open space');
     if (body.id === 'milky-way' && near) setText(placeUp, `${formatDistance(Math.round(Math.abs(galacticPlace(state.position).aboveLy) / 100) * 100 * KM_PER_LIGHT_YEAR, units)} from the disk`);
+    else if (body.group === 'edge') setText(placeUp, `${formatDistance(distanceKm(state.position, atlas.get('sun').position), units)} from home`);
     else setText(placeUp, near ? (altitudeKm > 0 ? `${far} from the ${edgeName(body)}` : 'You are inside it') : `${body.name} is nearest, ${far} away`);
     setTruth(placeTruth, accuracyOf(near || !away ? body : null).label);
     setHidden(beltNote, !settings.get('beltOverlay'));

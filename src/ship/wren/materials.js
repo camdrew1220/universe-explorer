@@ -93,24 +93,26 @@ export function createShipMaterials(renderer) {
     sunlit: { value: 1 },
     bounceDirection: { value: new THREE.Vector3(0, 0, 1) }, // toward the planet, world axes
     bounceColor: { value: new THREE.Color(0, 0, 0) },
+    around: { value: new THREE.Color(0, 0, 0) }, // from every side, where no star is near
   };
   const envMap = createReflections(renderer);
   const plating = createPlating();
 
   function addShipLight(shader) {
     Object.assign(shader.uniforms, {
-      uSunlit: light.sunlit, uBounceDirection: light.bounceDirection, uBounceColor: light.bounceColor,
+      uSunlit: light.sunlit, uBounceDirection: light.bounceDirection, uBounceColor: light.bounceColor, uAround: light.around,
     });
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         uniform float uSunlit;
         uniform vec3 uBounceDirection;
-        uniform vec3 uBounceColor;`)
+        uniform vec3 uBounceColor;
+        uniform vec3 uAround;`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         reflectedLight.directDiffuse *= uSunlit;
         reflectedLight.directSpecular *= uSunlit;
         float toPlanet = dot(normal, normalize((viewMatrix * vec4(uBounceDirection, 0.0)).xyz)) * 0.5 + 0.5;
-        reflectedLight.indirectDiffuse += diffuseColor.rgb * uBounceColor * toPlanet * toPlanet;`);
+        reflectedLight.indirectDiffuse += diffuseColor.rgb * (uBounceColor * toPlanet * toPlanet + uAround * (0.65 + 0.35 * normal.y));`);
   }
   const standard = (options) => {
     const material = new THREE.MeshStandardMaterial({ envMap, envMapIntensity: 0.55, ...options });

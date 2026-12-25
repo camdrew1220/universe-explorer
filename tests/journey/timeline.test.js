@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HOME_PARTS, HOME_SECONDS, MOMENTS, OUT_PARTS, OUT_SECONDS, PROGRAMS, TRACKS, createJourneyClock, lightsAt } from '../../src/journey/timeline.js';
+import { BREATH_SECONDS, HOME_PARTS, HOME_SECONDS, MOMENTS, OUT_PARTS, OUT_SECONDS, PROGRAMS, TRACKS, breathAt, createJourneyClock, lightsAt } from '../../src/journey/timeline.js';
 
 const STEP = 1 / 60;
 const run = (clock, seconds, options) => { for (let t = 0; t < seconds; t += STEP) clock.update(STEP, options); };
@@ -118,4 +118,10 @@ test('reduced motion shows the same story in still pictures', () => {
     before = { ...clock.state };
   }
   assert.equal(clock.state.phase, 'still');
+});
+
+test('the breath rises and falls without a jolt, and rests before the next', () => {
+  assert.deepEqual([breathAt(0), breathAt(BREATH_SECONDS * 0.95), breathAt(BREATH_SECONDS)], [0, 0, 0]);
+  assert.ok(breathAt(BREATH_SECONDS * 0.42) > 0.999);
+  for (let t = 0; t < BREATH_SECONDS * 2; t += 0.05) assert.ok(Math.abs(breathAt(t + 0.05) - breathAt(t)) < 0.03);
 });
