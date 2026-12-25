@@ -10,6 +10,12 @@ test('frame times become a rate, a usual time and the slow ones', () => {
   assert.equal(summarize([]).fps, 0);
 });
 
+test('a stretch of the journey has no time at rest', () => {
+  const place = { name: 'Turn', turning: summarize([16, 16]), still: null, sharpening: null, readySeconds: 1, codeMs: 2, size: '1x1', rays: '' };
+  const text = writeReport({ date: '', browser: '', card: '', quality: '', drawn: '', window: '', limits: '', places: [place], stalls: [], textures: {} });
+  assert.match(text, /Turn +62\.5 +16\.0 +16\.0 +- +- /);
+});
+
 test('a slow frame is explained by what changed', () => {
   const calm = { pixels: 10, programs: 3, textures: 5, work: [] };
   assert.equal(causesOf(calm, calm), 'nothing known');

@@ -45,14 +45,16 @@ const WALK = `
     if (uGap != 0.0) inside *= smoothstep(uGap * 0.35 - 3.0, uGap * 1.25 + 5.1, r);
     inside += smoothstep(0.0, -8.0, uGap) * uBehind * 0.45 * exp(-dot(p.xy, p.xy) / 260.0) * smoothstep(-24.0, -4.0, z);
     if (inside < 0.004) return vec4(0.0);
-    float d = inside * 1.0 + lumps_ * 2.1 - 0.50;
+    float d = inside * 1.0 + lumps_ * mix(2.6, 2.1, uBehind) - mix(0.78, 0.50, uBehind);
+    float haze = inside * (0.6 + 1.6 * (mid.b - 0.5));
+    if (d < -0.6) return vec4(0.0, 0.0, 0.0, haze); // the finer noise cannot fill this
     vec4 fine = textureLod(uNoise, c * 0.15 + (mid.gba - 0.5) * 0.4, lodAt - 2.75);
     vec4 finest = textureLod(uNoise, a.yzx * 0.52 + (fine.gba - 0.5) * 0.3, lodAt - 0.95);
     d += (fine.r - 0.5) * 0.55 + (fine.b - 0.5) * 0.35 + (finest.b - 0.5) * 0.28;
     float turned = textureLod(uNoise, b * 0.043 + bend + TURN_B * vec3(0.05, 0.15, 0.09), lodAt - 4.5).r - mid.r + 0.4 * (fine.r - 0.5);
     float deep = min(z + 14.0, ${(THICK + 14).toFixed(1)} - z);
-    float heat = 0.10 + (1.0 - uBehind) * (0.16 + 0.24 * smoothstep(14.0, -8.0, z)) + 0.60 * smoothstep(0.0, 34.0, deep) + (big.b - 0.5) * 0.7 + (mid.b - 0.5) * 0.4 + (fine.a - 0.5) * 0.12;
-    return vec4(clamp(d * 1.7, 0.0, 1.0), clamp(heat, 0.0, 1.0), clamp(0.5 - 2.2 * turned, 0.0, 1.0), inside * (0.6 + 1.6 * (mid.b - 0.5)));
+    float heat = 0.10 + (1.0 - uBehind) * (0.10 + 0.20 * smoothstep(14.0, -8.0, z)) + mix(0.40, 0.60, uBehind) * smoothstep(0.0, 34.0, deep) + (big.b - 0.5) * 0.7 + (mid.b - 0.5) * mix(0.75, 0.45, uBehind) + (fine.a - 0.5) * mix(0.42, 0.13, uBehind) + (finest.a - 0.5) * mix(0.16, 0.07, uBehind);
+    return vec4(clamp(d * 1.7, 0.0, 1.0), clamp(heat, 0.0, 1.0), clamp(0.5 - mix(3.6, 2.2, uBehind) * turned, 0.0, 1.0), haze);
   }
 
   void main() {
@@ -71,23 +73,26 @@ const WALK = `
     float through = 1.0, met = 0.0, weight = 0.0, t = from;
     // Steps grow with the distance, because what is far is seen more coarsely.
     float grow = 0.034;
+    bool inIt = false; // short steps in the cloud, long ones between
     for (int i = 0; i < STEPS; i++) {
-      float step_ = max(mix(0.34, 1.1, uBehind), t * grow) * (0.9 + 0.016 * float(i));
+      float step_ = max(mix(0.34, 0.8, uBehind), t * grow) * (0.9 + 0.016 * float(i)) * (inIt ? 0.55 : 1.15);
       float at = t + step_ * shuffle;
       t += step_;
       if (at > to || through < 0.012) break;
       vec3 p = uEye + ray * at;
       lodAt = log2(max(at * uLeast, step_ * 0.35) * 64.0);
       vec4 c = cloud(p);
+      inIt = c.x > 0.02;
       if (c.x + c.w <= 0.0) continue;
       // It parts before the ship, and far away it is lost in the dark.
       float aside = length(p.xy);
-      float thick = (c.x * c.x * mix(0.26, 0.17, uBehind) + c.w * mix(0.055, 0.012, uBehind)) * smoothstep(0.3, 5.0, at) * exp(-max(at - 55.0, 0.0) / 45.0);
+      float thick = (c.x * c.x * mix(0.30, 0.42, uBehind) + c.w * mix(0.045, 0.012, uBehind)) * smoothstep(0.3, 5.0, at) * exp(-max(at - 55.0, 0.0) / 45.0);
       thick *= mix(1.0, smoothstep(115.0, 50.0, aside), uBehind);
       float stops = 1.0 - exp(-thick * step_);
-      vec3 glow = embers(c.y * mix(1.0, 0.74, uBehind) * (0.62 + 0.5 * c.z)) * (0.42 + 0.8 * c.z) * mix(1.0, 1.5, uBehind);
+      vec3 glow = embers(c.y * mix(1.0, 0.74, uBehind) * (0.62 + 0.5 * c.z)) * mix(mix(vec3(0.27, 0.12, 0.07), vec3(1.1), c.z * c.z), mix(vec3(0.46, 0.28, 0.22), vec3(1.22), c.z), uBehind) * mix(1.0, 1.5, uBehind);
+      glow *= mix(vec3(1.0), vec3(0.62, 0.36, 0.22), (1.0 - uBehind) * (1.0 - exp(-at / 16.0))); // inside, what is farther is deeper in color, or all of it runs together
       glow += uHomeLight.rgb * uHomeLight.a * exp(-aside / (3.0 + 0.06 * max(p.z + 20.0, 0.0))) * (0.12 + 0.6 * smoothstep(0.0, 0.4, c.x)) * 0.8;
-      glow *= mix(1.0, 0.12 + 0.88 * exp(-aside * aside / 1500.0), uBehind); // from beyond it fades into the dark around it
+      glow *= mix(1.0, 0.05 + 0.95 * exp(-aside * aside / 750.0), uBehind); // from beyond it fades into the dark around it
       light += glow * stops * through;
       met += at * stops * through; weight += stops * through;
       through *= 1.0 - stops;
@@ -127,7 +132,7 @@ const BEFORE_SHIP = `
   void main() {
     vec2 at = (vUv - 0.5) * uSpread;
     float a = soft(vec3(at * 0.34, uDepth * 0.020 + 0.2)), b = soft(vec3(at.yx * 0.9 + 0.4, uDepth * 0.045));
-    float thick = clamp(0.13 + 0.7 * a + 0.3 * b, 0.0, 0.34) * uVeil;
+    float thick = clamp(0.07 + 0.7 * a + 0.3 * b, 0.0, 0.34) * uVeil;
     outColor = vec4(embers(0.66 + 0.5 * b) * 0.8 * thick, 1.0 - thick);
   }`;
 
@@ -212,7 +217,7 @@ export function createMist(ctx) {
       uniforms.uBehind.value = THREE.MathUtils.smoothstep(-uniforms.uEye.value.z, 4, 24);
       // Home lights up the cloud around the gap, in steps too small to see, so that a still picture can be finished.
       const share = Math.round(lights.home * 60) / 60;
-      uniforms.uHomeLight.value.set(tint.x, tint.y, tint.z, phase === 'out' && time < 70 ? 0 : share);
+      uniforms.uHomeLight.value.set(tint.x, tint.y, tint.z, phase === 'out' && time < 70 ? 0 : share * (1 + 2.5 * lights.sunk)); // the last of it glows through the cloud
       const glow = uniforms.uHomeLight.value.toArray().map((x) => x.toFixed(2)).join();
       const changed = before.gap !== uniforms.uGap.value || before.glow !== glow;
       Object.assign(before, { gap: uniforms.uGap.value, glow });

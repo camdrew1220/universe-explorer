@@ -14,7 +14,7 @@ export const REST_DEPTH = -46;
 
 const CLOSED = -8;
 const { out, home, still } = MOMENTS;
-const OUT = curveThrough([[52, 74], [55, 52], [out.wallFills, 36], [59.5, 21], [out.opens, 11], [64, 5], [66, -1], [68, -7.5], [70, -14.5], [72, -21], [76, -30], [out.facesHome, -40], [95, REST_DEPTH]]);
+const OUT = curveThrough([[52, 74], [55, 52], [out.wallFills, 36], [59.5, 21], [out.opens, 11], [64, 3.5], [66, -4.5], [68, -13], [70, -20], [72, -25.5], [76, -33], [out.facesHome, -40], [95, REST_DEPTH]]);
 const HOME = curveThrough([[0, REST_DEPTH], [3, -42], [5, -31], [6.5, -17], [7.8, -1], [9, 16], [10.1, 35], [home.dark, 52], [12.5, 90]]);
 
 /** The ship's depth in the wall. */
@@ -26,7 +26,7 @@ export function depthAt(phase, time) {
 
 /** How wide the gap is through which home is seen, in the same units. Below 0 it is closed and the cloud is thickest there. */
 export function gapAt(phase, time) {
-  if (phase === 'out') return 15 * smooth(66, 74, time) - (15 - CLOSED) * smooth(out.reddens + 1.5, out.gone + 1.8, time);
+  if (phase === 'out') return 15 * smooth(66, 74, time) - (15 - CLOSED) * smooth(out.reddens + 1, out.gone + 1, time);
   if (phase === 'still') return CLOSED + (15 - CLOSED) * smooth(still.homeReturns, still.homeIsBack, time);
   // On the way back it is a tunnel, with home at its end.
   return phase === 'home' ? 15 - 9 * smooth(0, 4.5, time) : 0;
