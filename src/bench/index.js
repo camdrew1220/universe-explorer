@@ -6,6 +6,7 @@ import { length, quatFromAxisAngle, quatMultiply, scale } from '../core/vec3.js'
 import { refinerReport } from '../engine/refine.js';
 import { h, setText } from '../ui/dom.js';
 import { causesOf, summarize, writeReport } from './report.js';
+import { STOPS } from './stops.js';
 
 const TURN_SECONDS = 3;
 const STILL_SECONDS = 2; // timed once every cloud is finished
@@ -16,23 +17,6 @@ const TURN_DEGREES = 8; // a second
 const TRIP_SECONDS = 10;
 const STALL_MS = 50;
 const STALLS_SHOWN = 12;
-
-/** `inside`: how far from the middle, in radii. */
-const STOPS = [
-  { id: 'earth' }, { id: 'moon' }, { id: 'jupiter' }, { id: 'saturn' }, { id: 'sun' },
-  { trip: 'orion-nebula', from: 'Earth' },
-  { id: 'orion-nebula' }, { id: 'orion-nebula', inside: 0.3 },
-  { id: 'eagle-nebula' }, { id: 'pillars-of-creation' }, { id: 'carina-nebula' }, { id: 'ring-nebula' }, { id: 'helix-nebula' },
-  { id: 'crab-nebula' }, { id: 'crab-nebula', inside: 0.4 },
-  { id: 'sagittarius-a' }, { id: 'betelgeuse' }, { id: 'pleiades' }, { id: 'omega-centauri' }, { id: 'milky-way' },
-  { id: 'cathedral' }, { id: 'cathedral', inside: 0.3 }, { id: 'still-sea' }, { id: 'lantern' }, { id: 'lantern', inside: 0.3 },
-  { trip: 'andromeda', from: 'the Lantern' },
-  { id: 'andromeda' }, { id: 'large-magellanic-cloud' }, { id: 'small-magellanic-cloud' }, { id: 'cigar' }, { id: 'sombrero' }, { id: 'm87' },
-  { id: 'antennae' }, { id: 'cartwheel' },
-  { id: 'pale-drifter' }, { id: 'beneath-the-bell' }, { id: 'tempest' }, { id: 'tempest', inside: 0.2 }, { id: 'duel' }, { id: 'hearth' }, { id: 'domes' },
-  { id: 'edge' },
-  { trip: 'earth', from: 'the edge' },
-];
 
 function describeBrowser() {
   const agent = navigator.userAgent;

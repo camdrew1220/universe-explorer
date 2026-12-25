@@ -444,7 +444,7 @@ Choices made along the way, and why. Each area writes under its own heading.
 - **Inside our galaxy no other galaxy is built in full,** except through the telescope or at the start of a trip there. So nothing that was built before gets slower.
 - **Glows fade out before their block ends.** The Sombrero's halo and the Cartwheel's middle ended in straight lines at first. `fade` and `leap` in a recipe give a round glow all the room it needs, while the slow part of the drawing stays inside the disk.
 - **Clouds of glowing gas are thin, torn sheets at different heights,** in the Magellanic Clouds above all. As thick layers they turned into streaks when seen from the side.
-- **Known limits:** from the side the Cigar's wind looks plainer than from Earth, the tails of the Antennae leave the disks a little abruptly, and right beside the Cartwheel's rim its sheet of stars is a soft blue haze. None of it was timed on a real graphics card. In software on Medium, the Magellanic Clouds and the Cigar take about as long as the Milky Way, and the others less.
+- **Known limits:** none of it was timed on a real graphics card. In software on Medium, the Magellanic Clouds and the Cigar take about as long as the Milky Way, and the others less.
 - **They are shown brighter than the eye would see,** and the notes say so. Our own galaxy's dust still hides them where it really does.
 
 ## Universe: the ending and the way home
@@ -461,4 +461,22 @@ Choices made along the way, and why. Each area writes under its own heading.
 - **It ends with an eclipse and then a sunrise.** The ship comes in on Earth's night side with the Sun straight ahead, so Earth covers it first. The Sun then comes up over the morning side, with city lights below. The side is moved if the Moon is in the way. The ship stops about 2,000 miles up, nearer than autopilot does, so that the horizon fills the view.
 - **Skipping lands just before the sunrise**, because that is what the way home is for. Skipping again ends the trip.
 - **Only from beyond about 27 billion light-years.** From anywhere nearer, "Go home" is the 30-second Cruise as before.
-- **Known limits:** the threads around the ship on High take some seconds to paint; on a direct jump they fade in after the galaxies. Very near threads are left out, because up close they are only streaks. The simple ship has no light to dim, and is a dark shape there.
+- **Known limits:** the threads around the ship on High take some seconds to paint; on a direct jump they fade in after the galaxies. Very near threads are left out, because up close they are only streaks.
+
+## Universe: final review
+
+Six rounds of looking at every galaxy on High from far away, on arrival, from three or more sides and up close.
+
+- **Single stars everywhere.** Most galaxies looked right from Earth and like fog from the side or up close. Now up to 15,000 stars are scattered through each disk, as densely as its map has light there, so it is seen to be made of stars.
+- **The Cigar's wind is made of threads** along its two cones, from any side. From Earth's side they step back, because Hubble's picture already shows the real ones.
+- **The Antennae's tails are twisted ribbons of streams** that grow out of the disks, instead of smooth tubes that began at them.
+- **The Cartwheel has dark space between its spokes again.** Webb's picture holds a thin haze there, and from the side it had added up to a solid white board. The haze is thinner now, the wheel is slightly rippled, which is Modeled, and the picture is dimmer from the side.
+- **Repeating noise fades to its average when far away.** On Andromeda its repeats had shown as a weave.
+- **The Tempest:** its hearts had looked pitted, because its dust was made of loose clouds. There are now two rings of dust that cross each other, as in Centaurus A. The jets had looked like coiled springs. They are still wound close to the black holes, but then the threads fall behind at different rates, the galaxies' gas bends them, and they fray and end in a faint cloud.
+- **The Pale Drifter's tentacles have fine silk around them,** and the Hearth's streams can be seen.
+- **The edge has one great galaxy close by,** so the eye has somewhere to rest and something to measure the depth against. Great threads stand out more and small ones less, which leaves darker space between them. The ship's own light is lower, and the simple ship now dims too and catches a little of the galaxies' light, so it is no longer a black shape.
+- **The way home ends over city lights when there are any.** Of the paths on the morning side, it takes the one with the most of them in view. When dawn is over the middle of the Pacific, there are none to choose.
+- **On arrival at the Cartwheel the display says so.** Its best viewpoint is so far out that it had said "Open space".
+- **`?bench` visits every galaxy, viewpoint and the edge,** and flies home from there. It takes several minutes longer than before.
+- **Checked:** every leg of Earth, Andromeda, the Pale Drifter, the Tempest, the Hearth, the edge and home was filmed frame by frame, and none has a visible cut.
+- **Known limits:** nothing was timed on a real graphics card or seen in Safari. The Duel is probably the slowest place, because it draws two pictures at once. M87 is plain, as in real photographs. Up close the Cigar's disk is murky.

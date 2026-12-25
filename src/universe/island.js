@@ -49,9 +49,10 @@ const HOME = Object.freeze({ x: 0, y: 0, z: 0, frame: 'solar' });
 // The noise repeats. From so far away that a block of it is only a few pixels wide its repeats would show as a
 // weave, so there it gives way to its average.
 const LUMPS = `vec4 lumps(vec3 p, float blur) {
-    float lod = max(log2(blur * 64.0), 0.0), far = smoothstep(2.0, 3.5, lod);
+    float lod = max(log2(blur * 64.0), 0.0);
+    if (lod >= 3.5) return textureLod(uNoise, p, 6.0);
     vec4 near = textureLod(uNoise, p, lod);
-    return far > 0.0 ? mix(near, textureLod(uNoise, p, 6.0), far) : near;
+    return lod > 2.0 ? mix(near, textureLod(uNoise, p, 6.0), smoothstep(2.0, 3.5, lod)) : near;
   }`;
 
 const TRIANGLE = `

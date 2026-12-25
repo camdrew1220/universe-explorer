@@ -8,6 +8,8 @@ import { cross, dot, length, normalize, scale } from '../../../src/core/vec3.js'
 import { PLACES } from '../../../src/galaxy/places/index.js';
 import { UNIVERSE_PLACES } from '../../../src/universe/places/index.js';
 import { GALAXIES } from '../../../src/universe/places/galaxies.js';
+import { greatness, height } from '../../../src/universe/galaxies/sprinkle.js';
+import { createRandom } from '../../../src/universe/imagined/random.js';
 import { PORTRAITS, fit, portraitOf } from '../../../src/universe/portraits.js';
 
 const ROOT = new URL('../../../', import.meta.url);
@@ -70,4 +72,12 @@ test('each portrait has a galaxy, and shows only from about Earth’s side', () 
     assert.equal(fit(place, displacementKm(eye, place.position)), 0, `${id} from the side`);
     assert.equal(fit(place, scale(fromHome, -1)), 0, `${id} from behind`);
   }
+});
+
+test('scattered stars keep near their disk, and most of them are faint', () => {
+  const random = createRandom(7);
+  const heights = Array.from({ length: 4000 }, () => Math.abs(height(random, 0.5)));
+  assert.ok(Math.max(...heights) < 0.5 * 5.4 && heights.reduce((sum, x) => sum + x) / 4000 < 0.55);
+  const lights = Array.from({ length: 4000 }, () => greatness(random));
+  assert.ok(Math.min(...lights) >= 1 && Math.max(...lights) === 9 && lights.filter((x) => x < 2).length > 2400);
 });
