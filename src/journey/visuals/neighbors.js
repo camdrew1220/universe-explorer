@@ -15,8 +15,8 @@ const DEG = Math.PI / 180;
  * on the sky in degrees, `red` 0 young to 1 old.
  */
 const LARGE = [
-  { turn: 11, lift: 5, mpc: 0.27, kly: 124, kind: 'spiral', open: 0.72, lean: 24, red: 0.22, glow: 1 },
-  { turn: 19.5, lift: -1.2, mpc: 0.60, kly: 40, kind: 'round', open: 0.8, lean: 60, red: 0.8, glow: 0.9 }, // its companion
+  { turn: 9, lift: 5, mpc: 0.2, kly: 130, kind: 'spiral', open: 0.72, lean: 24, red: 0.22, glow: 1 },
+  { turn: 21, lift: -2.5, mpc: 0.42, kly: 40, kind: 'round', open: 0.8, lean: 60, red: 0.8, glow: 0.9 }, // its companion
   { turn: -15, lift: -13, mpc: 0.52, kly: 108, kind: 'barred', open: 0.42, lean: -48, red: 0.32, glow: 1 },
   { turn: 27, lift: 14, mpc: 0.58, kly: 96, kind: 'spiral', open: 0.24, lean: 66, red: 0.38, glow: 1 },
   { turn: -4, lift: 16.5, mpc: 0.86, kly: 150, kind: 'round', open: 0.7, lean: 20, red: 0.9, glow: 1 },
@@ -25,12 +25,19 @@ const LARGE = [
   { turn: 3, lift: -17, mpc: 1.0, kly: 112, kind: 'spiral', open: 0.5, lean: -75, red: 0.25, glow: 1 },
   { turn: -27, lift: 13, mpc: 0.95, kly: 118, kind: 'spiral', open: 0.09, lean: -31, red: 0.45, glow: 1 },
   { turn: 41, lift: -13, mpc: 1.25, kly: 105, kind: 'barred', open: 0.86, lean: 80, red: 0.3, glow: 0.9 },
-  { turn: 62, lift: 9, mpc: 0.62, kly: 118, kind: 'spiral', open: 0.38, lean: -58, red: 0.15, glow: 1 },
+  // A pair that the ship swings past as it turns.
+  { turn: 72, lift: 4, mpc: 0.31, kly: 122, kind: 'spiral', open: 0.5, lean: -58, red: 0.15, glow: 1 },
+  { turn: 82, lift: -4, mpc: 0.36, kly: 84, kind: 'spiral', open: 0.78, lean: 25, red: 0.3, glow: 1 },
+  // These stand around the way home, on this side of the wall. That is how one sees that the wall is behind them, and home behind the wall.
+  { turn: -147, lift: -9, mpc: 0.34, kly: 120, kind: 'spiral', open: 0.4, lean: 28, red: 0.2, glow: 1 },
+  { turn: 148, lift: 15, mpc: 0.5, kly: 108, kind: 'spiral', open: 0.14, lean: -24, red: 0.4, glow: 1 },
+  { turn: -157, lift: 18, mpc: 0.72, kly: 92, kind: 'barred', open: 0.7, lean: 70, red: 0.25, glow: 1 },
+  { turn: 157, lift: -18, mpc: 0.42, kly: 86, kind: 'spiral', open: 0.62, lean: -35, red: 0.18, glow: 1 },
   { turn: 93, lift: -4, mpc: 1.05, kly: 185, kind: 'round', open: 0.75, lean: 12, red: 0.95, glow: 1 },
   { turn: 121, lift: 12, mpc: 0.8, kly: 96, kind: 'barred', open: 0.55, lean: 40, red: 0.35, glow: 0.95 },
-  { turn: -66, lift: -8, mpc: 0.7, kly: 130, kind: 'spiral', open: 0.58, lean: 5, red: 0.28, glow: 1 },
-  { turn: -72.5, lift: -11.5, mpc: 0.74, kly: 62, kind: 'spiral', open: 0.3, lean: 70, red: 0.1, glow: 0.9 },
-  { turn: -98, lift: 10, mpc: 1.4, kly: 150, kind: 'round', open: 0.65, lean: -20, red: 0.85, glow: 1 },
+  { turn: -66, lift: -8, mpc: 0.44, kly: 130, kind: 'spiral', open: 0.58, lean: 5, red: 0.28, glow: 1 },
+  { turn: -75, lift: -13, mpc: 0.5, kly: 62, kind: 'spiral', open: 0.3, lean: 70, red: 0.1, glow: 0.9 },
+  { turn: -98, lift: 10, mpc: 0.85, kly: 150, kind: 'round', open: 0.65, lean: -20, red: 0.85, glow: 1 },
   { turn: -127, lift: -3, mpc: 0.66, kly: 92, kind: 'spiral', open: 0.16, lean: 35, red: 0.4, glow: 1 },
   { turn: 30, lift: 52, mpc: 0.7, kly: 100, kind: 'spiral', open: 0.95, lean: 0, red: 0.2, glow: 1 },
   { turn: -110, lift: 58, mpc: 1.0, kly: 90, kind: 'barred', open: 0.7, lean: 50, red: 0.3, glow: 1 },

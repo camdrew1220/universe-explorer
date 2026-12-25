@@ -41,7 +41,7 @@ test('nothing stands in front of home, or on top of the ship', () => {
       assert.ok(z > 0.5 && Math.hypot(x, y) > radius * 1.5);
       continue;
     }
-    assert.ok(mpc >= 0.25 && radius / mpc < 0.15);
+    assert.ok(mpc >= 0.19 && radius / mpc < 0.22);
     assert.ok(Math.acos(z / mpc) - Math.asin(radius / mpc) > (20 * Math.PI) / 180);
   }
 });

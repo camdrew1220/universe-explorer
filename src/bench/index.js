@@ -29,7 +29,7 @@ function describeBrowser() {
 export function createBench(ctx, { only = null, seconds = 1 } = {}) {
   const { view, atlas, flight, settings, input, loop, work, events } = ctx;
   const { renderer } = view;
-  const stops = STOPS.filter((stop) => !only || only.includes(stop.id ?? stop.trip));
+  const stops = STOPS.filter((stop) => !only || only.includes(stop.id ?? stop.trip ?? 'journey'));
   let step = null; // what is happening now: called with each frame
   let where = '';
   let before = null;
@@ -136,6 +136,28 @@ export function createBench(ctx, { only = null, seconds = 1 } = {}) {
     return { name: where, turning, still, sharpening: null, readySeconds: null, codeMs: turning.codeMs, size: `${width}x${height}`, rays: '', roots: ctx.flight.ship.rootsReport };
   }
 
+  /** A stretch of The Last Journey, at its own pace. */
+  async function play({ story, from, to, name }) {
+    const { journey } = ctx;
+    where = `The Last Journey, ${name}, loading`;
+    journey.seek(story, from);
+    let waited = 0;
+    let readySeconds = null;
+    let isLoaded = false;
+    journey.whenReady().then(() => { isLoaded = true; });
+    await during((ms) => {
+      waited += ms / 1000;
+      if (isLoaded && isReady()) readySeconds = waited;
+      return readySeconds !== null || waited > PATIENCE_SECONDS;
+    });
+    journey.seek(story, from);
+    where = where.replace(', loading', '');
+    const turning = await frames(to - from);
+    const { width, height } = renderer.domElement;
+    const rays = refinerReport().map((picture) => `${(picture.rays / 1e6).toFixed(2)}M`).join('+');
+    return { name: where, turning, still: null, sharpening: null, readySeconds, codeMs: turning.codeMs, size: `${width}x${height}`, rays, roots: ctx.flight.ship.rootsReport };
+  }
+
   let started = 0;
   async function run() {
     if (step) { cancel = true; return; }
@@ -154,8 +176,8 @@ export function createBench(ctx, { only = null, seconds = 1 } = {}) {
     try {
       for (const [i, stop] of stops.entries()) {
         started = loop.frame.index;
-        setText(status, `${i + 1} of ${stops.length}: ${stop.trip ? 'on the way to ' : ''}${atlas.get(stop.id ?? stop.trip).name}`);
-        places.push(await (stop.trip ? travel(stop) : visit(stop)));
+        setText(status, `${i + 1} of ${stops.length}: ${stop.story ? `The Last Journey, ${stop.name}` : `${stop.trip ? 'on the way to ' : ''}${atlas.get(stop.id ?? stop.trip).name}`}`);
+        places.push(await (stop.story ? play(stop) : stop.trip ? travel(stop) : visit(stop)));
       }
       where = 'Earth, at the end';
       flight.jumpTo('earth');

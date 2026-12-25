@@ -33,10 +33,10 @@ export const MOMENTS = Object.freeze({
     wallFills: 57,
     opens: 62, // the mist begins to thin: the first moment of awe
     open: 69,
-    turns: 71,
-    facesHome: 84, // home hangs in the middle of the view from here on
+    turns: 72.5,
+    facesHome: 84.5, // home hangs in the middle of the view from here on
     reddens: 86,
-    gone: 93, // home has sunk into the glow
+    gone: 94, // home has sunk into the glow
   }),
   still: Object.freeze({ homeReturns: 60, homeIsBack: 68 }),
   home: Object.freeze({
@@ -79,13 +79,13 @@ export const TRACKS = Object.freeze({
     display: [[0, 1], [1.8, 0]],
     today: [[9, 1], [20, 0], [60, 0], [66, 1]],
     past: [[8, 0], [14, 1], [47, 1], [50.5, 0]],
-    wall: [[30, 0], [41, 0.10], [49, 0.32], [55, 1], [58, 1], [59, 0]],
-    mist: [[54, 0], [57, 1]],
+    wall: [[30, 0], [41, 0.10], [49, 0.32], [55, 1], [58, 0]],
+    mist: [[53, 0], [55.5, 1]],
     beyond: [[60, 0], [66, 1]],
-    bank: [[53, 0], [54, 1], [65, 1], [74, 0.4], [82, 0.24], [86, 0.24], [92.5, 0.5], [95, 0.45]],
-    sunk: [[86, 0], [93, 1]],
-    home: [[72, 0], [79, 1], [88, 1], [93, 0]],
-    red: [[85, 0], [90, 1]],
+    bank: [[53, 0], [54, 1], [65, 1], [74, 0.4], [82, 0.24], [86, 0.24], [93.5, 0.5], [95, 0.48]],
+    sunk: [[88.5, 0], [94, 1]],
+    home: [[72, 0], [79, 1], [91, 1], [94, 0]],
+    red: [[85.5, 0], [92, 1]],
     oldest: [[80, 0], [95, 0.4]],
     calm: [[1, 0], [14, 0.6], [44, 1]],
     awake: [[3, 1], [44, 0]],
@@ -93,12 +93,12 @@ export const TRACKS = Object.freeze({
   still: Object.freeze({
     display: [[0, 0]],
     beyond: [[0, 1]],
-    mist: [[0, 1], [20, 1], [48, 0]],
-    bank: [[0, 0.45], [40, 0.2]],
+    mist: [[0, 1], [6, 1], [30, 0.55]], // it pales, but it stays: home is behind it
+    bank: [[0, 0.48], [5, 0.48], [28, 0.18]],
     sunk: [[0, 1], [60, 1], [68, 0]],
     home: [[60, 0], [68, 0.9]],
     red: [[0, 1], [60, 0.7], [68, 0.35]],
-    oldest: [[0, 0.4], [40, 1]],
+    oldest: [[0, 0.4], [30, 1]],
     calm: [[0, 1]],
     awake: [[0, 0]],
   }),
@@ -107,10 +107,10 @@ export const TRACKS = Object.freeze({
     today: [[0, 1], [4, 1], [7, 0], [30, 0], [36, 1]],
     past: [[13.5, 0], [16, 1], [33, 1], [38, 0]],
     beyond: [[0, 1], [3.5, 1], [6.5, 0]],
-    bank: [[0, 0.2], [4, 0.4], [8, 1], [12, 1], [14, 0]],
+    bank: [[0, 0.18], [4, 0.4], [8, 1], [12, 1], [14, 0]],
     sunk: [[0, 0]],
-    mist: [[0, 0], [4, 1], [9.5, 1], [11.5, 0]],
-    home: [[0, 0.9], [2.5, 1], [12, 1], [20, 0.6], [32, 0]],
+    mist: [[0, 0.55], [3.5, 1], [9.5, 1], [11.5, 0]],
+    home: [[0, 0.9], [2.5, 1], [12, 1], [20, 0.7], [36, 0.45], [42, 0]], // until our own galaxy takes its place
     red: [[0, 0.35], [6, 0.5], [26, 0]],
     oldest: [[0, 1], [6, 0]],
     calm: [[0, 1], [26, 1], [56, 0]],
@@ -163,8 +163,8 @@ export const PROGRAMS = Object.freeze({
   }),
   reduced: Object.freeze({
     out: freeze([
-      { from: 0, to: 0.4, seconds: 2 }, { from: 14, to: 14.3, seconds: 6 }, { from: 27, to: 27.2, seconds: 6 }, { from: 40, to: 40.2, seconds: 6 },
-      { from: 50, to: 50.3, seconds: 5 }, { from: 56, to: 56.2, seconds: 6 }, { from: 65, to: 70, seconds: 10 }, { from: 84, to: OUT_SECONDS, seconds: 13 },
+      { from: 0, to: 0.4, seconds: 2 }, { from: 14, to: 14.3, seconds: 6 }, { from: 27, to: 27.2, seconds: 6 }, { from: 43.6, to: 43.8, seconds: 6 },
+      { from: 50, to: 50.3, seconds: 5 }, { from: 58.8, to: 59, seconds: 6 }, { from: 65, to: 70, seconds: 10 }, { from: 84.5, to: OUT_SECONDS, seconds: 13 },
     ]),
     home: freeze([
       { from: 0, to: 0.3, seconds: 2 }, { from: 12, to: 12.2, seconds: 4 }, { from: 17, to: 17.2, seconds: 6 }, { from: 26, to: 26.2, seconds: 6 },

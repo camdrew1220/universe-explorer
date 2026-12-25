@@ -49,7 +49,7 @@ const pad = (cells, widths) => cells.map((cell, i) => (i ? String(cell).padStart
 export function writeReport({ date, browser, card, quality, drawn, window: page, limits, places, stalls, textures }) {
   const head = ['Place', 'turning fps', 'ms', 'slow ms', 'still fps', 'ms', 'sharp after', 'finished after', 'ready after', 'code ms', 'drawn at', 'rays'];
   const rows = places.map(({ name, turning, still, sharpening, readySeconds, codeMs, size, rays }) => [
-    name, one(turning.fps), one(turning.median), one(turning.slow), one(still.fps), one(still.median),
+    name, one(turning.fps), one(turning.median), one(turning.slow), still ? one(still.fps) : '-', still ? one(still.median) : '-',
     ...['sharp', 'finished'].map((key) => since(sharpening, key)), readySeconds === null ? '-' : `${one(readySeconds)} s`, one(codeMs), size, rays || '-',
   ]);
   const widths = head.map((title, i) => Math.max(title.length, ...rows.map((row) => String(row[i]).length)));

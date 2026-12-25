@@ -41,7 +41,7 @@ export function createHome(ctx) {
         // As it sinks it is spread out by what comes to hang in front of it.
         float s = mix(0.0031, 0.0085, uSunk), core = exp(-off * off / (s * s));
         float glow = 0.060 / (1.0 + pow(off / 0.010, 2.0)) + 0.040 * exp(-off / 0.045) + 0.006 * exp(-off / 0.2);
-        vec3 light = (mix(uTint, vec3(1.0), 0.45 * (1.0 - uRed) * (1.0 - uSunk)) * core * mix(mix(11.0, 2.4, uRed), 1.0, uSunk) + uTint * mix(vec3(1.0), vec3(1.0, 0.72, 0.52), smoothstep(0.004, 0.06, off)) * glow * mix(3.2, 2.0, uSunk)) * uPoint;
+        vec3 light = (mix(uTint, vec3(1.0), 0.45 * (1.0 - uRed) * (1.0 - uSunk)) * core * mix(mix(11.0, 3.4, uRed), 2.4, uSunk) + uTint * mix(vec3(1.0), vec3(1.0, 0.72, 0.52), smoothstep(0.004, 0.06, off)) * glow * mix(3.2, 7.0, uSunk)) * uPoint;
         if (uWaves > 0.0) {
           float behind = uWave - off, wave = behind < 0.0 ? exp(-behind * behind / 0.05) : exp(-behind / 0.42);
           float ripple = 0.55 + 1.5 * (textureLod(uNoise, ray * 0.45 + 0.3, 1.0).b - 0.5) + 0.8 * (textureLod(uNoise, ray.zxy * 1.3, 0.0).b - 0.5);

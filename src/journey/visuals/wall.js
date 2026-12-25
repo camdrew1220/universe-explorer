@@ -56,7 +56,7 @@ export function createWall(ctx) {
           sum += ((n.b - 0.5) * 1.3 + (n.r - 0.5) * 0.7) * weight;
         }
         float fade = exp(-(far - nearest) / (0.4 + 7.0 / nearest)), close = exp(-nearest / 7.0);
-        float heat = 0.36 + 0.42 * close * (0.3 + 0.7 * fade) + sum * 0.27;
+        float heat = 0.36 + 0.28 * close * (0.3 + 0.7 * fade) + sum * 0.40;
         gl_FragColor = vec4(embers(heat) * uWall * fade * (0.36 + 0.74 * close), 1.0);
       }`,
   }));

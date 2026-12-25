@@ -32,7 +32,7 @@ const WATCHED_LY = 8e7; // galaxies farther away than this are passed too fast t
 /** How far the ship has come, in km: `[seconds, km]`. The first ones follow from `nearKm`. */
 const FROM_START = [[11, 0.09], [15, 0.6], [20, 2.5], [28, 8.5], [36, 17.8], [43, 26.4], [49, 33.9], [54, 40.2], [58, 45]];
 /** And how far it still has to go, in light-years. */
-const TO_REST = [[48, 1.3e10], [54, 5e9], [57, 1.1e9], [60, 2e8], [63, 4.5e7], [66, 9e6], [69, 1.6e6], [72, 3.5e5], [77, 6e4], [83, 1e4], [90, 1e3]];
+const TO_REST = [[48, 1.3e10], [54, 5e9], [57, 1.1e9], [60, 2e8], [63, 4.5e7], [66, 7e6], [69, 8.5e5], [72, 1.6e5], [77, 3.5e4], [83, 1e4], [90, 1e3]];
 
 /**
  * How to pass clear of the galaxies near the start. @returns `{ aside, km, by }`: how far to move over,
@@ -81,7 +81,7 @@ export function createWayOut({ position, orientation, home, rest, axes, around =
 
   const nearestKm = Math.min(...around.map((one) => length(displacementKm(position, one.position))), NEAR_LY[1] * LY);
   const unit = Math.max(NEAR_LY[0] * LY, nearestKm) * START_SHARE;
-  const begin = curveThrough([[0, 0], [2, 0.12], [5.2, Math.log1p(0.8 / START_SHARE)], [8, Math.log1p(14 / START_SHARE)],
+  const begin = curveThrough([[0, 0], [2, 0.12], [5.2, Math.log1p(1.3 / START_SHARE)], [8, Math.log1p(28 / START_SHARE)],
     ...FROM_START.map(([seconds, gly]) => [seconds, Math.log1p((gly * GLY) / unit)])]);
   const left = curveThrough([...TO_REST.map(([seconds, ly]) => [seconds, Math.log(ly)]), [OUT_SECONDS, 0]]);
   /** How far along the way, 0 to `restKm`. */

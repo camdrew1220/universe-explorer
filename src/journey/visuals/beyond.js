@@ -9,6 +9,7 @@ import { displacementKm, toFrame, KM_PER_MPC } from '../../core/frames.js';
 import { dot } from '../../core/vec3.js';
 import { EDGE_AXES } from '../../universe/places/edge.js';
 import { MOMENTS } from '../timeline.js';
+import { depthAt } from './crossing.js';
 import { neighbors } from './neighbors.js';
 import { MIST_OVER, mistOver } from './mist.js';
 import { PORTRAIT } from './portrait.js';
@@ -186,7 +187,7 @@ function createGroup(ctx, toView) {
   for (const [name, size] of Object.entries(columns)) quad.setAttribute(name, new THREE.InstancedBufferAttribute(data[name], size));
   quad.instanceCount = list.length;
   const uniforms = {
-    uNoise: { value: ctx.noise }, uToView: { value: toView }, uEye: { value: y }, focal: { value: 1000 }, uShown: { value: 0 }, uPassed: { value: 0 }, uScreen: { value: new THREE.Vector2() }, ...mistOver,
+    uNoise: { value: ctx.noise }, uToView: { value: toView }, uEye: { value: y }, focal: { value: 1000 }, uShown: { value: 0 }, uPassed: { value: 0 }, uClear: { value: 1 }, uScreen: { value: new THREE.Vector2() }, ...mistOver,
   };
   const mesh = new THREE.Mesh(quad, new THREE.ShaderMaterial({
     ...blending, uniforms,
@@ -195,13 +196,14 @@ function createGroup(ctx, toView) {
       attribute vec4 axis; // and is it one of those passed on the way in?
       uniform mat3 uToView; // from the place's own axes
       uniform vec3 uEye;    // in them, in megaparsecs
-      uniform float focal, uShown, uPassed;
+      uniform float focal, uShown, uPassed, uClear;
       uniform vec2 uScreen;
       varying vec2 vAt;
       varying vec3 vNormal;
       varying vec4 vKind;
-      varying float vPx, vLight, vSpot;
+      varying float vPx, vLight, vSpot, vClear;
       void main() {
+        vClear = uClear * (1.0 - axis.w);
         vec3 away = place.xyz - uEye;
         float mpc = max(length(away), 1e-6);
         vec3 ray = uToView * (away / mpc);
@@ -222,7 +224,7 @@ function createGroup(ctx, toView) {
       varying vec2 vAt;
       varying vec3 vNormal;
       varying vec4 vKind;
-      varying float vPx, vLight, vSpot;
+      varying float vPx, vLight, vSpot, vClear; // vClear: is it on this side of the cloud?
       uniform vec2 uScreen;
       ${PORTRAIT}
       ${MIST_OVER}
@@ -230,7 +232,7 @@ function createGroup(ctx, toView) {
         vec3 light = mix(vec3(0.72, 0.82, 1.0), vec3(1.0, 0.80, 0.56), smoothstep(0.05, 0.6, vKind.y)) * exp(-0.5 * dot(vAt, vAt) / (vSpot * vSpot)) * 0.6;
         float open = smoothstep(2.5, 6.0, vPx);
         if (open > 0.0) light = mix(light, portrait(vAt / vPx, normalize(vNormal), int(vKind.x + 0.5), vKind.y, vKind.z, vPx), open);
-        gl_FragColor = vec4(light * vLight * throughMist(gl_FragCoord.xy / uScreen), 1.0);
+        gl_FragColor = vec4(light * vLight * mix(throughMist(gl_FragCoord.xy / uScreen), 1.0, vClear), 1.0);
       }`,
   }));
   mesh.frustumCulled = false;
@@ -350,6 +352,7 @@ export async function create(ctx, place) {
       group.uniforms.uScreen.value.set(width * pixelRatio, height * pixelRatio);
       group.uniforms.uShown.value = shown;
       group.uniforms.uPassed.value = phase === 'out' ? 1 - smooth(MOMENTS.out.turns, MOMENTS.out.turns + 1.5, ctx.journey.time) : 0;
+      group.uniforms.uClear.value = smooth(-8, -26, depthAt(phase === 'off' ? 'still' : phase, ctx.journey.time));
       group.mesh.visible = shown > 0;
     },
     dispose() {

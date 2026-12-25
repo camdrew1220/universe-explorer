@@ -10,7 +10,7 @@ A true-to-scale 3D space explorer: the solar system, the Milky Way and the galax
 - `node tools/ui.mjs` — real browser: guide, destination picker, accuracy label, settings, photo mode
 - `node tools/universe-ui.mjs [folder]` — real browser: telescope, Universe tab, map and notices
 - `node tools/telescope.mjs [quality=] [from=earth] [seconds=6] <place|l,b> ...` — what the telescope shows (`OUT=folder`)
-- `node tools/last-journey.mjs [from=andromeda] [quality=low] [name=journey] [moment ...]` — pictures of The Last Journey, each and on one sheet: `62` (seconds on the way out), `0..95/5` (every 5), `still:20@180,10` (looking around and up), `home:0..74/4`. `reduced=1` for reduced motion
+- `node tools/last-journey.mjs [from=andromeda] [quality=low] [name=journey] [moment ...]` — pictures of The Last Journey, each and on one sheet: `62` (seconds on the way out), `0..95/5` (every 5), `still:20@180,10` (looking around and up), `home:0..74/4`. `reduced=1` for reduced motion, `model=wren`, `camera=cockpit`
 - `node tools/last-journey-ui.mjs [folder]` — real browser: earning it, the symbol, no words on the way, Esc, pausing, the stillness, a click on home
 - `node tools/title.mjs [second ...]` — pictures of the title at any moment; `20+0.4` is the dive from 20 s, 40% done and `s58` is 58 seconds after opening (`MODE=calm`, `QUALITY=high`, `TEXT=1`)
 - `node tools/title-text.mjs` — real browser: title words, Begin, sound button, Replay intro, return visits, Play from the beginning
@@ -40,7 +40,7 @@ A true-to-scale 3D space explorer: the solar system, the Milky Way and the galax
 - `node tools/shots.mjs [body ...]` — screenshots into `screenshots/` (not committed)
 
 The browser tools need Playwright: if it is installed globally, `export NODE_PATH=$(npm root -g)`.
-URL options: `?title=intro|cathedral|calm|off`, `?t=21` (start the title at this second), `?date=2030-01-01T00:00:00Z`, `?at=saturn`, `?fps` (shows the frame rate), `?bench` or `?bench=saturn,orion-nebula` (the speed test in `src/bench/`; add a new place to `stops.js` there), `?paused` (then call `explorer.loop.step(dt)`), `?at=edge` (the stillness), `?journey` (starts it), `?journey=62`, `still:65` or `home:12` (that moment). `explorer` in the console is `ctx`.
+URL options: `?title=intro|cathedral|calm|off`, `?t=21` (start the title at this second), `?date=2030-01-01T00:00:00Z`, `?at=saturn`, `?fps` (shows the frame rate), `?bench` or `?bench=saturn,orion-nebula` or `?bench=journey` (the speed test in `src/bench/`; add a new place to `stops.js` there), `?paused` (then call `explorer.loop.step(dt)`), `?at=edge` (the stillness), `?journey` (starts it), `?journey=62`, `still:65` or `home:12` (that moment). `explorer` in the console is `ctx`.
 
 ## Who owns what
 
@@ -189,7 +189,7 @@ From any galaxy to the edge of what we can see, through the oldest light, around
 - `past.js`: the universe as its light reaches Earth: true places and ages, but few galaxies, drawn far too large. Three herds, each sparser and larger, keep the pace even as the ship speeds up. `youth.js` is how young galaxies and first stars look.
 - `wall.js`: the oldest light from far off, a sphere around home. From close by `mist.js` takes over: one cloud that the ship flies through and then looks back at, drawn by the refiner. `crossing.js` (pure) says how deep in it the ship is and how wide the gap around home is. `embers.js` has their colors. `MIST_OVER` lets something drawn later hide behind the cloud.
 - `home.js`: home as one point, and the waves of light that lead the eye to it.
-- `beyond.js`: the place `edge`, with `neighbors.js`, `threads.js` and `portrait.js`; `painted` settles when all is there. Neighbors marked `passed` stand along the way in and are gone before the turn.
+- `beyond.js`: the place `edge`, with `neighbors.js`, `threads.js` and `portrait.js`; `painted` settles when all is there. Neighbors marked `passed` stand along the way in and are gone before the turn; the others stand in front of the wall's cloud.
 - `curtain.js`: the dark.
 
 The place `edge` is `secret: true`: no list, search, map, label or telescope may name it.
