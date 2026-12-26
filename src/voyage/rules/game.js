@@ -1,0 +1,678 @@
+// The rules of Chapter 1: what the ship, its light and every place do from moment to
+// moment. No Three.js, sound or page here, so Node can play the whole chapter.
+//
+// `createGame({ save, start })` returns `{ state, step(dt, input), events, save() }`.
+// `input` is `{ steerX, steerY, thrust, brake, give, burst, pulse, choose, point }`: steering
+// from -1 to 1 (right and up), held keys as true or false, `burst` and `pulse` true for the
+// one step in which they are pressed, `choose` -1 or 1 to move between buds at a shelter,
+// and `point` -1 to 1 for a mouse that picks one, or null.
+// `events` collects what happened, as `{ type, ... }`; whoever draws or plays sound empties it.
+
+import { add, addScaled, distance, dot, length, normalize, scale, sub, vec } from '../../core/vec3.js';
+import { TUNING as T } from '../tuning.js';
+import { ECHOES } from './echoes.js';
+import { canStrengthen, capacityOf, sizeOf } from './growth.js';
+import { fly } from './flight.js';
+import { CENTERS, GROWS, HUSK, ICE, MOON, MOTES, PARTS, PLACES, REACH, SOLID, SPIRES, STAR, STARTS, THINGS } from './map.js';
+import { clamp, createRandom, facing, mix, nearestOn, pitchOf, smooth, toward, turnTo, yawOf } from './math.js';
+import { goalOf, isOver, nextStep } from './path.js';
+import { stormAt, windAt } from './weather.js';
+
+const STEP = 1 / 60;
+const BY_ID = new Map(THINGS.map((thing) => [thing.id, thing]));
+
+function freshState() {
+  return {
+    time: 0,
+    /** 'husk' (inside the shell), 'fly', 'dormant', 'blaze' (the star's last light), 'dark' (after it) or 'end'. */
+    phase: 'husk',
+    since: 0, // seconds in this phase
+    ship: { position: { ...HUSK.center }, velocity: vec(), yaw: 0, pitch: 0, roll: 0, yawRate: 0, pitchRate: 0, burst: 0, burstRest: 0, thrust: 0 },
+    light: T.light.atWaking,
+    grown: { roots: 0, leaves: 0, shield: 0, blossoms: 0 },
+    buds: { roots: 0, leaves: 0, shield: 0, blossoms: 0 }, // light poured into the next level so far
+    things: Object.fromEntries(THINGS.map(({ id, hidden = false, stock }) => [id, { given: 0, awake: false, hidden, stock, since: 0, still: false }])),
+    motes: MOTES.map((position) => ({ position: { ...position }, gone: 0, pulled: false })),
+    done: { ring: false, storm: false, moon: false },
+    safe: null, // the last shelter
+    mercy: 0, // times the light ran out since something new woke
+    crack: 0,
+    give: { on: false, flow: 0, rate: 0, target: null, bud: null },
+    rest: { at: null, seconds: 0, choice: 0 },
+    pulse: { age: Infinity, from: vec(), reach: 0, rest: 0 },
+    echo: null, // { id, seconds }
+    growing: null, // { part, seconds, length, level }
+    strike: null, // { position, seconds, struck }
+    nextStrike: 2,
+    gleam: { direction: vec(0, 0, -1), strength: 0, goal: null },
+    place: 'husk',
+    weather: { storm: 0, heat: 0, dark: 0, wind: vec() },
+    seen: { lines: {}, lessons: {} },
+    played: 0,
+  };
+}
+
+/** What is worth keeping between visits. */
+const KEEP = ['light', 'grown', 'buds', 'done', 'safe', 'mercy', 'seen', 'played'];
+
+export function createGame({ save = null, start = null, seed = 1842 } = {}) {
+  const state = freshState();
+  const events = [];
+  const random = createRandom(seed);
+  const emit = (type, details = {}) => events.push({ type, ...details });
+  const { ship } = state;
+
+  // Lookups ------------------------------------------------------------------
+  const thing = (id) => state.things[id];
+  const capacity = () => capacityOf(state);
+  const size = () => sizeOf(state);
+  const finished = () => PLACES.every((place) => state.done[place]);
+
+  /** Can this be given light now? */
+  function isReady(entry) {
+    const now = thing(entry.id);
+    if (now.awake || now.hidden || now.still) return false;
+    if (entry.id === 'ring-lost') return THINGS.filter(({ id, kind }) => kind === 'blossom' && id !== 'ring-hidden' && id.startsWith('ring') && thing(id).awake).length >= T.ring.blossomsNeeded;
+    if (entry.id === 'storm-lost') return thing('storm-3').awake;
+    if (entry.kind === 'seed') return thing('moon-garden').awake;
+    if (entry.kind === 'star') return finished();
+    return true;
+  }
+
+  // Moments ------------------------------------------------------------------
+  function setPhase(phase) {
+    state.phase = phase;
+    state.since = 0;
+    emit('phase', { phase });
+  }
+  function line(id) {
+    if (state.seen.lines[id]) return;
+    state.seen.lines[id] = true;
+    emit('line', { id });
+  }
+  function lesson(id) {
+    if (state.seen.lessons[id]) return;
+    state.seen.lessons[id] = 'shown';
+    emit('lesson', { id });
+  }
+  function learned(id) {
+    if (state.seen.lessons[id] === 'learned') return;
+    const shown = state.seen.lessons[id];
+    state.seen.lessons[id] = 'learned';
+    if (shown) emit('learned', { id });
+  }
+  function grow(part, seconds) {
+    state.grown[part] = Math.min(T.growth.most, state.grown[part] + 1);
+    state.growing = { part, seconds: 0, length: seconds, level: state.grown[part] };
+    emit('grow', { part, level: state.grown[part], big: seconds >= T.growth.seconds });
+  }
+  function finish(place) {
+    if (state.done[place]) return;
+    state.done[place] = true;
+    grow(GROWS[place], T.growth.seconds);
+    emit('finished', { place });
+    emit('save');
+  }
+  function goDormant() {
+    state.light = 0;
+    state.mercy += 1;
+    state.give.target = state.give.bud = null;
+    state.strike = null;
+    setPhase('dormant');
+    emit('dormant');
+  }
+
+  /** Put the ship in its safe place, facing the way on. */
+  function settle(id) {
+    const { position } = BY_ID.get(id);
+    ship.position = { ...position };
+    ship.velocity = vec();
+    ship.burst = ship.yawRate = ship.pitchRate = ship.roll = 0;
+    state.place = BY_ID.get(id).place;
+    const goal = goalOf(state, finished());
+    const direction = goal ? normalize(sub(goal.position, position)) : vec(0, 0, -1);
+    ship.yaw = yawOf(direction);
+    ship.pitch = clamp(pitchOf(direction), -0.5, 0.5);
+    state.gleam.direction = direction;
+    Object.assign(state.rest, { at: id, seconds: 0 });
+  }
+
+  // Light --------------------------------------------------------------------
+  function spend(amount) {
+    state.light -= amount;
+  }
+
+  function wake(entry) {
+    const now = thing(entry.id);
+    now.awake = true;
+    now.given = T.things[entry.kind].needs;
+    now.since = 0;
+    state.mercy = 0;
+    emit('wake', { id: entry.id, kind: entry.kind, place: entry.place });
+    if (entry.kind === 'shelter') {
+      state.safe = entry.id;
+      lesson('slow');
+    }
+    if (entry.kind === 'lost') { state.echo = { id: entry.id, seconds: 0 }; emit('echo', { id: entry.id }); }
+    if (entry.kind === 'garden') { state.safe = entry.id; line('garden'); }
+    if (entry.kind === 'star') setPhase('blaze');
+    if (entry.kind !== 'star') emit('save');
+  }
+
+  /** The nearest thing in reach and roughly ahead that still needs light. */
+  function chooseTarget() {
+    const ahead = facing(ship.yaw, ship.pitch);
+    let best = null;
+    for (const entry of THINGS) {
+      if (!isReady(entry)) continue;
+      const away = sub(entry.position, ship.position);
+      const far = length(away);
+      if (far > T.things[entry.kind].range) continue;
+      const inLine = far < 12 ? 1 : dot(away, ahead) / far;
+      if (inLine < T.give.lineUp - 0.5 * (state.give.target === entry.id ? 1 : 0) && far > 30) continue;
+      const score = far * (1.6 - inLine);
+      if (!best || score < best.score) best = { id: entry.id, score };
+    }
+    return best?.id ?? null;
+  }
+
+  function budsHere() {
+    const at = state.rest.at;
+    if (!at || state.rest.seconds < 0.8 || thing(at).stock <= 0) return [];
+    return PARTS.filter((part) => canStrengthen(state, part));
+  }
+
+  function giveLight(dt, input) {
+    const { give } = state;
+    const wanted = input.give && !state.growing && !(state.echo);
+    if (wanted && !give.on) emit('give', { on: true });
+    if (!wanted && give.on) emit('give', { on: false });
+    give.on = wanted;
+    give.flow = wanted ? Math.min(1, give.flow + dt / T.give.swell) : Math.max(0, give.flow - dt / T.give.fadeOut);
+    const target = chooseTarget();
+    if (!wanted) { give.target = target; give.bud = null; give.rate = 0; return; }
+    const buds = budsHere();
+    give.target = target;
+    give.bud = !target && buds.length ? buds[state.rest.choice % buds.length] : null;
+    const rate = give.target || give.bud ? mix(T.give.slow, T.give.fast, smooth(0, 1, give.flow)) : T.give.intoNothing * give.flow;
+    give.rate = rate;
+    let amount = Math.min(rate * dt, state.light);
+    if (give.target) {
+      const entry = BY_ID.get(give.target);
+      const now = thing(entry.id);
+      const { needs } = T.things[entry.kind];
+      if (entry.kind === 'star') amount = Math.min(amount, Math.max(0, state.light - T.star.spare));
+      amount = Math.min(amount, needs - now.given);
+      now.given += amount;
+      spend(amount);
+      learned('give');
+      const all = entry.kind === 'star' && now.given >= T.star.enough && state.light <= T.star.spare + 0.01;
+      if (now.given >= needs - 1e-6 || all) wake(entry);
+    } else if (give.bud) {
+      amount = Math.min(amount, T.growth.cost - state.buds[give.bud]);
+      state.buds[give.bud] += amount;
+      spend(amount);
+      if (state.buds[give.bud] >= T.growth.cost - 1e-6) {
+        learned('strengthen');
+        state.buds[give.bud] = 0;
+        thing(state.rest.at).stock -= 1;
+        grow(give.bud, T.growth.strengthenSeconds);
+        emit('save');
+      }
+    } else spend(amount);
+  }
+
+  /** How strongly lit things shine on the ship here, in light a second. */
+  function lightHere() {
+    let returns = 0;
+    let lamps = 0;
+    for (const entry of THINGS) {
+      if (!thing(entry.id).awake) continue;
+      const kind = T.things[entry.kind];
+      const far = distance(entry.position, ship.position);
+      if (far >= kind.glow) continue;
+      const share = 1 - smooth(kind.glow * 0.55, kind.glow, far);
+      returns = Math.max(returns, kind.returns * share);
+      if (entry.kind === 'lamp' || entry.kind === 'garden') lamps = Math.max(lamps, share);
+    }
+    return { returns, lamps };
+  }
+
+  const mercy = () => Math.max(1 - T.mercy.most, 1 - T.mercy.each * state.mercy);
+
+  function useLight(dt) {
+    const { weather } = state;
+    const { returns, lamps } = lightHere();
+    let drain = T.light.drain + T.light.thrustDrain * ship.thrust;
+    drain += weather.storm * T.storm.drain * (1 - T.shield.storm[state.grown.shield]);
+    drain += weather.dark * T.moon.drain * (1 - T.moon.lampSaves * lamps);
+    drain += weather.heat * T.star.drain * (1 - T.shield.heat[state.grown.shield]);
+    if (length(ship.position) > T.light.farOut) drain += T.light.farDrain;
+    drain *= mercy();
+    const held = state.echo || state.growing || state.phase !== 'fly' || (state.give.target === 'star' && state.give.on);
+    state.light = clamp(state.light + (returns - (held || returns > 2 ? 0 : drain)) * dt, 0, capacity());
+    state.shine = returns;
+    if (state.light <= 0 && state.phase === 'fly' && !state.echo && !state.growing) goDormant();
+  }
+
+  function gatherMotes(dt) {
+    const p = ship.position;
+    state.motes.forEach((mote, i) => {
+      if (mote.gone > 0) {
+        mote.gone -= dt;
+        if (mote.gone <= 0) { mote.position = { ...MOTES[i] }; mote.pulled = false; }
+        return;
+      }
+      const away = sub(p, mote.position);
+      const far = length(away);
+      if (far < T.light.moteReach) mote.pulled = true;
+      if (!mote.pulled) return;
+      if (far < 4 + length(ship.velocity) * dt) {
+        mote.gone = T.light.moteReturns;
+        state.light = Math.min(capacity(), state.light + T.light.mote);
+        emit('mote', { index: i });
+        return;
+      }
+      const speed = length(ship.velocity) + 46;
+      mote.position = addScaled(mote.position, away, Math.min(1, (speed * dt) / far));
+    });
+  }
+
+  // Places -------------------------------------------------------------------
+  function feelWeather(dt) {
+    const { weather } = state;
+    const p = ship.position;
+    let place = 'husk';
+    let nearest = Infinity;
+    for (const id of Object.keys(CENTERS)) {
+      const share = distance(p, CENTERS[id]) / REACH[id];
+      if (share < 1 && share < nearest) { nearest = share; place = id; }
+    }
+    if (nearest < 1 && place !== state.place) { state.place = place; emit('place', { place }); }
+    state.inPlace = nearest < 1 ? place : null;
+    weather.storm = stormAt(p, THINGS.filter(({ id }) => id.startsWith('storm-') && (id === 'storm-lost' || thing(id).awake || BY_ID.get(id).kind === 'shelter')))
+      * (state.done.storm ? T.storm.after : 1);
+    weather.wind = windAt(p, state.time, weather.storm);
+    weather.dark = 1 - smooth(MOON.dark * 0.82, MOON.dark, distance(p, MOON.center));
+    const toStar = distance(p, STAR.center);
+    weather.heat = (1 - smooth(STAR.heat * 0.86, STAR.heat, toStar)) * (thing('star').awake ? 0 : 1);
+    // Until it is ready, the wind of the star turns the ship away.
+    if (!finished()) {
+      const push = 1 - smooth(1500, STAR.reach, toStar);
+      weather.wind = addScaled(weather.wind, normalize(sub(p, STAR.center)), push * T.star.windOut);
+    } else if (toStar < STAR.reach && state.phase === 'fly') line('star');
+    if (weather.storm > 0.4) strike(dt);
+    else if (state.strike) state.strike = null;
+  }
+
+  function strike(dt) {
+    const S = T.storm;
+    if (!state.strike) {
+      state.nextStrike -= dt;
+      if (state.nextStrike > 0) return;
+      // A little ahead, so that a straight line is the only wrong answer.
+      const lead = addScaled(ship.position, ship.velocity, S.warning * (0.8 + 0.5 * random()));
+      const off = addScaled(vec((random() - 0.5) * 70, (random() - 0.5) * 40, (random() - 0.5) * 70), facing(ship.yaw, ship.pitch), S.strikeAhead);
+      state.strike = { position: add(lead, off), seconds: 0, struck: false };
+      emit('warning', { position: state.strike.position });
+      return;
+    }
+    const now = state.strike;
+    now.seconds += dt;
+    if (!now.struck && now.seconds >= S.warning) {
+      now.struck = true;
+      const away = sub(ship.position, now.position);
+      const far = length(away);
+      const hit = far < S.strikeReach;
+      if (hit) {
+        spend(S.strikeCost * mercy() * (1 - T.shield.storm[state.grown.shield]));
+        ship.velocity = addScaled(ship.velocity, normalize(far > 0.1 ? away : vec(0, 1, 0)), S.strikePush);
+      }
+      emit('strike', { position: now.position, hit });
+    }
+    if (now.seconds > S.warning + 0.5) {
+      state.strike = null;
+      state.nextStrike = mix(...S.strikeEvery, random());
+    }
+  }
+
+  /** Keep the ship out of anything solid. */
+  function bump() {
+    const reach = 2.4 * size();
+    const push = (center, radius) => {
+      const away = sub(ship.position, center);
+      const far = length(away);
+      const least = radius + reach;
+      if (far >= least) return;
+      const out = far > 1e-6 ? scale(away, 1 / far) : vec(0, 1, 0);
+      ship.position = addScaled(center, out, least);
+      const inward = dot(ship.velocity, out);
+      if (inward >= 0) return;
+      ship.velocity = addScaled(ship.velocity, out, -inward * (1 + T.flight.bounce));
+      if (inward < -14) {
+        spend(T.light.bumpCost * clamp(-inward / 60, 0.3, 1.5));
+        emit('bump', { force: clamp(-inward / 60) });
+      }
+    };
+    for (const { center, radius } of SOLID) push(center, radius);
+    if (state.place === 'ring') for (const { position, radius } of ICE) push(position, radius * 0.9);
+    if (state.place === 'moon') {
+      for (const { foot, tip, radius } of SPIRES) {
+        if (Math.abs(foot.x - ship.position.x) > 120 || Math.abs(foot.z - ship.position.z) > 120) continue;
+        push(nearestOn(foot, tip, ship.position), radius * 0.7);
+      }
+    }
+  }
+
+  function live(dt) {
+    for (const entry of THINGS) {
+      const now = thing(entry.id);
+      if (now.awake) now.since += dt;
+      if (now.hidden && entry.kind === 'shelter' && distance(entry.position, ship.position) < 240) { now.hidden = false; emit('revealed', { id: entry.id }); }
+      // The two seeds glow for a moment and go still.
+      if (entry.kind === 'seed' && now.awake && !now.still && now.since > T.moon.seedGlow) { now.still = true; emit('still', { id: entry.id }); }
+    }
+    const seeds = [thing('moon-seed-1'), thing('moon-seed-2')];
+    if (!state.done.moon && seeds.every(({ still }) => still) && Math.min(...seeds.map(({ since }) => since)) > T.moon.seedGlow + T.moon.stillness) finish('moon');
+
+    const { pulse } = state;
+    pulse.rest = Math.max(0, pulse.rest - dt);
+    if (pulse.age * T.pulse.speed < pulse.reach + 60) {
+      pulse.age += dt;
+      const edge = Math.min(pulse.reach, pulse.age * T.pulse.speed);
+      for (const entry of THINGS) {
+        if (thing(entry.id).hidden && distance(entry.position, pulse.from) < edge) { thing(entry.id).hidden = false; emit('revealed', { id: entry.id }); }
+      }
+    }
+
+    if (state.echo) {
+      state.echo.seconds += dt;
+      if (state.echo.seconds >= ECHOES[state.echo.id].seconds) {
+        const { id } = state.echo;
+        state.echo = null;
+        emit('echoed', { id });
+        finish(BY_ID.get(id).place);
+      }
+    }
+    if (state.growing) {
+      state.growing.seconds += dt;
+      if (state.growing.seconds >= state.growing.length) {
+        const { part, level } = state.growing;
+        state.growing = null;
+        emit('grown', { part, level });
+        line('growth');
+        if (part === 'roots' && level === 1) lesson('burst');
+        if (part === 'blossoms' && level === 1) lesson('pulse');
+      }
+    }
+  }
+
+  function rest(dt, input) {
+    const { rest: now } = state;
+    let here = null;
+    for (const { id, kind, position } of THINGS) {
+      if ((kind === 'shelter' || kind === 'garden') && thing(id).awake && distance(position, ship.position) < T.rest.radius) here = id;
+    }
+    if (here && state.safe !== here) { state.safe = here; emit('save'); }
+    if (!here || input.thrust || (now.at !== here && length(ship.velocity) > T.rest.speed)) {
+      if (now.at) emit('leave', { id: now.at });
+      now.at = null;
+      now.seconds = 0;
+      return false;
+    }
+    if (now.at !== here) { now.at = here; now.seconds = 0; emit('rest', { id: here }); learned('slow'); }
+    now.seconds += dt;
+    const buds = budsHere();
+    if (buds.length) {
+      if (input.point != null) now.choice = clamp(Math.floor(((input.point + 1) / 2) * buds.length), 0, buds.length - 1);
+      if (input.choose) now.choice = (now.choice + input.choose + buds.length) % buds.length;
+      now.choice = Math.min(now.choice, buds.length - 1);
+      if (state.light > capacity() * 0.6) lesson('strengthen');
+    }
+    now.buds = buds;
+    return true;
+  }
+
+  /** Always farther off: the way on. */
+  function moveGleam(dt) {
+    const { gleam } = state;
+    const goal = goalOf(state, finished());
+    gleam.goal = goal?.id ?? null;
+    let wanted = 0;
+    if (goal) {
+      const away = sub(goal.position, ship.position);
+      const far = length(away);
+      const direction = normalize(away);
+      const k = toward(dt, T.gleam.turn);
+      gleam.direction = normalize(add(scale(gleam.direction, 1 - k), scale(direction, k)));
+      wanted = smooth(T.gleam.near * 0.6, T.gleam.near * 1.6, far);
+    }
+    if (state.echo || state.growing || state.phase !== 'fly') wanted = 0;
+    gleam.strength += (wanted - gleam.strength) * toward(dt, 0.9);
+  }
+
+  // One step -------------------------------------------------------------------
+  function once(dt, input) {
+    state.time += dt;
+    state.since += dt;
+    if (state.phase !== 'end') state.played += dt;
+    if (state.phase === 'husk') { inHusk(dt, input); return; }
+    if (state.phase === 'dormant') { dormant(dt); return; }
+    if (state.phase === 'blaze' || state.phase === 'dark' || state.phase === 'end') { ending(dt, input); return; }
+
+    feelWeather(dt);
+    const resting = rest(dt, input);
+    const held = Boolean(state.growing);
+    fly(state, held ? { ...input, thrust: false, steerX: 0, steerY: 0, brake: true } : input, dt, {
+      resting: resting ? BY_ID.get(state.rest.at).position : null, wind: state.weather.wind, calm: Boolean(state.echo),
+    });
+    if (ship.thrust > 0.5 && state.time > 1) learned('fly');
+    if (Math.abs(ship.yawRate) + Math.abs(ship.pitchRate) > 0.5 && !resting) state.turned = (state.turned ?? 0) + dt;
+    if (state.turned > 0.8) learned('steer');
+    if (input.burst && !held && startBurst()) learned('burst');
+    if (input.pulse && !held && startPulse()) learned('pulse');
+    giveLight(dt, input);
+    if (state.phase !== 'fly') return; // the star has everything now
+    gatherMotes(dt);
+    bump();
+    live(dt);
+    useLight(dt);
+    moveGleam(dt);
+    if (state.give.target && state.light > 12) lesson('give');
+  }
+
+  function startBurst() {
+    const level = state.grown.roots;
+    if (!level || ship.burstRest > 0 || state.light < T.burst.cost + 1) return false;
+    ship.burst = T.burst.seconds[level];
+    ship.burstRest = T.burst.rest + ship.burst;
+    spend(T.burst.cost);
+    emit('burst');
+    return true;
+  }
+  function startPulse() {
+    const level = state.grown.blossoms;
+    if (!level || state.pulse.rest > 0 || state.light < T.pulse.cost + 1) return false;
+    Object.assign(state.pulse, { age: 0, from: { ...ship.position }, reach: T.pulse.reach[level], rest: T.pulse.rest });
+    spend(T.pulse.cost);
+    emit('pulse');
+    return true;
+  }
+
+  /** Inside the shell: hold to push, and it cracks in stages. */
+  function inHusk(dt, input) {
+    if (state.time > 0.4) line('waking');
+    ship.yawRate += (-input.steerX * 0.4 - ship.yawRate) * toward(dt, 4);
+    ship.pitchRate += (input.steerY * 0.3 - ship.pitchRate) * toward(dt, 4);
+    ship.yaw = clamp(ship.yaw + ship.yawRate * dt, -0.5, 0.5);
+    ship.pitch = clamp(ship.pitch + ship.pitchRate * dt, -0.35, 0.35);
+    if (state.since < T.husk.wakeSeconds) return;
+    lesson('fly');
+    const pushing = input.thrust;
+    ship.thrust += ((pushing ? 1 : 0) - ship.thrust) * toward(dt, 5);
+    const before = Math.floor(state.crack * T.husk.cracks);
+    if (pushing) state.crack = Math.min(1, state.crack + dt / T.husk.pushSeconds);
+    // It strains forward against the shell.
+    const strain = pushing ? 2.5 + 3.5 * state.crack : 0;
+    ship.position.z += (-strain - ship.position.z) * toward(dt, 3);
+    const after = Math.floor(state.crack * T.husk.cracks);
+    if (after > before && state.crack < 1) emit('crack', { step: after });
+    if (state.crack >= 1) {
+      ship.velocity = scale(facing(ship.yaw, ship.pitch), T.husk.kick);
+      learned('fly');
+      setPhase('fly');
+      emit('hatch');
+      lesson('steer');
+    }
+  }
+
+  function dormant(dt) {
+    const D = T.dormant;
+    ship.velocity = scale(ship.velocity, Math.exp(-dt * 0.5));
+    ship.position = addScaled(ship.position, ship.velocity, dt);
+    ship.pitch += (-0.25 - ship.pitch) * toward(dt, 0.3);
+    ship.roll += (0.5 - ship.roll) * toward(dt, 0.25);
+    ship.thrust = 0;
+    state.give.on = false;
+    state.give.flow = 0;
+    state.gleam.strength *= Math.exp(-dt * 2);
+    if (state.since >= D.fade + D.drift * 0.5 && !state.moved) {
+      state.moved = true;
+      if (state.safe) settle(state.safe);
+      else { // before the first shelter: back beside the shell
+        ship.position = vec(0, 0, -34);
+        ship.velocity = vec();
+        ship.yaw = ship.pitch = ship.roll = 0;
+        state.place = 'husk';
+      }
+      state.motes.forEach((mote, i) => { mote.gone = 0; mote.pulled = false; mote.position = { ...MOTES[i] }; });
+      emit('moved');
+    }
+    if (state.moved) state.light = mix(0, capacity() * T.light.afterDormant, smooth(D.fade + D.drift, D.fade + D.drift + D.wake, state.since));
+    if (state.since >= D.fade + D.drift + D.wake) {
+      state.moved = false;
+      setPhase('fly');
+      line('dormant');
+      emit('save');
+    }
+  }
+
+  /** The star's last light, the dark after it, and the gleam of the next chapter. */
+  function ending(dt, input) {
+    const S = T.star;
+    thing('star').since += dt;
+    state.give.on = false;
+    state.give.flow = Math.max(0, state.give.flow - dt / 1.5);
+    state.weather.heat = 0;
+    const away = normalize(sub(ship.position, STAR.center));
+    if (state.phase === 'blaze') {
+      // It pushes the ship gently back, and gives a little of the light back.
+      ship.velocity = add(scale(ship.velocity, Math.exp(-dt * 1.4)), scale(away, dt * 16));
+      state.light = Math.min(capacity(), state.light + dt * 6);
+      if (state.since > S.blaze) setPhase('dark');
+    } else {
+      ship.velocity = scale(ship.velocity, Math.exp(-dt * 0.35));
+      const free = state.phase === 'dark' && state.since > S.dark;
+      if (free) line('end');
+      if (free && state.since > S.dark + S.end) { setPhase('end'); emit('save'); }
+      if (free) {
+        state.gleam.direction = { ...FAR_GALAXY };
+        state.gleam.goal = 'far';
+        ship.velocity = addScaled(ship.velocity, facing(ship.yaw, ship.pitch), dt * 5);
+      }
+    }
+    ship.position = addScaled(ship.position, ship.velocity, dt);
+    // The ship looks at the star, and then slowly toward the far galaxy.
+    const look = state.phase === 'blaze' || state.since < S.dark * 0.7 ? scale(away, -1) : FAR_GALAXY;
+    const k = toward(dt, state.phase === 'blaze' ? 1.2 : 0.35);
+    ship.yaw += turnTo(ship.yaw, yawOf(look)) * k;
+    ship.pitch += (pitchOf(look) - ship.pitch) * k;
+    ship.roll += (0 - ship.roll) * k;
+    ship.yawRate = ship.pitchRate = 0;
+    ship.thrust += ((state.phase !== 'blaze' && state.since > S.dark ? 0.35 : 0) - ship.thrust) * toward(dt, 1);
+    void input;
+  }
+
+  // Loading --------------------------------------------------------------------
+  if (save) {
+    for (const key of KEEP) if (save[key] !== undefined) state[key] = structuredClone(save[key]);
+    for (const [id, kept] of Object.entries(save.things ?? {})) if (state.things[id]) Object.assign(state.things[id], kept);
+    for (const now of Object.values(state.things)) if (now.awake) now.since = 1000;
+    // A chapter left in the middle of an echo or of the seeds going still picks up after it.
+    for (const { id, place, kind } of THINGS) {
+      if (thing(id).awake && kind === 'lost') state.done[place] ||= true;
+      if (thing(id).awake && kind === 'seed') thing(id).still = true;
+    }
+    for (const place of PLACES) if (state.done[place] && !state.grown[GROWS[place]]) state.grown[GROWS[place]] = 1;
+    // Left while the star blazed: a little more light, and its moment can be seen again.
+    if (thing('star').awake) Object.assign(thing('star'), { awake: false, given: T.things.star.needs - 18, since: 0 });
+    if (save.hatched) {
+      state.phase = 'fly';
+      state.crack = 1;
+      if (state.safe) settle(state.safe);
+      else ship.position = vec(0, 0, -34);
+      state.light = Math.max(state.light, capacity() * 0.4);
+    }
+  }
+  if (start && start !== 'husk') {
+    state.phase = 'fly';
+    state.crack = 1;
+    for (const id of ['fly', 'steer', 'give', 'slow', 'strengthen']) state.seen.lessons[id] = 'learned';
+    state.seen.lines.waking = true;
+    if (start === 'star') {
+      for (const place of PLACES) { state.done[place] = true; state.grown[GROWS[place]] = 1; }
+      state.grown.leaves = 1;
+      Object.assign(state.seen.lines, { growth: true, garden: true });
+      Object.assign(state.seen.lessons, { burst: 'learned' });
+      thing('storm-1').awake = thing('storm-3').awake = true;
+      settle('storm-3');
+      ship.position = addScaled(STAR.center, normalize(sub(BY_ID.get('star-shelter').position, STAR.center)), STAR.reach + 160);
+      ship.yaw = 0;
+      lesson('pulse');
+    } else {
+      thing('husk-shelter').awake = true;
+      state.safe = 'husk-shelter';
+      settle('husk-shelter');
+      const target = BY_ID.get(STARTS[start]).position;
+      const from = normalize(sub(ship.position, target));
+      ship.position = addScaled(target, from, 330);
+      const look = scale(from, -1);
+      ship.yaw = yawOf(look);
+      ship.pitch = pitchOf(look);
+    }
+    state.rest.at = null;
+    state.light = capacity();
+  }
+
+  return {
+    state,
+    events,
+    things: BY_ID,
+    isReady: (id) => isReady(BY_ID.get(id)),
+    isFinished: finished,
+    capacity,
+    size,
+    nextStep: (place) => nextStep(state, place),
+    isOver: () => isOver(state),
+    /** Move on by `dt` seconds. Long frames are cut into short steps, so the game is the same at any frame rate. */
+    step(dt, input) {
+      const count = Math.max(1, Math.ceil(dt / STEP - 0.01));
+      let now = input;
+      for (let i = 0; i < count; i++) {
+        once(dt / count, now);
+        if (i === 0 && (input.burst || input.pulse || input.choose)) now = { ...input, burst: false, pulse: false, choose: 0 };
+      }
+    },
+    /** Everything worth keeping, as plain data. */
+    save() {
+      const kept = Object.fromEntries(KEEP.map((key) => [key, structuredClone(state[key])]));
+      kept.things = Object.fromEntries(Object.entries(state.things).map(([id, { given, awake, hidden, stock, still }]) => [id, { given, awake, hidden, stock, still }]));
+      kept.hatched = state.phase !== 'husk';
+      kept.ended = state.phase === 'end';
+      return kept;
+    },
+  };
+}
+
+/** Where the next chapter gleams: past the star, a little up and to the left. */
+export const FAR_GALAXY = Object.freeze(normalize({ x: -0.55, y: 0.2, z: -0.8 }));

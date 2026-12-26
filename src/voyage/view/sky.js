@@ -1,0 +1,111 @@
+// The sky: few stars, none toward the dark, a breath of dust, and the gleam that is always farther off.
+
+import * as THREE from 'three';
+import { BLOSSOMS } from '../story.js';
+import { createRandom } from '../rules/math.js';
+import { FAR_GALAXY } from '../rules/game.js';
+import { glowPoints, NOISE, SHARED } from './materials.js';
+
+const FAR = 20000;
+
+export function createSky() {
+  const group = new THREE.Group();
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(FAR, 32, 20), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, depthTest: false,
+    uniforms: { uTint: { value: new THREE.Color(0.02, 0.01, 0.012) }, uWarm: { value: new THREE.Color(0.05, 0.015, 0.008) }, uDim: { value: 1 } },
+    vertexShader: 'varying vec3 vAt; void main() { vAt = normalize(position); gl_Position = projectionMatrix * vec4(mat3(modelViewMatrix) * position, 1.0); }',
+    fragmentShader: `${NOISE}
+      varying vec3 vAt; uniform vec3 uTint, uWarm; uniform float uDim;
+      void main() {
+        vec3 d = normalize(vAt);
+        float away = smoothstep(0.75, -0.7, d.z); // nothing at all toward the dark
+        float dust = layers(d * 2.3 + 4.0);
+        float lanes = layers(d * vec3(5.0, 9.0, 5.0) + dust * 2.0);
+        float cloud = smoothstep(0.42, 0.85, dust * 0.65 + lanes * 0.45);
+        vec3 c = uTint * (0.25 + 1.9 * cloud) * away;
+        c += uWarm * pow(max(0.0, dot(d, normalize(vec3(0.0, 0.07, -1.0)))), 5.0) * (0.35 + 1.3 * cloud);
+        gl_FragColor = vec4(c * uDim, 1.0);
+      }`,
+  }));
+  dome.frustumCulled = false;
+  dome.renderOrder = -10;
+
+  const random = createRandom(4);
+  const COUNT = 1500;
+  const stars = glowPoints({ count: COUNT, sizeMin: 1.6, depthTest: false });
+  stars.points.renderOrder = -9;
+  const tints = [[1, 0.9, 0.75], [0.7, 0.82, 1], BLOSSOMS.ring, BLOSSOMS.storm, BLOSSOMS.husk, BLOSSOMS.moon, BLOSSOMS.sheltered];
+  for (let i = 0; i < COUNT; i++) {
+    const z = random() * 2 - 1;
+    const a = random() * Math.PI * 2;
+    const r = Math.sqrt(1 - z * z);
+    // The dark has been spreading: ever fewer stars toward it.
+    if (z > -0.1 && random() < (z + 0.1) * 1.9) { stars.hide(i); continue; }
+    const tint = tints[Math.floor(random() ** 2.4 * tints.length)];
+    const k = 0.18 + 1.5 * random() ** 7;
+    stars.set(i, Math.cos(a) * r * FAR * 0.9, Math.sin(a) * r * FAR * 0.9, z * FAR * 0.9, tint[0] * k, tint[1] * k, tint[2] * k, 26 + 70 * random() ** 5);
+  }
+  stars.done();
+
+  // The gleam: a small cross of light, hidden only by what is close.
+  const gleam = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { uPower: { value: 0 }, uTime: SHARED.uTime, uColor: { value: new THREE.Color(1, 0.86, 0.6) } },
+    vertexShader: 'varying vec2 vAt; void main() { vAt = position.xy * 2.0; vec4 c = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); gl_Position = projectionMatrix * (c + vec4(position.xy * 12.0, 0.0, 0.0)); }',
+    fragmentShader: `
+      varying vec2 vAt; uniform float uPower, uTime; uniform vec3 uColor;
+      void main() {
+        float d = length(vAt); if (d > 1.0) discard;
+        float twinkle = 0.82 + 0.18 * sin(uTime * 2.3) * sin(uTime * 1.7 + 1.0);
+        float core = exp(-d * d * 900.0) * 7.0 + exp(-d * 22.0) * 0.8;
+        float rays = exp(-abs(vAt.x) * 90.0) * exp(-abs(vAt.y) * 5.5) + exp(-abs(vAt.y) * 90.0) * exp(-abs(vAt.x) * 5.5);
+        gl_FragColor = vec4(uColor * (core + rays * 0.85) * (1.0 - d) * uPower * twinkle, 1.0);
+      }`,
+  }));
+  gleam.frustumCulled = false;
+  gleam.renderOrder = 8;
+
+  const galaxy = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    uniforms: { uPower: { value: 0 }, uTime: SHARED.uTime },
+    vertexShader: 'varying vec2 vAt; void main() { vAt = position.xy * 2.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `${NOISE}
+      varying vec2 vAt; uniform float uPower;
+      void main() {
+        float d = length(vAt); if (d > 1.0) discard;
+        float a = atan(vAt.y, vAt.x);
+        float arms = 0.5 + 0.5 * cos(2.0 * a + 9.0 * log(d + 0.05));
+        float dust = layers(vec3(vAt * 9.0, 3.0));
+        float disk = exp(-d * 4.2) * (0.35 + 1.3 * arms * arms * dust) * (1.0 - d);
+        vec3 c = mix(vec3(0.55, 0.72, 1.0), vec3(1.0, 0.8, 0.5), exp(-d * 6.0)) * disk * 1.5 + vec3(1.0, 0.85, 0.62) * exp(-d * d * 260.0) * 3.0;
+        c += vec3(1.0, 0.7, 0.85) * smoothstep(0.86, 0.97, noise(vec3(vAt * 60.0, 1.0))) * disk * 3.0;
+        gl_FragColor = vec4(c * uPower, 1.0);
+      }`,
+  }));
+  galaxy.scale.setScalar(5200);
+  galaxy.position.set(FAR_GALAXY.x, FAR_GALAXY.y, FAR_GALAXY.z).multiplyScalar(FAR * 0.8);
+  galaxy.lookAt(0, 0, 0);
+  galaxy.rotateX(1.02);
+  galaxy.rotateY(0.35);
+  galaxy.frustumCulled = false;
+  group.add(dome, stars.points, galaxy);
+
+  return {
+    group,
+    gleam,
+    dome: dome.material.uniforms,
+    /** @param dim 0 to 1 @param far 0 to 1, the distant galaxy at the end */
+    update({ camera, dim, far, state }) {
+      group.position.copy(camera.position);
+      dome.material.uniforms.uDim.value = dim;
+      stars.material.uniforms.uFade.value = dim;
+      stars.points.visible = dim > 0.01;
+      galaxy.visible = far > 0.002;
+      galaxy.material.uniforms.uPower.value = far;
+      const { direction, strength } = state.gleam;
+      gleam.position.set(direction.x, direction.y, direction.z).multiplyScalar(120).add(camera.position);
+      gleam.visible = strength > 0.01;
+      gleam.material.uniforms.uPower.value = strength;
+    },
+  };
+}

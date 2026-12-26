@@ -37,10 +37,12 @@ A true-to-scale 3D space explorer: the solar system, the Milky Way and the galax
 - `node tools/imagined/tear-galaxies.mjs` — rebuilds `assets/imagined/tempest.bin`, the collision of the Tempest (10 s; rarely needed)
 - `python3 tools/galaxies/bake-maps.py <folder> andromeda|cigar|...` — rebuilds `assets/galaxies/` from WISE, GALEX, Gaia, Hubble, Webb and Pan-STARRS (rarely needed)
 - `node tools/galaxies/portraits.mjs [id ...]` — takes the small pictures of the galaxies as seen from Earth again
+- `node tools/voyage.mjs [at=ring] [order=ring,storm,moon] [quality=low] <seconds or event ...>` — pictures of Voyage while it plays itself: `12`, `wake:ring-lost+6`, `phase:blaze+3` (`OUT=folder`)
+- `node tools/voyage-play.mjs [ring,storm,moon | star]` — real browser: Voyage's menu, saving and leaving, or the whole chapter played with real keys (about 10 s)
 - `node tools/shots.mjs [body ...]` — screenshots into `screenshots/` (not committed)
 
 The browser tools need Playwright: if it is installed globally, `export NODE_PATH=$(npm root -g)`.
-URL options: `?title=intro|cathedral|calm|off`, `?t=21` (start the title at this second), `?date=2030-01-01T00:00:00Z`, `?at=saturn`, `?fps` (shows the frame rate), `?bench` or `?bench=saturn,orion-nebula` or `?bench=journey` (the speed test in `src/bench/`; add a new place to `stops.js` there), `?paused` (then call `explorer.loop.step(dt)`), `?at=edge` (the stillness), `?journey` (starts it), `?journey=62`, `still:65` or `home:12` (that moment). `explorer` in the console is `ctx`.
+URL options: `?title=intro|cathedral|calm|off`, `?t=21` (start the title at this second), `?date=2030-01-01T00:00:00Z`, `?at=saturn`, `?fps` (shows the frame rate), `?bench` or `?bench=saturn,orion-nebula` or `?bench=journey` (the speed test in `src/bench/`; add a new place to `stops.js` there), `?paused` (then call `explorer.loop.step(dt)`), `?at=edge` (the stillness), `?journey` (starts it), `?journey=62`, `still:65` or `home:12` (that moment). `explorer` in the console is `ctx`. `?voyage` is another game: see “Voyage”.
 
 ## Who owns what
 
@@ -60,6 +62,7 @@ Each area is worked on separately. Edit only your own files. If you need a chang
 | Galaxy: nebulae, black hole, Imagined | `src/galaxy/nebulae/`, `src/galaxy/black-hole/`, `src/galaxy/imagined/`, `src/galaxy/places/nebulae.js`, `places/imagined.js`, `assets/nebulae/`, `tests/galaxy/nebulae/` |
 | Galaxy: flight, interface, sound | the Flight and Interface rows, `src/galaxy/places/viewpoints.js`, `src/audio/`, `src/core/cruise.js`, `src/core/navigation.js` |
 | Universe | see “Who owns what in the universe” below |
+| Voyage | `VOYAGE.md`, `src/voyage/`, `css/voyage.css`, `tools/voyage*.mjs`, `tests/voyage/` |
 
 In `DECISIONS.md` and `CREDITS.md`, write only under your own heading. In the universe chapter, start a heading for your area, such as “Universe: real galaxies”.
 
@@ -202,7 +205,21 @@ The place `edge` is `secret: true`: no list, search, map, label or telescope may
 | Music, ship, controls, skipping, reduced motion, info panel | `src/audio/`, `src/ship/`, `src/flight/`, `src/ui/`, `css/`, `src/journey/index.js`, the texts in `edge.js`, `tests/journey/progress.test.js`, `tests/ui/`, `tools/last-journey-ui.mjs` |
 | Shared: small changes, pull often | `timeline.js`, `path.js`, `fall.js`, `night-lights.js`, `steer.js` and their tests, `tools/last-journey.mjs` |
 
+## Voyage
+
+A separate story game. **Read `VOYAGE.md` first**: story, rules, and clues that must not be broken or explained (above all the song's missing note). True scale, labels and real speeds do not apply to it. At `?voyage` `src/main.js` loads `src/voyage/` and never starts Explore, so neither costs the other anything; moving between them is a page load. Voyage may use shared code (`src/sky/post.js`, `src/engine/`, the title's instruments), but changes to it must leave Explore as it is.
+
+**Address.** `?voyage` goes on from the last shelter. `?voyage=husk|ring|storm|moon|star` starts at a place and never saves (so do 1 to 5 in the pause menu). `&autoplay` or `&autoplay=storm,ring,moon` plays by itself, `&paused` waits for `voyage.step(dt, draw)`, `&quality=low`, `&fps`. `voyage` in the console has `state, game, view, sound, settings, step, pause`.
+
+**Files.** `tuning.js` has every number that decides how it feels, and nothing else may hold one. `story.js` has the poem's lines, the words that teach keys, the hum and the blossom colors. `rules/` is the game itself (pure, no Three.js or page): `map.js` where everything is, `game.js` the moments, `flight.js`, `weather.js`, `growth.js`, `echoes.js` (what the ships of light do) and `path.js` (what comes next: the gleam and `autoplay.js` both follow it). `view/` draws the state, `sound/score.js` says what is heard (pure) and `sound/index.js` plays it. `index.js` puts them together.
+
+**How it connects.** `createGame({ save, start })` gives `{ state, step(dt, input), events }`; its top comment has the input. View, sound and words only read `state` and the events of the frame. One unit is one meter, +Y is up, the star lies toward -Z and the dark toward +Z.
+
+**Adding a step or a place.** Put it in `map.js`, its costs in `tuning.js` and its turn in `path.js`; then `tests/voyage/play.test.js` proves that the chapter can still be finished in every order.
+
 ## Rendering rules
+
+These are Explore's.
 
 - One unit is 1 km. Axes are J2000 ecliptic: +Z is north, not +Y. The camera is always at the origin.
 - Never put a raw position into an Object3D. Use `view.place`. Attach ship parts as children of one object placed at `flight.state.position`.

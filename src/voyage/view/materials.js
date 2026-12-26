@@ -1,0 +1,165 @@
+// Materials and small shaders that many things share. Light is linear HDR, as in the rest of the app.
+
+import * as THREE from 'three';
+
+export const color = (rgb, k = 1) => new THREE.Color(rgb[0] * k, rgb[1] * k, rgb[2] * k);
+
+// My ship's own lamp sits inside its hull. Without this it would blind the leaves right beside it.
+const LIGHTS = THREE.ShaderChunk.lights_fragment_begin.replace(
+  'getPointLightInfo( pointLight, geometryPosition, directLight );',
+  `getPointLightInfo( pointLight, geometryPosition, directLight );
+   directLight.color *= smoothstep( 2.0, 9.0, distance( pointLight.position, geometryPosition ) );`,
+);
+
+/** Wood, stone and ice: lit by the scene, with a faint rim of its own so that shapes show in the dark. */
+export function solid({ tint, rough = 0.8, rim = [0, 0, 0], side = THREE.FrontSide, flat = false, metal = 0 }) {
+  const material = new THREE.MeshStandardMaterial({ color: color(tint), roughness: rough, metalness: metal, side, flatShading: flat });
+  const uniforms = { uRim: { value: color(rim) }, uLift: { value: new THREE.Color(0, 0, 0) } };
+  material.userData.uniforms = uniforms;
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 uRim, uLift;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        float edge = 1.0 - abs(dot(normalize(vViewPosition), normal));
+        totalEmissiveRadiance += uRim * edge * edge * edge + uLift;`)
+      .replace('#include <lights_fragment_begin>', LIGHTS);
+  };
+  return material;
+}
+
+/** Soft round lights that add up. Give each point a size in meters and a color. */
+export function glowPoints({ count, soft = 1, sizeMin = 1.3, depthTest = true }) {
+  const geometry = new THREE.BufferGeometry();
+  const position = new THREE.BufferAttribute(new Float32Array(count * 3), 3).setUsage(THREE.DynamicDrawUsage);
+  const tint = new THREE.BufferAttribute(new Float32Array(count * 3), 3).setUsage(THREE.DynamicDrawUsage);
+  const size = new THREE.BufferAttribute(new Float32Array(count), 1).setUsage(THREE.DynamicDrawUsage);
+  geometry.setAttribute('position', position);
+  geometry.setAttribute('tint', tint);
+  geometry.setAttribute('size', size);
+  const material = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, depthTest, blending: THREE.AdditiveBlending,
+    uniforms: { uPixels: SHARED.uPixels, uSoft: { value: soft }, uLeast: { value: sizeMin }, uFade: { value: 1 } },
+    vertexShader: `
+      attribute vec3 tint; attribute float size;
+      uniform float uPixels, uLeast;
+      varying vec3 vTint;
+      void main() {
+        vec4 at = modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * at;
+        float wanted = size * uPixels / max(0.1, -at.z);
+        float shown = clamp(wanted, uLeast, 220.0);
+        // Smaller than a point can be: fainter instead, so nothing twinkles as it moves.
+        vTint = tint * min(1.0, wanted * wanted / (shown * shown));
+        gl_PointSize = size > 0.0 ? shown : 0.0;
+        if (size <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      }`,
+    fragmentShader: `
+      uniform float uSoft, uFade;
+      varying vec3 vTint;
+      void main() {
+        float d = length(gl_PointCoord - 0.5) * 2.0;
+        if (d > 1.0) discard;
+        float core = exp(-d * d * 9.0) + 0.16 * uSoft * (1.0 - d) * (1.0 - d);
+        gl_FragColor = vec4(vTint * core * uFade, 1.0);
+      }`,
+  });
+  const points = new THREE.Points(geometry, material);
+  points.frustumCulled = false;
+  return {
+    points, material,
+    set(i, x, y, z, r, g, b, s) {
+      position.setXYZ(i, x, y, z);
+      tint.setXYZ(i, r, g, b);
+      size.setX(i, s);
+    },
+    hide(i) { size.setX(i, 0); },
+    done() { position.needsUpdate = tint.needsUpdate = size.needsUpdate = true; },
+  };
+}
+
+/** Pixels for one meter at a distance of one meter; set each frame by the view. */
+export const SHARED = { uPixels: { value: 800 }, uTime: { value: 0 } };
+
+/** A soft disc of light that always faces the camera. */
+export function glowSprite(rgb, size, { depthTest = true, ring = 0 } = {}) {
+  const material = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, depthTest, blending: THREE.AdditiveBlending,
+    uniforms: { uColor: { value: color(rgb) }, uSize: { value: size }, uPower: { value: 1 }, uRing: { value: ring } },
+    vertexShader: `
+      uniform float uSize;
+      varying vec2 vAt;
+      void main() {
+        vAt = position.xy * 2.0;
+        vec4 center = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+        gl_Position = projectionMatrix * (center + vec4(position.xy * uSize * 2.0, 0.0, 0.0));
+      }`,
+    fragmentShader: `
+      uniform vec3 uColor; uniform float uPower, uRing;
+      varying vec2 vAt;
+      void main() {
+        float d = length(vAt);
+        float k = max(0.0, 1.0 - d);
+        float glow = k * k * (0.35 + 0.65 * k * k * k);
+        glow = mix(glow, smoothstep(0.12, 0.0, abs(d - 0.86)) * 0.6, uRing);
+        gl_FragColor = vec4(uColor * glow * uPower, 1.0);
+      }`,
+  });
+  const mesh = new THREE.Mesh(PLANE, material);
+  mesh.frustumCulled = false;
+  return mesh;
+}
+const PLANE = new THREE.PlaneGeometry(1, 1);
+
+/** Flowers that open and close, many at a time. Instance colors carry their light. */
+export function petalMaterial() {
+  return new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    uniforms: { uTime: SHARED.uTime },
+    vertexShader: `
+      attribute float petal, spin;
+      attribute vec4 bloom; // rgb of its light, and how far it is open
+      varying float vPetal, vOpen;
+      varying vec3 vLight, vNormalAt, vViewAt;
+      void main() {
+        vPetal = petal; vLight = bloom.rgb; vOpen = bloom.a;
+        // Fold each petal up around the heart as it closes, more toward the tip.
+        float fold = mix(1.45, 0.28, bloom.a) + petal * mix(0.35, -0.25, bloom.a);
+        vec3 p = vec3(cos(fold) * position.x, position.y * mix(0.8, 1.0, bloom.a), sin(fold) * position.x + position.z * bloom.a);
+        vec3 n = vec3(-sin(fold), 0.0, cos(fold));
+        float c = cos(spin), s = sin(spin);
+        p.xy = mat2(c, s, -s, c) * p.xy;
+        n.xy = mat2(c, s, -s, c) * n.xy;
+        #ifdef USE_INSTANCING
+          vec4 at = modelViewMatrix * instanceMatrix * vec4(p, 1.0);
+          n = mat3(modelViewMatrix) * mat3(instanceMatrix) * n;
+        #else
+          vec4 at = modelViewMatrix * vec4(p, 1.0);
+          n = mat3(modelViewMatrix) * n;
+        #endif
+        vNormalAt = normalize(n); vViewAt = normalize(-at.xyz);
+        gl_Position = projectionMatrix * at;
+      }`,
+    fragmentShader: `
+      varying float vPetal, vOpen;
+      varying vec3 vLight, vNormalAt, vViewAt;
+      void main() {
+        float heart = exp(-vPetal * vPetal * 14.0);
+        float vein = 0.8 + 0.2 * cos(vPetal * 24.0);
+        float edge = 1.0 - abs(dot(normalize(vNormalAt), normalize(vViewAt)));
+        vec3 c = vLight * (0.34 + 0.5 * vPetal * vein + 0.7 * edge * edge) + vLight * heart * 2.6;
+        c += vec3(0.012, 0.014, 0.02);
+        gl_FragColor = vec4(c, 1.0);
+      }`,
+  });
+}
+
+/** Smooth repeating noise for shaders. */
+export const NOISE = `
+  float hash(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+  float noise(vec3 p) {
+    vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+      mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
+  }
+  float layers(vec3 p) { return noise(p) * 0.5 + noise(p * 2.03 + 7.1) * 0.26 + noise(p * 4.1 + 3.3) * 0.15 + noise(p * 8.3) * 0.09; }`;

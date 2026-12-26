@@ -1,0 +1,219 @@
+// Draws Voyage. Everything reads the state of the rules and never changes it.
+
+import * as THREE from 'three';
+import { TUNING as T } from '../tuning.js';
+import { getQuality } from '../../engine/quality.js';
+import { createPace } from '../../engine/pace.js';
+import { createSkyPost } from '../../sky/post.js';
+import { STAR } from '../rules/map.js';
+import { smooth, toward } from '../rules/math.js';
+import { capacityOf } from '../rules/growth.js';
+import { createCamera } from './camera.js';
+import { createEffects } from './effects.js';
+import { SHARED } from './materials.js';
+import { createShipView } from './ship.js';
+import { createSky } from './sky.js';
+import { createThings } from './things.js';
+import { createWorlds } from './worlds.js';
+
+/** The air of each place: light from everywhere, light from below, dust, and the tint of the sky. */
+const TONES = {
+  husk: { above: [0.2, 0.085, 0.06], below: [0.05, 0.03, 0.045], power: 0.95, dust: [0.42, 0.2, 0.12], sky: [0.03, 0.012, 0.014], dim: 0.9 },
+  open: { above: [0.12, 0.1, 0.15], below: [0.05, 0.035, 0.04], power: 0.95, dust: [0.26, 0.24, 0.32], sky: [0.02, 0.014, 0.026], dim: 1 },
+  ring: { above: [0.5, 0.62, 0.8], below: [0.42, 0.28, 0.13], power: 1.15, dust: [0.6, 0.46, 0.22], sky: [0.018, 0.026, 0.045], dim: 0.8 },
+  storm: { above: [0.36, 0.25, 0.62], below: [0.14, 0.07, 0.26], power: 1.1, dust: [0.52, 0.42, 0.85], sky: [0.035, 0.016, 0.06], dim: 0.55 },
+  moon: { above: [0.012, 0.018, 0.022], below: [0.004, 0.006, 0.008], power: 1, dust: [0.05, 0.09, 0.1], sky: [0.002, 0.003, 0.004], dim: 0.14 },
+  star: { above: [0.3, 0.1, 0.06], below: [0.1, 0.03, 0.025], power: 1.05, dust: [0.7, 0.25, 0.12], sky: [0.035, 0.008, 0.006], dim: 0.55 },
+  dark: { above: [0.02, 0.022, 0.034], below: [0.008, 0.008, 0.012], power: 1, dust: [0.05, 0.05, 0.07], sky: [0.006, 0.007, 0.012], dim: 0.4 },
+};
+const LAMPS = 4; // real lights besides the ship's own and the star's
+
+export function createVoyageView(canvas, settings, events) {
+  const context = canvas.getContext('webgl2', { alpha: false, depth: false, stencil: false, antialias: false, powerPreference: 'high-performance' });
+  if (!context) throw new Error('This browser has no WebGL 2.');
+  const renderer = new THREE.WebGLRenderer({ canvas, context });
+  renderer.autoClear = false;
+  renderer.info.autoReset = false;
+  renderer.toneMapping = THREE.NoToneMapping;
+  const post = createSkyPost();
+  const pace = createPace();
+  const size = { width: 0, height: 0, pixelRatio: 0 };
+  let target = null;
+
+  const scene = new THREE.Scene();
+  const rig = createCamera();
+  const { camera } = rig;
+  const sky = createSky();
+  const worlds = createWorlds();
+  const things = createThings();
+  const ship = createShipView();
+  const effects = createEffects();
+  scene.add(sky.group, sky.gleam, worlds.group, things.group, ship.root, effects.group);
+
+  const air = new THREE.HemisphereLight(0xffffff, 0x222222, 1);
+  const sun = new THREE.DirectionalLight(0xff6a3a, 0.5);
+  const mine = new THREE.PointLight(0xffc079, 0, 330, 1.35);
+  const lamps = Array.from({ length: LAMPS }, () => ({ light: new THREE.PointLight(0xffffff, 0, 420, 1.35), one: null, power: 0 }));
+  scene.add(air, sun, sun.target, mine, ...lamps.map(({ light }) => light));
+
+  // Fading, and the dark that closes in from the edges as the light runs low.
+  const veil = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+    transparent: true, depthTest: false, depthWrite: false,
+    uniforms: { uBlack: { value: 1 }, uEdge: { value: 0 }, uAspect: { value: 1 }, uTime: SHARED.uTime },
+    vertexShader: 'varying vec2 vAt; void main() { vAt = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: `
+      varying vec2 vAt; uniform float uBlack, uEdge, uAspect, uTime;
+      void main() {
+        float d = length(vAt * vec2(mix(1.0, uAspect, 0.35), 1.0));
+        float breath = 0.04 * sin(uTime * 1.9);
+        float edge = uEdge * smoothstep(mix(1.5, 0.28, uEdge) + breath, mix(2.0, 1.15, uEdge), d);
+        gl_FragColor = vec4(0.0, 0.0, 0.0, max(uBlack, edge * 0.97));
+      }`,
+  }));
+  veil.frustumCulled = false;
+  veil.renderOrder = 100;
+  scene.add(veil);
+
+  const tone = { above: new THREE.Color(), below: new THREE.Color(), dust: new THREE.Color(), sky: new THREE.Color(), power: 1, dim: 1 };
+  const wanted = new THREE.Color();
+  let toned = false;
+  let steadyNeeded = false;
+  let black = 1;
+
+  function resize() {
+    const width = Math.max(1, canvas.clientWidth);
+    const height = Math.max(1, canvas.clientHeight);
+    const quality = getQuality(settings);
+    const most = Math.min(globalThis.devicePixelRatio || 1, quality.pixelRatio);
+    // In the storm and in the rings a steady picture matters more than the last bit of sharpness.
+    const pixelRatio = most * (quality.softens || steadyNeeded ? pace.scale : 1);
+    if (target && width === size.width && height === size.height && pixelRatio === size.pixelRatio && target.samples === quality.msaa) return;
+    if (width !== size.width || height !== size.height) pace.reset();
+    Object.assign(size, { width, height, pixelRatio });
+    renderer.setPixelRatio(pixelRatio);
+    renderer.setSize(width, height, false);
+    const w = renderer.domElement.width;
+    const h = renderer.domElement.height;
+    target?.dispose();
+    target = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: quality.msaa, depthBuffer: true, resolveDepthBuffer: false });
+    post.setBloom(quality.bloom);
+    post.setSize(w, h);
+  }
+
+  function setTone(state, dt) {
+    const ended = state.phase === 'dark' || state.phase === 'end';
+    const name = ended ? 'dark' : state.weather.dark > 0.5 ? 'moon' : state.inPlace === 'moon' ? 'open' : state.inPlace ?? (state.phase === 'husk' ? 'husk' : 'open');
+    const next = TONES[name];
+    const k = toned ? toward(dt, ended ? 2 : 0.7) : 1;
+    for (const key of ['above', 'below', 'dust', 'sky']) tone[key].lerp(wanted.setRGB(...next[key]), k);
+    tone.power += (next.power - tone.power) * k;
+    tone.dim += (next.dim - tone.dim) * k;
+    toned = true;
+    air.color.copy(tone.above);
+    air.groundColor.copy(tone.below);
+    air.intensity = tone.power * 2.4;
+    sky.dome.uTint.value.copy(tone.sky);
+  }
+
+  /** The few brightest things nearby get the real lamps. A lamp only moves while it is dark. */
+  function setLamps(state, dt) {
+    const lit = things.things.filter(({ made, far, entry }) => made.light > 0.02 && far < 900 && entry.kind !== 'star')
+      .sort((a, b) => a.far - b.far).slice(0, LAMPS);
+    for (const lamp of lamps) if (lamp.one && !lit.includes(lamp.one)) lamp.leaving = true;
+    for (const one of lit) {
+      if (lamps.some((lamp) => lamp.one === one)) { lamps.find((lamp) => lamp.one === one).leaving = false; continue; }
+      const free = lamps.find((lamp) => !lamp.one);
+      if (!free) continue;
+      Object.assign(free, { one, leaving: false, power: 0 });
+      free.light.color.setRGB(...one.made.rgb);
+      free.light.position.copy(one.made.lampAt);
+    }
+    for (const lamp of lamps) {
+      const power = lamp.one && !lamp.leaving ? lamp.one.made.light : 0;
+      lamp.power += (power - lamp.power) * toward(dt, 5);
+      if (lamp.leaving && lamp.power < 0.01) { lamp.one = null; lamp.leaving = false; lamp.power = 0; }
+      const grand = { garden: 1.7, shelter: 1, lamp: 1.4, lost: 0.8, seed: 0.5, blossom: 0.8 }[lamp.one?.entry.kind] ?? 1;
+      lamp.light.intensity = 520 * lamp.power * grand;
+    }
+  }
+
+  return {
+    renderer, scene, camera, size,
+    /** Prepare every shader ahead of time, so that nothing stutters on the way. */
+    async prepare() {
+      resize();
+      const hidden = [];
+      scene.traverse((object) => { if (!object.visible) { hidden.push(object); object.visible = true; } });
+      try { await renderer.compileAsync(scene, camera, null); } finally { for (const object of hidden) object.visible = false; }
+    },
+    cut: () => rig.cut(),
+    /** @param calls { ready(id), size } from the rules */
+    render({ state, dt, time, happened, ready, shipSize, reducedMotion }) {
+      if (dt > 0) pace.add(dt);
+      steadyNeeded = state.weather.storm > 0.05 || state.inPlace === 'ring' || state.inPlace === 'storm';
+      resize();
+      renderer.info.reset();
+      SHARED.uTime.value = time;
+      SHARED.uPixels.value = (size.height * size.pixelRatio) / 2 / Math.tan((camera.fov * Math.PI) / 360);
+      setTone(state, dt);
+
+      for (const event of happened) {
+        if (event.type === 'moved') rig.cut();
+        if (event.type === 'crack') rig.shake(0.7);
+        if (event.type === 'hatch') rig.shake(1.6);
+        if (event.type === 'bump') rig.shake(event.force * 1.4);
+        if (event.type === 'strike') rig.shake(event.hit ? 2 : 0.6);
+        if (event.type === 'burst') rig.shake(0.3);
+      }
+      const chosen = state.rest.at && !state.growing && state.phase === 'fly' ? state.rest.buds?.[state.rest.choice] ?? null : state.growing?.part ?? null;
+      ship.update({ state, dt, reducedMotion, size: shipSize, chosen });
+      rig.update({ state, dt, size: ship.shown.size, reducedMotion, aspect: size.width / size.height });
+      ship.root.updateMatrixWorld();
+
+      const frame = { state, dt, events: happened, camera, shipView: ship, reducedMotion, tone };
+      worlds.update(frame);
+      things.update({ state, dt, ready });
+      effects.update(frame);
+
+      const blazing = worlds.worlds.star.uniforms.uBlaze.value;
+      const out = worlds.worlds.star.uniforms.uOut.value;
+      sun.position.set(STAR.center.x, STAR.center.y, STAR.center.z).sub(ship.root.position).normalize().multiplyScalar(100).add(ship.root.position);
+      sun.target.position.copy(ship.root.position);
+      sun.target.updateMatrixWorld();
+      const close = 1 - smooth(1200, 5200, ship.root.position.distanceTo(worlds.worlds.star.object.position));
+      sun.color.setRGB(1, 0.36, 0.17);
+      sun.intensity = ((0.55 + 0.9 * close) * (1 - 0.92 * state.weather.dark) + 4.5 * blazing) * (1 - out);
+      air.intensity *= 1 + 2.5 * blazing;
+
+      const vigor = smooth(0, T.light.low * 1.2, ship.shown.light);
+      mine.position.copy(ship.root.position); // inside the hull, so it lights the world and not the ship itself
+      mine.intensity = (14 + 95 * state.light / 100) * (0.2 + 0.8 * vigor) * (1 + 1.6 * effects.flow) * (state.phase === 'husk' ? 0.22 : 1) * (1 + 5 * state.weather.dark);
+      setLamps(state, dt);
+
+      const { fade, drift, wake } = T.dormant;
+      let dark = 0;
+      if (state.phase === 'dormant') dark = smooth(fade * 0.45, fade, state.since) * (1 - smooth(fade + drift, fade + drift + wake * 0.8, state.since));
+      if (state.phase === 'husk') dark = 1 - smooth(0.3, 4.5, state.time);
+      if (state.phase === 'end') dark = 0.6 * smooth(0, 5, state.since);
+      black = Math.max(dark, black - dt / 1.6);
+      veil.material.uniforms.uBlack.value = black;
+      const low = 1 - smooth(0.03, T.light.low, state.light / capacityOf(state));
+      veil.material.uniforms.uEdge.value += ((['fly', 'dormant'].includes(state.phase) ? low : 0) - veil.material.uniforms.uEdge.value) * toward(dt, 1.8);
+      veil.material.uniforms.uAspect.value = size.width / size.height;
+
+      const far = state.phase === 'dark' ? smooth(T.star.dark - 2, T.star.dark + 7, state.since) : state.phase === 'end' ? 1 : 0;
+      sky.update({ camera, dim: tone.dim * (1 - 0.6 * blazing), far, state });
+
+      renderer.setRenderTarget(target);
+      renderer.setClearColor(0x000000, 1);
+      renderer.clear(true, true, false);
+      renderer.render(scene, camera);
+      post.render(renderer, target);
+    },
+    /** Where a spot is on the screen, in CSS pixels, or null behind the camera. */
+    project(position) {
+      const p = new THREE.Vector3(position.x, position.y, position.z).project(camera);
+      return p.z > 1 ? null : { x: ((p.x + 1) / 2) * size.width, y: ((1 - p.y) / 2) * size.height };
+    },
+  };
+}
