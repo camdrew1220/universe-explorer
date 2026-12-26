@@ -590,3 +590,10 @@ Seven rounds of pictures, from Andromeda, the Tempest and the Cartwheel, out and
   - The ship inside the star was a faint shape for a moment. Its fire now thins like a shell, so a dark ship as large as the star stands against a bright inside for about nine seconds. The arch next to the star burns away in the blaze, because it stood right in front of the view.
   - The galaxy was seen through the dead star, because the sky was drawn without depth. It now rises from behind the star's edge, and only then does the gleam move on to it.
   - In reduced motion a scene is a few still views instead of a moving camera.
+- **After Cameron's fourth play (2026-12-26):**
+  - The Dark Moon's story did not come across. The garden now remembers too: half a minute in which its star rises, the shells open, young ships leave and the star fades. It plays when the garden is lit, so the player knows what the two closed shells are before giving them light.
+  - The seeds stand on the ground side by side, inside the ring of open shells, and wait for each other. Only when both have light do they nearly open and go out, one after the other. This is watched from the side, with my ship beyond them. Everything on the moon dims with them and their last sparks become my blossoms, so it reads as a loss and not as something the player did wrong.
+  - The picture blinks to that view instead of flying there, because a camera crossing the garden would pass through its flowers.
+  - A few words beside each part say what it does, while choosing and again as it grows. Without them the upgrades meant nothing. This allows more text than before, but only about what the ship can do.
+  - The wave (E) makes everything still asleep within reach glow for 7 seconds, seen through whatever is in the way. The next step of the story always answers, from any distance. If nothing has woken for 75 seconds, the words about E come back.
+  - A hidden flower strengthens one part of the player's choice for no light, right where it stands. It is not a shelter: a ship that runs out of light does not come back to it.

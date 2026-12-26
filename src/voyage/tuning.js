@@ -86,6 +86,7 @@ export const TUNING = {
     cost: 46, // light to strengthen one part by one level
     most: 3,
     stock: 1, // how many times one shelter can do it
+    giftHaste: 1.6, // how much faster a hidden flower grows a part, and it costs nothing
     seconds: 5.5, // the moment when a new part grows
     strengthenSeconds: 2.6,
     size: [0.62, 0.74, 0.86, 1], // the whole ship, by how many of the three places have been finished
@@ -93,7 +94,15 @@ export const TUNING = {
 
   shield: { storm: [0, 0.38, 0.52, 0.64], heat: [0, 0.45, 0.6, 0.72] }, // share kept out
 
-  pulse: { reach: [0, 420, 560, 700], speed: 260, cost: 3, rest: 2.2 },
+  pulse: {
+    reach: [0, 700, 950, 1250], // how far it finds what is hidden
+    calls: [0, 1100, 1450, 1800], // how far everything still asleep answers with a glow
+    glow: 7, // for so many seconds
+    speed: 420,
+    cost: 3,
+    rest: 2.2,
+    remind: 75, // seconds in which nothing woke before the words about it come back
+  },
 
   husk: { pushSeconds: 2.6, cracks: 3, wakeSeconds: 3.2, kick: 34 },
 
@@ -127,7 +136,7 @@ export const TUNING = {
     strikePush: 34,
   },
 
-  moon: { drain: 1.45, lampSaves: 0.75, seedGlow: 5.5, stillness: 3.5 },
+  moon: { drain: 1.45, lampSaves: 0.75 },
 
   star: {
     drain: 2.6, // in the heat

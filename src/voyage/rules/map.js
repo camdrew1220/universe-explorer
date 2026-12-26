@@ -56,6 +56,12 @@ export function moonSpot(around, up, height) {
   return addScaled(MOON.center, add(scale(level, Math.cos(e)), vec(0, Math.sin(e), 0)), MOON.radius + height);
 }
 
+/** Near the top of the moon, on the ground: meters toward the Husk and to the side. The middle of something 20 m tall. */
+const beside = (toward, side) => {
+  const at = add(scale(moonU, toward), scale(moonV, side));
+  return add(MOON.center, vec(at.x, Math.sqrt(MOON.radius ** 2 - at.x ** 2 - at.z ** 2) + 9, at.z));
+};
+
 const towardHusk = normalize(add(flat(sub(HUSK.center, STAR.center)), vec(0, -0.12, 0)));
 
 /** Everything that can be given light. `rest` marks safe places; `hidden` ones wait for the pulse. */
@@ -85,8 +91,8 @@ export const THINGS = Object.freeze([
   { id: 'moon-4', kind: 'lamp', place: 'moon', position: moonSpot(52, 54, 34) },
   { id: 'moon-5', kind: 'lamp', place: 'moon', position: moonSpot(2, 56, 30) },
   { id: 'moon-garden', kind: 'garden', place: 'moon', position: moonSpot(0, 90, 34) },
-  { id: 'moon-seed-1', kind: 'seed', place: 'moon', position: add(moonSpot(0, 90, 12), add(scale(moonU, -96), scale(moonV, -5))) },
-  { id: 'moon-seed-2', kind: 'seed', place: 'moon', position: add(moonSpot(0, 90, 12), add(scale(moonU, -96), scale(moonV, 5))) },
+  { id: 'moon-seed-1', kind: 'seed', place: 'moon', position: beside(-46, -6.5) },
+  { id: 'moon-seed-2', kind: 'seed', place: 'moon', position: beside(-46, 6.5) },
   { id: 'moon-hidden', kind: 'blossom', place: 'moon', position: moonSpot(120, 40, 60), hidden: true },
 
   { id: 'star-shelter', kind: 'shelter', place: 'star', position: addScaled(STAR.center, towardHusk, STAR.haven), hidden: true },
@@ -150,6 +156,21 @@ export const ICE = Object.freeze((() => {
   return ice;
 })());
 
+/** The opened shells of the garden, measured from it: where each stands, its size and how it leans. */
+export const SHELLS = Object.freeze((() => {
+  const random = createRandom(12);
+  const garden = THINGS.find(({ id }) => id === 'moon-garden').position;
+  const seeds = THINGS.filter(({ kind }) => kind === 'seed').map(({ position }) => sub(position, garden));
+  return Array.from({ length: 15 }, (_, k) => {
+    const a = ((k + 0.5 * random()) / 15) * Math.PI * 2;
+    let r = 44 + 30 * random();
+    while (seeds.some((seed) => Math.hypot(seed.x - Math.cos(a) * r, seed.z - Math.sin(a) * r) < 27)) r += 4;
+    const x = Math.cos(a) * r;
+    const z = Math.sin(a) * r;
+    return Object.freeze({ x, y: Math.sqrt(MOON.radius ** 2 - x * x - z * z) - MOON.radius - 35, z, size: 2.6 + 0.9 * random(), turn: random() * 6.28, lean: 0.1 + 0.16 * random(), open: 0.72 + 0.28 * random() });
+  });
+})());
+
 /** Spires of black glass on the moon, from foot to tip. */
 export const SPIRES = Object.freeze((() => {
   const random = createRandom(52);
@@ -161,7 +182,7 @@ export const SPIRES = Object.freeze((() => {
     const tall = 18 + 70 * random() ** 1.8;
     const foot = moonSpot(around, up, -8);
     const tip = moonSpot(around + (random() - 0.5) * 5, up + (random() - 0.5) * 5, tall);
-    if (keepClear.some(({ position }) => distance(position, foot) < 66 || distance(position, tip) < 50)) continue;
+    if (keepClear.some(({ position }) => distance(position, foot) < 66 || distance(position, tip) < 50) || SHELLS.some((shell) => distance(add(moonSpot(0, 90, 34), shell), foot) < 24)) continue;
     spires.push(Object.freeze({ foot, tip, radius: 4 + tall * 0.12 }));
   }
   return spires;

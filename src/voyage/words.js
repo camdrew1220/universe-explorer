@@ -1,7 +1,7 @@
 // The only text in the game: lines of the poem, one at a time, a few words that teach a key,
-// and a small sign while the ship rests.
+// a small sign while the ship rests, and what each part does while one is chosen or grows.
 
-import { LESSONS, LINES, RESTING } from './story.js';
+import { LESSONS, LINES, PARTS_DO, RESTING } from './story.js';
 
 const LINE_SECONDS = { fadeIn: 2.6, hold: 5.2, more: 2.2, fadeOut: 3.4 };
 
@@ -21,7 +21,23 @@ export function createWords(root) {
   const leave = document.createElement('kbd');
   leave.textContent = key;
   resting.append(restingIs, leave, on);
-  root.append(poem, lesson, resting, mouse);
+  const tell = (part, name, what) => {
+    const title = document.createElement('b');
+    title.textContent = name;
+    part.replaceChildren(title, ` ${what}`);
+  };
+  const parts = Object.fromEntries(Object.entries(PARTS_DO).map(([id, [name, more]]) => {
+    const shown = document.createElement('p');
+    shown.className = 'part';
+    tell(shown, name, more);
+    return [id, { shown, share: 0 }];
+  }));
+  const grew = document.createElement('p');
+  grew.className = 'lesson grew';
+  grew.setAttribute('role', 'status');
+  let grown = 0; // how clearly it shows
+  let telling = null;
+  root.append(poem, lesson, resting, ...Object.values(parts).map(({ shown }) => shown), grew, mouse);
   let rested = 0; // how clearly the sign shows
   const lines = []; // waiting
   let line = null; // { id, age, seconds }
@@ -36,8 +52,25 @@ export function createWords(root) {
       if (teaching?.id === id) teaching.done ??= 0;
       else if (lessons.includes(id)) lessons.splice(lessons.indexOf(id), 1);
     },
-    /** @param quiet nothing should be shown now @param rest null, 'filling' or 'full' */
-    update(dt, { mouse: at = null, quiet = false, rest = null }) {
+    /**
+     * @param quiet nothing should be shown now @param rest null, 'filling' or 'full'
+     * @param choices the parts on offer, `[{ part, x, y, side, chosen }]` @param growing the part that grows now, `{ part, first }`
+     */
+    update(dt, { mouse: at = null, quiet = false, rest = null, choices = [], growing = null }) {
+      for (const [id, one] of Object.entries(parts)) {
+        const now = quiet ? null : choices.find(({ part }) => part === id);
+        one.share = Math.min(1, Math.max(0, one.share + (now ? dt / 0.4 : -dt / 0.25)));
+        one.shown.style.opacity = (ease(one.share) * (one.chosen ? 1 : 0.75)).toFixed(3);
+        if (now?.x === undefined) continue;
+        one.chosen = now.chosen;
+        one.shown.classList.toggle('is-chosen', now.chosen);
+        // Beside its bud, on the outer side; the middle one stands above.
+        const [across, up] = now.side < 0 ? ['calc(-100% - 2.2em)', '-50%'] : now.side > 0 ? ['2.2em', '-50%'] : ['-50%', 'calc(-100% - 2em)'];
+        one.shown.style.transform = `translate(${now.x.toFixed(1)}px, ${now.y.toFixed(1)}px) translate(${across}, ${up})`;
+      }
+      if (growing && telling !== `${growing.part} ${growing.first}`) { telling = `${growing.part} ${growing.first}`; const [name, more, first] = PARTS_DO[growing.part]; tell(grew, name, growing.first ? first : more); }
+      grown = Math.min(1, Math.max(0, grown + (growing && !quiet ? dt / 0.8 : -dt / 0.8)));
+      grew.style.opacity = ease(grown).toFixed(3);
       rested = Math.min(1, Math.max(0, rested + (rest && !quiet ? dt / 0.6 : -dt / 0.4)));
       resting.style.opacity = (0.85 * ease(rested)).toFixed(3);
       if (rest) restingIs.textContent = rest === 'full' ? full : filling;
@@ -69,7 +102,7 @@ export function createWords(root) {
         if (teaching.done !== null) teaching.done += dt;
         const gone = teaching.done === null ? 0 : ease((teaching.done - 0.3) / 1);
         // After a while it is no longer pressing, but it stays readable.
-        lesson.style.opacity = (ease(teaching.age / 1.2) * (1 - gone) * (quiet ? 0 : 1) * (teaching.age > 14 ? 0.75 : 1)).toFixed(3);
+        lesson.style.opacity = (ease(teaching.age / 1.2) * (1 - gone) * (quiet ? 0 : 1) * (teaching.age > 14 ? 0.75 : 1) * (1 - ease(grown * 2))).toFixed(3);
         if (gone >= 1) { teaching = null; lesson.replaceChildren(); }
       }
       mouse.style.opacity = at && !quiet ? 0.55 : 0;

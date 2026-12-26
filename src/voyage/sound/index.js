@@ -136,6 +136,16 @@ export function createSound(settings) {
     lampOut: ({ i }) => chime([69, 66, 64, 61, 57, 52][i] ?? 52, { level: 0.09, seconds: 2.6 }),
     bolt: () => rush({ hz: 1500, to: 45, seconds: 2.8, level: 1 }),
     shield: () => { rush({ hz: 90, to: 420, seconds: 2, level: 0.5 }); [45, 52, 57, 64].forEach((note, i) => chime(note, { at: 0.12 * i, level: 0.12, seconds: 6 })); },
+    // The garden, and the two seeds.
+    past: () => rush({ hz: 1500, to: 200, seconds: 1.8, level: 0.2, q: 1.4 }),
+    dawn: () => { rush({ hz: 90, to: 700, seconds: 8, level: 0.28 }); [45, 52, 57, 61, 64, 69].forEach((note, i) => chime(note, { at: 1.1 * i, level: 0.08, seconds: 7 })); },
+    open: ({ i }) => { rush({ hz: 700, to: 300, seconds: 0.5, level: 0.14 }); chime([69, 73, 76, 78, 81, 85, 88, 90][i % 8], { at: 0.5, level: 0.05, seconds: 3 }); },
+    flyOut: () => { rush({ hz: 160, to: 1500, seconds: 4.5, level: 0.45 }); [57, 64, 69, 73, 76, 81, 85].forEach((note, i) => chime(note, { at: 0.22 * i, level: 0.08, seconds: 6 })); },
+    lastOne: () => { rush({ hz: 200, to: 700, seconds: 3, level: 0.18 }); [73, 69].forEach((note, i) => chime(note, { at: 0.5 * i, level: 0.07, seconds: 4 })); },
+    alone: () => [61, 64].forEach((note, i) => chime(note, { at: 0.8 * i, level: 0.08, seconds: 5 })), // the notes the two seeds answer with
+    hope: () => [49, 57, 61, 64, 69, 73].forEach((note, i) => chime(note, { at: 0.75 * i, level: 0.075, seconds: 6 })),
+    beat: ({ i }) => { const level = i < 5 ? 0.16 + 0.03 * i : 0.26 - 0.05 * (i - 4); chime(33, { level, seconds: 0.9 }); chime(33, { at: 0.24, level: level * 0.6, seconds: 0.8 }); },
+    fail: ({ i }) => chime([64, 61][i], { level: 0.1, seconds: 5 }),
     rise: () => { rush({ hz: 200, to: 1600, seconds: 3.5, level: 0.3 }); [64, 69, 73, 76, 81, 88].forEach((note, i) => chime(note, { at: 0.3 * i, level: 0.08, seconds: 5 })); },
   };
 
@@ -157,7 +167,8 @@ export function createSound(settings) {
     choose: () => chime(76, { level: 0.05, seconds: 1.2 }),
     full: () => [69, 73, 81].forEach((note, i) => chime(note, { at: 0.12 * i, level: 0.08, seconds: 4 })),
     // The song starts over, alone, as the ship comes in out of the past.
-    echo: () => {
+    echo: ({ id }) => {
+      if (!LOST.some((one) => one.id === id)) return; // the garden never learned the song
       rush({ hz: 1500, to: 200, seconds: T.echo.lead + 0.6, level: 0.2, q: 1.4 });
       humming?.gain.setTargetAtTime(0, context.currentTime, 0.25);
       nextHum = context.currentTime + T.echo.lead + 1.4;
@@ -168,9 +179,10 @@ export function createSound(settings) {
     echoed: () => { nextHum = context.currentTime + HUM_REST; },
     phase: ({ phase }) => { if (phase === 'blaze') { rush({ hz: 60, to: 900, seconds: 3.4, level: 0.9 }); humming?.gain.setTargetAtTime(0, context.currentTime, 0.4); nextHum = context.currentTime + T.star.song; } },
     passed: () => [61, 64, 69, 76, 81].forEach((note, i) => chime(note, { at: 0.22 * i, level: 0.09, seconds: 4 })),
-    still: () => chime(37, { level: 0.1, seconds: 3 }),
+    still: () => chime(33, { level: 0.14, seconds: 6 }),
     grow: ({ big }) => (big ? [47, 54, 59, 66, 71, 78] : [57, 64, 69]).forEach((note, i) => chime(note, { at: (big ? 0.42 : 0.15) * i, level: 0.11, seconds: 5 })),
     dormant: () => [57, 52, 45, 40].forEach((note, i) => chime(note, { at: 0.5 * i, level: 0.1, seconds: 4 })),
+    called: () => chime([73, 76, 78, 81, 85, 88][Math.floor(Math.random() * 6)], { level: 0.045, seconds: 2.4 }),
     revealed: () => [71, 78].forEach((note, i) => chime(note, { at: 0.3 + 0.2 * i, level: 0.07, seconds: 4 })),
   };
 
@@ -230,7 +242,8 @@ export function createSound(settings) {
       if (context.currentTime > nextHum && state.phase === 'blaze' && state.since > T.star.song - 0.5 && state.since < T.star.song + 3) nextHum = context.currentTime + hum(1.7) + HUM_REST;
       if (context.currentTime > nextHum && ['fly'].includes(state.phase) && !state.growing) {
         const near = Math.min(...LOST.map(({ position }) => Math.hypot(position.x - ship.position.x, position.y - ship.position.y, position.z - ship.position.z)));
-        if (near < 330 || state.echo) nextHum = context.currentTime + hum(state.echo ? 1 : 0.75 * (1 - smooth(120, 330, near)) + 0.05) + HUM_REST;
+        const sings = LOST.some(({ id }) => id === state.echo?.id);
+        if (sings || (near < 330 && !state.echo)) nextHum = context.currentTime + hum(sings ? 1 : 0.75 * (1 - smooth(120, 330, near)) + 0.05) + HUM_REST;
       }
     },
   };

@@ -31,7 +31,7 @@ Tennyson's "Ulysses" (1842, public domain): a voyager who can't rest, drawn past
 | Approaching the Sinking Star | To follow knowledge like a sinking star, / Beyond the utmost bound of human thought. |
 | The end of the chapter | 'Tis not too late to seek a newer world. |
 
-- The only other text is a few words teaching a control the first time it is needed.
+- The only other text teaches: a few words for a control when it is needed, and what each part of the ship does while I choose one or it grows (“Leaves: hold more light”). Never a number, and never a word about the story.
 
 ## How it plays
 
@@ -40,7 +40,8 @@ Tennyson's "Ulysses" (1842, public domain): a voyager who can't rest, drawn past
 - Resting never takes the ship out of my hands: it stops where it is, turns as I like, and leaves at the first push. A small sign says that it is resting.
 - The most important action is Give. I hold one key to pour out light and let go to stop. It wakes blossoms, shelters and echoes. The whole game ends with this same key, so it must feel wonderful: warm, weighty and a little costly.
 - Everything that can be given light glows with the same slow, warm heartbeat until it wakes, and nothing given light may stay without an answer. If something isn't ready, the light itself shows what is missing.
-- Growth is always visible on the ship. I start as a small, bare seedling. Roots give speed and a short burst. Leaves hold more light. The shield protects from heat and storms. Blossoms send out a soft pulse that reveals hidden things. At shelters, I can spend extra light to strengthen the part I choose.
+- Growth is always visible on the ship. I start as a small, bare seedling. Roots give speed and a short burst. Leaves hold more light. The shield protects from heat and storms. Blossoms send out a soft wave (E): everything still asleep nearby glows for a few seconds, and hidden flowers show themselves. At shelters, I can spend extra light to strengthen the part I choose.
+- Each of the three places has one hidden flower that only the wave can find. Waking it strengthens one part of my choice for nothing.
 - When I run out, I go dormant and drift back to my last safe place. No "game over" and nothing important lost.
 - No enemies or living danger. Only cold, storms, heat and the dark.
 - Flying is quick to learn, responsive and graceful, with real weight, and uses very few keys. It is not Explore's flight model.
@@ -55,20 +56,20 @@ Then three places, in any order:
 
 2. **The Ringed World.** Pale ice and gold dust. I weave through the rings, waking frozen blossoms. I find a lost ship rooted in the ice, and my first echo: it arrives blazing with every flower open, and the rings light up gold. Far away a star fades and goes out. The ship could give it its light, and begins to, but it turns to face the dark and closes its flowers around what it has left. Ice creeps over it and its flowers go out one by one, until it is the frozen ship in front of me. Its last spark crosses to me and becomes my roots.
 3. **The Storm Giant.** Violet clouds and lightning. I cross between shelters before my light runs out. The echo shows two ships fleeing the dark. Lightning hits the smaller one and it falls behind. The larger one turns back, holds up a shield between it and the dark, and gives it everything it has. The small one flies on, and the large one stays and goes out. Its last spark becomes my shield.
-4. **The Dark Moon.** Black glass where no light reaches. I carry light in and choose where to spend it. I find a garden of empty husks like mine, and two seeds side by side that never opened. If I give them light, they glow for a moment, then go still. Blossoms grow.
+4. **The Dark Moon.** Black glass where no light reaches. I carry light in and choose where to spend it. I find a garden of empty husks like mine, and two seeds side by side that never opened. Lighting the garden shows it long ago: a star rises, the shells open one after another, and young ships fly out toward the stars. The last one waits beside the two that are still closed, then has to go. The star fades, and only these two are left, too late. When both have light, they glow, beat together and nearly open, and every open shell lights up with them. Then one goes out, and the other. It is sad, not a failure: their last sparks come to me and become my blossoms.
 
 Then:
 
 5. **The Sinking Star.** A huge fire that is going out: it sputters under dark, spreading patches and beats like the sleeping flowers. I give it all I can spare. Where my light touches it, it turns gold, and the gold spreads. Then it blazes, its fire thins, and for several seconds I see the tree-ship it was, opening inside it and humming the lost ships' song. Then it goes out for good: a dark, solid ball. From behind its edge a distant galaxy rises.
 
-**Echoes** are what the lost ships remember, shown as they were, alive, in the place where it happened. Each tells a whole story in about half a minute, and ends as the wreck I found. No words.
+**Echoes** are what the lost ships remember, shown as they were, alive, in the place where it happened. Each tells a whole story in about half a minute, and ends as the wreck I found. The garden on the Dark Moon remembers in the same way. No words.
 
 ## Clues
 
 Never point to them.
 
 - **An unfinished song.** Every lost ship hums the same few notes, and the last note is always missing. Never play it (see below).
-- **A star has the same color as the blossoms of the ship it came from.** Every lost ship's blossom color is in `src/voyage/story.js`.
+- **A star has the same color as the blossoms of the ship it came from.** Every lost ship's blossom color is in `src/voyage/story.js`. The young ships that leave the garden trail light in those colors.
 - **Every lost ship faces the dark with its roots spread.** It looks like fear, but it was a choice. In Chapter 1 the dark is +Z, a part of the sky with no stars in it. The Husk lies cradled between the roots of the ship it belongs to. I wake facing the other way.
 - **Every ship has the same small hollow space with a window, just big enough for a person.** It is a quiet detail, not a focus.
 

@@ -30,7 +30,7 @@ function freshState() {
     light: T.light.atWaking,
     grown: { roots: 0, leaves: 0, shield: 0, blossoms: 0 },
     buds: { roots: 0, leaves: 0, shield: 0, blossoms: 0 }, // light poured into the next level so far
-    things: Object.fromEntries(THINGS.map(({ id, hidden = false, stock }) => [id, { given: 0, awake: false, hidden, stock, since: 0, still: false }])),
+    things: Object.fromEntries(THINGS.map(({ id, hidden = false, stock }) => [id, { given: 0, awake: false, hidden, stock, since: 0, still: false, called: 0 }])), // `called`: seconds it goes on glowing after a pulse
     motes: MOTES.map((position) => ({ position: { ...position }, gone: 0, pulled: false })),
     done: { ring: false, storm: false, moon: false },
     safe: null, // the last shelter
@@ -41,7 +41,7 @@ function freshState() {
     give: { on: false, flow: 0, rate: 0, held: 0, target: null, bud: null, spent: false }, // `spent`: the key must be let go first
     beside: { id: null, seconds: 0 }, // a lost ship in reach that still sleeps
     rest: { at: null, seconds: 0, choice: 0 },
-    pulse: { age: Infinity, from: vec(), reach: 0, rest: 0 },
+    pulse: { age: Infinity, from: vec(), reach: 0, calls: 0, rest: 0 },
     echo: null, // { id, seconds }
     visit: { id: null, low: false, rested: false }, // the shelter whose light I am in, and how I came there
     growing: null, // { part, seconds, length, level }
@@ -51,12 +51,17 @@ function freshState() {
     place: 'husk',
     weather: { storm: 0, heat: 0, dark: 0, wind: vec() },
     seen: { lines: {}, lessons: {} },
+    idle: 0, // seconds since something woke or the pulse was used
     played: 0,
   };
 }
 
 /** What is worth keeping between visits. */
 const KEEP = ['light', 'grown', 'buds', 'done', 'safe', 'mercy', 'seen', 'played'];
+
+const SEEDS = ['moon-seed-1', 'moon-seed-2'];
+/** The flowers that only the pulse can find. */
+const isGift = ({ kind, hidden }) => kind === 'blossom' && Boolean(hidden);
 
 export function createGame({ save = null, start = null, seed = 1842 } = {}) {
   const state = freshState();
@@ -75,7 +80,7 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
   function isReady(entry) {
     const now = thing(entry.id);
     // What a lost ship remembers can be seen again.
-    if (now.awake && entry.kind === 'lost') return !state.echo && !state.growing && !state.rest.at;
+    if (now.awake && (entry.kind === 'lost' || (entry.kind === 'garden' && state.done.moon))) return !state.echo && !state.growing && !state.rest.at;
     if (now.awake || now.hidden || now.still) return false;
     if (entry.kind === 'star') return finished();
     return true;
@@ -162,31 +167,41 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     now.since = 0;
     state.mercy = 0;
     emit('wake', { id: entry.id, kind: entry.kind, place: entry.place });
+    state.idle = 0;
+    takeBack('seek');
     if (entry.kind === 'blossom') learned('flowers');
+    if (isGift(entry)) { // found with the pulse: it grows one part of my choice, for nothing
+      now.stock = 1;
+      state.give.spent = true;
+      learned('found');
+      if (PARTS.some((part) => canStrengthen(state, part))) lesson('gift');
+    }
     if (entry.kind === 'shelter') {
       state.safe = entry.id;
       state.give.spent = true; // so that nobody grows something without meaning to
       lesson('slow');
     }
     if (entry.kind === 'lost') remember(entry);
-    if (entry.kind === 'garden') { state.safe = entry.id; line('garden'); }
+    if (entry.kind === 'garden') { state.safe = entry.id; line('garden'); remember(entry); }
+    if (entry.kind === 'seed' && SEEDS.every((id) => thing(id).awake)) remember(BY_ID.get(SEEDS[0])); // the first waits for the other
     if (entry.kind === 'star') setPhase('blaze');
     if (entry.kind !== 'star') emit('save');
   }
 
-  /** A lost ship shows what happened to it. */
+  /** A lost ship, or the garden, shows what happened to it. */
   function remember(entry) {
-    state.echo = { id: entry.id, seconds: -T.echo.lead, first: !state.done[entry.place] };
+    state.echo = { id: entry.id, seconds: -(ECHOES[entry.id].lead ?? T.echo.lead), first: !state.done[entry.place] };
     state.give.spent = true;
     state.strike = null;
     emit('echo', { id: entry.id });
   }
 
-  /** The light runs through the lost ship and out to the blossoms it waits for. */
-  function passOn(now) {
-    now.given = 0;
+  /** What cannot keep my light yet sends it on to what it waits for. */
+  function passOn(from, to) {
+    thing(from).given = 0;
     state.give.spent = true;
-    emit('passed', { from: 'ring-lost', to: flowersOf(state).asleep });
+    emit('passed', { from, to });
+    if (from !== 'ring-lost') return;
     if (state.seen.lessons.flowers === 'learned') delete state.seen.lessons.flowers;
     lesson('flowers');
   }
@@ -226,7 +241,8 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     give.held = wanted ? give.held + dt : 0;
     give.on = wanted;
     give.flow = wanted ? Math.min(1, give.flow + dt / T.give.swell) : Math.max(0, give.flow - dt / T.give.fadeOut);
-    const target = chooseTarget();
+    let target = chooseTarget();
+    if (state.rest.at && buds.length && isGift(BY_ID.get(state.rest.at)) && target && thing(target).awake) target = null;
     if (!wanted) { give.target = target; give.bud = null; give.rate = 0; return; }
     give.target = target;
     if (!target && buds.length && give.held < T.rest.tap) { give.bud = null; give.rate = give.flow = 0; return; }
@@ -247,10 +263,11 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
         return;
       }
       if (entry.kind === 'lost' || entry.kind === 'star') learned('wake');
-      if (entry.id === 'ring-lost' && flowersOf(state).missing > 0) { // it cannot keep it yet
+      const waitsFor = entry.id === 'ring-lost' && flowersOf(state).missing > 0 ? flowersOf(state).asleep : entry.kind === 'seed' && !thing('moon-garden').awake ? ['moon-garden'] : null;
+      if (waitsFor) { // it cannot keep it yet
         now.given = Math.min(T.ring.passesOn, now.given + amount);
         spend(amount);
-        if (now.given >= T.ring.passesOn) passOn(now);
+        if (now.given >= T.ring.passesOn) passOn(entry.id, waitsFor);
         return;
       }
       amount = Math.min(amount, needs - now.given);
@@ -259,9 +276,10 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
       const all = entry.kind === 'star' && now.given >= T.star.enough && state.light <= T.star.spare + 0.01;
       if (now.given >= needs - 1e-6 || all) wake(entry);
     } else if (give.bud) {
-      amount = Math.min(amount, T.growth.cost - state.buds[give.bud]);
+      const free = isGift(BY_ID.get(state.rest.at));
+      amount = Math.min(free ? rate * dt * T.growth.giftHaste : amount, T.growth.cost - state.buds[give.bud]);
       state.buds[give.bud] += amount;
-      spend(amount);
+      if (!free) spend(amount);
       if (state.buds[give.bud] >= T.growth.cost - 1e-6) {
         learned(buds.length > 1 ? 'pick' : 'strengthen');
         state.buds[give.bud] = 0;
@@ -429,36 +447,52 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     for (const entry of THINGS) {
       const now = thing(entry.id);
       if (now.awake) now.since += dt;
+      now.called = Math.max(0, now.called - dt);
       if (now.hidden && entry.kind === 'shelter' && distance(entry.position, ship.position) < 240) { now.hidden = false; emit('revealed', { id: entry.id }); }
-      // The two seeds glow for a moment and go still.
-      if (entry.kind === 'seed' && now.awake && !now.still && now.since > T.moon.seedGlow) { now.still = true; emit('still', { id: entry.id }); }
     }
-    const seeds = [thing('moon-seed-1'), thing('moon-seed-2')];
-    if (!state.done.moon && thing('moon-garden').awake && seeds.every(({ still }) => still) && Math.min(...seeds.map(({ since }) => since)) > T.moon.seedGlow + T.moon.stillness) finish('moon');
 
     const { pulse } = state;
     pulse.rest = Math.max(0, pulse.rest - dt);
-    if (pulse.age * T.pulse.speed < pulse.reach + 60) {
+    if (pulse.age * T.pulse.speed < pulse.calls + 60) {
+      const before = pulse.age * T.pulse.speed;
       pulse.age += dt;
-      const edge = Math.min(pulse.reach, pulse.age * T.pulse.speed);
+      const edge = pulse.age * T.pulse.speed;
       for (const entry of THINGS) {
-        if (thing(entry.id).hidden && distance(entry.position, pulse.from) < edge) { thing(entry.id).hidden = false; emit('revealed', { id: entry.id }); }
+        const now = thing(entry.id);
+        const far = distance(entry.position, pulse.from);
+        if (now.hidden && far < Math.min(edge, pulse.reach)) {
+          now.hidden = false;
+          emit('revealed', { id: entry.id });
+          if (isGift(entry)) { delete state.seen.lessons.found; lesson('found'); now.called = T.pulse.glow; }
+        }
+        // Everything that still sleeps answers as the wave passes. The next step answers from any distance.
+        const heard = entry.id === state.gleam.goal ? Math.min(far, pulse.calls * 0.9) : far;
+        if (isReady(entry) && !now.awake && heard >= before && heard < Math.min(edge, pulse.calls)) { now.called = T.pulse.glow; emit('called', { id: entry.id }); }
       }
     }
+    state.idle += dt;
+    if (state.idle > T.pulse.remind && state.grown.blossoms && !state.echo && !state.growing && !finished()) { delete state.seen.lessons.seek; state.idle = 0; lesson('seek'); }
+    const { position: found } = THINGS.find((entry) => isGift(entry) && !thing(entry.id).hidden && !thing(entry.id).awake) ?? {};
+    if (state.seen.lessons.found === 'shown' && (!found || distance(found, ship.position) > T.pulse.calls[1])) takeBack('found');
 
     if (state.echo) {
       const { id, first } = state.echo;
-      const { seconds, cues } = ECHOES[id];
+      const { seconds, cues, ends } = ECHOES[id];
       const before = state.echo.seconds;
       state.echo.seconds += dt;
       const now = state.echo.seconds;
-      for (const cue of cues) if (cue.at > before && cue.at <= now) emit('cue', { id, ...cue });
-      if (before < seconds && now >= seconds && first) emit('spark', { id });
+      for (const cue of cues) {
+        if (cue.at <= before || cue.at > now) continue;
+        emit('cue', { id, ...cue });
+        if (cue.cue === 'still') { for (const seed of SEEDS) thing(seed).still = true; emit('still'); }
+      }
+      const spark = first && ends ? T.echo.spark : 0;
+      if (before < seconds && now >= seconds && spark) emit('spark', { id });
       // Once it is over, its last spark crosses to me. Seen again, it may be left at any time.
-      if (now >= seconds + (first ? T.echo.spark : 0) || (!first && now > 1 && input.thrust)) {
+      if (now >= seconds + spark || (!first && now > 1 && input.thrust)) {
         state.echo = null;
         emit('echoed', { id });
-        finish(BY_ID.get(id).place);
+        if (ends) finish(ends);
       }
     }
     if (state.growing) {
@@ -479,9 +513,10 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     const { rest: now } = state;
     let here = null;
     for (const { id, kind, position } of THINGS) {
-      if ((kind === 'shelter' || kind === 'garden') && thing(id).awake && distance(position, ship.position) < T.rest.radius) here = id;
+      if (thing(id).awake && (kind === 'shelter' || kind === 'garden' || (isGift(BY_ID.get(id)) && (thing(id).stock > 0 || (now.at === id && state.growing)))) && distance(position, ship.position) < T.rest.radius) here = id;
     }
-    if (here && state.safe !== here) { state.safe = here; emit('save'); }
+    const gift = Boolean(here) && isGift(BY_ID.get(here));
+    if (here && !gift && state.safe !== here) { state.safe = here; emit('save'); }
     if (!here || input.thrust || state.echo || (now.at !== here && length(ship.velocity) > (input.brake ? T.rest.brakeSpeed : T.rest.speed))) {
       if (now.at) {
         emit('leave', { id: now.at });
@@ -491,12 +526,12 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
       now.seconds = 0;
       return false;
     }
-    if (now.at !== here) { now.at = here; now.seconds = 0; emit('rest', { id: here, first: !state.visit.rested }); state.visit.rested = true; learned('slow'); }
+    if (now.at !== here) { now.at = here; now.seconds = 0; emit('rest', { id: here, first: !state.visit.rested }); state.visit.rested = true; learned('slow'); if (gift) learned('gift'); }
     now.seconds += dt;
     const buds = budsHere();
     if (buds.length) {
       now.choice = Math.min(now.choice, buds.length - 1);
-      if (state.light > capacity() * 0.6) lesson(buds.length > 1 ? 'pick' : 'strengthen');
+      if (gift || state.light > capacity() * 0.6) lesson(buds.length > 1 ? 'pick' : 'strengthen');
     }
     now.buds = buds;
     return true;
@@ -587,7 +622,9 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
   function startPulse() {
     const level = state.grown.blossoms;
     if (!level || state.pulse.rest > 0 || state.light < T.pulse.cost + 1) return false;
-    Object.assign(state.pulse, { age: 0, from: { ...ship.position }, reach: T.pulse.reach[level], rest: T.pulse.rest });
+    Object.assign(state.pulse, { age: 0, from: { ...ship.position }, reach: T.pulse.reach[level], calls: T.pulse.calls[level], rest: T.pulse.rest });
+    state.idle = 0;
+    learned('seek');
     spend(T.pulse.cost);
     emit('pulse');
     return true;
@@ -709,8 +746,8 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     // A chapter left in the middle of an echo or of the seeds going still picks up after it.
     for (const { id, place, kind } of THINGS) {
       if (thing(id).awake && kind === 'lost') state.done[place] ||= true;
-      if (thing(id).awake && kind === 'seed') thing(id).still = true;
     }
+    if (SEEDS.every((id) => thing(id).awake)) { state.done.moon ||= true; for (const id of SEEDS) thing(id).still = true; }
     for (const place of PLACES) if (state.done[place] && !state.grown[GROWS[place]]) state.grown[GROWS[place]] = 1;
     // Left while the star blazed: a little more light, and its moment can be seen again.
     if (thing('star').awake) Object.assign(thing('star'), { awake: false, given: T.things.star.needs - 18, since: 0 });

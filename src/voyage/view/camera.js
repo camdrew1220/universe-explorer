@@ -70,10 +70,14 @@ export function createCamera() {
         look.copy(stage.look);
         camera.position.copy(stage.eye).sub(look).multiplyScalar(aspect < 1.5 ? 1.5 / aspect : 1).add(look);
       }
+      if (stage.watch > 0) {
+        look.lerp(stage.look, stage.watch);
+        camera.position.lerp(stage.eye, stage.watch);
+      }
       camera.up.set(0, 1, 0);
       camera.lookAt(look);
       now.roll += ((reducedMotion ? 0 : ship.roll * 0.16) - now.roll) * ease(4);
-      if (!stage.on) camera.rotateZ(now.roll);
+      if (!stage.on) camera.rotateZ(now.roll * (1 - stage.watch));
       now.shake *= Math.exp(-dt * 4.5);
       if (!reducedMotion && now.shake > 0.002) {
         const time = state.time * 31;

@@ -299,7 +299,8 @@ function moon() {
   return {
     object, center: MOON.center, within: 9000,
     update({ state, far }) {
-      edge.material.uniforms.uPower.value = 1 - 0.75 * state.weather.dark;
+      edge.material.uniforms.uPower.value = (1 - 0.75 * state.weather.dark) * smooth(MOON.radius * 1.3, MOON.radius * 2.2, far);
+      edge.visible = edge.material.uniforms.uPower.value > 0.01;
       spires.visible = far < 1800;
     },
   };
