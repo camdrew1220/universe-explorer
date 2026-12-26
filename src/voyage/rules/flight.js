@@ -1,31 +1,20 @@
 // How the ship flies. Pure. The nose follows the hand quickly, the path follows the
 // nose a little later, and that delay is the weight. Down stays down, so nobody gets lost.
 
-import { add, addScaled, dot, length, scale, sub, vec } from '../../core/vec3.js';
+import { add, addScaled, dot, length, scale, vec } from '../../core/vec3.js';
 import { TUNING as T } from '../tuning.js';
-import { clamp, facing, pitchOf, toward, turnTo, yawOf } from './math.js';
+import { clamp, facing, toward } from './math.js';
 import { vigorOf } from './growth.js';
 
-/** @param around { resting: a position or null, wind } */
+/** @param around { resting: at a shelter, where the ship floats to a stop but still turns freely, wind } */
 export function fly(state, input, dt, { resting, wind }) {
   const { ship, give } = state;
   const F = T.flight;
   const level = state.grown.roots;
 
-  if (resting) {
-    // Held in the warmth, turning to look out through the arch.
-    const pull = sub(resting, ship.position);
-    const wanted = scale(pull, Math.min(T.rest.pull, T.rest.pullMost / Math.max(1e-6, length(pull))));
-    ship.velocity = add(ship.velocity, scale(sub(wanted, ship.velocity), toward(dt, 1.6)));
-    const { direction } = state.gleam;
-    const k = T.rest.turn;
-    ship.yawRate += (clamp(turnTo(ship.yaw, yawOf(direction)), -0.8, 0.8) * k - ship.yawRate) * toward(dt, 3);
-    ship.pitchRate += (clamp(clamp(pitchOf(direction), -0.4, 0.4) - ship.pitch, -0.8, 0.8) * k - ship.pitchRate) * toward(dt, 3);
-  } else {
-    const ease = toward(dt, 1 / F.turnEase);
-    ship.yawRate += (-input.steerX * F.yawRate - ship.yawRate) * ease;
-    ship.pitchRate += (input.steerY * F.pitchRate - ship.pitchRate) * ease;
-  }
+  const ease = toward(dt, 1 / F.turnEase);
+  ship.yawRate += (-input.steerX * F.yawRate - ship.yawRate) * ease;
+  ship.pitchRate += (input.steerY * F.pitchRate - ship.pitchRate) * ease;
   ship.yaw += ship.yawRate * dt;
   const pitch = clamp(ship.pitch + ship.pitchRate * dt, -F.maxPitch, F.maxPitch);
   if (pitch !== ship.pitch + ship.pitchRate * dt) ship.pitchRate = 0;
@@ -45,7 +34,8 @@ export function fly(state, input, dt, { resting, wind }) {
   const bursting = ship.burst > 0;
   if (bursting) top = F.topSpeed[level] * T.burst.speed[level];
 
-  if (!resting) {
+  if (resting) ship.velocity = scale(ship.velocity, Math.exp(-dt * (input.brake ? F.brake : T.rest.settle)));
+  else {
     const along = dot(ship.velocity, ahead);
     let slide = addScaled(ship.velocity, ahead, -along);
     let speed = along;

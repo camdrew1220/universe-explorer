@@ -7,7 +7,7 @@ import { TUNING as T } from './tuning.js';
 import { ICE, PLACES, SOLID, THINGS } from './rules/map.js';
 import { clamp, createRandom, pitchOf, turnTo, yawOf } from './rules/math.js';
 
-const NOTHING = { steerX: 0, steerY: 0, thrust: false, brake: false, give: false, burst: false, pulse: false, choose: 0, point: null };
+const NOTHING = { steerX: 0, steerY: 0, thrust: false, brake: false, give: false, burst: false, pulse: false };
 
 /** A way around anything solid between here and there. */
 function around(from, to, solids) {
@@ -59,8 +59,12 @@ export function createAutoplay(game, { order = PLACES, skill = 1, strengthen = '
       const bud = buds.indexOf(strengthen);
       const full = state.light > game.capacity() * (skill > 0.6 ? 0.96 : 0.7);
       if (bud >= 0) {
-        if (state.rest.choice !== bud) { if (state.time - chose > 0.3) { input.choose = 1; chose = state.time; } return input; }
-        input.give = full || (state.give.on && state.light > 25);
+        if (state.rest.choice !== bud) { // short taps, until the one it wants
+          if (state.time - chose > 0.5) chose = state.time;
+          input.give = state.time - chose < 0.1;
+          return input;
+        }
+        input.give = full || (state.give.on && state.give.held > T.rest.tap && state.light > 25);
         return input;
       }
       if (!full) return input;

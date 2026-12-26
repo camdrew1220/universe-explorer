@@ -10,6 +10,7 @@ import { smooth, toward } from '../rules/math.js';
 import { capacityOf } from '../rules/growth.js';
 import { createCamera } from './camera.js';
 import { createEffects } from './effects.js';
+import { createRing } from './ring.js';
 import { SHARED } from './materials.js';
 import { createShipView } from './ship.js';
 import { createSky } from './sky.js';
@@ -48,7 +49,8 @@ export function createVoyageView(canvas, settings, events) {
   const things = createThings();
   const ship = createShipView();
   const effects = createEffects();
-  scene.add(sky.group, sky.gleam, worlds.group, things.group, ship.root, effects.group);
+  const ring = createRing();
+  scene.add(sky.group, sky.gleam, worlds.group, things.group, ship.root, effects.group, ring.mesh);
 
   const air = new THREE.HemisphereLight(0xffffff, 0x222222, 1);
   const sun = new THREE.DirectionalLight(0xff6a3a, 0.5);
@@ -166,7 +168,7 @@ export function createVoyageView(canvas, settings, events) {
         if (event.type === 'burst') rig.shake(0.3);
       }
       const chosen = state.rest.at && !state.growing && state.phase === 'fly' ? state.rest.buds?.[state.rest.choice] ?? null : state.growing?.part ?? null;
-      ship.update({ state, dt, reducedMotion, size: shipSize, chosen });
+      ship.update({ state, dt, reducedMotion, size: shipSize, chosen, full: happened.some(({ type }) => type === 'full') });
       rig.update({ state, dt, size: ship.shown.size, reducedMotion, aspect: size.width / size.height });
       ship.root.updateMatrixWorld();
 
@@ -174,6 +176,7 @@ export function createVoyageView(canvas, settings, events) {
       worlds.update(frame);
       things.update({ state, dt, ready, events: happened });
       effects.update(frame);
+      ring.update(frame);
 
       const blazing = worlds.worlds.star.uniforms.uBlaze.value;
       const out = worlds.worlds.star.uniforms.uOut.value;

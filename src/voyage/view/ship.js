@@ -181,7 +181,7 @@ export function createShipView() {
   body.add(plates, skin);
 
   // Following the rules ----------------------------------------------------------------
-  const shown = { roots: 0, leaves: 0, shield: 0, blossoms: 0, size: T.growth.size[0], light: 0, flow: 0, folded: 0, chosen: { roots: 0, leaves: 0, shield: 0, blossoms: 0 } };
+  const shown = { roots: 0, leaves: 0, shield: 0, blossoms: 0, size: T.growth.size[0], light: 0, flow: 0, bloom: 0, bloomed: 0, folded: 0, chosen: { roots: 0, leaves: 0, shield: 0, blossoms: 0 } };
   const matrix = new THREE.Matrix4();
   const turn = new THREE.Quaternion();
   const tilt = new THREE.Quaternion();
@@ -194,8 +194,8 @@ export function createShipView() {
   return {
     root,
     shown,
-    /** @param quiet 0 to 1, how much of a long rest has gone by @param chosen the part picked at a shelter */
-    update({ state, dt, reducedMotion, size, chosen = null }) {
+    /** @param quiet 0 to 1, how much of a long rest has gone by @param chosen the part picked at a shelter @param full there is no more room for light */
+    update({ state, dt, reducedMotion, size, chosen = null, full = false }) {
       const { ship, grown } = state;
       const slow = toward(dt, 0.75);
       for (const part of ['roots', 'leaves', 'shield', 'blossoms']) {
@@ -206,7 +206,10 @@ export function createShipView() {
       const fraction = state.light / capacityOf(state);
       shown.light += (fraction - shown.light) * (started ? toward(dt, 5) : 1);
       shown.flow += ((state.give.on ? state.give.flow : 0) - shown.flow) * toward(dt, 7);
+      if (full) shown.bloom = 1;
+      shown.bloom = Math.max(0, shown.bloom - dt / T.halo.bloom);
       started = true;
+      const bloomed = shown.bloomed = Math.sin(Math.PI * Math.sqrt(1 - shown.bloom)); // rises quickly, falls slowly
       const light = shown.light;
       const vigor = smooth(0, T.light.low * 1.2, light); // 1 when well, 0 when almost out
       const time = SHARED.uTime.value;
@@ -223,7 +226,7 @@ export function createShipView() {
       body.position.y = reducedMotion ? 0 : 0.1 * Math.sin(time * 0.8);
 
       veins.material.uniforms.uFill.value = light;
-      veins.material.uniforms.uPower.value = (0.55 + 1.05 * vigor + 1.5 * shown.flow) * flicker;
+      veins.material.uniforms.uPower.value = (0.55 + 1.05 * vigor + 1.5 * shown.flow + 4 * bloomed) * flicker;
       veins.material.uniforms.uFlow.value = shown.flow;
       const inside = 0.05 + 0.42 * vigor * flicker;
       glass.material.color.setRGB(inside, inside * 0.6, inside * 0.25);
@@ -260,7 +263,7 @@ export function createShipView() {
         leaves.setMatrixAt(i, matrix.compose(leaf.foot, turn, scale));
       });
       leaves.instanceMatrix.needsUpdate = true;
-      const green = (0.05 + 0.2 * vigor * flicker) * (1 + 1.4 * shown.flow) + 0.55 * shown.chosen.leaves;
+      const green = (0.05 + 0.2 * vigor * flicker) * (1 + 1.4 * shown.flow + 2 * bloomed) + 0.55 * shown.chosen.leaves;
       leafMaterial.userData.uniforms.uLift.value.setRGB(0.42 * green, 0.92 * green, 0.2 * green);
       leafMaterial.color.setRGB(0.16 + 0.1 * shown.folded, 0.34 - 0.18 * shown.folded, 0.1);
 
@@ -274,7 +277,7 @@ export function createShipView() {
         tilt.setFromAxisAngle(OUT, i * 1.3);
         scale.setScalar(Math.max(1e-4, grownBy * flower.size));
         flowers.setMatrixAt(i, matrix.compose(flower.foot, turn.multiply(tilt), scale));
-        const k = 0.03 + (1.35 + 0.15 * Math.sin(time * 1.1 + i)) * on + 1.3 * on * shown.flow + shown.chosen.blossoms;
+        const k = 0.03 + (1.35 + 0.15 * Math.sin(time * 1.1 + i)) * on + 1.3 * on * shown.flow + 1.6 * on * bloomed + shown.chosen.blossoms;
         bloom.setXYZW(i, BLOSSOMS.mine[0] * k, BLOSSOMS.mine[1] * k, BLOSSOMS.mine[2] * k, 0.12 + 0.88 * on * grownBy);
       });
       flowers.instanceMatrix.needsUpdate = true;

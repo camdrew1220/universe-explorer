@@ -74,9 +74,10 @@ export const TUNING = {
     radius: 92, // how near a shelter counts as resting; its arch stands 52 from the middle, so standing in it counts
     speed: 16, // slower than this
     brakeSpeed: 48, // or slower than this while holding S
-    pull: 1.1, // how firmly it is drawn to the resting place
-    pullMost: 15, // but never faster than this
-    turn: 0.9, // and turned to look through the arch
+    settle: 1.5, // how quickly the ship comes to a stop there, wherever it is; nothing pulls or turns it
+    tap: 0.28, // Give let go sooner than this picks another part to grow instead
+    archTurns: 6, // seconds an arch that just woke takes to face the way on; then it stands still
+    archFar: 420, // farther off than this, nobody sees it turn
     quietAfter: 22, // seconds until it begins to feel too quiet
     quietOver: 25, // seconds that takes
   },
@@ -112,6 +113,16 @@ export const TUNING = {
 
   /** The lost ship in the rings wakes only with this many frozen blossoms. Before, it passes on what it is given. */
   ring: { blossomsNeeded: 4, passesOn: 5, flight: 4, called: 45 }, // light it passes on; seconds that takes to arrive, and that a blossom then shines brighter
+
+  /** The thin gold ring around the ship that shows how much light it has. */
+  halo: {
+    radius: 4.2, // times the size of the ship
+    thick: 0.011, // half its width, as a share of the radius
+    quick: 1.2, // light a second that counts as a change; the slow loss of flying does not
+    stays: 2.6, // seconds it stays after the last change
+    bloom: 1.6, // seconds that the ring and the ship glow when full
+    again: 0.9, // share of capacity to fall below before being full counts again
+  },
 
   storm: {
     drain: 2.6,

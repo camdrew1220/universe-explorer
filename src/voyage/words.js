@@ -1,6 +1,7 @@
-// The only text in the game: lines of the poem, one at a time, and a few words that teach a key.
+// The only text in the game: lines of the poem, one at a time, a few words that teach a key,
+// and a small sign while the ship rests.
 
-import { LESSONS, LINES } from './story.js';
+import { LESSONS, LINES, RESTING } from './story.js';
 
 const LINE_SECONDS = { fadeIn: 2.6, hold: 5.2, more: 2.2, fadeOut: 3.4 };
 
@@ -13,7 +14,15 @@ export function createWords(root) {
   lesson.setAttribute('role', 'status');
   const mouse = document.createElement('i');
   mouse.className = 'mouse';
-  root.append(poem, lesson, mouse);
+  const resting = document.createElement('p');
+  resting.className = 'resting';
+  const [filling, full, key, on] = RESTING;
+  const restingIs = document.createElement('span');
+  const leave = document.createElement('kbd');
+  leave.textContent = key;
+  resting.append(restingIs, leave, on);
+  root.append(poem, lesson, resting, mouse);
+  let rested = 0; // how clearly the sign shows
   const lines = []; // waiting
   let line = null; // { id, age, seconds }
   const lessons = [];
@@ -27,8 +36,11 @@ export function createWords(root) {
       if (teaching?.id === id) teaching.done ??= 0;
       else if (lessons.includes(id)) lessons.splice(lessons.indexOf(id), 1);
     },
-    /** @param quiet nothing should be shown now */
-    update(dt, { mouse: at = null, quiet = false }) {
+    /** @param quiet nothing should be shown now @param rest null, 'filling' or 'full' */
+    update(dt, { mouse: at = null, quiet = false, rest = null }) {
+      rested = Math.min(1, Math.max(0, rested + (rest && !quiet ? dt / 0.6 : -dt / 0.4)));
+      resting.style.opacity = (0.85 * ease(rested)).toFixed(3);
+      if (rest) restingIs.textContent = rest === 'full' ? full : filling;
       if (!line && lines.length && !quiet) {
         const id = lines.shift();
         const text = LINES[id];

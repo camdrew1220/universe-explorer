@@ -11,7 +11,7 @@ import { CHORDS, levelsOf } from '../../src/voyage/sound/score.js';
 import { HUM, LINES } from '../../src/voyage/story.js';
 import { TUNING as T } from '../../src/voyage/tuning.js';
 
-const NONE = { steerX: 0, steerY: 0, thrust: false, brake: false, give: false, burst: false, pulse: false, choose: 0, point: null };
+const NONE = { steerX: 0, steerY: 0, thrust: false, brake: false, give: false, burst: false, pulse: false };
 const run = (game, seconds, input = {}, each = () => {}) => {
   for (let t = 0; t < seconds; t += 1 / 60) { game.step(1 / 60, { ...NONE, ...input }); each(game.state); }
 };
@@ -262,4 +262,60 @@ test('the rules use no page and no Three.js', () => {
   const folder = new URL('../../src/voyage/rules/', import.meta.url);
   for (const name of readdirSync(folder)) assert.ok(!/from 'three'|document\.|window\./.test(readFileSync(new URL(name, folder), 'utf8')), name);
   assert.ok(THINGS.length > 15);
+});
+
+test('resting never moves or turns the ship, and any push ends it', () => {
+  const game = beside('ring-shelter', 60);
+  const { ship, things, rest } = game.state;
+  things['ring-shelter'].awake = true;
+  run(game, 7, { brake: true });
+  assert.equal(rest.at, 'ring-shelter');
+  const { position, yaw } = structuredClone(ship);
+  const { facing } = things['ring-shelter'];
+  run(game, 8);
+  assert.ok(distance(position, ship.position) < 0.5, 'it stays where it stopped');
+  assert.ok(Math.abs(turnTo(yaw, ship.yaw)) < 0.01, 'it looks where I look');
+  run(game, 1, { steerX: 1 });
+  assert.ok(Math.abs(turnTo(yaw, ship.yaw)) > 1, 'it turns as quickly as ever');
+  assert.equal(rest.at, 'ring-shelter');
+  assert.equal(things['ring-shelter'].facing, facing, 'the arch does not swing around it');
+  run(game, 0.1, { thrust: true });
+  assert.equal(rest.at, null);
+  run(game, 1.5, { thrust: true });
+  assert.ok(length(ship.velocity) > 30);
+});
+
+test('at a shelter a tap picks a part, holding grows it, and the key that woke it grows nothing', () => {
+  const game = beside('ring-shelter', 60);
+  run(game, 8, { give: true, brake: true });
+  assert.ok(game.state.things['ring-shelter'].awake);
+  assert.deepEqual(game.state.buds, { roots: 0, leaves: 0, shield: 0, blossoms: 0 });
+  game.state.grown.roots = 1;
+  run(game, 6, { brake: true });
+  const { rest } = game.state;
+  assert.ok(rest.buds.length > 1);
+  const light = game.state.light;
+  const first = rest.choice;
+  run(game, 0.1, { give: true });
+  run(game, 0.1);
+  assert.notEqual(rest.choice, first);
+  assert.ok(game.state.light >= light - 0.1, 'a tap costs nothing');
+  const part = rest.buds[rest.choice];
+  const before = game.state.grown[part];
+  run(game, 6, { give: true });
+  assert.equal(game.state.grown[part], before + 1);
+});
+
+test('being full is said once, and again when the ship comes to rest already full', () => {
+  const game = beside('ring-shelter', 60);
+  game.state.things['ring-shelter'].awake = true;
+  game.state.light = 40;
+  const count = () => game.events.splice(0).filter(({ type }) => type === 'full').length;
+  run(game, 8, { brake: true });
+  assert.equal(count(), 1);
+  run(game, 10);
+  assert.equal(count(), 0);
+  run(game, 0.3, { thrust: true });
+  run(game, 3, { brake: true });
+  assert.equal(count(), 1);
 });

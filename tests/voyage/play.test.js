@@ -66,7 +66,7 @@ test('nothing done at random can spoil the chapter', () => {
       if (i % 25 === 0) {
         input = {
           steerX: random() * 2 - 1, steerY: random() * 2 - 1, thrust: random() < 0.7, brake: random() < 0.15, give: random() < 0.5,
-          burst: random() < 0.3, pulse: random() < 0.3, choose: random() < 0.3 ? 1 : 0, point: random() < 0.5 ? null : random() * 2 - 1,
+          burst: random() < 0.3, pulse: random() < 0.3,
         };
       }
       game.step(1 / 60, input);

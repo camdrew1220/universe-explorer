@@ -576,3 +576,8 @@ Seven rounds of pictures, from Andromeda, the Tempest and the Cartwheel, out and
   - While a lost ship remembers, my ship is held, the camera steps away to the side, the rest of the world goes dark and the song starts over. Before, all of it could happen behind the player's back. Giving again shows it again.
   - A shelter can be rested in from everywhere around it. Its arch stands 52 m from the resting place, and only 48 m counted, so S inside the arch did nothing.
   - S stops the ship within a second and opens its roots and leaves, so the key always shows something. While resting, light streams in from the arch.
+- **After Cameron's second play (2026-12-26):**
+  - Resting felt like a trap: it pulled the ship to the middle of the shelter, turned it toward the way on and ignored steering, while the arch swung around to follow the ship. Now the ship stops where it is and turns freely, W ends it, and an arch stands still once it has found the way on.
+  - A sign at the top says “Resting”, whether light is still flowing in, and that W flies on. It shows every time, because it describes what is happening and is not a lesson.
+  - Steering used to pick the part to grow. Now a tap of Space picks the next one and holding it grows it. The press that woke a shelter must be let go first, so nothing grows by accident.
+  - A thin gold ring around the ship shows its light. Cameron picked it from four ideas, so it replaces the rule against meters; numbers are still out. The slow loss of plain flying only shows it for a moment at every tenth, and it stays while light is low. Being full has a chime and a bloom of light, also when the ship comes to rest already full.

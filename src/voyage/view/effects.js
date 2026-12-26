@@ -300,13 +300,13 @@ export function createEffects() {
       filling += ((from && from.kind === 'shelter' && !give.on && state.light < capacityOf(state) - 0.5 ? 1 : 0) - filling) * toward(dt, 4);
       back.points.visible = filling > 0.01;
       if (back.points.visible && from) {
-        const way = state.gleam.direction;
-        const flat = Math.hypot(way.x, way.z) || 1;
+        const facing = state.things[from.id].facing ?? 0;
+        const way = { x: -Math.sin(facing), z: -Math.cos(facing) };
         returning.forEach((grain, i) => {
           grain.t = (grain.t + dt * (0.35 + 0.25 * grain.size)) % 1;
           const e = grain.t * grain.t;
           const across = Math.cos(grain.a) * 28;
-          at.set(from.position.x + (way.x / flat) * 52 - (way.z / flat) * across, from.position.y + Math.sin(grain.a) * 30 - 4, from.position.z + (way.z / flat) * 52 + (way.x / flat) * across);
+          at.set(from.position.x + way.x * 52 - way.z * across, from.position.y + Math.sin(grain.a) * 30 - 4, from.position.z + way.z * 52 + way.x * across);
           at.lerp(heart, e);
           at.y += Math.sin(Math.PI * e) * 5 * grain.wide;
           const k = filling * smooth(0, 0.15, grain.t) * 1.5;
@@ -315,7 +315,7 @@ export function createEffects() {
         back.done();
       }
       leaving.position.copy(heart);
-      leaving.material.uniforms.uPower.value = 0.85 * flow;
+      leaving.material.uniforms.uPower.value = 0.85 * flow + 0.8 * shipView.shown.bloomed;
       landing.visible = flow > 0.01 && !nothing;
       landing.position.copy(goal);
       landing.material.uniforms.uSize.value = give.bud ? 3.2 : target?.kind === 'star' ? 90 : 22;
@@ -328,7 +328,6 @@ export function createEffects() {
           const rgb = entry.kind === 'lost' || entry.kind === 'blossom' ? BLOSSOMS[entry.place] ?? BLOSSOMS.mine : entry.kind === 'garden' ? BLOSSOMS.moon : [1, 0.76, 0.42];
           if (entry.kind !== 'star' && entry.kind !== 'lost') wave(v(entry.position), rgb, entry.kind === 'garden' ? 520 : 130, entry.kind === 'garden' ? 4 : 1.8, 1.1);
         }
-        if (event.type === 'full') wave(v(ship.position), BLOSSOMS.mine, 20, 1.2, 0.7);
         if (event.type === 'grown') wave(v(ship.position), BLOSSOMS.mine, 26, 1.4, 0.9);
         if (event.type === 'strike') {
           boltAge = 0;

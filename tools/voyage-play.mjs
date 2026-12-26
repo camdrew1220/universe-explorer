@@ -36,10 +36,8 @@ async function playByKeys(page, order, seconds = 3600) {
       hold('KeyW', input.thrust);
       hold('KeyS', input.brake);
       hold('Space', input.give);
-      if (state.rest.at && input.choose) { hold('ArrowRight', false); tap('ArrowRight'); } else {
-        steer('x', input.steerX, 'ArrowLeft', 'ArrowRight');
-        steer('y', input.steerY, 'ArrowDown', 'ArrowUp');
-      }
+      steer('x', input.steerX, 'ArrowLeft', 'ArrowRight');
+      steer('y', input.steerY, 'ArrowDown', 'ArrowUp');
       if (input.burst) tap('ShiftLeft');
       if (input.pulse) tap('KeyE');
       voyage.step(1 / 30, i % 240 === 0);

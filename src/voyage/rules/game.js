@@ -2,10 +2,9 @@
 // moment. No Three.js, sound or page here, so Node can play the whole chapter.
 //
 // `createGame({ save, start })` returns `{ state, step(dt, input), events, save() }`.
-// `input` is `{ steerX, steerY, thrust, brake, give, burst, pulse, choose, point }`: steering
-// from -1 to 1 (right and up), held keys as true or false, `burst` and `pulse` true for the
-// one step in which they are pressed, `choose` -1 or 1 to move between buds at a shelter,
-// and `point` -1 to 1 for a mouse that picks one, or null.
+// `input` is `{ steerX, steerY, thrust, brake, give, burst, pulse }`: steering from -1 to 1
+// (right and up), held keys as true or false, `burst` and `pulse` true for the one step in
+// which they are pressed. At a shelter a short tap of `give` moves on to the next bud.
 // `events` collects what happened, as `{ type, ... }`; whoever draws or plays sound empties it.
 
 import { add, addScaled, distance, dot, length, normalize, scale, sub, vec } from '../../core/vec3.js';
@@ -37,11 +36,12 @@ function freshState() {
     safe: null, // the last shelter
     mercy: 0, // times the light ran out since something new woke
     crack: 0,
-    give: { on: false, flow: 0, rate: 0, target: null, bud: null, spent: false }, // `spent`: the key must be let go first
+    give: { on: false, flow: 0, rate: 0, held: 0, target: null, bud: null, spent: false }, // `spent`: the key must be let go first
     beside: { id: null, seconds: 0 }, // a lost ship in reach that still sleeps
     rest: { at: null, seconds: 0, choice: 0 },
     pulse: { age: Infinity, from: vec(), reach: 0, rest: 0 },
     echo: null, // { id, seconds }
+    full: false, // it has been said that there is no more room
     growing: null, // { part, seconds, length, level }
     strike: null, // { position, seconds, struck }
     nextStrike: 2,
@@ -101,6 +101,12 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     state.seen.lessons[id] = 'learned';
     if (shown) emit('learned', { id });
   }
+  /** Words that no longer fit here go away, and come back the next time they do. */
+  function takeBack(id) {
+    if (state.seen.lessons[id] !== 'shown') return;
+    emit('learned', { id });
+    delete state.seen.lessons[id];
+  }
   function grow(part, seconds) {
     state.grown[part] = Math.min(T.growth.most, state.grown[part] + 1);
     state.growing = { part, seconds: 0, length: seconds, level: state.grown[part] };
@@ -134,6 +140,7 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     ship.yaw = yawOf(direction);
     ship.pitch = clamp(pitchOf(direction), -0.5, 0.5);
     state.gleam.direction = direction;
+    thing(id).facing = null;
     Object.assign(state.rest, { at: id, seconds: 0 });
   }
 
@@ -152,6 +159,7 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     if (entry.kind === 'blossom') learned('flowers');
     if (entry.kind === 'shelter') {
       state.safe = entry.id;
+      state.give.spent = true; // so that nobody grows something without meaning to
       lesson('slow');
     }
     if (entry.kind === 'lost') remember(entry);
@@ -206,12 +214,16 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     const wanted = input.give && !give.spent && !state.growing && !state.echo;
     if (wanted && !give.on) emit('give', { on: true });
     if (!wanted && give.on) emit('give', { on: false });
+    // At a shelter, a tap moves on to the next bud and holding pours light into it.
+    const buds = budsHere();
+    if (!wanted && give.on && !give.target && buds.length && give.held < T.rest.tap) { state.rest.choice = (state.rest.choice + 1) % buds.length; emit('choose'); }
+    give.held = wanted ? give.held + dt : 0;
     give.on = wanted;
     give.flow = wanted ? Math.min(1, give.flow + dt / T.give.swell) : Math.max(0, give.flow - dt / T.give.fadeOut);
     const target = chooseTarget();
     if (!wanted) { give.target = target; give.bud = null; give.rate = 0; return; }
-    const buds = budsHere();
     give.target = target;
+    if (!target && buds.length && give.held < T.rest.tap) { give.bud = null; give.rate = give.flow = 0; return; }
     give.bud = !target && buds.length ? buds[state.rest.choice % buds.length] : null;
     const rate = give.target || give.bud ? mix(T.give.slow, T.give.fast, smooth(0, 1, give.flow)) : T.give.intoNothing * give.flow;
     give.rate = rate;
@@ -245,8 +257,9 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
       state.buds[give.bud] += amount;
       spend(amount);
       if (state.buds[give.bud] >= T.growth.cost - 1e-6) {
-        learned('strengthen');
+        learned(buds.length > 1 ? 'pick' : 'strengthen');
         state.buds[give.bud] = 0;
+        give.spent = true;
         thing(state.rest.at).stock -= 1;
         grow(give.bud, T.growth.strengthenSeconds);
         emit('save');
@@ -282,11 +295,15 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     if (length(ship.position) > T.light.farOut) drain += T.light.farDrain;
     drain *= mercy();
     const held = state.echo || state.growing || state.phase !== 'fly' || (state.give.target === 'star' && state.give.on);
-    const before = state.light;
     state.light = clamp(state.light + (returns - (held || returns > 2 ? 0 : drain)) * dt, 0, capacity());
     state.shine = returns;
-    if (state.rest.at && before < capacity() && state.light >= capacity()) emit('full');
     if (state.light <= 0 && state.phase === 'fly' && !state.echo && !state.growing) goDormant();
+  }
+
+  /** Say so once when there is no more room, and again only after some of it was used. */
+  function feelFull() {
+    if (state.light < capacity() * T.halo.again) state.full = false;
+    else if (!state.full && state.light >= capacity() - 1e-6) { state.full = true; emit('full'); }
   }
 
   function gatherMotes(dt) {
@@ -404,6 +421,7 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
       const now = thing(entry.id);
       if (now.awake) now.since += dt;
       if (now.hidden && entry.kind === 'shelter' && distance(entry.position, ship.position) < 240) { now.hidden = false; emit('revealed', { id: entry.id }); }
+      if (entry.kind === 'shelter') turnArch(entry, now, dt);
       // The two seeds glow for a moment and go still.
       if (entry.kind === 'seed' && now.awake && !now.still && now.since > T.moon.seedGlow) { now.still = true; emit('still', { id: entry.id }); }
     }
@@ -442,6 +460,16 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     }
   }
 
+  /** An arch faces the way on. It finds it as it wakes, and never swings around a ship that is beside it. */
+  function turnArch(entry, now, dt) {
+    const far = distance(entry.position, ship.position);
+    const goal = goalOf(state, finished());
+    const wanted = yawOf(goal && goal.id !== entry.id ? sub(goal.position, entry.position) : state.gleam.direction);
+    if (now.facing == null || far > T.rest.archFar) now.facing = wanted;
+    else if (!now.awake || now.since < T.rest.archTurns || far > T.rest.radius * 1.6) now.facing += turnTo(now.facing, wanted) * toward(dt, 0.8);
+  }
+
+  /** Near a shelter a slow ship rests: it stops where it is, fills with light and turns as it likes. Thrust ends it. */
   function rest(dt, input) {
     const { rest: now } = state;
     let here = null;
@@ -450,19 +478,20 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     }
     if (here && state.safe !== here) { state.safe = here; emit('save'); }
     if (!here || input.thrust || state.echo || (now.at !== here && length(ship.velocity) > (input.brake ? T.rest.brakeSpeed : T.rest.speed))) {
-      if (now.at) emit('leave', { id: now.at });
+      if (now.at) {
+        emit('leave', { id: now.at });
+        for (const id of ['strengthen', 'pick']) takeBack(id);
+      }
       now.at = null;
       now.seconds = 0;
       return false;
     }
-    if (now.at !== here) { now.at = here; now.seconds = 0; emit('rest', { id: here }); learned('slow'); }
+    if (now.at !== here) { now.at = here; now.seconds = 0; emit('rest', { id: here }); learned('slow'); state.full = false; }
     now.seconds += dt;
     const buds = budsHere();
     if (buds.length) {
-      if (input.point != null) now.choice = clamp(Math.floor(((input.point + 1) / 2) * buds.length), 0, buds.length - 1);
-      if (input.choose) now.choice = (now.choice + input.choose + buds.length) % buds.length;
       now.choice = Math.min(now.choice, buds.length - 1);
-      if (state.light > capacity() * 0.6) lesson('strengthen');
+      if (state.light > capacity() * 0.6) lesson(buds.length > 1 ? 'pick' : 'strengthen');
     }
     now.buds = buds;
     return true;
@@ -499,10 +528,10 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     const resting = rest(dt, input);
     const held = Boolean(state.growing || state.echo);
     fly(state, held ? { ...input, thrust: false, brake: true, ...watch() } : input, dt, {
-      resting: resting ? BY_ID.get(state.rest.at).position : null, wind: state.weather.wind,
+      resting, wind: state.weather.wind,
     });
     if (ship.thrust > 0.5 && state.time > 1) learned('fly');
-    if (Math.abs(ship.yawRate) + Math.abs(ship.pitchRate) > 0.5 && !resting) state.turned = (state.turned ?? 0) + dt;
+    if (Math.abs(ship.yawRate) + Math.abs(ship.pitchRate) > 0.5) state.turned = (state.turned ?? 0) + dt;
     if (state.turned > 0.8) learned('steer');
     if (input.burst && !held && startBurst()) learned('burst');
     if (input.pulse && !held && startPulse()) learned('pulse');
@@ -512,6 +541,7 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     bump();
     live(dt);
     useLight(dt);
+    feelFull();
     moveGleam(dt);
     if (state.give.target && state.light > 12) lesson('give');
     teachWaking(dt);
@@ -532,9 +562,8 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     const { beside } = state;
     const id = THINGS.find((entry) => entry.kind === 'lost' && !thing(entry.id).awake && distance(entry.position, ship.position) < T.things.lost.range)?.id ?? null;
     beside.seconds = id === beside.id ? beside.seconds + dt : 0;
-    if (id !== beside.id && !id && state.seen.lessons.wake === 'shown') { // flown past: take the words away, and offer them again
-      emit('learned', { id: 'wake' });
-      delete state.seen.lessons.wake;
+    if (id !== beside.id && !id) { // flown past: take the words away, and offer them again
+      takeBack('wake');
     }
     beside.id = id;
     if (id && beside.seconds > T.echo.teach && !state.give.on && state.seen.lessons.give === 'learned') lesson('wake');
@@ -719,7 +748,7 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
       let now = input;
       for (let i = 0; i < count; i++) {
         once(dt / count, now);
-        if (i === 0 && (input.burst || input.pulse || input.choose)) now = { ...input, burst: false, pulse: false, choose: 0 };
+        if (i === 0 && (input.burst || input.pulse)) now = { ...input, burst: false, pulse: false };
       }
     },
     /** Everything worth keeping, as plain data. */
