@@ -574,10 +574,19 @@ Seven rounds of pictures, from Andromeda, the Tempest and the Cartwheel, out and
   - Everything that sleeps and can be woken has the same slow, warm heartbeat, seen from far away. The frozen blossoms looked like any other ice, so each also stands in a tall thin ray of light. When nothing has been woken for a while, a few sparks fly ahead toward the next one.
   - Beside a sleeping lost ship the words about Space come back until one has been woken.
   - While a lost ship remembers, my ship is held, the camera steps away to the side, the rest of the world goes dark and the song starts over. Before, all of it could happen behind the player's back. Giving again shows it again.
-  - A shelter can be rested in from everywhere around it. Its arch stands 52 m from the resting place, and only 48 m counted, so S inside the arch did nothing.
+  - A shelter can be rested in from everywhere around it. Only 48 m counted before, so S inside the arch did nothing.
   - S stops the ship within a second and opens its roots and leaves, so the key always shows something. While resting, light streams in from the arch.
 - **After Cameron's second play (2026-12-26):**
-  - Resting felt like a trap: it pulled the ship to the middle of the shelter, turned it toward the way on and ignored steering, while the arch swung around to follow the ship. Now the ship stops where it is and turns freely, W ends it, and an arch stands still once it has found the way on.
+  - Resting felt like a trap: it pulled the ship to the middle of the shelter, turned it toward the way on and ignored steering, while the arch swung around to follow the ship. Now the ship stops where it is and turns freely, and W ends it.
   - A sign at the top says “Resting”, whether light is still flowing in, and that W flies on. It shows every time, because it describes what is happening and is not a lesson.
   - Steering used to pick the part to grow. Now a tap of Space picks the next one and holding it grows it. The press that woke a shelter must be let go first, so nothing grows by accident.
-  - A thin gold ring around the ship shows its light. Cameron picked it from four ideas, so it replaces the rule against meters; numbers are still out. The slow loss of plain flying only shows it for a moment at every tenth, and it stays while light is low. Being full has a chime and a bloom of light, also when the ship comes to rest already full.
+  - Light got a meter, which replaces the rule against meters; numbers are still out. It was a gold ring around the ship at first (see below).
+- **After Cameron's third play (2026-12-26):**
+  - The ring around the ship was too much. A small gold bar in the bottom left corner replaced it. It is always there, because something that comes and goes draws the eye.
+  - Every arch stands in one fixed direction (`FACES` in `map.js`) and frames the way on from there. Before, a sleeping arch turned with the ship to frame the gleam, which looked as if it fled. Resting settles the ship a little in front of the arch.
+  - Being full only chimes when the ship came to that shelter with less than 60% of its light, and only once a visit. Light still flows in near an arch, silently.
+  - The two scenes from the past were an outline of light that faded into the wreck, and meant nothing. Now each is a story of about half a minute with its own camera: the ship alive, what it could have done, what it chose, and how it became the wreck. The world of that time replaces my ship and the present on screen. They are scripts in `echoes.js`, so tests can check that a scene ends exactly as the wreck and that nothing flies through ice. The first time, the last spark then crosses to my ship and grows the new part. A replay can be left with W.
+  - The Sinking Star looked like one more planet. It is now a fire with a rough edge, flames, embers and dark plates that spread; it beats once it can take light, and the light I give burns gold where it lands and spreads from there. The words about Space also come back beside it.
+  - The ship inside the star was a faint shape for a moment. Its fire now thins like a shell, so a dark ship as large as the star stands against a bright inside for about nine seconds. The arch next to the star burns away in the blaze, because it stood right in front of the view.
+  - The galaxy was seen through the dead star, because the sky was drawn without depth. It now rises from behind the star's edge, and only then does the gleam move on to it.
+  - In reduced motion a scene is a few still views instead of a moving camera.

@@ -13,6 +13,7 @@ import { createMenu } from './menu.js';
 import { createSaves } from './saves.js';
 import { createSound } from './sound/index.js';
 import { createVoyageView } from './view/index.js';
+import { createBar } from './bar.js';
 import { createWords } from './words.js';
 import { createGame } from './rules/game.js';
 import { STARTS } from './rules/map.js';
@@ -44,6 +45,7 @@ export async function startVoyage({ canvas, root, boot, params }) {
   root.className = 'is-voyage';
   const view = createVoyageView(canvas, settings, events);
   const words = createWords(root);
+  const bar = createBar(root);
   const sound = createSound(settings);
 
   let place = params.get('voyage') in STARTS ? params.get('voyage') : null;
@@ -114,9 +116,10 @@ export async function startVoyage({ canvas, root, boot, params }) {
     if (unsaved > 10) { unsaved = 0; store(); }
     words.update(moving, { mouse: play ? null : controls.mouse, quiet: paused || state.phase === 'dormant',
       rest: state.rest.at && state.phase === 'fly' && !state.growing ? (state.light < game.capacity() - 0.5 ? 'filling' : 'full') : null });
+    bar.update(moving, state, happened.some(({ type }) => type === 'full'));
     sound.update({ state, dt: moving, happened });
     unseen.push(...happened);
-    if (draw) view.render({ state, dt, time, happened: unseen.splice(0), ready: game.isReady, shipSize: game.size(), reducedMotion: settings.get('reducedMotion') });
+    if (draw) view.render({ state, dt, time, happened: unseen.splice(0), ready: game.isReady, finished: game.isFinished(), shipSize: game.size(), reducedMotion: settings.get('reducedMotion') });
     // The chapter is over: a moment to look, and then the menu.
     if (endedAt !== null && time - endedAt > 14) { endedAt = null; pause(true); }
     voyage.frame?.(dt);

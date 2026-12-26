@@ -93,6 +93,16 @@ export const THINGS = Object.freeze([
   { id: 'star', kind: 'star', place: 'star', position: STAR.center },
 ].map((thing) => Object.freeze({ stock: thing.kind === 'shelter' ? 1 : 0, ...thing })));
 
+/** Which way each arch stands, as a yaw. It never moves, so it frames the same view from wherever I come. */
+export const FACES = Object.freeze(Object.fromEntries(Object.entries({
+  'husk-shelter': STAR.center, 'ring-shelter': RING.center, 'ring-far-shelter': STAR.center,
+  'storm-1': 'storm-2', 'storm-2': 'storm-3', 'storm-3': STAR.center, 'moon-shelter': MOON.center, 'star-shelter': STAR.center,
+}).map(([id, to]) => {
+  const at = (name) => THINGS.find((thing) => thing.id === name).position;
+  const { x, z } = sub(typeof to === 'string' ? at(to) : to, at(id));
+  return [id, Math.atan2(-x, -z)];
+})));
+
 /** Where the ship wakes in each place when it is opened directly, for testing. */
 export const STARTS = Object.freeze({ husk: 'husk-shelter', ring: 'ring-shelter', storm: 'storm-1', moon: 'moon-shelter', star: 'star-shelter' });
 

@@ -7,12 +7,12 @@
 // which they are pressed. At a shelter a short tap of `give` moves on to the next bud.
 // `events` collects what happened, as `{ type, ... }`; whoever draws or plays sound empties it.
 
-import { add, addScaled, distance, dot, length, normalize, scale, sub, vec } from '../../core/vec3.js';
+import { add, addScaled, cross, distance, dot, length, normalize, scale, sub, vec } from '../../core/vec3.js';
 import { TUNING as T } from '../tuning.js';
 import { ECHOES } from './echoes.js';
 import { canStrengthen, capacityOf, sizeOf } from './growth.js';
 import { fly } from './flight.js';
-import { CENTERS, GROWS, HUSK, ICE, MOON, MOTES, PARTS, PLACES, REACH, SOLID, SPIRES, STAR, STARTS, THINGS } from './map.js';
+import { CENTERS, FACES, GROWS, HUSK, ICE, MOON, MOTES, PARTS, PLACES, REACH, SOLID, SPIRES, STAR, STARTS, THINGS } from './map.js';
 import { clamp, createRandom, facing, mix, nearestOn, pitchOf, smooth, toward, turnTo, yawOf } from './math.js';
 import { flowersOf, goalOf, isOver, nextStep } from './path.js';
 import { stormAt, windAt } from './weather.js';
@@ -36,12 +36,14 @@ function freshState() {
     safe: null, // the last shelter
     mercy: 0, // times the light ran out since something new woke
     crack: 0,
+    far: null, // the way to the far galaxy at the very end, and how far it has risen
+    risen: 0,
     give: { on: false, flow: 0, rate: 0, held: 0, target: null, bud: null, spent: false }, // `spent`: the key must be let go first
     beside: { id: null, seconds: 0 }, // a lost ship in reach that still sleeps
     rest: { at: null, seconds: 0, choice: 0 },
     pulse: { age: Infinity, from: vec(), reach: 0, rest: 0 },
     echo: null, // { id, seconds }
-    full: false, // it has been said that there is no more room
+    visit: { id: null, low: false, rested: false }, // the shelter whose light I am in, and how I came there
     growing: null, // { part, seconds, length, level }
     strike: null, // { position, seconds, struck }
     nextStrike: 2,
@@ -131,7 +133,6 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
   /** Put the ship in its safe place, facing the way on. */
   function settle(id) {
     const { position } = BY_ID.get(id);
-    ship.position = { ...position };
     ship.velocity = vec();
     ship.burst = ship.yawRate = ship.pitchRate = ship.roll = 0;
     state.place = BY_ID.get(id).place;
@@ -139,8 +140,13 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     const direction = goal ? normalize(sub(goal.position, position)) : vec(0, 0, -1);
     ship.yaw = yawOf(direction);
     ship.pitch = clamp(pitchOf(direction), -0.5, 0.5);
+    if (id in FACES) { // in front of the arch, looking through it, from the side that is nearer to the way on
+      const turned = Math.abs(turnTo(FACES[id], ship.yaw)) > Math.PI / 2;
+      ship.yaw = FACES[id] + (turned ? Math.PI : 0);
+      ship.pitch = 0;
+    }
+    ship.position = id in FACES ? addScaled(position, facing(ship.yaw, 0), -T.rest.before) : { ...position };
     state.gleam.direction = direction;
-    thing(id).facing = null;
     Object.assign(state.rest, { at: id, seconds: 0 });
   }
 
@@ -170,7 +176,7 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
 
   /** A lost ship shows what happened to it. */
   function remember(entry) {
-    state.echo = { id: entry.id, seconds: -T.echo.lead };
+    state.echo = { id: entry.id, seconds: -T.echo.lead, first: !state.done[entry.place] };
     state.give.spent = true;
     state.strike = null;
     emit('echo', { id: entry.id });
@@ -240,7 +246,7 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
         if (now.again >= T.echo.again) { now.again = 0; remember(entry); }
         return;
       }
-      if (entry.kind === 'lost') learned('wake');
+      if (entry.kind === 'lost' || entry.kind === 'star') learned('wake');
       if (entry.id === 'ring-lost' && flowersOf(state).missing > 0) { // it cannot keep it yet
         now.given = Math.min(T.ring.passesOn, now.given + amount);
         spend(amount);
@@ -300,10 +306,13 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     if (state.light <= 0 && state.phase === 'fly' && !state.echo && !state.growing) goDormant();
   }
 
-  /** Say so once when there is no more room, and again only after some of it was used. */
+  /** Coming to a shelter with little light and resting until there is no more room: that is said, once. Nothing else is. */
   function feelFull() {
-    if (state.light < capacity() * T.halo.again) state.full = false;
-    else if (!state.full && state.light >= capacity() - 1e-6) { state.full = true; emit('full'); }
+    const { visit } = state;
+    const near = THINGS.find(({ id, kind, position }) => (kind === 'shelter' || kind === 'garden') && thing(id).awake
+      && distance(position, ship.position) < T.things[kind].glow * (visit.id === id ? 1.3 : 1))?.id ?? null;
+    if (near !== visit.id) Object.assign(visit, { id: near, low: near !== null && state.light < capacity() * T.rest.low, rested: false });
+    if (visit.low && state.rest.at && state.light >= capacity() - 1e-6) { visit.low = false; emit('full'); }
   }
 
   function gatherMotes(dt) {
@@ -416,12 +425,11 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     }
   }
 
-  function live(dt) {
+  function live(dt, input) {
     for (const entry of THINGS) {
       const now = thing(entry.id);
       if (now.awake) now.since += dt;
       if (now.hidden && entry.kind === 'shelter' && distance(entry.position, ship.position) < 240) { now.hidden = false; emit('revealed', { id: entry.id }); }
-      if (entry.kind === 'shelter') turnArch(entry, now, dt);
       // The two seeds glow for a moment and go still.
       if (entry.kind === 'seed' && now.awake && !now.still && now.since > T.moon.seedGlow) { now.still = true; emit('still', { id: entry.id }); }
     }
@@ -439,9 +447,15 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     }
 
     if (state.echo) {
+      const { id, first } = state.echo;
+      const { seconds, cues } = ECHOES[id];
+      const before = state.echo.seconds;
       state.echo.seconds += dt;
-      if (state.echo.seconds >= ECHOES[state.echo.id].seconds) {
-        const { id } = state.echo;
+      const now = state.echo.seconds;
+      for (const cue of cues) if (cue.at > before && cue.at <= now) emit('cue', { id, ...cue });
+      if (before < seconds && now >= seconds && first) emit('spark', { id });
+      // Once it is over, its last spark crosses to me. Seen again, it may be left at any time.
+      if (now >= seconds + (first ? T.echo.spark : 0) || (!first && now > 1 && input.thrust)) {
         state.echo = null;
         emit('echoed', { id });
         finish(BY_ID.get(id).place);
@@ -458,15 +472,6 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
         if (part === 'blossoms' && level === 1) lesson('pulse');
       }
     }
-  }
-
-  /** An arch faces the way on. It finds it as it wakes, and never swings around a ship that is beside it. */
-  function turnArch(entry, now, dt) {
-    const far = distance(entry.position, ship.position);
-    const goal = goalOf(state, finished());
-    const wanted = yawOf(goal && goal.id !== entry.id ? sub(goal.position, entry.position) : state.gleam.direction);
-    if (now.facing == null || far > T.rest.archFar) now.facing = wanted;
-    else if (!now.awake || now.since < T.rest.archTurns || far > T.rest.radius * 1.6) now.facing += turnTo(now.facing, wanted) * toward(dt, 0.8);
   }
 
   /** Near a shelter a slow ship rests: it stops where it is, fills with light and turns as it likes. Thrust ends it. */
@@ -486,7 +491,7 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
       now.seconds = 0;
       return false;
     }
-    if (now.at !== here) { now.at = here; now.seconds = 0; emit('rest', { id: here }); learned('slow'); state.full = false; }
+    if (now.at !== here) { now.at = here; now.seconds = 0; emit('rest', { id: here, first: !state.visit.rested }); state.visit.rested = true; learned('slow'); }
     now.seconds += dt;
     const buds = budsHere();
     if (buds.length) {
@@ -539,7 +544,7 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     if (state.phase !== 'fly') return; // the star has everything now
     gatherMotes(dt);
     bump();
-    live(dt);
+    live(dt, input);
     useLight(dt);
     feelFull();
     moveGleam(dt);
@@ -557,10 +562,11 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     };
   }
 
-  /** Nobody can know that a wreck may be given light, so beside one the words come back until one was woken. */
+  /** Nobody can know that a wreck, or a star, may be given light, so beside one the words come back until one was woken. */
   function teachWaking(dt) {
     const { beside } = state;
-    const id = THINGS.find((entry) => entry.kind === 'lost' && !thing(entry.id).awake && distance(entry.position, ship.position) < T.things.lost.range)?.id ?? null;
+    const id = THINGS.find((entry) => (entry.kind === 'lost' || (entry.kind === 'star' && finished() && thing('star').given === 0))
+      && !thing(entry.id).awake && distance(entry.position, ship.position) < T.things[entry.kind].range)?.id ?? null;
     beside.seconds = id === beside.id ? beside.seconds + dt : 0;
     if (id !== beside.id && !id) { // flown past: take the words away, and offer them again
       takeBack('wake');
@@ -653,9 +659,10 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     state.give.flow = Math.max(0, state.give.flow - dt / 1.5);
     state.weather.heat = 0;
     const away = normalize(sub(ship.position, STAR.center));
+    state.gleam.strength *= Math.exp(-dt * 1.5);
     if (state.phase === 'blaze') {
       // It pushes the ship gently back, and gives a little of the light back.
-      ship.velocity = add(scale(ship.velocity, Math.exp(-dt * 1.4)), scale(away, dt * 16));
+      ship.velocity = add(scale(ship.velocity, Math.exp(-dt * 1.4)), scale(away, dt * S.push * smooth(0.4, 3, state.since)));
       state.light = Math.min(capacity(), state.light + dt * 6);
       if (state.since > S.blaze) setPhase('dark');
     } else {
@@ -664,15 +671,28 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
       if (free) line('end');
       if (free && state.since > S.dark + S.end) { setPhase('end'); emit('save'); }
       if (free) {
-        state.gleam.direction = { ...FAR_GALAXY };
-        state.gleam.goal = 'far';
         ship.velocity = addScaled(ship.velocity, facing(ship.yaw, ship.pitch), dt * 5);
       }
     }
     ship.position = addScaled(ship.position, ship.velocity, dt);
-    // The ship looks at the star, and then slowly toward the far galaxy.
-    const look = state.phase === 'blaze' || state.since < S.dark * 0.7 ? scale(away, -1) : FAR_GALAXY;
-    const k = toward(dt, state.phase === 'blaze' ? 1.2 : 0.35);
+    // The next chapter rises from behind the dead star, and the ship turns to it.
+    if (state.phase !== 'blaze' && (state.phase === 'end' || state.since > S.dark)) state.risen = Math.min(1, state.risen + dt / S.rise);
+    const limb = Math.asin(Math.min(1, STAR.radius / distance(ship.position, STAR.center)));
+    const angle = mix(limb * 0.5, limb + 0.2, smooth(0, 1, state.risen));
+    const beside = (turn) => { // so far around from the middle of the star, to the left and up
+      const ahead = scale(away, -1);
+      const left = normalize(cross(vec(0, 1, 0), ahead));
+      const side = normalize(add(scale(left, 0.87), scale(cross(ahead, left), 0.5)));
+      return add(scale(ahead, Math.cos(turn)), scale(side, Math.sin(turn)));
+    };
+    state.far = beside(angle);
+    if (state.risen > 0) {
+      state.gleam.direction = state.far;
+      state.gleam.goal = 'far';
+      state.gleam.strength = Math.max(state.gleam.strength, 0.8 * smooth(0.62, 0.9, state.risen));
+    }
+    const look = beside(angle * 0.72 * smooth(0, 0.5, state.risen));
+    const k = toward(dt, state.phase === 'blaze' ? 1.2 : 0.5);
     ship.yaw += turnTo(ship.yaw, yawOf(look)) * k;
     ship.pitch += (pitchOf(look) - ship.pitch) * k;
     ship.roll += (0 - ship.roll) * k;
@@ -761,6 +781,3 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     },
   };
 }
-
-/** Where the next chapter gleams: past the star, a little up and to the left. */
-export const FAR_GALAXY = Object.freeze(normalize({ x: -0.55, y: 0.2, z: -0.8 }));

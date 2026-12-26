@@ -10,8 +10,9 @@ import { smooth, toward } from '../rules/math.js';
 import { capacityOf } from '../rules/growth.js';
 import { createCamera } from './camera.js';
 import { createEffects } from './effects.js';
-import { createRing } from './ring.js';
+import { createMemories } from './memories.js';
 import { SHARED } from './materials.js';
+import { isStaged } from '../rules/echoes.js';
 import { createShipView } from './ship.js';
 import { createSky } from './sky.js';
 import { createThings } from './things.js';
@@ -24,6 +25,10 @@ const TONES = {
   ring: { above: [0.5, 0.62, 0.8], below: [0.42, 0.28, 0.13], power: 1.15, dust: [0.6, 0.46, 0.22], sky: [0.018, 0.026, 0.045], dim: 0.8 },
   storm: { above: [0.36, 0.25, 0.62], below: [0.14, 0.07, 0.26], power: 1.1, dust: [0.52, 0.42, 0.85], sky: [0.035, 0.016, 0.06], dim: 0.55 },
   moon: { above: [0.012, 0.018, 0.022], below: [0.004, 0.006, 0.008], power: 1, dust: [0.05, 0.09, 0.1], sky: [0.002, 0.003, 0.004], dim: 0.14 },
+  // In a memory: while there was still light, and after.
+  past: { above: [0.62, 0.46, 0.3], below: [0.34, 0.2, 0.1], power: 1.1, dust: [0.7, 0.5, 0.24], sky: [0.05, 0.035, 0.03], dim: 1 },
+  fled: { above: [0.2, 0.15, 0.36], below: [0.09, 0.05, 0.16], power: 1.1, dust: [0.52, 0.42, 0.85], sky: [0.04, 0.02, 0.07], dim: 0.9 },
+  cold: { above: [0.12, 0.17, 0.27], below: [0.04, 0.05, 0.09], power: 1, dust: [0.2, 0.28, 0.42], sky: [0.008, 0.012, 0.024], dim: 0.6 },
   star: { above: [0.3, 0.1, 0.06], below: [0.1, 0.03, 0.025], power: 1.05, dust: [0.7, 0.25, 0.12], sky: [0.035, 0.008, 0.006], dim: 0.55 },
   dark: { above: [0.02, 0.022, 0.034], below: [0.008, 0.008, 0.012], power: 1, dust: [0.05, 0.05, 0.07], sky: [0.006, 0.007, 0.012], dim: 0.4 },
 };
@@ -49,8 +54,8 @@ export function createVoyageView(canvas, settings, events) {
   const things = createThings();
   const ship = createShipView();
   const effects = createEffects();
-  const ring = createRing();
-  scene.add(sky.group, sky.gleam, worlds.group, things.group, ship.root, effects.group, ring.mesh);
+  const memories = createMemories();
+  scene.add(sky.group, sky.gleam, worlds.group, things.group, ship.root, effects.group, memories.group);
 
   const air = new THREE.HemisphereLight(0xffffff, 0x222222, 1);
   const sun = new THREE.DirectionalLight(0xff6a3a, 0.5);
@@ -104,9 +109,11 @@ export function createVoyageView(canvas, settings, events) {
 
   function setTone(state, dt) {
     const ended = state.phase === 'dark' || state.phase === 'end';
-    const name = ended ? 'dark' : state.weather.dark > 0.5 ? 'moon' : state.inPlace === 'moon' ? 'open' : state.inPlace ?? (state.phase === 'husk' ? 'husk' : 'open');
+    const { echo } = state;
+    const remembers = isStaged(echo); // the scene may have just been left
+    const name = remembers ? (echo.id === 'ring-lost' ? (echo.seconds < 15 ? 'past' : 'cold') : echo.seconds < 18 ? 'fled' : 'cold') : ended ? 'dark' : state.weather.dark > 0.5 ? 'moon' : state.inPlace === 'moon' ? 'open' : state.inPlace ?? (state.phase === 'husk' ? 'husk' : 'open');
     const next = TONES[name];
-    const k = toned ? toward(dt, ended ? 2 : 0.7) : 1;
+    const k = toned ? toward(dt, echo ? 1.4 : ended ? 2 : 0.7) : 1;
     for (const key of ['above', 'below', 'dust', 'sky']) tone[key].lerp(wanted.setRGB(...next[key]), k);
     tone.power += (next.power - tone.power) * k;
     tone.dim += (next.dim - tone.dim) * k;
@@ -149,8 +156,8 @@ export function createVoyageView(canvas, settings, events) {
       try { await renderer.compileAsync(scene, camera, null); } finally { for (const object of hidden) object.visible = false; }
     },
     cut: () => rig.cut(),
-    /** @param calls { ready(id), size } from the rules */
-    render({ state, dt, time, happened, ready, shipSize, reducedMotion }) {
+    /** @param calls { ready(id), size, finished } from the rules */
+    render({ state, dt, time, happened, ready, finished, shipSize, reducedMotion }) {
       if (dt > 0) pace.add(dt);
       steadyNeeded = state.weather.storm > 0.05 || state.inPlace === 'ring' || state.inPlace === 'storm';
       resize();
@@ -169,17 +176,23 @@ export function createVoyageView(canvas, settings, events) {
       }
       const chosen = state.rest.at && !state.growing && state.phase === 'fly' ? state.rest.buds?.[state.rest.choice] ?? null : state.growing?.part ?? null;
       ship.update({ state, dt, reducedMotion, size: shipSize, chosen, full: happened.some(({ type }) => type === 'full') });
-      rig.update({ state, dt, size: ship.shown.size, reducedMotion, aspect: size.width / size.height });
       ship.root.updateMatrixWorld();
+      memories.update({ state, dt, events: happened, shipView: ship, reducedMotion });
+      const { stage } = memories;
+      rig.update({ state, dt, size: ship.shown.size, reducedMotion, aspect: size.width / size.height, stage });
+      ship.root.visible = !stage.on;
 
-      const frame = { state, dt, events: happened, camera, shipView: ship, reducedMotion, tone, stage: rig.stage };
+      const frame = { state, dt, events: happened, camera, shipView: ship, reducedMotion, tone, finished, gloom: stage.id === 'storm-lost' ? 1 : smooth(0.4, 1, worlds.worlds.star.look.uOut.value) };
       worlds.update(frame);
+      if (stage.on) { // nothing may draw the eye from what is remembered
+        worlds.worlds.star.object.visible = false;
+        worlds.worlds[stage.id === 'ring-lost' ? 'storm' : 'ring'].object.visible = false;
+      }
       things.update({ state, dt, ready, events: happened });
       effects.update(frame);
-      ring.update(frame);
 
-      const blazing = worlds.worlds.star.uniforms.uBlaze.value;
-      const out = worlds.worlds.star.uniforms.uOut.value;
+      const blazing = worlds.worlds.star.look.uBlaze.value;
+      const out = worlds.worlds.star.look.uOut.value;
       sun.position.set(STAR.center.x, STAR.center.y, STAR.center.z).sub(ship.root.position).normalize().multiplyScalar(100).add(ship.root.position);
       sun.target.position.copy(ship.root.position);
       sun.target.updateMatrixWorld();
@@ -191,6 +204,11 @@ export function createVoyageView(canvas, settings, events) {
       const vigor = smooth(0, T.light.low * 1.2, ship.shown.light);
       mine.position.copy(ship.root.position); // inside the hull, so it lights the world and not the ship itself
       mine.intensity = (14 + 95 * state.light / 100) * (0.2 + 0.8 * vigor) * (1 + 1.6 * effects.flow) * (state.phase === 'husk' ? 0.22 : 1) * (1 + 5 * state.weather.dark);
+      if (stage.on) { // the ship that remembers lights its own past
+        mine.position.copy(stage.light);
+        mine.color.setRGB(...stage.rgb);
+        mine.intensity = 900 * stage.power;
+      } else mine.color.set(0xffc079);
       setLamps(state, dt);
 
       const { fade, drift, wake } = T.dormant;
@@ -198,13 +216,14 @@ export function createVoyageView(canvas, settings, events) {
       if (state.phase === 'dormant') dark = smooth(fade * 0.45, fade, state.since) * (1 - smooth(fade + drift, fade + drift + wake * 0.8, state.since));
       if (state.phase === 'husk') dark = 1 - smooth(0.3, 4.5, state.time);
       if (state.phase === 'end') dark = 0.6 * smooth(0, 5, state.since);
+      dark = Math.max(dark, stage.curtain);
       black = Math.max(dark, black - dt / 1.6);
       veil.material.uniforms.uBlack.value = black;
       const low = 1 - smooth(0.03, T.light.low, state.light / capacityOf(state));
-      veil.material.uniforms.uEdge.value += ((['fly', 'dormant'].includes(state.phase) ? low : 0) - veil.material.uniforms.uEdge.value) * toward(dt, 1.8);
+      veil.material.uniforms.uEdge.value += ((['fly', 'dormant'].includes(state.phase) && !stage.on ? low : 0) - veil.material.uniforms.uEdge.value) * toward(dt, 1.8);
       veil.material.uniforms.uAspect.value = size.width / size.height;
 
-      const far = state.phase === 'dark' ? smooth(T.star.dark - 2, T.star.dark + 7, state.since) : state.phase === 'end' ? 1 : 0;
+      const far = state.phase === 'dark' ? smooth(T.star.dark - 1, T.star.dark + 4, state.since) : state.phase === 'end' ? 1 : 0;
       sky.update({ camera, dim: tone.dim * (1 - 0.6 * blazing), far, state });
 
       renderer.setRenderTarget(target);

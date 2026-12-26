@@ -4,6 +4,7 @@
 //
 // Never use D5 (MIDI 74), and no D at all where a lost ship hums. See VOYAGE.md.
 
+import { TUNING as T } from '../tuning.js';
 import { clamp, smooth } from '../rules/math.js';
 
 const chord = (pedal, organ, choir, glass) => Object.freeze({ pedal, organ, choir, glass });
@@ -26,8 +27,8 @@ export const CHORD_SECONDS = 11;
 export function moodOf(state) {
   if (state.phase === 'husk') return 'husk';
   if (state.phase === 'dormant') return 'still';
-  if (state.phase === 'blaze') return 'star';
-  if (state.phase === 'dark' || state.phase === 'end') return state.phase === 'end' || state.since > 9 ? 'end' : 'still';
+  if (state.phase === 'blaze') return state.since < T.star.song - 1 ? 'star' : 'still'; // then the ship inside hums, alone
+  if (state.phase === 'dark' || state.phase === 'end') return state.phase === 'end' || state.since > T.star.dark + 3 ? 'end' : 'still';
   if (state.echo) return 'still'; // only the song
   if (state.rest.at) return 'rest';
   if (state.weather.dark > 0.5) return 'moon';

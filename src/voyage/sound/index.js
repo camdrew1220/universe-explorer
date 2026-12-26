@@ -124,6 +124,21 @@ export function createSound(settings) {
     return at - context.currentTime;
   }
 
+  // What is heard in a memory, besides the song. Never a D: see VOYAGE.md.
+  const CUES = {
+    arrive: () => { rush({ hz: 180, to: 1300, seconds: 5.4, level: 0.4 }); [57, 64, 69, 73, 76, 81].forEach((note, i) => chime(note, { at: 0.5 + 0.45 * i, level: 0.09, seconds: 6 })); },
+    flee: () => rush({ hz: 130, to: 700, seconds: 5.6, level: 0.6 }),
+    falter: () => [69, 64, 57].forEach((note, i) => chime(note, { at: 0.55 * i, level: 0.08, seconds: 5 })),
+    offer: () => [57, 61, 64, 69, 73].forEach((note, i) => chime(note, { at: 0.35 * i, level: 0.07, seconds: 4 })),
+    starOut: () => { chime(33, { level: 0.24, seconds: 6 }); rush({ hz: 500, to: 50, seconds: 3, level: 0.35 }); },
+    close: () => rush({ hz: 420, to: 120, seconds: 2.4, level: 0.18 }),
+    freeze: () => { rush({ hz: 2600, to: 5200, seconds: 6, level: 0.05, q: 5 }); [85, 88, 93, 97, 90, 100].forEach((note, i) => chime(note, { at: 0.9 * i, level: 0.025, seconds: 2 })); },
+    lampOut: ({ i }) => chime([69, 66, 64, 61, 57, 52][i] ?? 52, { level: 0.09, seconds: 2.6 }),
+    bolt: () => rush({ hz: 1500, to: 45, seconds: 2.8, level: 1 }),
+    shield: () => { rush({ hz: 90, to: 420, seconds: 2, level: 0.5 }); [45, 52, 57, 64].forEach((note, i) => chime(note, { at: 0.12 * i, level: 0.12, seconds: 6 })); },
+    rise: () => { rush({ hz: 200, to: 1600, seconds: 3.5, level: 0.3 }); [64, 69, 73, 76, 81, 88].forEach((note, i) => chime(note, { at: 0.3 * i, level: 0.08, seconds: 5 })); },
+  };
+
   const ANSWERS = {
     crack: () => { rush({ hz: 500, to: 90, seconds: 0.5, level: 0.5 }); chime(42, { level: 0.2, seconds: 1.2 }); },
     hatch: () => { rush({ hz: 900, to: 60, seconds: 2.2, level: 0.8 }); [54, 59, 66, 71].forEach((note, i) => chime(note, { at: 0.1 * i, level: 0.13, seconds: 5 })); },
@@ -138,15 +153,20 @@ export function createSound(settings) {
       notes.forEach((note, i) => chime(note, { at: 0.11 * i, level: 0.11, seconds: 5 }));
       chime(33, { level: 0.22, seconds: 1.4 });
     },
-    rest: () => [57, 64, 69].forEach((note, i) => chime(note, { at: 0.16 * i, level: 0.09, seconds: 4 })),
+    rest: ({ first }) => first && [57, 64, 69].forEach((note, i) => chime(note, { at: 0.16 * i, level: 0.09, seconds: 4 })),
     choose: () => chime(76, { level: 0.05, seconds: 1.2 }),
     full: () => [69, 73, 81].forEach((note, i) => chime(note, { at: 0.12 * i, level: 0.08, seconds: 4 })),
     // The song starts over, alone, as the ship comes in out of the past.
     echo: () => {
-      rush({ hz: 240, to: 1500, seconds: T.echo.lead + 4.5, level: 0.22, q: 1.4 });
+      rush({ hz: 1500, to: 200, seconds: T.echo.lead + 0.6, level: 0.2, q: 1.4 });
       humming?.gain.setTargetAtTime(0, context.currentTime, 0.25);
-      nextHum = context.currentTime + T.echo.lead + 0.6;
+      nextHum = context.currentTime + T.echo.lead + 1.4;
     },
+    cue: ({ cue, ...details }) => CUES[cue]?.(details),
+    // Its last spark crosses over, and arrives as the new part begins to grow.
+    spark: () => [61, 64, 69, 73, 76, 81].forEach((note, i) => chime(note, { at: 0.5 + 0.4 * i, level: 0.08, seconds: 3.5 })),
+    echoed: () => { nextHum = context.currentTime + HUM_REST; },
+    phase: ({ phase }) => { if (phase === 'blaze') { rush({ hz: 60, to: 900, seconds: 3.4, level: 0.9 }); humming?.gain.setTargetAtTime(0, context.currentTime, 0.4); nextHum = context.currentTime + T.star.song; } },
     passed: () => [61, 64, 69, 76, 81].forEach((note, i) => chime(note, { at: 0.22 * i, level: 0.09, seconds: 4 })),
     still: () => chime(37, { level: 0.1, seconds: 3 }),
     grow: ({ big }) => (big ? [47, 54, 59, 66, 71, 78] : [57, 64, 69]).forEach((note, i) => chime(note, { at: (big ? 0.42 : 0.15) * i, level: 0.11, seconds: 5 })),
@@ -207,6 +227,7 @@ export function createSound(settings) {
       const beat = Math.max(0, Math.sin(state.time * 5.2)) ** 14 + 0.6 * Math.max(0, Math.sin(state.time * 5.2 - 1.05)) ** 14;
       glide(parts.heart.gain.gain, 0.5 * low * beat, 0.02);
 
+      if (context.currentTime > nextHum && state.phase === 'blaze' && state.since > T.star.song - 0.5 && state.since < T.star.song + 3) nextHum = context.currentTime + hum(1.7) + HUM_REST;
       if (context.currentTime > nextHum && ['fly'].includes(state.phase) && !state.growing) {
         const near = Math.min(...LOST.map(({ position }) => Math.hypot(position.x - ship.position.x, position.y - ship.position.y, position.z - ship.position.z)));
         if (near < 330 || state.echo) nextHum = context.currentTime + hum(state.echo ? 1 : 0.75 * (1 - smooth(120, 330, near)) + 0.05) + HUM_REST;
