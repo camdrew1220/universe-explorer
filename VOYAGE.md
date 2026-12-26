@@ -36,7 +36,7 @@ Tennyson's "Ulysses" (1842, public domain): a voyager who can't rest, drawn past
 ## How it plays
 
 - One resource: light. It is fuel, growth and gift. It drains slowly in the dark and refills near light.
-- No numbers. My light shows on the ship: sap, leaves and blossoms dim as it runs low, and the music thins. The one meter, which Cameron asked for after playing, is a thin gold ring around the ship: it fills as light comes in, dims as it is spent, glows with the whole ship when there is no more room, and fades away when nothing changes.
+- No numbers. My light shows on the ship: sap, leaves and blossoms dim as it runs low, and the music thins. The one meter, which Cameron asked for after playing, is a small gold bar in the bottom left corner. It is always there while I fly, and it grows longer as my leaves grow.
 - Resting never takes the ship out of my hands: it stops where it is, turns as I like, and leaves at the first push. A small sign says that it is resting.
 - The most important action is Give. I hold one key to pour out light and let go to stop. It wakes blossoms, shelters and echoes. The whole game ends with this same key, so it must feel wonderful: warm, weighty and a little costly.
 - Everything that can be given light glows with the same slow, warm heartbeat until it wakes, and nothing given light may stay without an answer. If something isn't ready, the light itself shows what is missing.
@@ -53,15 +53,15 @@ Tennyson's "Ulysses" (1842, public domain): a voyager who can't rest, drawn past
 
 Then three places, in any order:
 
-2. **The Ringed World.** Pale ice and gold dust. I weave through the rings, waking frozen blossoms. I find a lost ship rooted in the ice, and my first echo. Roots grow.
-3. **The Storm Giant.** Violet clouds and lightning. I cross between shelters before my light runs out. The echo shows a ship turning back to shield another. Shield grows.
+2. **The Ringed World.** Pale ice and gold dust. I weave through the rings, waking frozen blossoms. I find a lost ship rooted in the ice, and my first echo: it arrives blazing with every flower open, and the rings light up gold. Far away a star fades and goes out. The ship could give it its light, and begins to, but it turns to face the dark and closes its flowers around what it has left. Ice creeps over it and its flowers go out one by one, until it is the frozen ship in front of me. Its last spark crosses to me and becomes my roots.
+3. **The Storm Giant.** Violet clouds and lightning. I cross between shelters before my light runs out. The echo shows two ships fleeing the dark. Lightning hits the smaller one and it falls behind. The larger one turns back, holds up a shield between it and the dark, and gives it everything it has. The small one flies on, and the large one stays and goes out. Its last spark becomes my shield.
 4. **The Dark Moon.** Black glass where no light reaches. I carry light in and choose where to spend it. I find a garden of empty husks like mine, and two seeds side by side that never opened. If I give them light, they glow for a moment, then go still. Blossoms grow.
 
 Then:
 
-5. **The Sinking Star.** A huge, dim red sun. I give it all I can spare. It blazes for a few seconds, and I glimpse the shape of a tree-ship at its heart. Then it goes out for good. In the dark, a distant galaxy gleams.
+5. **The Sinking Star.** A huge fire that is going out: it sputters under dark, spreading patches and beats like the sleeping flowers. I give it all I can spare. Where my light touches it, it turns gold, and the gold spreads. Then it blazes, its fire thins, and for several seconds I see the tree-ship it was, opening inside it and humming the lost ships' song. Then it goes out for good: a dark, solid ball. From behind its edge a distant galaxy rises.
 
-**Echoes** are ghostly moments of light and sound from the lost ships, shown in the place where they happened. No words.
+**Echoes** are what the lost ships remember, shown as they were, alive, in the place where it happened. Each tells a whole story in about half a minute, and ends as the wreck I found. No words.
 
 ## Clues
 

@@ -207,7 +207,7 @@ export function createShipView() {
       shown.light += (fraction - shown.light) * (started ? toward(dt, 5) : 1);
       shown.flow += ((state.give.on ? state.give.flow : 0) - shown.flow) * toward(dt, 7);
       if (full) shown.bloom = 1;
-      shown.bloom = Math.max(0, shown.bloom - dt / T.halo.bloom);
+      shown.bloom = Math.max(0, shown.bloom - dt / T.bloom);
       started = true;
       const bloomed = shown.bloomed = Math.sin(Math.PI * Math.sqrt(1 - shown.bloom)); // rises quickly, falls slowly
       const light = shown.light;

@@ -61,7 +61,7 @@ export const TUNING = {
 
   /** What each thing needs, how near the ship must be, and what it gives back a second. */
   things: {
-    shelter: { needs: 14, range: 95, returns: 24, glow: 125 },
+    shelter: { needs: 14, range: 125, returns: 24, glow: 135 },
     blossom: { needs: 9, range: 75, returns: 7, glow: 85 },
     lamp: { needs: 11, range: 80, returns: 0, glow: 150 },
     lost: { needs: 22, range: 175, returns: 3, glow: 110 },
@@ -71,13 +71,13 @@ export const TUNING = {
   },
 
   rest: {
-    radius: 92, // how near a shelter counts as resting; its arch stands 52 from the middle, so standing in it counts
+    radius: 100, // how near an arch counts as resting
     speed: 16, // slower than this
     brakeSpeed: 48, // or slower than this while holding S
     settle: 1.5, // how quickly the ship comes to a stop there, wherever it is; nothing pulls or turns it
     tap: 0.28, // Give let go sooner than this picks another part to grow instead
-    archTurns: 6, // seconds an arch that just woke takes to face the way on; then it stands still
-    archFar: 420, // farther off than this, nobody sees it turn
+    before: 58, // how far in front of the arch the ship wakes
+    low: 0.6, // share of capacity: coming with less than this and filling up is worth a chime
     quietAfter: 22, // seconds until it begins to feel too quiet
     quietOver: 25, // seconds that takes
   },
@@ -97,32 +97,21 @@ export const TUNING = {
 
   husk: { pushSeconds: 2.6, cracks: 3, wakeSeconds: 3.2, kick: 34 },
 
-  /** What a lost ship remembers. The ship is held still and the camera steps back to show it. */
+  /** What a lost ship remembers. The ship is held still meanwhile. The scenes are in rules/echoes.js. */
   echo: {
     calls: 330, // from how near the gleam leads to a lost ship and nowhere else
     teach: 1.2, // seconds beside one before the words about Space come back
     again: 9, // light to see it once more
     turn: 1.6, // how quickly the ship turns to watch
-    away: 165, // where the camera stands
-    up: 42,
-    glide: 1.5, // seconds the camera takes to get there and back
-    lead: 1.2, // seconds of quiet before the ghosts come, while the camera steps away
-    dim: 0.93, // how dark everything else becomes
-    bright: 1.8, // how bright the ghosts are
+    lead: 1.2, // seconds in which the present goes dark
+    spark: 3.4, // seconds in which its last spark crosses to my ship
   },
 
   /** The lost ship in the rings wakes only with this many frozen blossoms. Before, it passes on what it is given. */
   ring: { blossomsNeeded: 4, passesOn: 5, flight: 4, called: 45 }, // light it passes on; seconds that takes to arrive, and that a blossom then shines brighter
 
-  /** The thin gold ring around the ship that shows how much light it has. */
-  halo: {
-    radius: 4.2, // times the size of the ship
-    thick: 0.011, // half its width, as a share of the radius
-    quick: 1.2, // light a second that counts as a change; the slow loss of flying does not
-    stays: 2.6, // seconds it stays after the last change
-    bloom: 1.6, // seconds that the ring and the ship glow when full
-    again: 0.9, // share of capacity to fall below before being full counts again
-  },
+  /** How long the whole ship glows when it is full. */
+  bloom: 1.6,
 
   storm: {
     drain: 2.6,
@@ -145,9 +134,12 @@ export const TUNING = {
     windOut: 55, // pushes the ship away until all three places are finished
     spare: 9, // light it always keeps for itself
     enough: 55, // giving everything but that is enough, if it was at least this much
-    blaze: 7.5, // seconds of its last light
-    dark: 7, // seconds of darkness before the far galaxy shows
-    end: 24, // seconds from there to the end of the chapter
+    blaze: 17.5, // seconds of its last light, with the ship it was
+    song: 5, // seconds into it when the ship inside begins to hum
+    push: 105, // how hard that light pushes my ship back, so that all of the star is seen
+    dark: 5, // seconds of darkness before the far galaxy begins to rise
+    rise: 17, // seconds it takes to come out from behind the dead star
+    end: 26, // seconds from the dark to the end of the chapter
   },
 
   /** Each time the light runs out it lasts a little longer, until something new wakes. Nobody gets stuck. */

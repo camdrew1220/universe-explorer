@@ -3,13 +3,11 @@
 
 import * as THREE from 'three';
 import { TUNING as T } from '../tuning.js';
-import { THINGS } from '../rules/map.js';
 import { clamp, facing, mix, smooth, toward, turnTo } from '../rules/math.js';
 
 export function createCamera() {
   const camera = new THREE.PerspectiveCamera(T.camera.fov, 1, 0.4, 26000);
-  const now = { yaw: 0, pitch: 0, back: T.camera.back, up: T.camera.up, fov: T.camera.fov, roll: 0, orbit: 0, shake: 0, near: 0, stage: 0 };
-  const stage = { id: null, eye: new THREE.Vector3(), look: new THREE.Vector3() }; // where an echo is watched from
+  const now = { yaw: 0, pitch: 0, back: T.camera.back, up: T.camera.up, fov: T.camera.fov, roll: 0, orbit: 0, shake: 0, near: 0 };
   const look = new THREE.Vector3();
   const place = new THREE.Vector3();
   let cut = true;
@@ -18,10 +16,9 @@ export function createCamera() {
     camera,
     /** Jump instead of gliding, after the ship was moved. */
     cut() { cut = true; },
-    /** 0 to 1: how far the camera has stepped away to watch an echo. */
-    get stage() { return now.stage; },
     shake(amount) { now.shake = Math.max(now.shake, amount); },
-    update({ state, dt, size, reducedMotion, aspect }) {
+    /** @param stage where a memory is watched from, `{ on, eye, look }` */
+    update({ state, dt, size, reducedMotion, aspect, stage }) {
       const C = T.camera;
       const { ship, give } = state;
       const k = cut ? 1 : toward(dt, 1 / C.lag);
@@ -68,28 +65,15 @@ export function createCamera() {
       look.y += ahead.y * past + 1.6 * size;
       look.z += ahead.z * past;
 
-      // While a lost ship remembers, the camera steps away to its side, so that all of it is seen
-      // wherever my ship happens to be. With reduced motion it is simply there.
-      if (state.echo && stage.id !== state.echo.id) {
-        const { position } = THINGS.find(({ id }) => id === state.echo.id);
-        const side = ship.position.x < position.x ? -1 : 1;
-        const away = T.echo.away * (aspect < 1.4 ? 1.4 / aspect : 1);
-        stage.id = state.echo.id;
-        stage.look.set(position.x, position.y + 6, position.z);
-        stage.eye.set(position.x + side * away, position.y + T.echo.up, position.z + away * 0.22);
-      }
-      if (!state.echo && now.stage < 0.001) stage.id = null;
-      const wanted = state.echo ? 1 : 0;
-      now.stage = reducedMotion ? wanted : clamp(now.stage + Math.sign(wanted - now.stage) * Math.min(Math.abs(wanted - now.stage), dt / T.echo.glide));
-      if (now.stage > 0) {
-        const share = smooth(0, 1, now.stage);
-        camera.position.lerp(stage.eye, share);
-        look.lerp(stage.look, share);
+      // While a lost ship remembers, the scene has its own camera. Narrow windows stand farther back.
+      if (stage.on) {
+        look.copy(stage.look);
+        camera.position.copy(stage.eye).sub(look).multiplyScalar(aspect < 1.5 ? 1.5 / aspect : 1).add(look);
       }
       camera.up.set(0, 1, 0);
       camera.lookAt(look);
       now.roll += ((reducedMotion ? 0 : ship.roll * 0.16) - now.roll) * ease(4);
-      camera.rotateZ(now.roll * (1 - now.stage));
+      if (!stage.on) camera.rotateZ(now.roll);
       now.shake *= Math.exp(-dt * 4.5);
       if (!reducedMotion && now.shake > 0.002) {
         const time = state.time * 31;
@@ -98,7 +82,7 @@ export function createCamera() {
       }
       // The blaze pushes everything back a little.
       if (state.phase === 'blaze' && !reducedMotion) now.fov += 4 * dt;
-      camera.fov = now.fov;
+      camera.fov = stage.on ? 50 : now.fov;
       camera.aspect = aspect;
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();

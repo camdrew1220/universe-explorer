@@ -1,16 +1,14 @@
 // Light on the move: sparks to gather, the stream of Give, the pulse, buds at a shelter,
-// lightning, echoes, and the dust that shows how fast the ship flies.
+// lightning, and the dust that shows how fast the ship flies.
 
 import * as THREE from 'three';
 import { TUNING as T } from '../tuning.js';
 import { BLOSSOMS } from '../story.js';
-import { ECHOES, ghostAt } from '../rules/echoes.js';
-import { THINGS } from '../rules/map.js';
+import { FACES, STAR, THINGS } from '../rules/map.js';
 import { capacityOf } from '../rules/growth.js';
 import { clamp, createRandom, smooth, toward } from '../rules/math.js';
 import { flowerGeometry, leafGeometry, merge, tubeGeometry } from './shapes.js';
 import { glowPoints, glowSprite, petalMaterial, SHARED } from './materials.js';
-import { createGhost } from './lost.js';
 
 const BY_ID = new Map(THINGS.map((thing) => [thing.id, thing]));
 const v = (p) => new THREE.Vector3(p.x, p.y, p.z);
@@ -157,30 +155,11 @@ export function createEffects() {
   group.add(budGlow);
   const budPlaces = { roots: new THREE.Vector3(), leaves: new THREE.Vector3(), shield: new THREE.Vector3(), blossoms: new THREE.Vector3() };
 
-  // Echoes ------------------------------------------------------------------------------------
-  // A dark sheet between the world and the ghosts, so that nothing else is bright while one remembers.
-  const hush = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-    transparent: true, depthTest: false, depthWrite: false, uniforms: { uDark: { value: 0 } },
-    vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: 'uniform float uDark; void main() { gl_FragColor = vec4(0.004, 0.005, 0.012, uDark); }',
-  }));
-  hush.frustumCulled = false;
-  hush.visible = false;
-  hush.renderOrder = 20;
-  group.add(hush);
-  const ghosts = Object.fromEntries(Object.entries(ECHOES).map(([id, echo], k) => [id, echo.ghosts.map((script, i) => {
-    const ghost = createGhost({ size: 9 * script.size / 1.5, color: script.color, density: 2.2, seed: 21 + k * 12 + i, depthTest: false });
-    ghost.points.renderOrder = 21;
-    ghost.points.visible = false;
-    group.add(ghost.points);
-    return { script, ghost };
-  })]));
-
   return {
     group,
     budPlaces,
     get flow() { return flow; },
-    update({ state, dt, events, camera, shipView, reducedMotion, tone, stage }) {
+    update({ state, dt, events, camera, shipView, reducedMotion, tone }) {
       const time = SHARED.uTime.value;
       const { ship, give } = state;
 
@@ -210,7 +189,7 @@ export function createEffects() {
       const nothing = !target && !give.bud;
       if (target) {
         goal.copy(v(target.position));
-        if (target.kind === 'star') goal.lerp(heart, 0.62);
+        if (target.kind === 'star') goal.lerp(heart, (STAR.radius * 1.01) / goal.distanceTo(heart)); // where it touches the fire
         if (target.kind === 'garden') goal.y -= 18;
       } else if (give.bud) goal.copy(budPlaces[give.bud]);
       else goal.copy(heart).addScaledVector(ahead, 40);
@@ -300,13 +279,12 @@ export function createEffects() {
       filling += ((from && from.kind === 'shelter' && !give.on && state.light < capacityOf(state) - 0.5 ? 1 : 0) - filling) * toward(dt, 4);
       back.points.visible = filling > 0.01;
       if (back.points.visible && from) {
-        const facing = state.things[from.id].facing ?? 0;
-        const way = { x: -Math.sin(facing), z: -Math.cos(facing) };
+        const way = { x: -Math.sin(FACES[from.id]), z: -Math.cos(FACES[from.id]) };
         returning.forEach((grain, i) => {
           grain.t = (grain.t + dt * (0.35 + 0.25 * grain.size)) % 1;
           const e = grain.t * grain.t;
           const across = Math.cos(grain.a) * 28;
-          at.set(from.position.x + way.x * 52 - way.z * across, from.position.y + Math.sin(grain.a) * 30 - 4, from.position.z + way.z * 52 + way.x * across);
+          at.set(from.position.x - way.z * across, from.position.y + Math.sin(grain.a) * 30 - 4, from.position.z + way.x * across);
           at.lerp(heart, e);
           at.y += Math.sin(Math.PI * e) * 5 * grain.wide;
           const k = filling * smooth(0, 0.15, grain.t) * 1.5;
@@ -329,6 +307,11 @@ export function createEffects() {
           if (entry.kind !== 'star' && entry.kind !== 'lost') wave(v(entry.position), rgb, entry.kind === 'garden' ? 520 : 130, entry.kind === 'garden' ? 4 : 1.8, 1.1);
         }
         if (event.type === 'grown') wave(v(ship.position), BLOSSOMS.mine, 26, 1.4, 0.9);
+        if (event.type === 'cue' && event.cue === 'bolt') { // in a memory
+          const { x, y, z } = BY_ID.get(event.id).position;
+          boltAge = -0.12;
+          drawBolt({ x: x + event.x, y: y + event.y, z: z + event.z });
+        }
         if (event.type === 'strike') {
           boltAge = 0;
           drawBolt(event.position);
@@ -353,23 +336,6 @@ export function createEffects() {
       bolt.material.opacity = clamp(1 - boltAge / 0.34) * (reducedMotion ? 0.35 : 1);
 
       updateBuds(state, dt, camera, shipView, time);
-
-      hush.material.uniforms.uDark.value = T.echo.dim * smooth(0, 1, stage);
-      hush.visible = stage > 0;
-      for (const [id, list] of Object.entries(ghosts)) {
-        const on = state.echo?.id === id;
-        for (const { script, ghost } of list) {
-          ghost.points.visible = on;
-          if (!on) continue;
-          const now = ghostAt(script, state.echo.seconds);
-          const { position } = BY_ID.get(id);
-          ghost.points.position.set(position.x + now.position.x, position.y + now.position.y, position.z + now.position.z);
-          ghost.points.rotation.y = Math.PI + (now.turn * Math.PI) / 180;
-          ghost.uniforms.uSpread.value = now.spread;
-          ghost.uniforms.uLight.value = now.light * T.echo.bright;
-          ghost.uniforms.uLoose.value = 1 - smooth(0, 1, now.light);
-        }
-      }
     },
   };
 

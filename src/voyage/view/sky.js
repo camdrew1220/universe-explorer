@@ -3,7 +3,6 @@
 import * as THREE from 'three';
 import { BLOSSOMS } from '../story.js';
 import { createRandom } from '../rules/math.js';
-import { FAR_GALAXY } from '../rules/game.js';
 import { glowPoints, NOISE, SHARED } from './materials.js';
 
 const FAR = 20000;
@@ -32,7 +31,7 @@ export function createSky() {
 
   const random = createRandom(4);
   const COUNT = 1500;
-  const stars = glowPoints({ count: COUNT, sizeMin: 1.6, depthTest: false });
+  const stars = glowPoints({ count: COUNT, sizeMin: 1.6 });
   stars.points.renderOrder = -9;
   const tints = [[1, 0.9, 0.75], [0.7, 0.82, 1], BLOSSOMS.ring, BLOSSOMS.storm, BLOSSOMS.husk, BLOSSOMS.moon, BLOSSOMS.sheltered];
   for (let i = 0; i < COUNT; i++) {
@@ -66,7 +65,8 @@ export function createSky() {
   gleam.renderOrder = 8;
 
   const galaxy = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, // worlds in front hide it
+    blending: THREE.AdditiveBlending,
     uniforms: { uPower: { value: 0 }, uTime: SHARED.uTime },
     vertexShader: 'varying vec2 vAt; void main() { vAt = position.xy * 2.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `${NOISE}
@@ -83,10 +83,6 @@ export function createSky() {
       }`,
   }));
   galaxy.scale.setScalar(5200);
-  galaxy.position.set(FAR_GALAXY.x, FAR_GALAXY.y, FAR_GALAXY.z).multiplyScalar(FAR * 0.8);
-  galaxy.lookAt(0, 0, 0);
-  galaxy.rotateX(1.02);
-  galaxy.rotateY(0.35);
   galaxy.frustumCulled = false;
   group.add(dome, stars.points, galaxy);
 
@@ -100,7 +96,13 @@ export function createSky() {
       dome.material.uniforms.uDim.value = dim;
       stars.material.uniforms.uFade.value = dim;
       stars.points.visible = dim > 0.01;
-      galaxy.visible = far > 0.002;
+      galaxy.visible = far > 0.002 && Boolean(state.far);
+      if (galaxy.visible) {
+        galaxy.position.set(state.far.x, state.far.y, state.far.z).multiplyScalar(FAR * 0.8);
+        galaxy.lookAt(group.position);
+        galaxy.rotateX(1.02);
+        galaxy.rotateY(0.35);
+      }
       galaxy.material.uniforms.uPower.value = far;
       const { direction, strength } = state.gleam;
       gleam.position.set(direction.x, direction.y, direction.z).multiplyScalar(120).add(camera.position);

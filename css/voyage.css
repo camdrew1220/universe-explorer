@@ -21,6 +21,11 @@
   font-size: clamp(16px, 2.3vmin, 23px); letter-spacing: .05em; text-shadow: 0 0 .8em #000, 0 0 .3em rgb(0 0 0 / .8);
 }
 .is-voyage .resting kbd { margin-left: 1em; }
+.is-voyage .light {
+  position: absolute; left: 22px; bottom: 22px; width: 140px; height: 7px; padding: 1px; opacity: 0;
+  border: 1px solid rgb(246 220 170 / .45); border-radius: 6px; background: rgb(4 4 8 / .55);
+}
+.is-voyage .light i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(#ffe0a0, #f0a83c); transform-origin: left; }
 .is-voyage kbd {
   font: inherit; display: inline-block; min-width: 1.9em; padding: .1em .55em; margin-right: .35em; border: 1px solid rgb(246 233 210 / .5); border-radius: .35em;
 }

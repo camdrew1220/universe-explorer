@@ -1,10 +1,10 @@
-// The lost ships: still ones of wood, and their echoes made of points of light.
+// The lost ships: the still wrecks, and the same ships as they were when they were alive.
 // Every one faces the dark with its roots spread, and has the same small empty window.
 
 import * as THREE from 'three';
 import { BLOSSOMS } from '../story.js';
-import { clamp, createRandom } from '../rules/math.js';
-import { flowerGeometry, growRootSet, hullGeometry, hullPoint, merge, placeWindow, rootPoint, tubeGeometry, windowGeometry } from './shapes.js';
+import { clamp, createRandom, smooth } from '../rules/math.js';
+import { flowerGeometry, growRootSet, hullGeometry, hullPoint, leafGeometry, merge, placeWindow, rockGeometry, rootPoint, tubeGeometry, veinGeometry, windowGeometry } from './shapes.js';
 import { petalMaterial, SHARED, solid } from './materials.js';
 
 const ROOTS = 13;
@@ -61,73 +61,133 @@ export function createLostShip({ size, blossoms, tint, rim = [0.1, 0.09, 0.09], 
   };
 }
 
-/** A ship made of points of light. `spread` moves its roots between trailing and open. */
-export function createGhost({ size, color, density = 1, seed = 9, depthTest = true }) {
-  const random = createRandom(seed + 100);
-  const near = [];
-  const wide = [];
-  const kind = [];
-  const add = (a, b, k) => { near.push(a.x, a.y, a.z); wide.push(b.x, b.y, b.z); kind.push(k, random()); };
-  for (let i = 0; i < 3000 * density; i++) {
-    const p = hullPoint(-4.1 + 7.2 * random(), random() * Math.PI * 2, 0.02);
-    // Leave the window dark.
-    if (p.y > 0 && Math.hypot(p.x, p.z + 2.9) < 0.42) continue;
-    add(p, p, 0);
-  }
-  const a = new THREE.Vector3();
-  const b = new THREE.Vector3();
-  for (const root of growRootSet(ROOTS, seed)) {
-    for (let i = 0; i < 230 * density; i++) {
-      const t = random();
-      const off = 0.16 * (1 - t) * root.thick;
-      rootPoint(root, t, { spread: 0.06, length: LENGTH }, a);
-      rootPoint(root, t, { spread: 1, length: LENGTH }, b);
-      const x = (random() - 0.5) * off * 2;
-      const y = (random() - 0.5) * off * 2;
-      a.x += x; b.x += x; a.y += y; b.y += y;
-      add(a, b, 1);
+/** The ice around the wreck in the rings: a berg about its roots, and crystals over its wood. `grow` 0 to 1. */
+export function createRingIce() {
+  const group = new THREE.Group();
+  const ice = solid({ tint: [0.52, 0.66, 0.82], rough: 0.2, rim: [0.18, 0.28, 0.42], flat: true });
+  const random = createRandom(61);
+  const matrix = new THREE.Matrix4();
+  const turn = new THREE.Quaternion();
+  const size = new THREE.Vector3();
+  const berg = Array.from({ length: 11 }, (_, k) => {
+    const rock = new THREE.Mesh(rockGeometry(k + 80, 1, 0.55), ice);
+    const a = random() * 6.28;
+    const r = 24 + 40 * random();
+    rock.position.set(Math.cos(a) * r, Math.sin(a) * r * 0.75 - 8, -52 - 34 * random());
+    group.add(rock);
+    return { rock, full: 15 + 17 * random(), at: 0.55 * random() };
+  });
+  // The crystals creep forward from the roots to the nose.
+  const COUNT = 150;
+  const crystals = new THREE.InstancedMesh(rockGeometry(5, 0, 0.6), ice, COUNT);
+  crystals.frustumCulled = false;
+  const spots = Array.from({ length: COUNT }, (_, k) => {
+    const z = 3.2 - 7.2 * (k / COUNT);
+    const p = hullPoint(z, random() * 6.28, 0.02).multiplyScalar(9);
+    return { p: new THREE.Vector3(-p.x, p.y, -p.z), full: 1.2 + 2.6 * random() ** 2, long: 1 + 1.4 * random(), at: 0.15 + 0.72 * (k / COUNT) };
+  });
+  group.add(crystals);
+  let last = -1;
+  const grow = (k) => {
+    if (k === last) return;
+    last = k;
+    for (const { rock, full, at } of berg) {
+      const s = smooth(at, at + 0.45, k);
+      rock.visible = s > 0.001;
+      rock.scale.setScalar(Math.max(0.001, full * s));
     }
-  }
-  for (let i = 0; i < 14; i++) {
-    const z = -1.6 + 4 * ((i * 0.618) % 1);
-    const p = hullPoint(z, Math.PI / 2 + (((i * 0.381) % 1) - 0.5) * 2.6 - z * 0.42, 0.4);
-    for (let k = 0; k < 60 * density; k++) {
-      a.copy(p).add(new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).multiplyScalar(0.62));
-      add(a, a, 2);
-    }
-  }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(near, 3));
-  geometry.setAttribute('wide', new THREE.Float32BufferAttribute(wide, 3));
-  geometry.setAttribute('kind', new THREE.Float32BufferAttribute(kind, 2));
-  const rgb = BLOSSOMS[color];
-  const uniforms = {
-    uSpread: { value: 0 }, uLight: { value: 0 }, uTime: SHARED.uTime, uPixels: SHARED.uPixels, uSize: { value: size },
-    uColor: { value: new THREE.Color(...rgb) }, uLoose: { value: 0 },
+    spots.forEach(({ p, full, long, at }, i) => {
+      const s = Math.max(1e-4, full * smooth(at, at + 0.13, k));
+      turn.setFromEuler(new THREE.Euler(i * 1.7, i * 2.3, i));
+      crystals.setMatrixAt(i, matrix.compose(p, turn, size.set(s, s * long, s)));
+    });
+    crystals.instanceMatrix.needsUpdate = true;
   };
-  const points = new THREE.Points(geometry, new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, depthTest, blending: THREE.AdditiveBlending, uniforms,
-    vertexShader: `
-      attribute vec3 wide; attribute vec2 kind;
-      uniform float uSpread, uTime, uPixels, uSize, uLight, uLoose;
-      varying vec3 vColor; uniform vec3 uColor;
-      void main() {
-        vec3 p = mix(position, wide, uSpread);
-        float t = uTime * 0.6 + kind.y * 40.0;
-        p += vec3(sin(t), cos(t * 1.3), sin(t * 0.7)) * (0.03 + uLoose * (0.4 + 2.5 * kind.y));
-        vec4 at = modelViewMatrix * vec4(p, 1.0);
-        gl_Position = projectionMatrix * at;
-        float wanted = uSize * (kind.x > 1.5 ? 0.085 : 0.05) * uPixels / max(1.0, -at.z);
-        gl_PointSize = clamp(wanted, 1.5, 60.0);
-        float faint = min(1.0, wanted * wanted / 2.25);
-        float twinkle = 0.6 + 0.4 * sin(uTime * 2.0 + kind.y * 60.0);
-        vColor = (kind.x > 1.5 ? uColor * 0.95 : mix(uColor, vec3(0.75, 0.85, 1.0), 0.15) * (kind.x > 0.5 ? 0.42 : 0.34)) * twinkle * uLight * faint;
-      }`,
-    fragmentShader: `
-      varying vec3 vColor;
-      void main() { float d = length(gl_PointCoord - 0.5) * 2.0; if (d > 1.0) discard; gl_FragColor = vec4(vColor * exp(-d * d * 4.0), 1.0); }`,
-  }));
-  points.frustumCulled = false;
-  points.scale.setScalar(size);
-  return { points, uniforms };
+  grow(1);
+  return { group, grow };
+}
+
+/**
+ * A grown ship, alive: the same roots, hull and window as the wreck with this seed, but with warm
+ * wood, running sap, leaves and a crown of open blossoms. `pose` takes what rules/echoes.js gives.
+ * @param wood the color of its bark @param glare how strongly its light shows
+ */
+export function createLivingShip({ size, blossoms, seed = 9, open = 0, wood = [0.36, 0.22, 0.13], count = 26, glare = 1 }) {
+  const group = new THREE.Group();
+  const rgb = BLOSSOMS[blossoms];
+  const bark = solid({ tint: wood, rough: 0.8, rim: rgb.map((c) => 0.25 + 0.5 * c), side: THREE.DoubleSide });
+  const hull = new THREE.Mesh(hullGeometry({ open }), bark);
+  // One shape for trailing roots and one for open ones; the graphics card goes between them.
+  const trailing = merge(rootTubes(0.06, seed));
+  const half = merge(rootTubes(0.5, seed));
+  const wide = merge(rootTubes(1, seed));
+  trailing.morphAttributes.position = [half.attributes.position, wide.attributes.position];
+  trailing.morphAttributes.normal = [half.attributes.normal, wide.attributes.normal];
+  const roots = new THREE.Mesh(trailing, bark);
+  roots.frustumCulled = false;
+  const sap = new THREE.MeshBasicMaterial();
+  const veins = new THREE.Mesh(veinGeometry(), sap);
+  const pane = windowGeometry();
+  const window = new THREE.Group();
+  const glass = new THREE.Mesh(pane.glass, new THREE.MeshBasicMaterial());
+  window.add(new THREE.Mesh(pane.frame, bark), glass);
+  placeWindow(window);
+
+  const flowers = new THREE.InstancedMesh(flowerGeometry({ layers: 2 }), petalMaterial(), count);
+  flowers.frustumCulled = false;
+  const bloom = new THREE.InstancedBufferAttribute(new Float32Array(count * 4), 4);
+  flowers.geometry.setAttribute('bloom', bloom);
+  const FORWARD = new THREE.Vector3(0, 0, 1);
+  const UP = new THREE.Vector3(0, 1, 0);
+  const spots = Array.from({ length: count }, (_, i) => {
+    const z = -1.6 + 4 * ((i * 0.618 + 0.2) % 1);
+    const foot = hullPoint(z, Math.PI / 2 + (((i * 0.381) % 1) - 0.5) * (i < 9 ? 2.6 : 3.6) - z * 0.42, 0.04);
+    return { foot, turn: new THREE.Quaternion().setFromUnitVectors(FORWARD, new THREE.Vector3(foot.x, foot.y, 0.2).normalize()), order: (i * 0.382) % 1, i };
+  });
+  const random = createRandom(seed + 7);
+  const LEAVES = 44;
+  const green = solid({ tint: [0.16, 0.34, 0.1], rough: 0.6, side: THREE.DoubleSide });
+  const leaves = new THREE.InstancedMesh(leafGeometry(), green, LEAVES);
+  leaves.frustumCulled = false;
+  const leafSpots = Array.from({ length: LEAVES }, () => {
+    const z = -2 + 4.8 * random();
+    const foot = hullPoint(z, Math.PI / 2 + (random() - 0.5) * 4 - z * 0.42, 0.02);
+    return { foot, turn: new THREE.Quaternion().setFromUnitVectors(UP, new THREE.Vector3(foot.x, foot.y, 0.9 + random()).normalize()), size: 0.5 + 0.5 * random() };
+  });
+  group.add(hull, roots, veins, window, flowers, leaves);
+  group.scale.setScalar(size);
+  group.rotation.order = 'YXZ';
+  const matrix = new THREE.Matrix4();
+  const scale = new THREE.Vector3();
+  const alive = new THREE.Color(...wood);
+  const DEAD = new THREE.Color(0.17, 0.15, 0.15);
+  return {
+    group, bark, sap,
+    pose({ x = 0, y = 0, z = 0, turn = 0, lean = 0, spread, lit, open: opened, light, frost = 0 }) {
+      const time = SHARED.uTime.value;
+      group.position.set(x, y, z);
+      group.rotation.set((lean * Math.PI) / 180, Math.PI + (turn * Math.PI) / 180, (lean * Math.PI) / 360);
+      roots.morphTargetInfluences[0] = spread < 0.5 ? spread * 2 : 2 - spread * 2;
+      roots.morphTargetInfluences[1] = Math.max(0, spread * 2 - 1);
+      const wither = clamp(1 - light * 1.6);
+      bark.color.lerpColors(alive, DEAD, wither);
+      bark.userData.uniforms.uLift.value.setRGB(...rgb).multiplyScalar(0.05 * light * glare);
+      bark.userData.uniforms.uRim.value.setRGB(0.2 + 0.3 * rgb[0] * light, 0.28 + 0.2 * rgb[1] * light - 0.1 * light, 0.4 - 0.25 * Math.min(1, light)).multiplyScalar(glare);
+      const flow = light * (0.85 + 0.15 * Math.sin(time * 2.2));
+      sap.color.setRGB(...rgb).multiplyScalar(0.02 + 1.7 * flow * glare);
+      glass.material.color.setRGB(1, 0.78, 0.46).multiplyScalar(0.01 + 0.9 * light * glare);
+      spots.forEach(({ foot, turn: way, order, i }, k) => {
+        const on = clamp((lit * 1.15 - order) / 0.15); // they go out one after another
+        const full = (i < 9 ? 0.5 : 0.001) + (i < 9 ? 0.32 : 0.78) * (0.25 + 0.75 * opened) * (1 - clamp((frost - 0.3) * 2)) * (i < 9 ? 1 : 1 - 0.9 * wither);
+        flowers.setMatrixAt(k, matrix.compose(foot, way, scale.setScalar(full)));
+        const power = 0.025 + on * (0.5 + 0.3 * light) * (0.9 + 0.1 * Math.sin(time * 1.4 + i)) * glare;
+        bloom.setXYZW(k, rgb[0] * power, rgb[1] * power, rgb[2] * power, 0.1 + 0.85 * opened);
+      });
+      flowers.instanceMatrix.needsUpdate = true;
+      bloom.needsUpdate = true;
+      leafSpots.forEach(({ foot, turn: way, size: large }, k) => leaves.setMatrixAt(k, matrix.compose(foot, way, scale.setScalar(Math.max(1e-4, large * (1 - wither))))));
+      leaves.instanceMatrix.needsUpdate = true;
+      green.userData.uniforms.uLift.value.setRGB(0.05, 0.1, 0.02).multiplyScalar(light);
+    },
+  };
 }

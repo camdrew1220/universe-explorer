@@ -7,12 +7,13 @@
 import * as THREE from 'three';
 import { TUNING as T } from '../tuning.js';
 import { BLOSSOMS } from '../story.js';
-import { MOON, THINGS } from '../rules/map.js';
+import { isStaged } from '../rules/echoes.js';
+import { FACES, MOON, THINGS } from '../rules/map.js';
 import { flowersOf } from '../rules/path.js';
 import { clamp, createRandom, smooth, toward } from '../rules/math.js';
 import { flowerGeometry, hullGeometry, placeWindow, rockGeometry, tubeGeometry, windowGeometry } from './shapes.js';
 import { glowPoints, glowRay, glowSprite, petalMaterial, SHARED, solid } from './materials.js';
-import { createLostShip } from './lost.js';
+import { createLostShip, createRingIce } from './lost.js';
 
 /** What each place's arches are made of, and the light in them. */
 const ARCHES = {
@@ -43,7 +44,6 @@ function shelter(entry, i) {
   const stone = solid({ tint: look.tint, rough: look.rough, rim: look.rim, flat: true });
   // An arch of piled pieces, thicker at its feet, that never quite touches itself.
   const WIDE = 33;
-  const BEYOND = 52;
   const pieces = 44;
   const rocks = new THREE.InstancedMesh(rockGeometry(3 + i, 1, look.lumps), stone, pieces);
   const matrix = new THREE.Matrix4();
@@ -70,6 +70,7 @@ function shelter(entry, i) {
   const glow = glowSprite(look.light, 62);
   glow.position.set(0, 12, 0);
   arch.add(lamps.points, key.mesh);
+  arch.rotation.y = FACES[entry.id];
   object.add(arch, glow);
   let shine = 0;
   return {
@@ -92,11 +93,6 @@ function shelter(entry, i) {
       lamps.done();
       key.set(0.03 + 1.5 * lit, 0.1 + 0.9 * clamp(shine));
       glow.material.uniforms.uPower.value = 0.1 * lit;
-      // The arch stands beyond the middle of the shelter, facing the way on.
-      const turned = now.facing ?? 0;
-      arch.rotation.y = turned;
-      arch.position.set(-Math.sin(turned) * BEYOND, 0, -Math.cos(turned) * BEYOND);
-      glow.position.set(arch.position.x, 14, arch.position.z);
     },
   };
 }
@@ -287,17 +283,7 @@ function lost(entry) {
   const object = new THREE.Group();
   object.add(ship.group);
   if (entry.place === 'ring') {
-    // Rooted in the ice: a berg around its roots.
-    const ice = solid({ tint: [0.52, 0.66, 0.82], rough: 0.2, rim: [0.18, 0.28, 0.42], flat: true });
-    const random = createRandom(61);
-    for (let k = 0; k < 11; k++) {
-      const rock = new THREE.Mesh(rockGeometry(k + 80, 1, 0.55), ice);
-      const a = random() * 6.28;
-      const r = 24 + 40 * random();
-      rock.position.set(Math.cos(a) * r, Math.sin(a) * r * 0.75 - 8, -52 - 34 * random());
-      rock.scale.setScalar(15 + 17 * random());
-      object.add(rock);
-    }
+    object.add(createRingIce().group); // rooted in the ice
   } else {
     const stone = solid({ tint: [0.26, 0.22, 0.3], rough: 0.9, rim: [0.16, 0.1, 0.28], flat: true });
     const rock = new THREE.Mesh(rockGeometry(8, 2, 0.5), stone);
@@ -312,6 +298,7 @@ function lost(entry) {
     lampAt: new THREE.Vector3(entry.position.x, entry.position.y + 24, entry.position.z + 10),
     update({ now, share, answer, dt, state }) {
       const playing = state.echo?.id === entry.id;
+      object.visible = !isStaged(state.echo) || !playing; // in its place stands the ship it was
       const wanted = now.awake ? (playing ? 0.25 : 0.42) : share * 0.6;
       shine += (wanted - shine) * toward(dt, 1.6);
       const beat = 0.55 + 0.45 * Math.sin(SHARED.uTime.value * 2.4);
@@ -355,7 +342,8 @@ export function createThings() {
         const { entry, made } = one;
         const now = state.things[entry.id];
         one.far = Math.hypot(entry.position.x - p.x, entry.position.y - p.y, entry.position.z - p.z);
-        one.shown += ((now.hidden ? 0 : 1) - one.shown) * toward(dt, 1.4);
+        const burned = entry.id === 'star-shelter' && ['blaze', 'dark', 'end'].includes(state.phase); // nothing stands between me and what the blaze shows
+        one.shown += ((now.hidden || burned ? 0 : 1) - one.shown) * toward(dt, 1.4);
         made.object.visible = one.shown > 0.01 && one.far < DRAWN_WITHIN[entry.kind];
         if (!made.object.visible) continue;
         made.object.scale.setScalar(0.2 + 0.8 * one.shown);
@@ -376,7 +364,7 @@ export function createThings() {
           one.ray.material.uniforms.uPower.value = one.beat.material.uniforms.uPower.value * smooth(60, 220, one.far) * 1.8 + 0.25 * power;
         }
         one.beat.material.uniforms.uSize.value = Math.max(BEATS[entry.kind].size, one.far * (0.07 + 0.05 * one.called));
-        made.update({ now, share: clamp(now.given / needs), near: one.far < 500, answer: one.answer, dt, state });
+        made.update({ now, share: clamp(now.given / needs), answer: one.answer, dt, state });
       }
     },
   };

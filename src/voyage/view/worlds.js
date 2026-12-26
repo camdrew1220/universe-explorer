@@ -4,11 +4,12 @@
 import * as THREE from 'three';
 import { TUNING as T } from '../tuning.js';
 import { BLOSSOMS } from '../story.js';
-import { HUSK, ICE, MOON, RING, RING_AXES, ringSpot, SPIRES, STAR, STORM, stormSpot } from '../rules/map.js';
+import { HUSK, ICE, MOON, RING, RING_AXES, ringSpot, SPIRES, STORM, stormSpot } from '../rules/map.js';
 import { clamp, createRandom, smooth, toward } from '../rules/math.js';
 import { rockGeometry } from './shapes.js';
 import { glowPoints, glowSprite, NOISE, SHARED, solid } from './materials.js';
-import { createGhost, createLostShip } from './lost.js';
+import { createLostShip } from './lost.js';
+import { createStar } from './star.js';
 
 const three = ({ x, y, z }) => new THREE.Vector3(x, y, z);
 const VARYINGS = 'varying vec3 vAt, vNormalAt, vViewAt;';
@@ -168,12 +169,12 @@ function ringed() {
 function storm() {
   const object = new THREE.Group();
   object.position.copy(three(STORM.center));
-  const flash = { uFlash: { value: new THREE.Vector4(0, 0, 0, 0) }, uCalm: { value: 0 } };
+  const flash = { uFlash: { value: new THREE.Vector4(0, 0, 0, 0) }, uCalm: { value: 0 }, uGloom: { value: 0 } };
   const planet = new THREE.Mesh(new THREE.SphereGeometry(STORM.radius, 96, 64), new THREE.ShaderMaterial({
     uniforms: { uTime: SHARED.uTime, ...flash },
     vertexShader: BALL_VERTEX,
     fragmentShader: `${NOISE}${VARYINGS}
-      uniform float uTime, uCalm; uniform vec4 uFlash;
+      uniform float uTime, uCalm, uGloom; uniform vec4 uFlash;
       void main() {
         vec3 d = normalize(vAt);
         vec3 q = d * vec3(3.0, 7.0, 3.0) + vec3(uTime * 0.012, 0.0, 0.0);
@@ -184,6 +185,7 @@ function storm() {
         float facing = max(0.0, dot(normalize(vNormalAt), normalize(vViewAt)));
         c *= 0.35 + 0.65 * facing;
         c += vec3(0.4, 0.24, 0.85) * pow(1.0 - facing, 2.6) * 0.55;
+        c *= 1.0 - 0.72 * uGloom;
         // Far lightning, deep in the clouds.
         float cell = noise(d * 4.5 + floor(uTime * 2.6) * 17.3);
         c += vec3(0.7, 0.62, 1.0) * smoothstep(0.86, 0.97, cell) * exp(-fract(uTime * 2.6) * 5.0) * smoothstep(0.35, 0.8, fine) * 1.6 * (1.0 - 0.8 * uCalm);
@@ -202,8 +204,6 @@ function storm() {
   geometry.setAttribute('position', card.attributes.position);
   const place = new Float32Array(COUNT * 4);
   const kind = new Float32Array(COUNT * 3);
-  const calm = ['storm-1', 'storm-2', 'storm-3'];
-  void calm;
   for (let i = 0; i < COUNT; i++) {
     const high = random();
     const at = three(stormSpot(-46 + 100 * random(), (random() - 0.5) * 1100, 6 + 330 * high * high)).sub(object.position);
@@ -234,14 +234,15 @@ function storm() {
       }`,
     fragmentShader: `${NOISE}
       varying vec2 vAt; varying vec3 vKind; varying float vShow, vFlash, vWarm;
-      uniform float uCalm;
+      uniform float uCalm, uGloom;
       void main() {
         float d = length(vAt); if (d > 1.0) discard;
         float n = noise(vec3(vAt * 1.7, vKind.x)) * 0.6 + noise(vec3(vAt * 4.3, vKind.x + 3.0)) * 0.4;
         float a = smoothstep(0.28, 0.85, n * 0.9 + 0.55 * (1.0 - d)) * (1.0 - d * d);
-        a *= vShow * mix(0.7, 0.42, vKind.y) * (1.0 - 0.45 * uCalm);
+        a *= vShow * mix(0.7, 0.42, vKind.y) * (1.0 - 0.45 * uCalm) * (1.0 - 0.35 * uGloom);
         vec3 c = mix(vec3(0.055, 0.03, 0.12), vec3(0.42, 0.27, 0.62), vKind.y * 0.8 + 0.25 * n + 0.12 * vAt.y);
         c = mix(c, vec3(0.62, 0.42, 0.66), uCalm * 0.35);
+        c *= 1.0 - 0.8 * uGloom;
         c += vec3(0.75, 0.66, 1.0) * vFlash * (0.4 + n) + vec3(1.0, 0.62, 0.3) * vWarm * n;
         gl_FragColor = vec4(c * a, a);
       }`,
@@ -253,7 +254,8 @@ function storm() {
   let bright = 0;
   return {
     object, center: STORM.center, within: 9000,
-    update({ state, dt, far, events, reducedMotion }) {
+    update({ state, dt, far, events, reducedMotion, gloom }) {
+      flash.uGloom.value = gloom; // a memory is darker than the storm of today, and nothing outshines the end
       calmed += ((state.done.storm ? 1 : 0) - calmed) * toward(dt, 0.35);
       flash.uCalm.value = calmed;
       const { strike } = state;
@@ -303,65 +305,9 @@ function moon() {
   };
 }
 
-function star() {
-  const object = new THREE.Group();
-  object.position.copy(three(STAR.center));
-  const uniforms = { uTime: SHARED.uTime, uHeat: { value: 0.3 }, uBlaze: { value: 0 }, uOut: { value: 0 }, uColor: { value: new THREE.Color(...BLOSSOMS.star) } };
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(STAR.radius, 96, 64), new THREE.ShaderMaterial({
-    uniforms, vertexShader: BALL_VERTEX,
-    fragmentShader: `${NOISE}${VARYINGS}
-      uniform float uTime, uHeat, uBlaze, uOut; uniform vec3 uColor;
-      void main() {
-        vec3 d = normalize(vAt);
-        float cells = layers(d * 11.0 + layers(d * 4.0 + uTime * 0.015) * 2.2 + uTime * 0.02);
-        cells = mix(cells, layers(d * 34.0 + cells * 3.0), 0.3);
-        float crust = smoothstep(0.78, 0.3, cells); // cooling plates with embers between
-        float facing = max(0.0, dot(normalize(vNormalAt), normalize(vViewAt)));
-        vec3 ember = uColor * (0.16 + 0.85 * pow(1.0 - crust, 1.5));
-        vec3 c = ember * (0.18 + 0.82 * uHeat) * (0.16 + 0.84 * sqrt(facing));
-        c += uColor * pow(1.0 - facing, 5.0) * 0.3 * uHeat;
-        // The blaze is the color of the blossoms it once had, white at its heart.
-        vec3 fire = mix(uColor * 2.4, mix(uColor, vec3(1.0, 0.72, 0.4), 0.7) * 2.5, pow(facing, 2.5)) * (0.55 + 0.75 * cells);
-        c = mix(c, fire, uBlaze);
-        c = mix(c, vec3(0.012, 0.006, 0.005) * (0.4 + (1.0 - crust)), uOut);
-        gl_FragColor = vec4(c, 1.0);
-      }`,
-  }));
-  const halo = glowSprite(BLOSSOMS.star, STAR.radius * 2.6);
-  const heart = createGhost({ size: 92, color: 'star', density: 3, seed: 58, depthTest: false });
-  heart.points.rotation.set(0.35, Math.PI + 0.95, 0, 'YXZ'); // toward the dark, and rising
-  heart.points.renderOrder = 6;
-  heart.points.position.z = STAR.radius * 0.2;
-  object.add(halo, ball, heart.points);
-  return {
-    object, center: STAR.center, within: Infinity,
-    uniforms,
-    update({ state, dt }) {
-      const now = state.things.star;
-      const share = clamp(now.given / T.things.star.needs);
-      const time = SHARED.uTime.value;
-      const heat = 0.3 + 0.55 * share + 0.05 * Math.sin(time * 0.7) + (state.give.on && state.give.target === 'star' ? 0.12 * state.give.flow : 0);
-      uniforms.uHeat.value += (heat - uniforms.uHeat.value) * toward(dt, 1.5);
-      let blaze = 0;
-      let out = 0;
-      if (state.phase === 'blaze') blaze = smooth(0, 1.6, state.since) * (1 - smooth(T.star.blaze - 1.7, T.star.blaze, state.since));
-      if (state.phase === 'blaze') out = smooth(T.star.blaze - 1.6, T.star.blaze, state.since);
-      if (state.phase === 'dark' || state.phase === 'end') out = 1;
-      uniforms.uBlaze.value = blaze;
-      uniforms.uOut.value = out;
-      halo.material.uniforms.uPower.value = (0.16 + 0.22 * share) * (1 - out) + 0.85 * blaze;
-      heart.points.visible = state.phase === 'blaze';
-      heart.uniforms.uLight.value = 2.4 * smooth(1.5, 3, state.since) * (1 - smooth(T.star.blaze - 1.5, T.star.blaze + 0.2, state.since));
-      heart.uniforms.uSpread.value = 1;
-      // While the shape shows, the fire around it sinks a little, so that it can be seen.
-      if (state.phase === 'blaze') uniforms.uBlaze.value *= 1 - 0.55 * smooth(1.6, 3, state.since);
-    },
-  };
-}
-
 export function createWorlds() {
   const group = new THREE.Group();
-  const worlds = { husk: husk(), ring: ringed(), storm: storm(), moon: moon(), star: star() };
+  const worlds = { husk: husk(), ring: ringed(), storm: storm(), moon: moon(), star: createStar() };
   for (const world of Object.values(worlds)) group.add(world.object);
   return {
     group, worlds,

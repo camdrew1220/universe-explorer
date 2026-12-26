@@ -2,9 +2,10 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
-import { addScaled, distance, length, normalize, sub } from '../../src/core/vec3.js';
+import { addScaled, distance, dot, length, normalize, sub } from '../../src/core/vec3.js';
 import { createGame } from '../../src/voyage/rules/game.js';
-import { THINGS } from '../../src/voyage/rules/map.js';
+import { cameraAt, ECHOES, shipAt } from '../../src/voyage/rules/echoes.js';
+import { FACES, ICE, STAR, THINGS } from '../../src/voyage/rules/map.js';
 import { pitchOf, turnTo, yawOf } from '../../src/voyage/rules/math.js';
 import { createSaves } from '../../src/voyage/saves.js';
 import { CHORDS, levelsOf } from '../../src/voyage/sound/score.js';
@@ -271,14 +272,12 @@ test('resting never moves or turns the ship, and any push ends it', () => {
   run(game, 7, { brake: true });
   assert.equal(rest.at, 'ring-shelter');
   const { position, yaw } = structuredClone(ship);
-  const { facing } = things['ring-shelter'];
   run(game, 8);
   assert.ok(distance(position, ship.position) < 0.5, 'it stays where it stopped');
   assert.ok(Math.abs(turnTo(yaw, ship.yaw)) < 0.01, 'it looks where I look');
   run(game, 1, { steerX: 1 });
   assert.ok(Math.abs(turnTo(yaw, ship.yaw)) > 1, 'it turns as quickly as ever');
   assert.equal(rest.at, 'ring-shelter');
-  assert.equal(things['ring-shelter'].facing, facing, 'the arch does not swing around it');
   run(game, 0.1, { thrust: true });
   assert.equal(rest.at, null);
   run(game, 1.5, { thrust: true });
@@ -306,16 +305,61 @@ test('at a shelter a tap picks a part, holding grows it, and the key that woke i
   assert.equal(game.state.grown[part], before + 1);
 });
 
-test('being full is said once, and again when the ship comes to rest already full', () => {
-  const game = beside('ring-shelter', 60);
-  game.state.things['ring-shelter'].awake = true;
-  game.state.light = 40;
-  const count = () => game.events.splice(0).filter(({ type }) => type === 'full').length;
-  run(game, 8, { brake: true });
-  assert.equal(count(), 1);
-  run(game, 10);
-  assert.equal(count(), 0);
-  run(game, 0.3, { thrust: true });
-  run(game, 3, { brake: true });
-  assert.equal(count(), 1);
+test('the chime for being full comes only to a ship that came low and rests, and only once a visit', () => {
+  const game = beside('ring-shelter', 400);
+  const { state } = game;
+  state.things['ring-shelter'].awake = true;
+  const count = (type) => game.events.splice(0).filter((event) => event.type === type).length;
+  const { position } = game.things.get('ring-shelter');
+  const go = (far, light) => { state.ship.position = addScaled(position, { x: 0, y: 0, z: 1 }, far); state.ship.velocity = { x: 0, y: 0, z: 0 }; state.light = light; run(game, 0.1); };
+  go(60, 30);
+  run(game, 6, { brake: true });
+  assert.equal(count('full'), 1);
+  // Using some and filling up again, over and over, right beside it.
+  for (let i = 0; i < 5; i++) { state.light -= 50; run(game, 0.5, { thrust: true }); run(game, 4, { brake: true }); }
+  assert.equal(count('full'), 0);
+  go(900, 90); // away, and back with plenty
+  go(60, 90);
+  run(game, 4, { brake: true });
+  assert.equal(count('full'), 0);
+});
+
+test('each arch stands still, whatever the ship does', () => {
+  for (const { id, kind } of THINGS) if (kind === 'shelter') assert.ok(Number.isFinite(FACES[id]), id);
+  assert.ok(Object.isFrozen(FACES));
+});
+
+test('a memory ends as the wreck that is there: facing the dark, roots spread, gone out', () => {
+  for (const [id, scene] of Object.entries(ECHOES)) {
+    const last = shipAt(scene.ships[0], scene.seconds);
+    assert.deepEqual([last.x, last.y, last.z, last.turn % 360, last.spread, last.lit, last.light], [0, 0, 0, 0, 1, 0, 0], id);
+    for (const list of [scene.camera, scene.cues, ...scene.ships.map((ship) => ship.moments)]) for (let i = 1; i < list.length; i++) assert.ok(list[i].at >= list[i - 1].at, id);
+  }
+  // The camera and the ship never pass through ice.
+  const { position } = THINGS.find(({ id }) => id === 'ring-lost');
+  const clear = (p, room, what) => { for (const ice of ICE) assert.ok(distance({ x: position.x + p.x, y: position.y + p.y, z: position.z + p.z }, ice.position) > ice.radius + room, what); };
+  const scene = ECHOES['ring-lost'];
+  for (let t = 0; t < scene.seconds; t += 0.1) {
+    const view = cameraAt(scene, t);
+    clear({ x: view.ex, y: view.ey, z: view.ez }, 8, `camera at ${t.toFixed(1)}`);
+    clear(shipAt(scene.ships[0], t), 20, `ship at ${t.toFixed(1)}`);
+  }
+});
+
+test('the far galaxy begins behind the dead star and comes out from behind its edge', () => {
+  const game = createGame({ start: 'star' });
+  const { state } = game;
+  const { position } = game.things.get('star');
+  state.ship.position = addScaled(position, normalize(sub(state.ship.position, position)), 1250);
+  state.light = 100;
+  for (let i = 0; i < 60 && state.phase !== 'dark'; i++) run(game, 1, { give: true, brake: true });
+  assert.equal(state.phase, 'dark');
+  const outside = () => {
+    const away = sub(position, state.ship.position);
+    return Math.acos(dot(normalize(away), state.far)) - Math.asin(STAR.radius / length(away));
+  };
+  assert.ok(length(sub(position, state.ship.position)) > 1900, 'all of the star is seen');
+  assert.ok(outside() < -0.1);
+  run(game, T.star.dark + T.star.rise);
+  assert.ok(outside() > 0.15);
 });
