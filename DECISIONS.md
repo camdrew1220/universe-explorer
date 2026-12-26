@@ -553,3 +553,19 @@ Seven rounds of pictures, from Andromeda, the Tempest and the Cartwheel, out and
 - **Reduced motion stops at better moments:** at the first stars themselves, and inside the wall where it has shape.
 - **No mist drifts through the cockpit.**
 - **?bench plays nine stretches of the journey** at their own pace. They have no time at rest.
+
+## Voyage: Chapter 1, the playable rough version
+
+- **Its own page load.** `?voyage` starts Voyage instead of Explore, and leaving loads Explore again. The browser then frees all memory by itself, which no amount of careful clean-up would match, and Explore's code does not need to know about Voyage.
+- **Rules without pictures.** The whole chapter runs in Node, so tests play it to the end in seconds: in all six orders, clumsily, after minutes of random keys, and from saves made at every great moment.
+- **Its own simple ship.** The Samara is far more detailed than the story allows at the start (a seed with two leaves). Phase 2 can grow the real one from it.
+- **Heavy, but never sluggish.** Steering takes hold in about a sixth of a second, while the path of the ship slides after the nose. The weight is in the slide and the lean, not in a delay.
+- **Few keys.** The mouse or the arrows steer, W or the mouse button flies, S slows and rests, Space gives, and Shift and E come with the parts that need them. S is new to the brief: resting at a shelter needs a way to stop.
+- **One key gives to everything.** What is near and ahead is chosen by itself. At a shelter the same key pours light into a bud, so growing feels like giving.
+- **Each shelter can strengthen one part once.** That leaves a choice, and nobody can grow everything by waiting.
+- **Mercy.** Each time the light runs out it drains 15% more slowly, up to 80%, until something new wakes. Nobody is told.
+- **The star asks for what you have.** Giving all but a last spark is enough if the ship was at least about half full, so it always takes nearly everything and never asks for more than a ship can hold.
+- **A finished storm calms** to a quarter, so crossing it again on the way elsewhere is easy.
+- **The gleam leads to the next step** in this place, or else to the place the ship is facing, so any order works without a map.
+- **Lightning strikes a little ahead** of the ship and glows for more than a second first, so it is always seen and can be avoided.
+- **Placeholders:** all shapes, the clouds and light, the music (slow chords on the title's instruments) and every sound.
