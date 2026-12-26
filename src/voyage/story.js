@@ -15,13 +15,17 @@ export const LESSONS = Object.freeze({
   fly: ['W', 'hold to push'],
   steer: ['mouse', 'or arrows to turn'],
   give: ['Space', 'hold to give light'],
-  slow: ['S', 'hold to stop and rest by the arch'],
+  slow: ['S', 'hold near an arch to stop and rest'],
   wake: ['Space', 'hold to give it light'],
   flowers: ['✿', 'wake the flowers in the ice, and it can wake'],
-  strengthen: ['Space', 'give, to grow'],
+  strengthen: ['Space', 'hold to grow'],
+  pick: ['Space', 'tap to pick another part, hold to grow it'],
   burst: ['Shift', 'burst'],
   pulse: ['E', 'call to what is hidden'],
 });
+
+/** Shown for as long as the ship rests: [while light flows in, when it is full, the key that ends it, what that does]. */
+export const RESTING = Object.freeze(['Resting. Light is flowing in.', 'Resting. Full of light.', 'W', 'fly on']);
 
 /** What every lost ship hums: [MIDI note, beats]. It stops too soon, on purpose. Read VOYAGE.md before touching it. */
 export const HUM = Object.freeze([[62, 1], [69, 1], [71, 0.5], [69, 0.5], [66, 1], [67, 1], [64, 1], [73, 3]]);

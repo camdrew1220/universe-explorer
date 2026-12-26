@@ -24,7 +24,6 @@ export function createControls(canvas, { onKey }) {
   let mouse = null; // from the middle, as a share of the window's smaller side, up is positive
   let mouseSince = null; // where it was when a key last steered
   let button = false;
-  let choose = 0;
   let blocked = true;
   const smoothed = { x: 0, y: 0 };
 
@@ -38,7 +37,6 @@ export function createControls(canvas, { onKey }) {
       held.add(event.code);
       if (['left', 'right', 'up', 'down'].includes(name)) {
         mouseSince = mouse && { ...mouse };
-        if (!event.repeat && (name === 'left' || name === 'right')) choose = name === 'left' ? -1 : 1;
       }
     }
     if (PRESSED[event.code] && !event.repeat) { event.preventDefault(); pressed.add(PRESSED[event.code]); }
@@ -86,11 +84,8 @@ export function createControls(canvas, { onKey }) {
         give: down('give'),
         burst: pressed.has('burst'),
         pulse: pressed.has('pulse'),
-        choose,
-        point: mouse && !mouseSince ? clamp(mouse.x / 0.3, -1, 1) : null,
       };
       pressed.clear();
-      choose = 0;
       return input;
     },
   };

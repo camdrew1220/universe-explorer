@@ -39,9 +39,9 @@ export function createCamera() {
       const t = showing ? state.growing.seconds / state.growing.length : 0;
       const orbit = showing ? 1.9 * Math.sin(Math.PI * smooth(0, 1, t)) * (reducedMotion ? 0.35 : 1) : 0;
       now.orbit += (orbit - now.orbit) * ease(3);
-      now.near += (Math.max(resting * 0.18, showing * 0.35, strengthened * 0.25, give.on ? 0.1 * give.flow : 0) - now.near) * ease(1.6);
+      now.near += (Math.max(resting * 0.06, showing * 0.35, strengthened * 0.25, give.on ? 0.1 * give.flow : 0) - now.near) * ease(1.6);
       const back = C.back * size * (1 + C.far * Math.min(1, speed) * (reducedMotion ? 0.4 : 1)) * (1 - now.near) * (1 + 0.35 * ending) * (inside ? 0.62 : 1) * (aspect < 1 ? 1.35 : 1);
-      const up = C.up * size * (1 + 0.5 * resting) * (inside ? 0.35 : 1);
+      const up = C.up * size * (1 + 0.2 * resting) * (inside ? 0.35 : 1);
       now.back += (back - now.back) * ease(2.6);
       now.up += (up - now.up) * ease(2);
       let fov = C.fov;
@@ -65,7 +65,7 @@ export function createCamera() {
       // Look past the ship, so it sits a little below the middle.
       const past = mix(26, 4, clamp(now.near * 2.4)) * size * (1 - 0.6 * showing);
       look.x += ahead.x * past;
-      look.y += ahead.y * past + (resting ? 2.4 : 1.6) * size;
+      look.y += ahead.y * past + 1.6 * size;
       look.z += ahead.z * past;
 
       // While a lost ship remembers, the camera steps away to its side, so that all of it is seen

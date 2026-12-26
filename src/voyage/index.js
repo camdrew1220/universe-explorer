@@ -112,7 +112,8 @@ export async function startVoyage({ canvas, root, boot, params }) {
     }
     unsaved += moving;
     if (unsaved > 10) { unsaved = 0; store(); }
-    words.update(moving, { mouse: play ? null : controls.mouse, quiet: paused || state.phase === 'dormant' });
+    words.update(moving, { mouse: play ? null : controls.mouse, quiet: paused || state.phase === 'dormant',
+      rest: state.rest.at && state.phase === 'fly' && !state.growing ? (state.light < game.capacity() - 0.5 ? 'filling' : 'full') : null });
     sound.update({ state, dt: moving, happened });
     unseen.push(...happened);
     if (draw) view.render({ state, dt, time, happened: unseen.splice(0), ready: game.isReady, shipSize: game.size(), reducedMotion: settings.get('reducedMotion') });

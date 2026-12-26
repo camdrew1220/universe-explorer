@@ -9,7 +9,7 @@ import { TUNING as T } from '../tuning.js';
 import { BLOSSOMS } from '../story.js';
 import { MOON, THINGS } from '../rules/map.js';
 import { flowersOf } from '../rules/path.js';
-import { clamp, createRandom, smooth, toward, turnTo, yawOf } from '../rules/math.js';
+import { clamp, createRandom, smooth, toward } from '../rules/math.js';
 import { flowerGeometry, hullGeometry, placeWindow, rockGeometry, tubeGeometry, windowGeometry } from './shapes.js';
 import { glowPoints, glowRay, glowSprite, petalMaterial, SHARED, solid } from './materials.js';
 import { createLostShip } from './lost.js';
@@ -72,7 +72,6 @@ function shelter(entry, i) {
   arch.add(lamps.points, key.mesh);
   object.add(arch, glow);
   let shine = 0;
-  let turned = 0;
   return {
     object,
     beatIn: arch,
@@ -80,7 +79,7 @@ function shelter(entry, i) {
     rgb: look.light,
     get light() { return shine; },
     lampAt: new THREE.Vector3(entry.position.x, entry.position.y + 20, entry.position.z),
-    update({ now, share, near, answer, dt, state }) {
+    update({ now, share, answer, dt, state }) {
       const quiet = state.rest.at === entry.id ? smooth(T.rest.quietAfter, T.rest.quietAfter + T.rest.quietOver, state.rest.seconds) : 0;
       const wanted = now.awake ? 1 - 0.55 * quiet : share * 0.7;
       shine += (wanted - shine) * toward(dt, now.awake ? 1.8 : 5);
@@ -93,8 +92,8 @@ function shelter(entry, i) {
       lamps.done();
       key.set(0.03 + 1.5 * lit, 0.1 + 0.9 * clamp(shine));
       glow.material.uniforms.uPower.value = 0.1 * lit;
-      // The arch stands beyond the resting place, and turns until the way on shows through it.
-      turned += turnTo(turned, yawOf(state.gleam.direction)) * (near ? toward(dt, 0.8) : 1);
+      // The arch stands beyond the middle of the shelter, facing the way on.
+      const turned = now.facing ?? 0;
       arch.rotation.y = turned;
       arch.position.set(-Math.sin(turned) * BEYOND, 0, -Math.cos(turned) * BEYOND);
       glow.position.set(arch.position.x, 14, arch.position.z);

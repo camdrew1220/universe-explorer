@@ -139,6 +139,7 @@ export function createSound(settings) {
       chime(33, { level: 0.22, seconds: 1.4 });
     },
     rest: () => [57, 64, 69].forEach((note, i) => chime(note, { at: 0.16 * i, level: 0.09, seconds: 4 })),
+    choose: () => chime(76, { level: 0.05, seconds: 1.2 }),
     full: () => [69, 73, 81].forEach((note, i) => chime(note, { at: 0.12 * i, level: 0.08, seconds: 4 })),
     // The song starts over, alone, as the ship comes in out of the past.
     echo: () => {
