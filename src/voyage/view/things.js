@@ -8,9 +8,10 @@ import * as THREE from 'three';
 import { TUNING as T } from '../tuning.js';
 import { BLOSSOMS } from '../story.js';
 import { MOON, THINGS } from '../rules/map.js';
+import { flowersOf } from '../rules/path.js';
 import { clamp, createRandom, smooth, toward, turnTo, yawOf } from '../rules/math.js';
 import { flowerGeometry, hullGeometry, placeWindow, rockGeometry, tubeGeometry, windowGeometry } from './shapes.js';
-import { glowPoints, glowSprite, petalMaterial, SHARED, solid } from './materials.js';
+import { glowPoints, glowRay, glowSprite, petalMaterial, SHARED, solid } from './materials.js';
 import { createLostShip } from './lost.js';
 
 /** What each place's arches are made of, and the light in them. */
@@ -74,6 +75,8 @@ function shelter(entry, i) {
   let turned = 0;
   return {
     object,
+    beatIn: arch,
+    beatAt: key.mesh.position,
     rgb: look.light,
     get light() { return shine; },
     lampAt: new THREE.Vector3(entry.position.x, entry.position.y + 20, entry.position.z),
@@ -102,12 +105,12 @@ function shelter(entry, i) {
 function blossom(entry, i) {
   const rgb = BLOSSOMS[entry.place] ?? BLOSSOMS.mine;
   const object = new THREE.Group();
-  const bloom = flower(rgb, 11, 3);
+  const bloom = flower(rgb, 15, 3);
   bloom.mesh.rotation.set(-1.1, i, 0);
   const ice = new THREE.Mesh(rockGeometry(i + 5, 2, 0.35), new THREE.MeshStandardMaterial({
-    color: 0x9fc4e8, roughness: 0.12, transparent: true, opacity: 0.34, depthWrite: false, flatShading: true,
+    color: 0x6fb4ff, emissive: new THREE.Color(...rgb).multiplyScalar(0.16), roughness: 0.12, transparent: true, opacity: 0.34, depthWrite: false, flatShading: true,
   }));
-  ice.scale.set(12, 13, 12);
+  ice.scale.set(16, 17, 16);
   const shards = new THREE.InstancedMesh(rockGeometry(i + 40, 0, 0.5), solid({ tint: [0.6, 0.74, 0.9], rough: 0.2, rim: [0.2, 0.3, 0.45], flat: true }), 22);
   shards.frustumCulled = false;
   const random = createRandom(i + 900);
@@ -127,7 +130,9 @@ function blossom(entry, i) {
       shine += ((now.awake ? 1 : share * 0.55) - shine) * toward(dt, now.awake ? 2.2 : 6);
       const time = SHARED.uTime.value;
       const lit = shine * (0.9 + 0.1 * Math.sin(time * 1.4 + i)) + 0.16 * answer * (0.6 + 0.4 * Math.sin(time * 2.4));
-      bloom.set(0.03 + 1.25 * lit, 0.04 + 0.96 * shine);
+      // Asleep it still shines through its ice, or it would be one more lump among hundreds.
+      const asleep = now.awake ? 0 : 0.45 + 0.35 * Math.sin(time * 2.4 + entry.position.x);
+      bloom.set(0.03 + 1.25 * lit + asleep, 0.3 + 0.7 * shine);
       ice.visible = !now.awake;
       ice.material.opacity = 0.36 * (1 - 0.5 * share);
       shards.visible = now.awake && now.since < 14;
@@ -279,6 +284,7 @@ function lost(entry) {
     ? { size: 9, blossoms: 'ring', tint: [0.17, 0.15, 0.15], rim: [0.2, 0.28, 0.4], open: 0.08, seed: 21 }
     : { size: 9.5, blossoms: 'storm', tint: [0.2, 0.16, 0.22], rim: [0.24, 0.15, 0.4], open: 0.14, seed: 33 };
   const ship = createLostShip(look);
+  let woken = 0; // each blossom in the ice lights some of its own
   const object = new THREE.Group();
   object.add(ship.group);
   if (entry.place === 'ring') {
@@ -309,12 +315,18 @@ function lost(entry) {
       const playing = state.echo?.id === entry.id;
       const wanted = now.awake ? (playing ? 0.25 : 0.42) : share * 0.6;
       shine += (wanted - shine) * toward(dt, 1.6);
-      ship.glow(shine + 0.1 * answer * (0.6 + 0.4 * Math.sin(SHARED.uTime.value * 2.4)));
+      const beat = 0.55 + 0.45 * Math.sin(SHARED.uTime.value * 2.4);
+      if (entry.place === 'ring') woken += (flowersOf(state).woken / T.ring.blossomsNeeded - woken) * toward(dt, 0.6);
+      ship.glow(shine + (now.awake ? 0.1 : 1.1) * answer * beat, entry.place === 'ring' ? woken : 0);
     },
   };
 }
 
 const MAKERS = { shelter, blossom, lamp, garden, seed, lost };
+/** The heartbeat of what sleeps: how large it glows, and where. */
+const BEATS = {
+  shelter: { size: 26 }, blossom: { size: 46, ray: 230 }, lamp: { size: 30, up: 6 }, garden: { size: 44, up: -14 }, seed: { size: 15 }, lost: { size: 90, up: 4, over: true },
+};
 const DRAWN_WITHIN = { shelter: 2600, blossom: 1700, lamp: 1200, garden: 1500, seed: 700, lost: 1900 };
 
 export function createThings() {
@@ -323,12 +335,22 @@ export function createThings() {
     const made = MAKERS[entry.kind](entry, i);
     made.object.position.set(entry.position.x, entry.position.y, entry.position.z);
     group.add(made.object);
-    return { entry, made, answer: 0, shown: entry.hidden ? 0 : 1, far: 0 };
+    const { size, up = 0, over = false, ray: tall = 0 } = BEATS[entry.kind];
+    const rgb = entry.kind === 'blossom' ? made.rgb : [1, 0.66, 0.3];
+    const beat = glowSprite(rgb, size, { depthTest: !over });
+    beat.renderOrder = 5; // over the clouds
+    beat.frustumCulled = false;
+    if (made.beatAt) beat.position.copy(made.beatAt); else beat.position.y = up;
+    (made.beatIn ?? made.object).add(beat);
+    const ray = tall ? glowRay(rgb, tall, 5) : null;
+    if (ray) { ray.renderOrder = 5; made.object.add(ray); }
+    return { entry, made, beat, ray, sleeping: 1, called: 0, answer: 0, shown: entry.hidden ? 0 : 1, far: 0 };
   });
   return {
     group,
     things,
-    update({ state, dt, ready }) {
+    update({ state, dt, ready, events }) {
+      for (const { type, to } of events) if (type === 'passed') for (const one of things) if (to.includes(one.entry.id)) one.called = 1;
       const p = state.ship.position;
       for (const one of things) {
         const { entry, made } = one;
@@ -340,8 +362,21 @@ export function createThings() {
         made.object.scale.setScalar(0.2 + 0.8 * one.shown);
         const { needs, range } = T.things[entry.kind];
         // Something that could take light stirs when I am near enough to give.
-        const stirs = ready(entry.id) && one.far < range * 1.6 ? (state.give.target === entry.id ? 1 : 0.55) : 0;
+        const stirs = ready(entry.id) && one.far < (entry.kind === 'lost' ? T.heartbeat.lost : range * 1.6) ? (state.give.target === entry.id ? 1 : 0.55) : 0;
         one.answer += (stirs - one.answer) * toward(dt, 2.5);
+        // It fades in from far off, and is never smaller on the screen than a bright star.
+        one.called = Math.max(0, one.called - dt / T.ring.called);
+        one.sleeping += ((!now.awake && ready(entry.id) ? 1 : 0) - one.sleeping) * toward(dt, 1.5);
+        const seen = T.heartbeat[entry.kind];
+        const power = one.sleeping * (1 - smooth(seen * 0.7, seen, one.far)) * (0.9 + 0.35 * one.answer + 1.2 * one.called);
+        const time = SHARED.uTime.value * 2.4 + entry.position.x;
+        one.beat.visible = power > 0.01;
+        one.beat.material.uniforms.uPower.value = power * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time)) ** 2);
+        if (one.ray) {
+          one.ray.visible = one.beat.visible;
+          one.ray.material.uniforms.uPower.value = one.beat.material.uniforms.uPower.value * smooth(60, 220, one.far) * 1.8 + 0.25 * power;
+        }
+        one.beat.material.uniforms.uSize.value = Math.max(BEATS[entry.kind].size, one.far * (0.07 + 0.05 * one.called));
         made.update({ now, share: clamp(now.given / needs), near: one.far < 500, answer: one.answer, dt, state });
       }
     },

@@ -8,22 +8,35 @@ import { facing } from './math.js';
 
 const BY_ID = new Map(THINGS.map((thing) => [thing.id, thing]));
 
+const FLOWERS = ['ring-1', 'ring-2', 'ring-3', 'ring-4', 'ring-5'];
+/** The frozen blossoms that the lost ship in the rings waits for: which still sleep, and how many more it needs. */
+export function flowersOf(state) {
+  const asleep = FLOWERS.filter((id) => !state.things[id].awake);
+  const woken = Math.min(T.ring.blossomsNeeded, FLOWERS.length - asleep.length);
+  return { asleep, woken, missing: T.ring.blossomsNeeded - woken };
+}
+
 /** The next thing to do in a place, or null when it is finished. */
 export function nextStep(state, place) {
   const awake = (id) => state.things[id].awake;
   const first = (...ids) => ids.find((id) => !awake(id));
+  // Beside a lost ship nothing else matters.
+  const beside = (lost) => !awake(lost) && distance(state.ship.position, BY_ID.get(lost).position) < T.echo.calls;
   let id = null;
   if (place === 'husk') id = first('husk-shelter') ?? null;
   else if (place === 'star') id = state.phase === 'fly' ? first('star-shelter') ?? 'star' : null;
   else if (state.done[place]) return null;
   else if (place === 'ring') {
-    const blossoms = ['ring-1', 'ring-2', 'ring-3', 'ring-4', 'ring-5'];
-    const woken = blossoms.filter(awake).length;
-    id = first('ring-shelter') ?? (woken < T.ring.blossomsNeeded ? first(...blossoms) : 'ring-lost');
-  } else if (place === 'storm') id = first('storm-1', 'storm-2', 'storm-3') ?? 'storm-lost';
+    const { missing, asleep } = flowersOf(state);
+    const near = (list) => list.slice().sort((a, b) => distance(state.ship.position, BY_ID.get(a).position) - distance(state.ship.position, BY_ID.get(b).position))[0];
+    id = missing === 0 ? 'ring-lost' : first('ring-shelter') && !inRings(state) ? 'ring-shelter' : near(asleep);
+  } else if (place === 'storm') id = beside('storm-lost') ? 'storm-lost' : first('storm-1', 'storm-2', 'storm-3') ?? 'storm-lost';
   else if (place === 'moon') id = first('moon-shelter', 'moon-garden', 'moon-seed-1', 'moon-seed-2') ?? null;
   return id && BY_ID.get(id);
 }
+
+/** Once among the ice, the blossoms matter more than the shelter at its edge. */
+const inRings = (state) => FLOWERS.some((id) => state.things[id].awake || distance(state.ship.position, BY_ID.get(id).position) < 260);
 
 /** Where the gleam leads now: on in this place if there is more, or else to the place the ship is facing. */
 export function goalOf(state, allDone) {

@@ -163,3 +163,31 @@ export const NOISE = `
       mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
   }
   float layers(vec3 p) { return noise(p) * 0.5 + noise(p * 2.03 + 7.1) * 0.26 + noise(p * 4.1 + 3.3) * 0.15 + noise(p * 8.3) * 0.09; }`;
+
+/** A tall thin ray of light through a spot, seen from far off. It always stands upright and faces the camera. */
+export function glowRay(rgb, height, width) {
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    uniforms: { uColor: { value: color(rgb) }, uPower: { value: 0 }, uSize: { value: new THREE.Vector2(width, height) } },
+    vertexShader: `
+      uniform vec2 uSize; varying vec2 vAt;
+      void main() {
+        vAt = position.xy * 2.0;
+        vec4 center = modelMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+        vec3 away = center.xyz - cameraPosition;
+        vec3 across = normalize(cross(away, vec3(0.0, 1.0, 0.0)));
+        // Never thinner than a line on the screen.
+        float wide = max(uSize.x, length(away) * 0.008);
+        gl_Position = projectionMatrix * viewMatrix * vec4(center.xyz + across * position.x * wide + vec3(0.0, position.y * uSize.y, 0.0), 1.0);
+      }`,
+    fragmentShader: `
+      uniform vec3 uColor; uniform float uPower; varying vec2 vAt;
+      void main() {
+        float up = 1.0 - abs(vAt.y);
+        float k = exp(-vAt.x * vAt.x * 7.0) * (1.0 - abs(vAt.x)) * up * up;
+        gl_FragColor = vec4(uColor * k * uPower, 1.0);
+      }`,
+  }));
+  mesh.frustumCulled = false;
+  return mesh;
+}

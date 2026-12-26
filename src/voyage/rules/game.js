@@ -15,7 +15,7 @@ import { canStrengthen, capacityOf, sizeOf } from './growth.js';
 import { fly } from './flight.js';
 import { CENTERS, GROWS, HUSK, ICE, MOON, MOTES, PARTS, PLACES, REACH, SOLID, SPIRES, STAR, STARTS, THINGS } from './map.js';
 import { clamp, createRandom, facing, mix, nearestOn, pitchOf, smooth, toward, turnTo, yawOf } from './math.js';
-import { goalOf, isOver, nextStep } from './path.js';
+import { flowersOf, goalOf, isOver, nextStep } from './path.js';
 import { stormAt, windAt } from './weather.js';
 
 const STEP = 1 / 60;
@@ -27,7 +27,7 @@ function freshState() {
     /** 'husk' (inside the shell), 'fly', 'dormant', 'blaze' (the star's last light), 'dark' (after it) or 'end'. */
     phase: 'husk',
     since: 0, // seconds in this phase
-    ship: { position: { ...HUSK.center }, velocity: vec(), yaw: 0, pitch: 0, roll: 0, yawRate: 0, pitchRate: 0, burst: 0, burstRest: 0, thrust: 0 },
+    ship: { position: { ...HUSK.center }, velocity: vec(), yaw: 0, pitch: 0, roll: 0, yawRate: 0, pitchRate: 0, burst: 0, burstRest: 0, thrust: 0, brake: 0 },
     light: T.light.atWaking,
     grown: { roots: 0, leaves: 0, shield: 0, blossoms: 0 },
     buds: { roots: 0, leaves: 0, shield: 0, blossoms: 0 }, // light poured into the next level so far
@@ -37,7 +37,8 @@ function freshState() {
     safe: null, // the last shelter
     mercy: 0, // times the light ran out since something new woke
     crack: 0,
-    give: { on: false, flow: 0, rate: 0, target: null, bud: null },
+    give: { on: false, flow: 0, rate: 0, target: null, bud: null, spent: false }, // `spent`: the key must be let go first
+    beside: { id: null, seconds: 0 }, // a lost ship in reach that still sleeps
     rest: { at: null, seconds: 0, choice: 0 },
     pulse: { age: Infinity, from: vec(), reach: 0, rest: 0 },
     echo: null, // { id, seconds }
@@ -71,10 +72,9 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
   /** Can this be given light now? */
   function isReady(entry) {
     const now = thing(entry.id);
+    // What a lost ship remembers can be seen again.
+    if (now.awake && entry.kind === 'lost') return !state.echo && !state.growing && !state.rest.at;
     if (now.awake || now.hidden || now.still) return false;
-    if (entry.id === 'ring-lost') return THINGS.filter(({ id, kind }) => kind === 'blossom' && id !== 'ring-hidden' && id.startsWith('ring') && thing(id).awake).length >= T.ring.blossomsNeeded;
-    if (entry.id === 'storm-lost') return thing('storm-3').awake;
-    if (entry.kind === 'seed') return thing('moon-garden').awake;
     if (entry.kind === 'star') return finished();
     return true;
   }
@@ -149,14 +149,32 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     now.since = 0;
     state.mercy = 0;
     emit('wake', { id: entry.id, kind: entry.kind, place: entry.place });
+    if (entry.kind === 'blossom') learned('flowers');
     if (entry.kind === 'shelter') {
       state.safe = entry.id;
       lesson('slow');
     }
-    if (entry.kind === 'lost') { state.echo = { id: entry.id, seconds: 0 }; emit('echo', { id: entry.id }); }
+    if (entry.kind === 'lost') remember(entry);
     if (entry.kind === 'garden') { state.safe = entry.id; line('garden'); }
     if (entry.kind === 'star') setPhase('blaze');
     if (entry.kind !== 'star') emit('save');
+  }
+
+  /** A lost ship shows what happened to it. */
+  function remember(entry) {
+    state.echo = { id: entry.id, seconds: -T.echo.lead };
+    state.give.spent = true;
+    state.strike = null;
+    emit('echo', { id: entry.id });
+  }
+
+  /** The light runs through the lost ship and out to the blossoms it waits for. */
+  function passOn(now) {
+    now.given = 0;
+    state.give.spent = true;
+    emit('passed', { from: 'ring-lost', to: flowersOf(state).asleep });
+    if (state.seen.lessons.flowers === 'learned') delete state.seen.lessons.flowers;
+    lesson('flowers');
   }
 
   /** The nearest thing in reach and roughly ahead that still needs light. */
@@ -170,7 +188,7 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
       if (far > T.things[entry.kind].range) continue;
       const inLine = far < 12 ? 1 : dot(away, ahead) / far;
       if (inLine < T.give.lineUp - 0.5 * (state.give.target === entry.id ? 1 : 0) && far > 30) continue;
-      const score = far * (1.6 - inLine);
+      const score = far * (1.6 - inLine) + (thing(entry.id).awake ? 1e4 : 0); // sleepers first
       if (!best || score < best.score) best = { id: entry.id, score };
     }
     return best?.id ?? null;
@@ -184,7 +202,8 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
 
   function giveLight(dt, input) {
     const { give } = state;
-    const wanted = input.give && !state.growing && !(state.echo);
+    if (!input.give) give.spent = false;
+    const wanted = input.give && !give.spent && !state.growing && !state.echo;
     if (wanted && !give.on) emit('give', { on: true });
     if (!wanted && give.on) emit('give', { on: false });
     give.on = wanted;
@@ -202,10 +221,23 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
       const now = thing(entry.id);
       const { needs } = T.things[entry.kind];
       if (entry.kind === 'star') amount = Math.min(amount, Math.max(0, state.light - T.star.spare));
+      learned('give');
+      if (now.awake) { // a lost ship, once more
+        now.again = (now.again ?? 0) + amount;
+        spend(amount);
+        if (now.again >= T.echo.again) { now.again = 0; remember(entry); }
+        return;
+      }
+      if (entry.kind === 'lost') learned('wake');
+      if (entry.id === 'ring-lost' && flowersOf(state).missing > 0) { // it cannot keep it yet
+        now.given = Math.min(T.ring.passesOn, now.given + amount);
+        spend(amount);
+        if (now.given >= T.ring.passesOn) passOn(now);
+        return;
+      }
       amount = Math.min(amount, needs - now.given);
       now.given += amount;
       spend(amount);
-      learned('give');
       const all = entry.kind === 'star' && now.given >= T.star.enough && state.light <= T.star.spare + 0.01;
       if (now.given >= needs - 1e-6 || all) wake(entry);
     } else if (give.bud) {
@@ -250,8 +282,10 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     if (length(ship.position) > T.light.farOut) drain += T.light.farDrain;
     drain *= mercy();
     const held = state.echo || state.growing || state.phase !== 'fly' || (state.give.target === 'star' && state.give.on);
+    const before = state.light;
     state.light = clamp(state.light + (returns - (held || returns > 2 ? 0 : drain)) * dt, 0, capacity());
     state.shine = returns;
+    if (state.rest.at && before < capacity() && state.light >= capacity()) emit('full');
     if (state.light <= 0 && state.phase === 'fly' && !state.echo && !state.growing) goDormant();
   }
 
@@ -301,7 +335,8 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
       const push = 1 - smooth(1500, STAR.reach, toStar);
       weather.wind = addScaled(weather.wind, normalize(sub(p, STAR.center)), push * T.star.windOut);
     } else if (toStar < STAR.reach && state.phase === 'fly') line('star');
-    if (weather.storm > 0.4) strike(dt);
+    if (state.echo || state.growing) { weather.wind = vec(); state.strike = null; } // nothing may disturb these
+    else if (weather.storm > 0.4) strike(dt);
     else if (state.strike) state.strike = null;
   }
 
@@ -373,7 +408,7 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
       if (entry.kind === 'seed' && now.awake && !now.still && now.since > T.moon.seedGlow) { now.still = true; emit('still', { id: entry.id }); }
     }
     const seeds = [thing('moon-seed-1'), thing('moon-seed-2')];
-    if (!state.done.moon && seeds.every(({ still }) => still) && Math.min(...seeds.map(({ since }) => since)) > T.moon.seedGlow + T.moon.stillness) finish('moon');
+    if (!state.done.moon && thing('moon-garden').awake && seeds.every(({ still }) => still) && Math.min(...seeds.map(({ since }) => since)) > T.moon.seedGlow + T.moon.stillness) finish('moon');
 
     const { pulse } = state;
     pulse.rest = Math.max(0, pulse.rest - dt);
@@ -414,7 +449,7 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
       if ((kind === 'shelter' || kind === 'garden') && thing(id).awake && distance(position, ship.position) < T.rest.radius) here = id;
     }
     if (here && state.safe !== here) { state.safe = here; emit('save'); }
-    if (!here || input.thrust || (now.at !== here && length(ship.velocity) > T.rest.speed)) {
+    if (!here || input.thrust || state.echo || (now.at !== here && length(ship.velocity) > (input.brake ? T.rest.brakeSpeed : T.rest.speed))) {
       if (now.at) emit('leave', { id: now.at });
       now.at = null;
       now.seconds = 0;
@@ -462,9 +497,9 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
 
     feelWeather(dt);
     const resting = rest(dt, input);
-    const held = Boolean(state.growing);
-    fly(state, held ? { ...input, thrust: false, steerX: 0, steerY: 0, brake: true } : input, dt, {
-      resting: resting ? BY_ID.get(state.rest.at).position : null, wind: state.weather.wind, calm: Boolean(state.echo),
+    const held = Boolean(state.growing || state.echo);
+    fly(state, held ? { ...input, thrust: false, brake: true, ...watch() } : input, dt, {
+      resting: resting ? BY_ID.get(state.rest.at).position : null, wind: state.weather.wind,
     });
     if (ship.thrust > 0.5 && state.time > 1) learned('fly');
     if (Math.abs(ship.yawRate) + Math.abs(ship.pitchRate) > 0.5 && !resting) state.turned = (state.turned ?? 0) + dt;
@@ -479,6 +514,30 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     useLight(dt);
     moveGleam(dt);
     if (state.give.target && state.light > 12) lesson('give');
+    teachWaking(dt);
+  }
+
+  /** Steering while the ship is held: it turns to look at the lost ship that remembers. */
+  function watch() {
+    if (!state.echo) return { steerX: 0, steerY: 0 };
+    const away = sub(BY_ID.get(state.echo.id).position, ship.position);
+    return {
+      steerX: clamp(-turnTo(ship.yaw, yawOf(away)) * T.echo.turn, -1, 1),
+      steerY: clamp((pitchOf(away) - ship.pitch) * T.echo.turn, -1, 1),
+    };
+  }
+
+  /** Nobody can know that a wreck may be given light, so beside one the words come back until one was woken. */
+  function teachWaking(dt) {
+    const { beside } = state;
+    const id = THINGS.find((entry) => entry.kind === 'lost' && !thing(entry.id).awake && distance(entry.position, ship.position) < T.things.lost.range)?.id ?? null;
+    beside.seconds = id === beside.id ? beside.seconds + dt : 0;
+    if (id !== beside.id && !id && state.seen.lessons.wake === 'shown') { // flown past: take the words away, and offer them again
+      emit('learned', { id: 'wake' });
+      delete state.seen.lessons.wake;
+    }
+    beside.id = id;
+    if (id && beside.seconds > T.echo.teach && !state.give.on && state.seen.lessons.give === 'learned') lesson('wake');
   }
 
   function startBurst() {

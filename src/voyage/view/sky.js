@@ -51,7 +51,7 @@ export function createSky() {
   const gleam = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     uniforms: { uPower: { value: 0 }, uTime: SHARED.uTime, uColor: { value: new THREE.Color(1, 0.86, 0.6) } },
-    vertexShader: 'varying vec2 vAt; void main() { vAt = position.xy * 2.0; vec4 c = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); gl_Position = projectionMatrix * (c + vec4(position.xy * 12.0, 0.0, 0.0)); }',
+    vertexShader: 'varying vec2 vAt; void main() { vAt = position.xy * 2.0; vec4 c = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); gl_Position = projectionMatrix * (c + vec4(position.xy * 17.0, 0.0, 0.0)); }',
     fragmentShader: `
       varying vec2 vAt; uniform float uPower, uTime; uniform vec3 uColor;
       void main() {

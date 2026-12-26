@@ -9,7 +9,8 @@ export const TUNING = {
     topSpeed: [52, 64, 71, 78], // by roots
     speedUp: 0.95, // how quickly it reaches top speed: 1 is about a second to two thirds of it
     glide: 0.3, // how quickly it slows down when no key is held; smaller glides farther
-    brake: 1.7, // the same, while holding S
+    brake: 2.6, // the same, while holding S: about a second to a stop
+    brakeEase: 6, // how quickly roots and leaves open to catch the air
     grip: 2.1, // how quickly the path follows the nose in a turn; smaller slides wider
     yawRate: 1.5, // radians a second at full steering
     pitchRate: 1.2,
@@ -60,19 +61,21 @@ export const TUNING = {
 
   /** What each thing needs, how near the ship must be, and what it gives back a second. */
   things: {
-    shelter: { needs: 14, range: 95, returns: 24, glow: 62 },
+    shelter: { needs: 14, range: 95, returns: 24, glow: 125 },
     blossom: { needs: 9, range: 75, returns: 7, glow: 85 },
     lamp: { needs: 11, range: 80, returns: 0, glow: 150 },
-    lost: { needs: 22, range: 120, returns: 3, glow: 110 },
+    lost: { needs: 22, range: 175, returns: 3, glow: 110 },
     garden: { needs: 30, range: 115, returns: 12, glow: 170 },
     seed: { needs: 12, range: 70, returns: 0, glow: 60 },
     star: { needs: 96, range: 1290, returns: 0, glow: 0 },
   },
 
   rest: {
-    radius: 48, // how near the middle of a shelter counts as resting
+    radius: 92, // how near a shelter counts as resting; its arch stands 52 from the middle, so standing in it counts
     speed: 16, // slower than this
+    brakeSpeed: 48, // or slower than this while holding S
     pull: 1.1, // how firmly it is drawn to the resting place
+    pullMost: 15, // but never faster than this
     turn: 0.9, // and turned to look through the arch
     quietAfter: 22, // seconds until it begins to feel too quiet
     quietOver: 25, // seconds that takes
@@ -93,7 +96,22 @@ export const TUNING = {
 
   husk: { pushSeconds: 2.6, cracks: 3, wakeSeconds: 3.2, kick: 34 },
 
-  ring: { blossomsNeeded: 4 },
+  /** What a lost ship remembers. The ship is held still and the camera steps back to show it. */
+  echo: {
+    calls: 330, // from how near the gleam leads to a lost ship and nowhere else
+    teach: 1.2, // seconds beside one before the words about Space come back
+    again: 9, // light to see it once more
+    turn: 1.6, // how quickly the ship turns to watch
+    away: 165, // where the camera stands
+    up: 42,
+    glide: 1.5, // seconds the camera takes to get there and back
+    lead: 1.2, // seconds of quiet before the ghosts come, while the camera steps away
+    dim: 0.93, // how dark everything else becomes
+    bright: 1.8, // how bright the ghosts are
+  },
+
+  /** The lost ship in the rings wakes only with this many frozen blossoms. Before, it passes on what it is given. */
+  ring: { blossomsNeeded: 4, passesOn: 5, flight: 4, called: 45 }, // light it passes on; seconds that takes to arrive, and that a blossom then shines brighter
 
   storm: {
     drain: 2.6,
@@ -127,6 +145,12 @@ export const TUNING = {
   dormant: { fade: 3.2, drift: 1.4, wake: 2.6 },
 
   gleam: { ahead: 950, near: 230, turn: 0.8 },
+
+  /** Everything that sleeps and can be woken has the same slow warm heartbeat. From how far away it is seen. */
+  heartbeat: { blossom: 1500, shelter: 1300, lamp: 460, garden: 600, seed: 170, lost: 330 },
+
+  /** When nothing has been woken for a while, a few sparks fly ahead to show the way. */
+  guide: { after: 14, every: 8, seconds: 3.6, speed: 85 },
 
   camera: {
     back: 15.5, // behind the ship, times its size

@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { BLOSSOMS } from '../story.js';
-import { createRandom } from '../rules/math.js';
+import { clamp, createRandom } from '../rules/math.js';
 import { flowerGeometry, growRootSet, hullGeometry, hullPoint, merge, placeWindow, rootPoint, tubeGeometry, windowGeometry } from './shapes.js';
 import { petalMaterial, SHARED, solid } from './materials.js';
 
@@ -47,11 +47,12 @@ export function createLostShip({ size, blossoms, tint, rim = [0.1, 0.09, 0.09], 
   return {
     group,
     wood,
-    /** @param light 0 to 1: how much of what it was given still shows */
-    glow(light) {
+    /** @param light 0 to 1: how much of what it was given still shows @param lit 0 to 1: the share of its blossoms already lit */
+    glow(light, lit = 0) {
       for (let i = 0; i < count; i++) {
-        const k = 0.025 + light * (0.9 + 0.2 * Math.sin(SHARED.uTime.value * 0.9 + i));
-        bloom.setXYZW(i, rgb[0] * k, rgb[1] * k, rgb[2] * k, 0.1 + 0.8 * light);
+        const kept = clamp(lit * count - i);
+        const k = 0.025 + Math.max(light, 0.8 * kept) * (0.9 + 0.2 * Math.sin(SHARED.uTime.value * 0.9 + i));
+        bloom.setXYZW(i, rgb[0] * k, rgb[1] * k, rgb[2] * k, 0.1 + 0.8 * Math.max(light, kept));
       }
       bloom.needsUpdate = true;
       glass.material.color.setRGB(rgb[0], rgb[1], rgb[2]).multiplyScalar(0.02 + 0.5 * light);
@@ -120,7 +121,7 @@ export function createGhost({ size, color, density = 1, seed = 9, depthTest = tr
         gl_PointSize = clamp(wanted, 1.5, 60.0);
         float faint = min(1.0, wanted * wanted / 2.25);
         float twinkle = 0.6 + 0.4 * sin(uTime * 2.0 + kind.y * 60.0);
-        vColor = (kind.x > 1.5 ? uColor * 0.95 : mix(uColor, vec3(0.75, 0.85, 1.0), 0.35) * (kind.x > 0.5 ? 0.42 : 0.34)) * twinkle * uLight * faint;
+        vColor = (kind.x > 1.5 ? uColor * 0.95 : mix(uColor, vec3(0.75, 0.85, 1.0), 0.15) * (kind.x > 0.5 ? 0.42 : 0.34)) * twinkle * uLight * faint;
       }`,
     fragmentShader: `
       varying vec3 vColor;

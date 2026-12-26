@@ -5,7 +5,7 @@ import test from 'node:test';
 import { addScaled, distance, length, normalize, sub } from '../../src/core/vec3.js';
 import { createGame } from '../../src/voyage/rules/game.js';
 import { THINGS } from '../../src/voyage/rules/map.js';
-import { pitchOf, yawOf } from '../../src/voyage/rules/math.js';
+import { pitchOf, turnTo, yawOf } from '../../src/voyage/rules/math.js';
 import { createSaves } from '../../src/voyage/saves.js';
 import { CHORDS, levelsOf } from '../../src/voyage/sound/score.js';
 import { HUM, LINES } from '../../src/voyage/story.js';
@@ -127,6 +127,83 @@ test('flight is the same at any frame rate', () => {
   };
   assert.ok(distance(fly(60), fly(30)) < 0.5);
   assert.ok(distance(fly(60), fly(120)) < 4);
+});
+
+test('S stops the ship within about a second, and shows', () => {
+  const game = createGame({ start: 'ring' });
+  Object.assign(game.state.ship, { position: { x: 0, y: 3000, z: 0 }, yaw: 0, pitch: 0 });
+  run(game, 3, { thrust: true });
+  const fast = length(game.state.ship.velocity);
+  run(game, 1, { brake: true });
+  assert.ok(length(game.state.ship.velocity) < fast * 0.15);
+  assert.ok(game.state.ship.brake > 0.95);
+});
+
+test('a shelter is a place to rest everywhere around it, also inside its arch', () => {
+  for (const spot of [{ x: 0, y: 0, z: 0 }, { x: 0, y: 12, z: -52 }, { x: 60, y: 0, z: 30 }, { x: -40, y: 20, z: -60 }]) {
+    const game = beside('ring-shelter', 60);
+    game.state.things['ring-shelter'].awake = true;
+    const { position } = game.things.get('ring-shelter');
+    game.state.ship.position = { x: position.x + spot.x, y: position.y + spot.y, z: position.z + spot.z };
+    game.state.ship.velocity = { x: 30, y: 0, z: 0 }; // still moving
+    game.state.light = 20;
+    run(game, 3, { brake: true });
+    assert.equal(game.state.rest.at, 'ring-shelter', JSON.stringify(spot));
+    assert.ok(game.state.light > 60, JSON.stringify(spot));
+  }
+});
+
+test('a lost ship takes light, from wherever I give it, and never without an answer', () => {
+  for (const [id, start] of [['ring-lost', 'ring'], ['storm-lost', 'storm']]) {
+    const game = beside(id, 150, start);
+    for (const flower of ['ring-1', 'ring-3', 'ring-4', 'ring-5']) game.state.things[flower].awake = true;
+    game.state.seen.lessons.give = 'learned';
+    game.state.weather.storm = 0;
+    run(game, 2, { brake: true });
+    assert.ok(game.events.some((event) => event.type === 'lesson' && event.id === 'wake'), 'the words come back');
+    run(game, 6, { give: true, brake: true });
+    assert.ok(game.state.things[id].awake, id);
+    assert.equal(game.state.echo?.id, id);
+    // The ship is held, and turns to watch, whatever is pressed.
+    const { position } = game.state.ship;
+    game.state.ship.yaw += 2;
+    game.state.ship.velocity = { x: 0, y: 0, z: 0 };
+    const light = game.state.light;
+    run(game, 6, { thrust: true, steerX: 1, give: true });
+    assert.ok(distance(position, game.state.ship.position) < 5, 'it stays');
+    assert.ok(Math.abs(turnTo(game.state.ship.yaw, yawOf(sub(game.things.get(id).position, game.state.ship.position)))) < 0.2, 'it looks');
+    assert.ok(game.state.light >= light, 'it costs nothing');
+    run(game, 30);
+    assert.ok(game.state.done[start]);
+  }
+});
+
+test('without the frozen blossoms the ship in the ice passes the light on to them, and says so', () => {
+  const game = beside('ring-lost', 100);
+  game.state.things['ring-2'].awake = true;
+  const before = game.state.light;
+  run(game, 6, { give: true, brake: true });
+  const passed = game.events.filter(({ type }) => type === 'passed');
+  assert.equal(passed.length, 1, 'once for each time the key is held');
+  assert.deepEqual(passed[0].to, ['ring-1', 'ring-3', 'ring-4', 'ring-5']);
+  assert.ok(game.events.some((event) => event.type === 'lesson' && event.id === 'flowers'));
+  assert.ok(!game.state.things['ring-lost'].awake);
+  assert.ok(before - game.state.light < 12, 'it costs little');
+  assert.ok(passed[0].to.includes(game.state.gleam.goal), 'the gleam leads to one of them');
+});
+
+test('what a lost ship remembers can be seen again, but only by giving again', () => {
+  const game = beside('ring-lost', 100);
+  for (const flower of ['ring-1', 'ring-3', 'ring-4', 'ring-5']) game.state.things[flower].awake = true;
+  run(game, 4, { give: true, brake: true });
+  const echoes = () => game.events.filter(({ type }) => type === 'echo').length;
+  run(game, 40, { give: true, brake: true }); // never let go
+  assert.equal(echoes(), 1);
+  game.state.light = 90;
+  run(game, 0.2);
+  run(game, 3, { give: true, brake: true });
+  assert.equal(echoes(), 2);
+  assert.equal(game.events.filter(({ type }) => type === 'finished').length, 1);
 });
 
 test('the ship is turned back from the star until all three places are finished', () => {

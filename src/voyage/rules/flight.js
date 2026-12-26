@@ -6,8 +6,8 @@ import { TUNING as T } from '../tuning.js';
 import { clamp, facing, pitchOf, toward, turnTo, yawOf } from './math.js';
 import { vigorOf } from './growth.js';
 
-/** @param around { resting: a position or null, wind, calm: an echo is playing } */
-export function fly(state, input, dt, { resting, wind, calm }) {
+/** @param around { resting: a position or null, wind } */
+export function fly(state, input, dt, { resting, wind }) {
   const { ship, give } = state;
   const F = T.flight;
   const level = state.grown.roots;
@@ -15,7 +15,7 @@ export function fly(state, input, dt, { resting, wind, calm }) {
   if (resting) {
     // Held in the warmth, turning to look out through the arch.
     const pull = sub(resting, ship.position);
-    const wanted = scale(pull, T.rest.pull);
+    const wanted = scale(pull, Math.min(T.rest.pull, T.rest.pullMost / Math.max(1e-6, length(pull))));
     ship.velocity = add(ship.velocity, scale(sub(wanted, ship.velocity), toward(dt, 1.6)));
     const { direction } = state.gleam;
     const k = T.rest.turn;
@@ -35,6 +35,7 @@ export function fly(state, input, dt, { resting, wind, calm }) {
   // Speed along the nose, and the slide to the side of it.
   const ahead = facing(ship.yaw, ship.pitch);
   const pushing = input.thrust && !resting;
+  ship.brake += ((input.brake ? 1 : 0) - ship.brake) * toward(dt, F.brakeEase); // seen in its roots and leaves
   ship.thrust += ((pushing ? 1 : 0) - ship.thrust) * toward(dt, 7);
   const vigor = vigorOf(state);
   let top = F.topSpeed[level] * (F.weakSpeed + (1 - F.weakSpeed) * vigor);
@@ -53,7 +54,6 @@ export function fly(state, input, dt, { resting, wind, calm }) {
     else speed *= Math.exp(-dt * F.glide);
     if (give.on && (give.target || give.bud) && !bursting) speed += (Math.min(speed, top) - speed) * toward(dt, 1.6);
     if (input.brake) speed *= Math.exp(-dt * F.brake);
-    if (calm && !pushing) speed *= Math.exp(-dt * 1.2);
     slide = scale(slide, Math.exp(-dt * F.grip * (input.brake ? 1.6 : 1)));
     ship.velocity = add(add(scale(ahead, speed), slide), scale(wind ?? vec(), dt));
   }

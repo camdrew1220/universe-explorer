@@ -22,6 +22,7 @@ export function createSound(settings) {
   let mood = null;
   let moodSince = 0;
   let nextHum = 0;
+  let humming = null; // the gain of the song now heard
   let pausedByUs = false;
 
   function build() {
@@ -100,6 +101,7 @@ export function createSound(settings) {
     const out = new GainNode(context, { gain: level });
     const throat = new BiquadFilterNode(context, { type: 'lowpass', frequency: 900, Q: 0.6 });
     throat.connect(out).connect(mixer.music);
+    humming = out;
     let last = null;
     for (const [note, beats] of HUM) {
       const long = beats * HUM_BEAT_SECONDS;
@@ -136,6 +138,15 @@ export function createSound(settings) {
       notes.forEach((note, i) => chime(note, { at: 0.11 * i, level: 0.11, seconds: 5 }));
       chime(33, { level: 0.22, seconds: 1.4 });
     },
+    rest: () => [57, 64, 69].forEach((note, i) => chime(note, { at: 0.16 * i, level: 0.09, seconds: 4 })),
+    full: () => [69, 73, 81].forEach((note, i) => chime(note, { at: 0.12 * i, level: 0.08, seconds: 4 })),
+    // The song starts over, alone, as the ship comes in out of the past.
+    echo: () => {
+      rush({ hz: 240, to: 1500, seconds: T.echo.lead + 4.5, level: 0.22, q: 1.4 });
+      humming?.gain.setTargetAtTime(0, context.currentTime, 0.25);
+      nextHum = context.currentTime + T.echo.lead + 0.6;
+    },
+    passed: () => [61, 64, 69, 76, 81].forEach((note, i) => chime(note, { at: 0.22 * i, level: 0.09, seconds: 4 })),
     still: () => chime(37, { level: 0.1, seconds: 3 }),
     grow: ({ big }) => (big ? [47, 54, 59, 66, 71, 78] : [57, 64, 69]).forEach((note, i) => chime(note, { at: (big ? 0.42 : 0.15) * i, level: 0.11, seconds: 5 })),
     dormant: () => [57, 52, 45, 40].forEach((note, i) => chime(note, { at: 0.5 * i, level: 0.1, seconds: 4 })),
@@ -181,7 +192,7 @@ export function createSound(settings) {
       const awake = state.phase === 'dormant' ? 0 : 1;
       glide(parts.push.gain.gain, awake * (0.16 * ship.thrust + 0.3 * clamp(ship.burst * 3)));
       glide(parts.push.filter.frequency, 120 + 260 * speed + 300 * clamp(ship.burst * 3));
-      glide(parts.air.gain.gain, awake * 0.028 * speed ** 1.4);
+      glide(parts.air.gain.gain, awake * (0.028 * speed ** 1.4 + 0.05 * ship.brake * Math.min(1, 3 * speed)));
       glide(parts.wind.gain.gain, 0.24 * weather.storm + 0.1 * weather.heat, 0.4);
       glide(parts.wind.filter.frequency, 330 + 260 * Math.sin(state.time * 0.7) * weather.storm, 0.4);
       // The gift: it rises as the sleeper fills, so the last of it feels like an arrival.

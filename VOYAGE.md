@@ -38,6 +38,7 @@ Tennyson's "Ulysses" (1842, public domain): a voyager who can't rest, drawn past
 - One resource: light. It is fuel, growth and gift. It drains slowly in the dark and refills near light.
 - No meters or numbers. My light shows on the ship: sap, leaves and blossoms dim as it runs low, and the music thins.
 - The most important action is Give. I hold one key to pour out light and let go to stop. It wakes blossoms, shelters and echoes. The whole game ends with this same key, so it must feel wonderful: warm, weighty and a little costly.
+- Everything that can be given light glows with the same slow, warm heartbeat until it wakes, and nothing given light may stay without an answer. If something isn't ready, the light itself shows what is missing.
 - Growth is always visible on the ship. I start as a small, bare seedling. Roots give speed and a short burst. Leaves hold more light. The shield protects from heat and storms. Blossoms send out a soft pulse that reveals hidden things. At shelters, I can spend extra light to strengthen the part I choose.
 - When I run out, I go dormant and drift back to my last safe place. No "game over" and nothing important lost.
 - No enemies or living danger. Only cold, storms, heat and the dark.
