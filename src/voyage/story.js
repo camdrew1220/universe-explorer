@@ -21,7 +21,18 @@ export const LESSONS = Object.freeze({
   strengthen: ['Space', 'hold to grow'],
   pick: ['Space', 'tap to pick another part, hold to grow it'],
   burst: ['Shift', 'burst'],
-  pulse: ['E', 'call to what is hidden'],
+  pulse: ['E', 'send out a wave: whatever still sleeps will glow'],
+  seek: ['E', 'see what still sleeps'],
+  found: ['✿', 'a hidden flower: wake it, and a part of you grows'],
+  gift: ['S', 'stop beside the flower to grow a part'],
+});
+
+/** What each part does: [its name, what one more level gives, what the first one gives]. Never a number. */
+export const PARTS_DO = Object.freeze({
+  roots: ['Roots', 'fly faster, burst farther', 'fly faster, and burst'],
+  leaves: ['Leaves', 'hold more light', 'hold more light'],
+  shield: ['Shield', 'lose less light to storms and heat', 'lose less light to storms and heat'],
+  blossoms: ['Flowers', 'your wave reaches farther', 'send out a wave that finds what sleeps'],
 });
 
 /** Shown for as long as the ship rests: [while light flows in, when it is full, the key that ends it, what that does]. */

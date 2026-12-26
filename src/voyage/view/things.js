@@ -7,8 +7,9 @@
 import * as THREE from 'three';
 import { TUNING as T } from '../tuning.js';
 import { BLOSSOMS } from '../story.js';
-import { isStaged } from '../rules/echoes.js';
-import { FACES, MOON, THINGS } from '../rules/map.js';
+import { ECHOES, isStaged, shellAt, trackAt, vigilAt } from '../rules/echoes.js';
+import { createPod, podWood } from './garden.js';
+import { FACES, MOON, SHELLS, THINGS } from '../rules/map.js';
 import { flowersOf } from '../rules/path.js';
 import { clamp, createRandom, smooth, toward } from '../rules/math.js';
 import { flowerGeometry, hullGeometry, placeWindow, rockGeometry, tubeGeometry, windowGeometry } from './shapes.js';
@@ -117,14 +118,16 @@ function blossom(entry, i) {
   const matrix = new THREE.Matrix4();
   const place = new THREE.Vector3();
   let shine = 0;
+  let beside = 0; // my ship rests here: a hidden flower goes soft then, so that the parts to choose stand out
   return {
     object, rgb,
     get light() { return shine; },
     lampAt: new THREE.Vector3(entry.position.x, entry.position.y + 7, entry.position.z),
-    update({ now, share, answer, dt }) {
+    update({ now, share, answer, dt, state }) {
       shine += ((now.awake ? 1 : share * 0.55) - shine) * toward(dt, now.awake ? 2.2 : 6);
+      beside += ((state.rest.at === entry.id ? 1 : 0) - beside) * toward(dt, 1.2);
       const time = SHARED.uTime.value;
-      const lit = shine * (0.9 + 0.1 * Math.sin(time * 1.4 + i)) + 0.16 * answer * (0.6 + 0.4 * Math.sin(time * 2.4));
+      const lit = (1 - 0.72 * beside) * shine * (0.9 + 0.1 * Math.sin(time * 1.4 + i)) + 0.16 * answer * (0.6 + 0.4 * Math.sin(time * 2.4));
       // Asleep it still shines through its ice, or it would be one more lump among hundreds.
       const asleep = now.awake ? 0 : 0.45 + 0.35 * Math.sin(time * 2.4 + entry.position.x);
       bloom.set(0.03 + 1.25 * lit + asleep, 0.3 + 0.7 * shine);
@@ -187,26 +190,18 @@ function garden(entry) {
   const random = createRandom(12);
   const rgb = BLOSSOMS.moon;
   const object = new THREE.Group();
-  // Empty husks like mine, half buried, all facing the dark, each with the same window.
-  const wood = solid({ tint: [0.24, 0.2, 0.17], rough: 0.85, rim: [0.1, 0.16, 0.16], side: THREE.DoubleSide });
-  const shape = hullGeometry({ open: 0.34, rings: 26, sides: 30 });
-  const pane = windowGeometry();
-  const down = (x, z) => Math.sqrt(MOON.radius ** 2 - x * x - z * z) - MOON.radius - 34;
-  for (let k = 0; k < 15; k++) {
-    const a = (k / 15) * Math.PI * 2 + 0.2 * random();
-    const r = 54 + 34 * random();
-    const husk = new THREE.Group();
-    const window = new THREE.Group();
-    window.add(new THREE.Mesh(pane.frame, wood), new THREE.Mesh(pane.glass, new THREE.MeshBasicMaterial({ color: 0x010202 })));
-    placeWindow(window);
-    husk.add(new THREE.Mesh(shape, wood), window);
-    const x = Math.cos(a) * r;
-    const z = Math.sin(a) * r;
-    husk.position.set(x, down(x, z) + 3, z);
-    husk.scale.setScalar(2.6 + 2.2 * random());
-    husk.rotation.set(-0.12 - 0.35 * random(), Math.PI + (random() - 0.5) * 0.25, (random() - 0.5) * 0.7);
-    object.add(husk);
-  }
+  // Shells that opened long ago. In the memory they open again.
+  const wood = podWood();
+  const shells = SHELLS.map((shell) => {
+    const pod = createPod(wood);
+    pod.mesh.position.set(shell.x, shell.y, shell.z);
+    pod.mesh.scale.setScalar(shell.size);
+    pod.mesh.rotation.set(shell.lean * Math.cos(shell.turn), shell.turn, shell.lean * Math.sin(shell.turn));
+    object.add(pod.mesh);
+    return pod;
+  });
+  const within = glowPoints({ count: SHELLS.length, sizeMin: 1.2 }); // a light inside each, only when there is a reason
+  object.add(within.points);
   const heart = flower(rgb, 9, 3);
   heart.mesh.position.y = -18;
   heart.mesh.rotation.x = -Math.PI / 2;
@@ -231,15 +226,30 @@ function garden(entry) {
     object, rgb,
     get light() { return shine; },
     lampAt: new THREE.Vector3(entry.position.x, entry.position.y + 26, entry.position.z),
-    update({ now, share, answer, dt }) {
-      shine += ((now.awake ? 1 : share * 0.6) - shine) * toward(dt, now.awake ? 1.1 : 5);
+    update({ now, share, answer, dt, state }) {
+      const { echo } = state;
+      const past = echo?.id === entry.id && isStaged(echo) ? echo.seconds : -1;
+      const vigil = vigilAt(echo);
+      const { hope, hush } = ECHOES['moon-seed-1'];
+      const down = vigil < 0 ? 0 : trackAt(hush, vigil); // the whole moon goes dark for the two seeds
+      const wanted = past >= 0 ? 0 : (now.awake ? 1 : share * 0.6) * (1 - 0.9 * down);
+      shine += (wanted - shine) * toward(dt, now.awake ? 1.6 : 5);
       const time = SHARED.uTime.value;
       heart.set(0.03 + 1.2 * shine + 0.14 * answer * (0.6 + 0.4 * Math.sin(time * 2.4)), 0.06 + 0.94 * shine);
-      wood.userData.uniforms.uLift.value.setRGB(0.012, 0.03, 0.026).multiplyScalar(now.awake ? shine : share * 0.5);
-      lights.points.visible = now.awake;
-      if (!now.awake) return;
+      heart.mesh.visible = stem.visible = past < 0;
+      wood.userData.uniforms.uLift.value.setRGB(0.024, 0.036, 0.03).multiplyScalar(past >= 0 ? 0.35 : now.awake ? shine : share * 0.5);
+      const lit = vigil < 0 ? 0 : trackAt(hope, vigil);
+      SHELLS.forEach((shell, k) => {
+        const open = past >= 0 ? shellAt(k, past) : shell.open;
+        shells[k].pose(open);
+        const inside = past >= 0 ? 0.9 * smooth(0, 0.25, open) * (1 - smooth(0.6, 1, open / shell.open)) : 0.5 * lit;
+        within.set(k, shell.x, shell.y + 7, shell.z, inside, 0.7 * inside, 0.4 * inside, 24);
+      });
+      within.done();
+      lights.points.visible = now.awake && past < 0;
+      if (!lights.points.visible) return;
       spots.forEach((spot, k) => {
-        const on = smooth(spot.at, spot.at + 0.8, now.since) * (0.6 + 0.4 * Math.sin(time * 1.6 + spot.phase));
+        const on = smooth(spot.at, spot.at + 0.8, now.since) * (0.6 + 0.4 * Math.sin(time * 1.6 + spot.phase)) * (1 - 0.94 * down);
         const w = spot.warm;
         lights.set(k, spot.x, spot.y, spot.z, (0.45 + 0.6 * w) * on * 1.5, 0.86 * on * 1.5, (0.8 - 0.4 * w) * on * 1.5, spot.size);
       });
@@ -248,28 +258,53 @@ function garden(entry) {
   };
 }
 
-function seed(entry, i) {
+/** One of the two that never opened. */
+function seed(entry) {
+  const which = entry.id === 'moon-seed-1' ? 0 : 1;
   const object = new THREE.Group();
-  const shell = solid({ tint: [0.2, 0.17, 0.15], rough: 0.7, rim: [0.1, 0.12, 0.12] });
-  const pod = new THREE.Mesh(hullGeometry({ rings: 24, sides: 36 }), shell);
-  pod.scale.set(2.5, 2.5, 1.7);
-  pod.rotation.set(Math.PI / 2 - 0.1, 0, i % 2 ? 0.16 : -0.16); // they lean on each other
-  const glow = glowSprite([1, 0.74, 0.44], 26);
-  object.add(pod, glow);
+  const shell = podWood();
+  const pod = createPod(shell);
+  const SIZE = 2.5;
+  pod.mesh.scale.setScalar(SIZE);
+  pod.mesh.position.y = -10.5;
+  const lean = new THREE.Group(); // toward the other
+  const other = THINGS.find(({ kind, id }) => kind === 'seed' && id !== entry.id).position;
+  const way = new THREE.Vector3(other.x - entry.position.x, 0, other.z - entry.position.z).normalize();
+  const axis = new THREE.Vector3(0, 1, 0).cross(way);
+  // What sleeps in it, seen between the strands when they part.
+  const sleeper = new THREE.Mesh(hullGeometry({ rings: 20, sides: 27 }), new THREE.MeshBasicMaterial({ color: 0x000000 }));
+  sleeper.rotation.x = Math.PI / 2;
+  sleeper.scale.setScalar(SIZE * 0.72);
+  sleeper.position.y = 0;
+  lean.add(pod.mesh, sleeper);
+  const glow = glowSprite([1, 0.74, 0.44], 34);
+  object.add(lean, glow);
   let shine = 0;
+  let parted = 0;
   return {
     object, rgb: [1, 0.74, 0.44],
     get light() { return shine * 0.6; },
-    lampAt: new THREE.Vector3(entry.position.x, entry.position.y + 8, entry.position.z),
-    update({ now, share, answer, dt }) {
-      // It glows for a moment, as if it might. Then it goes still.
-      const alive = now.still ? 0 : now.awake ? 1 - smooth(T.moon.seedGlow * 0.55, T.moon.seedGlow, now.since) : share * 0.7;
-      shine += (alive - shine) * toward(dt, 3.5);
+    lampAt: new THREE.Vector3(entry.position.x, entry.position.y + 8, entry.position.z + 14),
+    update({ now, share, answer, dt, state }) {
+      const { echo } = state;
+      const vigil = vigilAt(echo);
+      const script = ECHOES['moon-seed-1'];
+      const past = echo?.id === 'moon-garden' && isStaged(echo) ? echo.seconds : -1;
+      // Awake it glows and waits for the other. Together they nearly open, and then go still.
+      let alive = now.still ? 0 : now.awake ? 0.8 : share * 0.7;
+      let open = now.awake && !now.still ? 0.02 : 0;
+      if (vigil >= 0 && !now.still) { alive = trackAt(script.glow[which], vigil); open = trackAt(script.open[which], vigil); }
+      if (past >= 0) alive = 0.16 * smooth(5, 9, past) * (1 - smooth(20, 24, past));
+      shine += (alive - shine) * toward(dt, 4);
+      parted += (open - parted) * toward(dt, 5);
       const time = SHARED.uTime.value;
-      const beat = now.awake ? 0.75 + 0.25 * Math.sin(now.since * 4.2) : 1;
+      const beat = now.awake ? 0.78 + 0.22 * Math.sin(time * (vigil > 6 ? 2.2 : 4.2) + which) : 1;
       const lit = shine * beat + 0.06 * answer;
-      shell.userData.uniforms.uLift.value.setRGB(0.55, 0.32, 0.13).multiplyScalar(lit);
-      glow.material.uniforms.uPower.value = 0.35 * lit;
+      pod.pose(parted + (vigil >= 0 && vigil < 6 ? 0.012 * Math.sin(time * 9 + which) * Math.min(1, vigil) : 0));
+      lean.quaternion.setFromAxisAngle(axis, 0.13 + 0.05 * smooth(8, 12, vigil) + (now.still ? 0.05 : 0) * (vigil >= 0 ? 0 : 1));
+      shell.userData.uniforms.uLift.value.setRGB(0.2, 0.1, 0.035).multiplyScalar(lit);
+      sleeper.material.color.setRGB(1.6, 1.0, 0.46).multiplyScalar(lit);
+      glow.material.uniforms.uPower.value = 0.26 * lit;
     },
   };
 }
@@ -330,7 +365,13 @@ export function createThings() {
     (made.beatIn ?? made.object).add(beat);
     const ray = tall ? glowRay(rgb, tall, 5) : null;
     if (ray) { ray.renderOrder = 5; made.object.add(ray); }
-    return { entry, made, beat, ray, sleeping: 1, called: 0, answer: 0, shown: entry.hidden ? 0 : 1, far: 0 };
+    // How it answers the pulse: seen through everything, however far.
+    const call = glowSprite(entry.kind === 'blossom' ? made.rgb : [1, 0.76, 0.42], size, { depthTest: false });
+    call.renderOrder = 9;
+    call.visible = false;
+    call.position.set(entry.position.x, entry.position.y + up, entry.position.z);
+    group.add(call);
+    return { entry, made, beat, ray, call, sleeping: 1, called: 0, answer: 0, shown: entry.hidden ? 0 : 1, far: 0 };
   });
   return {
     group,
@@ -343,6 +384,10 @@ export function createThings() {
         const now = state.things[entry.id];
         one.far = Math.hypot(entry.position.x - p.x, entry.position.y - p.y, entry.position.z - p.z);
         const burned = entry.id === 'star-shelter' && ['blaze', 'dark', 'end'].includes(state.phase); // nothing stands between me and what the blaze shows
+        const calling = isStaged(state.echo) ? 0 : smooth(0, 1.8, now.called) * smooth(T.pulse.glow, T.pulse.glow - 0.35, now.called) * (0.72 + 0.28 * Math.sin(SHARED.uTime.value * 5));
+        one.call.visible = calling > 0.01;
+        one.call.material.uniforms.uPower.value = 2.4 * calling;
+        one.call.material.uniforms.uSize.value = Math.max(14, one.far * 0.11);
         one.shown += ((now.hidden || burned ? 0 : 1) - one.shown) * toward(dt, 1.4);
         made.object.visible = one.shown > 0.01 && one.far < DRAWN_WITHIN[entry.kind];
         if (!made.object.visible) continue;
@@ -355,7 +400,7 @@ export function createThings() {
         one.called = Math.max(0, one.called - dt / T.ring.called);
         one.sleeping += ((!now.awake && ready(entry.id) ? 1 : 0) - one.sleeping) * toward(dt, 1.5);
         const seen = T.heartbeat[entry.kind];
-        const power = one.sleeping * (1 - smooth(seen * 0.7, seen, one.far)) * (0.9 + 0.35 * one.answer + 1.2 * one.called);
+        const power = isStaged(state.echo) ? 0 : one.sleeping * (1 - smooth(seen * 0.7, seen, one.far)) * (0.9 + 0.35 * one.answer + 1.2 * one.called);
         const time = SHARED.uTime.value * 2.4 + entry.position.x;
         one.beat.visible = power > 0.01;
         one.beat.material.uniforms.uPower.value = power * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time)) ** 2);

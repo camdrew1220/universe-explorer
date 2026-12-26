@@ -4,12 +4,12 @@ import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { addScaled, distance, dot, length, normalize, sub } from '../../src/core/vec3.js';
 import { createGame } from '../../src/voyage/rules/game.js';
-import { cameraAt, ECHOES, shipAt } from '../../src/voyage/rules/echoes.js';
-import { FACES, ICE, STAR, THINGS } from '../../src/voyage/rules/map.js';
+import { cameraAt, ECHOES, isStaged, shellAt, shipAt, trackAt, vigilAt, youngAt } from '../../src/voyage/rules/echoes.js';
+import { FACES, ICE, SHELLS, STAR, THINGS } from '../../src/voyage/rules/map.js';
 import { pitchOf, turnTo, yawOf } from '../../src/voyage/rules/math.js';
 import { createSaves } from '../../src/voyage/saves.js';
 import { CHORDS, levelsOf } from '../../src/voyage/sound/score.js';
-import { HUM, LINES } from '../../src/voyage/story.js';
+import { HUM, LESSONS, LINES, PARTS_DO } from '../../src/voyage/story.js';
 import { TUNING as T } from '../../src/voyage/tuning.js';
 
 const NONE = { steerX: 0, steerY: 0, thrust: false, brake: false, give: false, burst: false, pulse: false };
@@ -331,8 +331,10 @@ test('each arch stands still, whatever the ship does', () => {
 
 test('a memory ends as the wreck that is there: facing the dark, roots spread, gone out', () => {
   for (const [id, scene] of Object.entries(ECHOES)) {
-    const last = shipAt(scene.ships[0], scene.seconds);
-    assert.deepEqual([last.x, last.y, last.z, last.turn % 360, last.spread, last.lit, last.light], [0, 0, 0, 0, 1, 0, 0], id);
+    if (id.endsWith('-lost')) {
+      const last = shipAt(scene.ships[0], scene.seconds);
+      assert.deepEqual([last.x, last.y, last.z, last.turn % 360, last.spread, last.lit, last.light], [0, 0, 0, 0, 1, 0, 0], id);
+    } else assert.equal(scene.ships.length, 0, id);
     for (const list of [scene.camera, scene.cues, ...scene.ships.map((ship) => ship.moments)]) for (let i = 1; i < list.length; i++) assert.ok(list[i].at >= list[i - 1].at, id);
   }
   // The camera and the ship never pass through ice.
@@ -344,6 +346,106 @@ test('a memory ends as the wreck that is there: facing the dark, roots spread, g
     clear({ x: view.ex, y: view.ey, z: view.ez }, 8, `camera at ${t.toFixed(1)}`);
     clear(shipAt(scene.ships[0], t), 20, `ship at ${t.toFixed(1)}`);
   }
+});
+
+test('long ago every shell but the two opened, one after another, and a young ship left each', () => {
+  const { seconds } = ECHOES['moon-garden'];
+  const times = new Set();
+  SHELLS.forEach((shell, k) => {
+    assert.equal(shellAt(k, 0), 0, `shell ${k} begins closed`);
+    assert.ok(shellAt(k, seconds) > 0.5, `shell ${k} ends open`);
+    let left = 0;
+    while (left < seconds && youngAt(k, left).shown < 0.5) left += 0.1;
+    assert.ok(left < seconds, `a ship leaves shell ${k}`);
+    times.add(left.toFixed(1));
+  });
+  assert.ok(times.size > 8, 'one after another');
+});
+
+/** The seeds stand close together, so what is given goes to the nearer one: stand on the outer side of it. */
+function atSeed(game, id) {
+  const { position } = game.things.get(id);
+  const other = game.things.get(id === 'moon-seed-1' ? 'moon-seed-2' : 'moon-seed-1').position;
+  const away = normalize(sub(position, other));
+  const { ship } = game.state;
+  ship.position = addScaled({ ...position, y: position.y + 6 }, away, 30);
+  const look = sub(position, ship.position);
+  Object.assign(ship, { yaw: yawOf(look), pitch: pitchOf(look), velocity: { x: 0, y: 0, z: 0 } });
+}
+
+test('the two seeds wait for each other, nearly open and go still together, and their last light is mine', () => {
+  const game = createGame({ start: 'moon' });
+  const { state } = game;
+  state.things['moon-garden'].awake = true;
+  const seeds = ['moon-seed-1', 'moon-seed-2'];
+  const giveTo = (id) => {
+    for (let t = 0; t < 30 && !state.things[id].awake; t++) { atSeed(game, id); state.light = game.capacity(); run(game, 1, { give: true, brake: true }); run(game, 0.1); }
+    assert.ok(state.things[id].awake, id);
+  };
+  giveTo(seeds[0]);
+  run(game, 20);
+  assert.ok(!state.things[seeds[0]].still && !state.echo, 'the first one waits');
+  assert.ok(!state.done.moon);
+  giveTo(seeds[1]);
+  assert.equal(state.echo?.id, seeds[0]);
+  assert.ok(!isStaged(state.echo), 'this happens now');
+  let hope = 0;
+  run(game, ECHOES[seeds[0]].seconds + T.echo.spark + 0.5, {}, ({ echo }) => { hope = Math.max(hope, trackAt(ECHOES[seeds[0]].open[0], vigilAt(echo))); });
+  assert.ok(hope > 0.1 && hope < 0.6, `they only nearly open: ${hope}`);
+  for (const id of seeds) assert.ok(state.things[id].still, id);
+  assert.ok(state.done.moon);
+  run(game, 12);
+  assert.ok(state.grown.blossoms >= 1);
+});
+
+test('the pulse makes everything asleep in reach glow for a while, and finds what is hidden', () => {
+  const game = beside('ring-hidden', 300);
+  const { state } = game;
+  state.grown.blossoms = 1;
+  state.light = 60;
+  const found = [];
+  const glowing = new Set();
+  const from = { ...state.ship.position };
+  run(game, 0.1, { pulse: true });
+  run(game, 5, { brake: true });
+  for (const { type, id } of game.events) { if (type === 'revealed') found.push(id); if (type === 'called') glowing.add(id); }
+  assert.deepEqual(found, ['ring-hidden']);
+  assert.ok(state.things['ring-hidden'].called > 0);
+  assert.ok(glowing.size > 1, 'the sleepers answer');
+  for (const id of glowing) {
+    assert.ok(!state.things[id].awake);
+    assert.ok(id === state.gleam.goal || distance(game.things.get(id).position, from) < T.pulse.calls[1], id);
+  }
+  run(game, T.pulse.glow + 1, { brake: true });
+  for (const now of Object.values(state.things)) assert.equal(now.called, 0);
+  assert.equal(state.seen.lessons.found, 'shown');
+});
+
+test('a hidden flower grows one part of my choice for nothing, once', () => {
+  const game = beside('ring-hidden', 26);
+  const { state } = game;
+  Object.assign(state.grown, { roots: 1, leaves: 1, blossoms: 1 });
+  state.things['ring-hidden'].hidden = false;
+  state.light = game.capacity();
+  run(game, 8, { give: true, brake: true });
+  assert.ok(state.things['ring-hidden'].awake);
+  assert.equal(state.rest.at, 'ring-hidden');
+  assert.notEqual(state.safe, 'ring-hidden', 'it is no shelter');
+  assert.deepEqual(state.grown, { roots: 1, leaves: 1, shield: 0, blossoms: 1 }, 'holding the key from before chooses nothing');
+  run(game, 0.2, { brake: true });
+  const part = state.rest.buds[state.rest.choice];
+  const { light } = state;
+  run(game, 4, { give: true, brake: true }, () => assert.ok(state.light >= light - 1e-6, 'it costs nothing'));
+  assert.equal(state.growing?.part ?? part, part);
+  run(game, 8, { brake: true });
+  assert.equal(state.grown[part], 2);
+  assert.equal(state.things['ring-hidden'].stock, 0);
+  assert.equal(state.rest.at, null);
+});
+
+test('every part says what it does, in words and never in numbers', () => {
+  assert.deepEqual(Object.keys(PARTS_DO).sort(), Object.keys(createGame().state.grown).sort());
+  for (const text of [...Object.values(PARTS_DO).flat(), ...Object.values(LESSONS).flat()]) assert.ok(text && !/\d/.test(text), text);
 });
 
 test('the far galaxy begins behind the dead star and comes out from behind its edge', () => {

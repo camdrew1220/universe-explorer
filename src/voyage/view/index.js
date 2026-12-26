@@ -12,7 +12,7 @@ import { createCamera } from './camera.js';
 import { createEffects } from './effects.js';
 import { createMemories } from './memories.js';
 import { SHARED } from './materials.js';
-import { isStaged } from '../rules/echoes.js';
+import { ECHOES, isStaged, latest } from '../rules/echoes.js';
 import { createShipView } from './ship.js';
 import { createSky } from './sky.js';
 import { createThings } from './things.js';
@@ -29,6 +29,10 @@ const TONES = {
   past: { above: [0.62, 0.46, 0.3], below: [0.34, 0.2, 0.1], power: 1.1, dust: [0.7, 0.5, 0.24], sky: [0.05, 0.035, 0.03], dim: 1 },
   fled: { above: [0.2, 0.15, 0.36], below: [0.09, 0.05, 0.16], power: 1.1, dust: [0.52, 0.42, 0.85], sky: [0.04, 0.02, 0.07], dim: 0.9 },
   cold: { above: [0.12, 0.17, 0.27], below: [0.04, 0.05, 0.09], power: 1, dust: [0.2, 0.28, 0.42], sky: [0.008, 0.012, 0.024], dim: 0.6 },
+  night: { above: [0.05, 0.075, 0.12], below: [0.012, 0.018, 0.03], power: 1, dust: [0.1, 0.14, 0.2], sky: [0.006, 0.01, 0.02], dim: 0.75 },
+  dawn: { above: [0.4, 0.27, 0.2], below: [0.14, 0.08, 0.05], power: 1, dust: [0.8, 0.55, 0.3], sky: [0.05, 0.03, 0.028], dim: 0.7 },
+  // The moon once its lights are awake.
+  garden: { above: [0.05, 0.1, 0.095], below: [0.016, 0.028, 0.03], power: 1, dust: [0.14, 0.24, 0.22], sky: [0.004, 0.008, 0.009], dim: 0.3 },
   star: { above: [0.3, 0.1, 0.06], below: [0.1, 0.03, 0.025], power: 1.05, dust: [0.7, 0.25, 0.12], sky: [0.035, 0.008, 0.006], dim: 0.55 },
   dark: { above: [0.02, 0.022, 0.034], below: [0.008, 0.008, 0.012], power: 1, dust: [0.05, 0.05, 0.07], sky: [0.006, 0.007, 0.012], dim: 0.4 },
 };
@@ -111,7 +115,7 @@ export function createVoyageView(canvas, settings, events) {
     const ended = state.phase === 'dark' || state.phase === 'end';
     const { echo } = state;
     const remembers = isStaged(echo); // the scene may have just been left
-    const name = remembers ? (echo.id === 'ring-lost' ? (echo.seconds < 15 ? 'past' : 'cold') : echo.seconds < 18 ? 'fled' : 'cold') : ended ? 'dark' : state.weather.dark > 0.5 ? 'moon' : state.inPlace === 'moon' ? 'open' : state.inPlace ?? (state.phase === 'husk' ? 'husk' : 'open');
+    const name = remembers ? latest(ECHOES[echo.id].tones, echo.seconds) : ended ? 'dark' : state.inPlace === 'moon' && state.things['moon-garden'].awake ? 'garden' : state.weather.dark > 0.5 ? 'moon' : state.inPlace === 'moon' ? 'open' : state.inPlace ?? (state.phase === 'husk' ? 'husk' : 'open');
     const next = TONES[name];
     const k = toned ? toward(dt, echo ? 1.4 : ended ? 2 : 0.7) : 1;
     for (const key of ['above', 'below', 'dust', 'sky']) tone[key].lerp(wanted.setRGB(...next[key]), k);
@@ -186,7 +190,7 @@ export function createVoyageView(canvas, settings, events) {
       worlds.update(frame);
       if (stage.on) { // nothing may draw the eye from what is remembered
         worlds.worlds.star.object.visible = false;
-        worlds.worlds[stage.id === 'ring-lost' ? 'storm' : 'ring'].object.visible = false;
+        for (const id of ['ring', 'storm']) if (!stage.id.startsWith(id)) worlds.worlds[id].object.visible = false;
       }
       things.update({ state, dt, ready, events: happened });
       effects.update(frame);
@@ -199,6 +203,11 @@ export function createVoyageView(canvas, settings, events) {
       const close = 1 - smooth(1200, 5200, ship.root.position.distanceTo(worlds.worlds.star.object.position));
       sun.color.setRGB(1, 0.36, 0.17);
       sun.intensity = ((0.55 + 0.9 * close) * (1 - 0.92 * state.weather.dark) + 4.5 * blazing) * (1 - out);
+      if (stage.sun.on) { // the star of the memory
+        sun.position.copy(sun.target.position).addScaledVector(stage.sun.way, 100);
+        sun.color.setRGB(1, 0.78, 0.52);
+        sun.intensity = 3.2 * stage.sun.power;
+      }
       air.intensity *= 1 + 2.5 * blazing;
 
       const vigor = smooth(0, T.light.low * 1.2, ship.shown.light);
@@ -208,7 +217,11 @@ export function createVoyageView(canvas, settings, events) {
         mine.position.copy(stage.light);
         mine.color.setRGB(...stage.rgb);
         mine.intensity = 900 * stage.power;
-      } else mine.color.set(0xffc079);
+      } else {
+        mine.color.set(0xffc079);
+        mine.intensity *= 1 - 0.8 * stage.hush;
+      }
+      air.intensity *= 1 - 0.6 * stage.hush;
       setLamps(state, dt);
 
       const { fade, drift, wake } = T.dormant;
@@ -231,6 +244,11 @@ export function createVoyageView(canvas, settings, events) {
       renderer.clear(true, true, false);
       renderer.render(scene, camera);
       post.render(renderer, target);
+    },
+    /** Where the parts to choose from are on the screen: `[{ part, x, y, side, chosen }]`. */
+    choices(state) {
+      const offered = state.phase === 'fly' && state.rest.at && !state.growing ? state.rest.buds ?? [] : [];
+      return offered.map((part, i) => ({ part, chosen: i === state.rest.choice, side: Math.sign(i - (offered.length - 1) / 2), ...this.project(effects.budPlaces[part]) }));
     },
     /** Where a spot is on the screen, in CSS pixels, or null behind the camera. */
     project(position) {

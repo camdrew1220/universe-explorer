@@ -4,11 +4,12 @@
 import * as THREE from 'three';
 import { BLOSSOMS } from '../story.js';
 import { TUNING as T } from '../tuning.js';
-import { cameraAt, curtainOf, ECHOES, isStaged, shipAt, trackAt } from '../rules/echoes.js';
+import { cameraAt, curtainOf, ECHOES, isStaged, LAST, shipAt, trackAt, vigilAt, youngAt } from '../rules/echoes.js';
 import { THINGS } from '../rules/map.js';
-import { createRandom, smooth } from '../rules/math.js';
+import { createRandom, mix, smooth } from '../rules/math.js';
 import { glowPoints, glowSprite, NOISE, SHARED } from './materials.js';
 import { createLivingShip, createRingIce } from './lost.js';
+import { createYoungShips } from './garden.js';
 
 const BY_ID = new Map(THINGS.map((thing) => [thing.id, thing]));
 const GRAINS = 170;
@@ -55,7 +56,7 @@ export function createMemories() {
   const group = new THREE.Group();
   const random = createRandom(12);
   const heart = [new THREE.Vector3(), new THREE.Vector3()];
-  const scenes = Object.fromEntries(Object.entries(ECHOES).map(([id, script]) => {
+  const scenes = Object.fromEntries(Object.entries(ECHOES).filter(([, script]) => !script.present).map(([id, script]) => {
     const { position } = BY_ID.get(id);
     const place = new THREE.Group();
     place.position.set(position.x, position.y, position.z);
@@ -69,6 +70,8 @@ export function createMemories() {
     });
     const ice = id === 'ring-lost' ? createRingIce() : null;
     if (ice) place.add(ice.group);
+    const young = script.young ? createYoungShips() : null;
+    if (young) place.add(young.group);
     let star = null;
     if (script.star) {
       star = { wide: glowSprite(STAR_LIGHT, script.star.size * 3), core: glowSprite([1, 0.95, 0.85], script.star.size * 0.55) };
@@ -100,7 +103,7 @@ export function createMemories() {
       shield.renderOrder = 8;
       place.add(shield);
     }
-    return [id, { script, place, ships, ice, star, gifts, dark, shield, hit: 0 }];
+    return [id, { script, place, ships, young, ice, star, gifts, dark, shield, hit: 0 }];
   }));
 
   // The last spark of a lost ship, on its way to mine.
@@ -112,7 +115,8 @@ export function createMemories() {
   const at = new THREE.Vector3();
   const to = new THREE.Vector3();
 
-  const stage = { on: false, id: null, eye: new THREE.Vector3(), look: new THREE.Vector3(), light: new THREE.Vector3(), rgb: [1, 1, 1], power: 0, cold: 0, curtain: 0 };
+  const stage = { on: false, id: null, eye: new THREE.Vector3(), look: new THREE.Vector3(), light: new THREE.Vector3(), rgb: [1, 1, 1], power: 0, cold: 0, curtain: 0, sun: { on: false, way: new THREE.Vector3(), power: 0 }, watch: 0, hush: 0 };
+  let side = 0; // where a moment of today is watched from: decided once, so that it stays
   return {
     group,
     /** What the rest of the view must know: where the camera stands, and what lights the scene. */
@@ -123,6 +127,8 @@ export function createMemories() {
       stage.curtain = curtainOf(echo);
       stage.on = isStaged(echo);
       stage.id = stage.on ? echo.id : null;
+      stage.sun.on = false;
+      watch(echo, state);
       for (const [id, scene] of Object.entries(scenes)) {
         scene.place.visible = stage.id === id;
         for (const event of events) if (event.type === 'cue' && event.cue === 'bolt' && event.id === id) scene.hit = 1;
@@ -134,7 +140,7 @@ export function createMemories() {
   };
 
   function play(scene, seconds, reducedMotion) {
-    const { script, place, ships, ice, star, gifts, dark, shield } = scene;
+    const { script, place, ships, young, ice, star, gifts, dark, shield } = scene;
     const time = SHARED.uTime.value;
     const view = cameraAt(script, seconds, reducedMotion);
     stage.eye.set(view.ex, view.ey, view.ez).add(place.position);
@@ -149,17 +155,33 @@ export function createMemories() {
       halo.material.uniforms.uPower.value = 0.2 * pose.light * (0.4 + 0.6 * pose.lit) * (0.92 + 0.08 * Math.sin(time * 3 + i));
     });
     const [first] = poses;
-    ice?.grow(first.frost);
-    stage.light.copy(heart[0]).add(place.position);
-    stage.light.y += 14;
-    stage.rgb = BLOSSOMS[script.ships[0].color];
-    stage.power = first.light * (0.25 + 0.75 * first.lit);
-    stage.cold = first.frost;
+    if (first) {
+      ice?.grow(first.frost);
+      stage.light.copy(heart[0]).add(place.position);
+      stage.light.y += 14;
+      stage.rgb = BLOSSOMS[script.ships[0].color];
+      stage.power = first.light * (0.25 + 0.75 * first.lit);
+      stage.cold = first.frost;
+    }
+    if (young) {
+      young.pose(seconds);
+      const last = youngAt(LAST, seconds); // the one that stays lights the two seeds
+      stage.light.set(last.x, last.y + 3, last.z).add(place.position);
+      stage.rgb = [1, 0.7, 0.4];
+      stage.power = 0.3 * last.shown * last.light;
+      stage.cold = 0;
+    }
 
     if (star) {
       const k = trackAt(script.star.moments, seconds) * (0.93 + 0.07 * Math.sin(time * 5.1) * Math.sin(time * 3.3));
       star.wide.material.uniforms.uPower.value = 0.7 * k;
       star.core.material.uniforms.uPower.value = 5 * k * k;
+      if (script.star.rise) for (const one of Object.values(star)) one.position.y = trackAt(script.star.rise, seconds);
+      if (script.star.sun) {
+        stage.sun.on = true;
+        stage.sun.way.copy(star.core.position).normalize();
+        stage.sun.power = k * smooth(-700, 60, star.core.position.y);
+      }
     }
     for (const { gift, grains, list } of gifts) {
       const t = (seconds - gift.start) / (gift.end - gift.start);
@@ -193,25 +215,58 @@ export function createMemories() {
     }
   }
 
+  /** A moment of today is watched from the side: what it is about in front, my ship beyond it. */
+  function watch(echo, state) {
+    const seconds = vigilAt(echo);
+    if (seconds < 0) { stage.watch = stage.hush = side = 0; return; }
+    const { from: spots } = ECHOES[echo.id].spark;
+    const { position } = BY_ID.get(echo.id);
+    const middle = at.set(0, 0, 0);
+    for (const [x, y, z] of spots) middle.add(from.set(x, y, z));
+    middle.divideScalar(spots.length).add(from.set(position.x, position.y, position.z));
+    const p = state.ship.position;
+    to.set(p.x, p.y, p.z).sub(middle); // from them to my ship
+    // Square to the two, so that they stand side by side, and with my ship on their far side.
+    const [one, other] = spots;
+    const flat = Math.hypot(other[0] - one[0], other[2] - one[2]);
+    const x = (other[2] - one[2]) / flat;
+    const z = -(other[0] - one[0]) / flat;
+    if (!side) side = x * to.x + z * to.z > 0 ? -1 : 1;
+    const crossing = Math.max(0, seconds - ECHOES[echo.id].seconds);
+    const toShip = smooth(0.2, 2, crossing);
+    const far = mix(50, 38, smooth(2, 9, seconds)) + 14 * toShip;
+    stage.eye.set(x * side, 0, z * side).multiplyScalar(far).add(middle);
+    stage.eye.y += 7;
+    stage.look.copy(middle).addScaledVector(to, 0.45 * toShip);
+    stage.hush = trackAt(ECHOES[echo.id].hush, seconds);
+    // Like a blink there and back, because a camera flying across would pass through what stands between.
+    const back = T.echo.spark - 0.5;
+    stage.watch = seconds > 0.45 && crossing < back ? 1 : 0;
+    stage.curtain = Math.max(smooth(0, 0.42, seconds) * (1 - smooth(0.48, 1.2, seconds)), smooth(back - 0.42, back, crossing) * (1 - smooth(back, back + 0.45, crossing)));
+  }
+
   /** Back in the present: what was left in the wreck leaves it, and becomes part of me. */
   function flySpark(state, shipView) {
     const { echo } = state;
-    const t = echo?.first ? (echo.seconds - ECHOES[echo.id].seconds) / T.echo.spark : -1;
+    const script = echo ? ECHOES[echo.id] : null;
+    const t = echo?.first && script.ends ? (echo.seconds - script.seconds) / T.echo.spark : -1;
     spark.points.visible = t > 0;
     if (t <= 0) return;
     const { position } = BY_ID.get(echo.id);
-    const color = BLOSSOMS[ECHOES[echo.id].ships[0].color];
-    from.set(position.x, position.y + 10, position.z + 14);
+    const { rgb: color, from: spots } = script.spark ?? { rgb: BLOSSOMS[script.ships[0].color], from: [[0, 10, 14]] };
     shipView.heart(to);
-    const e = smooth(0.14, 0.92, t);
+    const each = 90 / spots.length;
     for (let i = 0; i < 90; i++) {
-      const u = Math.max(0, smooth(0.14, 0.92, t - i * 0.0022));
-      at.lerpVectors(from, to, i ? u : e);
+      const spot = spots[Math.floor(i / each)];
+      const n = i % each; // 0 is the spark itself, the rest its trail
+      from.set(position.x + spot[0], position.y + spot[1], position.z + spot[2]);
+      const u = Math.max(0, smooth(0.14, 0.92, t - n * 0.0022 * spots.length));
+      at.lerpVectors(from, to, u);
       const swing = Math.sin(Math.PI * u);
-      at.y += swing * 24 + (i ? Math.sin(i * 2.4 + t * 9) * 1.6 * swing : 0);
-      at.x += i ? Math.cos(i * 2.4 + t * 9) * 1.6 * swing : 0;
-      const k = (i ? 0.9 * (1 - i / 90) : 2.6) * smooth(0, 0.12, t) * (1 - 0.7 * smooth(0.94, 1, t));
-      spark.set(i, at.x, at.y, at.z, (color[0] + 0.5) * k, (color[1] + 0.4) * k, (color[2] + 0.3) * k, i ? 1.4 : 7 - 3.5 * e);
+      at.y += swing * 24 + (n ? Math.sin(n * 2.4 + t * 9) * 1.6 * swing : 0);
+      at.x += n ? Math.cos(n * 2.4 + t * 9) * 1.6 * swing : 0;
+      const k = (n ? 0.9 * (1 - n / each) : 2.6) * smooth(0, 0.12, t) * (1 - 0.7 * smooth(0.94, 1, t));
+      spark.set(i, at.x, at.y, at.z, (color[0] + 0.5) * k, (color[1] + 0.4) * k, (color[2] + 0.3) * k, n ? 1.4 : 7 - 3.5 * u);
     }
     spark.done();
   }

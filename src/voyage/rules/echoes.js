@@ -1,10 +1,14 @@
-// What the two lost ships of Chapter 1 remember: short scenes, played where they happened, in the
-// time when they happened. Pure data: who is where at each second, and where the camera stands.
+// What the lost ships of Chapter 1 and the garden on the moon remember: short scenes, played where
+// they happened, in the time when they happened. Pure data: who is where at each second, and where
+// the camera stands. `present` marks a moment of today, watched from the side with my ship in it.
 //
 // Places are in meters from the lost ship, and +Z is the dark. `turn` is where a ship faces, in
 // degrees: 0 is the dark, 180 away from it. `spread` opens its roots, `lit` is the share of its
 // blossoms still burning, `open` how far they are open, `light` its sap, `frost` the ice on it.
-// Each scene ends in exactly the pose of the wreck in front of me. No words, ever.
+// Each scene ends in exactly what is in front of me. No words, ever.
+
+import { mix, smooth } from './math.js';
+import { SHELLS } from './map.js';
 
 /** A list of moments. Each says only what is new; the rest stays as it was. */
 function moments(first, ...rest) {
@@ -13,11 +17,48 @@ function moments(first, ...rest) {
 }
 const shot = (at, eye, look, cut = false) => Object.freeze({ at, ex: eye[0], ey: eye[1], ez: eye[2], lx: look[0], ly: look[1], lz: look[2], cut });
 
+// The garden. One shell after another opens in the first light, and a young ship comes out of each.
+const FIRST = 5;
+export const LAST = 13; // the ship from here stays a while with the two that sleep
+const nearFirst = SHELLS.map((shell, k) => ({ k, far: Math.hypot(shell.x - SHELLS[FIRST].x, shell.z - SHELLS[FIRST].z) })).sort((a, b) => a.far - b.far).map(({ k }) => k);
+const OPENS = SHELLS.map((_, k) => { const n = nearFirst.indexOf(k); return n === 0 ? 7.9 : 9.3 + 3.9 * (n / 14) ** 0.7; });
+const FLY = 14.2; // when they set out
+const BESIDE = Object.freeze({ x: 33, y: -8, z: -13 }); // over the two seeds, measured from the garden
+const LEAVES = 23.6; // when the last one goes too
+/** How far shell `k` is open in the memory, 0 to 1. */
+export const shellAt = (k, seconds) => SHELLS[k].open * smooth(OPENS[k], OPENS[k] + 2.4, seconds);
+/** Where the young ship of shell `k` is. `pitch` and `yaw` as my own ship has them. */
+export function youngAt(k, seconds) {
+  const shell = SHELLS[k];
+  const out = seconds - OPENS[k] - 0.7;
+  const shown = smooth(0, 1, out);
+  const high = shell.y + 9 + 24 * smooth(0, 3.4, out);
+  const light = 0.4 + 0.6 * smooth(0, 2, out);
+  if (k === LAST) {
+    const come = smooth(FLY + 0.6, FLY + 4, seconds);
+    const gone = Math.max(0, seconds - LEAVES);
+    const swing = come * (1 - smooth(0, 1.5, gone));
+    const away = 5 * gone + 9 * gone * gone; // toward the dark, where the others went
+    return {
+      x: mix(shell.x, BESIDE.x, come) + 5 * swing * Math.sin(seconds * 0.9) - 0.35 * away, y: mix(high, BESIDE.y, come) + 1.6 * swing * Math.sin(seconds * 1.7) + 0.5 * away, z: mix(shell.z, BESIDE.z, come) + 3 * swing * Math.cos(seconds * 0.9) + away,
+      pitch: mix(mix(1.2, -0.75, come), 0.4, smooth(0, 1.2, gone)), yaw: mix(-0.9, -3.5, smooth(0, 1.2, gone)), shown, light: light * mix(1, 0.6, smooth(20, 22.5, seconds)),
+    };
+  }
+  const along = Math.max(0, seconds - FLY - 0.12 * ((k * 7) % 15));
+  const far = 7 * along + 8 * along * along;
+  const around = Math.atan2(shell.z, shell.x) + 0.3;
+  const up = 0.62 + 0.3 * ((k * 0.618) % 1);
+  return {
+    x: shell.x + Math.cos(around) * Math.cos(up) * far, y: high + Math.sin(up) * far, z: shell.z + Math.sin(around) * Math.cos(up) * far,
+    pitch: mix(1.25, up, smooth(0, 1, along)), yaw: Math.atan2(-Math.cos(around), -Math.sin(around)), shown, light,
+  };
+}
+
 export const ECHOES = Object.freeze({
   // It arrives blazing. Behind it a star is going out. It could give its light, and nearly does.
   // Then it turns to the dark and closes its blossoms around what it has left, and freezes.
   'ring-lost': Object.freeze({
-    seconds: 29,
+    seconds: 29, tones: [[0, 'past'], [15, 'cold']], ends: 'ring',
     ships: [{
       size: 9, color: 'ring', seed: 21, hull: 0.08,
       moments: moments(
@@ -46,7 +87,7 @@ export const ECHOES = Object.freeze({
   // Two flee side by side. Lightning breaks the small one. The large one turns back, stands between
   // it and the dark, and gives it every blossom it has, and the small one gets away.
   'storm-lost': Object.freeze({
-    seconds: 28,
+    seconds: 28, tones: [[0, 'fled'], [18, 'cold']], ends: 'storm',
     ships: [{
       size: 9.5, color: 'storm', seed: 33, hull: 0.14,
       moments: moments(
@@ -82,6 +123,44 @@ export const ECHOES = Object.freeze({
       { at: 17.8, cue: 'offer' }, { at: 22.6, cue: 'rise' }, { at: 25.6, cue: 'lampOut', i: 5 },
     ],
   }),
+  // The garden, long ago. A star comes up, and all but two of the shells open. The young ships fly
+  // out, and one stays beside the two that sleep. Then the star goes out. It waits a little longer,
+  // and has to go. Only a star can wake a seed, and there is none anymore.
+  'moon-garden': Object.freeze({
+    seconds: 30.5, lead: 6.4, // the lights come out over the moon first
+    tones: [[0, 'night'], [3, 'dawn'], [21, 'night']], music: [4, 20],
+    ships: [], young: true,
+    star: {
+      x: 900, y: 420, z: -1900, size: 230, sun: true,
+      rise: [[0.4, -900], [8, 250], [16, 420]],
+      moments: [[0, 0.8], [6, 1], [17.4, 1], [18.6, 0.5], [19.8, 0.78], [21.4, 0.25], [22.2, 0.34], [23.4, 0]],
+    },
+    camera: [
+      shot(0, [-34, -4, 122], [30, -8, -40]), shot(7.4, [-24, -12, 100], [30, -8, -40]),
+      shot(7.6, [-66, -16, 76], [-22, -23, 34], true), shot(13.8, [-58, -8, 82], [-14, -14, 20]),
+      shot(14, [-50, -14, 106], [6, 22, -20], true), shot(17.8, [-46, -10, 112], [6, 62, -40]),
+      shot(18, [8, -20, 38], [38, -18, -24], true), shot(24.6, [16, -23, 22], [39, -21, -23]), shot(30.5, [24, -25, 6], [40, -27, -22]),
+    ],
+    cues: [
+      { at: -1.1, cue: 'past' }, { at: 0.5, cue: 'dawn' }, ...OPENS.map((at, i) => ({ at, cue: 'open', i })).sort((a, b) => a.at - b.at),
+      { at: FLY, cue: 'flyOut' }, { at: 17.4, cue: 'falter' }, { at: 21.4, cue: 'starOut' }, { at: LEAVES, cue: 'lastOne' }, { at: 26.4, cue: 'alone' },
+    ],
+  }),
+  // Today. My light is not enough for the two seeds. They nearly open, and the whole garden with
+  // them. Then one goes out, and the other. What was left in them comes to me.
+  'moon-seed-1': Object.freeze({
+    seconds: 13.4, lead: 0.1, present: true, ends: 'moon', ships: [],
+    glow: [[[0, 0.8], [3.4, 1.5], [5, 1.7], [7, 0.4], [7.8, 0.6], [9.2, 0]], [[0, 0.8], [3.8, 1.5], [5.2, 1.7], [7.4, 0.8], [9, 1], [11.8, 0]]],
+    open: [[[0, 0.02], [5, 0.2], [5.8, 0.2], [9.2, 0]], [[0, 0.02], [5.2, 0.17], [6.4, 0.17], [11.8, 0]]],
+    hope: [[0, 0], [5, 1], [6, 1], [9, 0]], // how much the open shells light up with them
+    hush: [[0, 0], [6, 0], [11.8, 1], [13.6, 1], [16.6, 0]], // how far every light on the moon goes down for them
+    spark: { rgb: [1, 0.74, 0.44], from: [[0, 0, 0], [6.35, 0, 11.34]] },
+    camera: [],
+    cues: [
+      { at: 0.2, cue: 'hope' }, ...[0.6, 1.7, 2.8, 3.8, 4.8, 6].map((at, i) => ({ at, cue: 'beat', i })),
+      { at: 6.4, cue: 'fail', i: 0 }, { at: 7.4, cue: 'beat', i: 6 }, { at: 9.1, cue: 'beat', i: 7 }, { at: 9.6, cue: 'fail', i: 1 }, { at: 11.9, cue: 'still' },
+    ],
+  }),
 });
 
 const ease = (t) => t * t * (3 - 2 * t);
@@ -109,11 +188,16 @@ export function cameraAt({ camera }, seconds, still = false) {
 /** A number that changes over a scene, from `[[second, value], ...]`. */
 export const trackAt = (track, seconds) => between(track.map(([at, value]) => ({ at, value })), seconds).value;
 
+/** The value of a list like `[[second, name], ...]` that holds now. */
+export const latest = (list, seconds) => list.findLast(([at]) => at <= seconds)?.[1] ?? list[0][1];
+/** Seconds into the moment with the two seeds, or -1. */
+export const vigilAt = (echo) => (echo && ECHOES[echo.id].present ? Math.max(0, echo.seconds) : -1);
+
 /** Is the scene on, instead of my ship? */
-export const isStaged = (echo) => Boolean(echo) && echo.seconds >= 0 && echo.seconds < ECHOES[echo.id].seconds;
+export const isStaged = (echo) => Boolean(echo) && !ECHOES[echo.id].present && echo.seconds >= 0 && echo.seconds < ECHOES[echo.id].seconds;
 /** 0 to 1: how dark the picture is, going into the past and coming back. */
 export function curtainOf(echo) {
-  if (!echo) return 0;
+  if (!echo || ECHOES[echo.id].present) return 0;
   const { seconds } = echo;
   const end = ECHOES[echo.id].seconds;
   const step = (from, to) => ease(Math.min(1, Math.max(0, (seconds - from) / (to - from))));
