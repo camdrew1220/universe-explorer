@@ -604,6 +604,8 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
       if (thing(id).awake && kind === 'seed') thing(id).still = true;
     }
     for (const place of PLACES) if (state.done[place] && !state.grown[GROWS[place]]) state.grown[GROWS[place]] = 1;
+    // Left while the star blazed: a little more light, and its moment can be seen again.
+    if (thing('star').awake) Object.assign(thing('star'), { awake: false, given: T.things.star.needs - 18, since: 0 });
     if (save.hatched) {
       state.phase = 'fly';
       state.crack = 1;

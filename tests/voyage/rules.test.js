@@ -1,0 +1,188 @@
+// The rules one at a time: light, Give, growth, flight, saving and the song.
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import test from 'node:test';
+import { addScaled, distance, length, normalize, sub } from '../../src/core/vec3.js';
+import { createGame } from '../../src/voyage/rules/game.js';
+import { THINGS } from '../../src/voyage/rules/map.js';
+import { pitchOf, yawOf } from '../../src/voyage/rules/math.js';
+import { createSaves } from '../../src/voyage/saves.js';
+import { CHORDS, levelsOf } from '../../src/voyage/sound/score.js';
+import { HUM, LINES } from '../../src/voyage/story.js';
+import { TUNING as T } from '../../src/voyage/tuning.js';
+
+const NONE = { steerX: 0, steerY: 0, thrust: false, brake: false, give: false, burst: false, pulse: false, choose: 0, point: null };
+const run = (game, seconds, input = {}, each = () => {}) => {
+  for (let t = 0; t < seconds; t += 1 / 60) { game.step(1 / 60, { ...NONE, ...input }); each(game.state); }
+};
+/** A ship in open space beside the shell, looking at a thing from `far` meters away. */
+function beside(id, far, start = 'ring') {
+  const game = createGame({ start });
+  const { position } = game.things.get(id);
+  const { ship } = game.state;
+  const away = normalize({ x: 0.2, y: 0.3, z: 1 });
+  ship.position = addScaled(position, away, far);
+  const look = sub(position, ship.position);
+  ship.yaw = yawOf(look);
+  ship.pitch = pitchOf(look);
+  ship.velocity = { x: 0, y: 0, z: 0 };
+  return game;
+}
+
+test('the shell opens only by pushing', () => {
+  const game = createGame();
+  run(game, 12);
+  assert.equal(game.state.phase, 'husk');
+  run(game, T.husk.pushSeconds + 0.5, { thrust: true });
+  assert.equal(game.state.phase, 'fly');
+});
+
+test('Give starts slowly, flows, and takes its light from the ship', () => {
+  const game = beside('ring-shelter', 60);
+  const before = game.state.light;
+  const rates = [];
+  run(game, 0.4, { give: true, brake: true }, ({ give }) => rates.push(give.rate));
+  assert.ok(rates.at(-1) > rates[0]);
+  assert.ok(game.state.light < before);
+  assert.ok(game.state.things['ring-shelter'].given > 0);
+  run(game, 3, { give: true, brake: true });
+  assert.ok(game.state.things['ring-shelter'].awake);
+});
+
+test('what is awake gives light back', () => {
+  const game = beside('ring-shelter', 40);
+  run(game, 3, { give: true, brake: true });
+  run(game, 3, { brake: true });
+  const low = game.state.light = 20;
+  run(game, 2, { brake: true });
+  assert.ok(game.state.light > low + 20);
+});
+
+test('running out of light is no failure: it wakes at the last shelter and keeps everything', () => {
+  const game = beside('ring-shelter', 40);
+  run(game, 3, { give: true, brake: true });
+  const awake = Object.entries(game.state.things).filter(([, now]) => now.awake).map(([id]) => id);
+  game.state.ship.position = { x: 4000, y: 300, z: 1200 };
+  game.state.light = 0.01;
+  run(game, 0.5);
+  assert.equal(game.state.phase, 'dormant');
+  run(game, T.dormant.fade + T.dormant.drift + T.dormant.wake + 0.2);
+  assert.equal(game.state.phase, 'fly');
+  assert.ok(distance(game.state.ship.position, game.things.get('ring-shelter').position) < T.rest.radius);
+  assert.ok(game.state.light > 40);
+  for (const id of awake) assert.ok(game.state.things[id].awake);
+});
+
+test('each time the light runs out, it lasts longer', () => {
+  const spent = (mercy) => {
+    const game = createGame({ start: 'moon' });
+    game.state.mercy = mercy;
+    const before = game.state.light;
+    run(game, 3);
+    return before - game.state.light;
+  };
+  assert.ok(spent(4) < spent(0) * 0.6);
+  assert.ok(spent(50) > 0, 'but it always matters');
+});
+
+test('a shelter can strengthen a part, once', () => {
+  const game = beside('ring-shelter', 20);
+  game.state.grown.leaves = 1;
+  run(game, 3, { give: true, brake: true });
+  const total = () => Object.values(game.state.grown).reduce((sum, level) => sum + level, 0);
+  const before = total();
+  for (let i = 0; i < 4; i++) { game.state.light = game.capacity(); run(game, 6, { give: true }); run(game, 1); }
+  assert.equal(total(), before + T.growth.stock);
+});
+
+test('growth is felt: roots push, leaves hold light, shields keep storms out', () => {
+  const rising = (list) => list.every((value, i) => i === 0 || value > list[i - 1]);
+  for (const list of [T.flight.topSpeed, T.light.capacity, T.shield.storm, T.shield.heat, T.growth.size]) assert.ok(rising(list));
+  const fastest = (roots) => {
+    const game = createGame({ start: 'ring' });
+    game.state.grown.roots = roots;
+    Object.assign(game.state.ship, { position: { x: 0, y: 3000, z: 0 }, yaw: 0, pitch: 0 });
+    let speed = 0;
+    run(game, 4, { thrust: true }, ({ ship }) => { speed = Math.max(speed, length(ship.velocity)); });
+    return speed;
+  };
+  assert.ok(fastest(2) > fastest(0) + 10);
+});
+
+test('burst and the call need their parts first', () => {
+  const game = createGame({ start: 'ring' });
+  game.step(1 / 60, { ...NONE, burst: true, pulse: true });
+  assert.ok(!game.events.some(({ type }) => type === 'burst' || type === 'pulse'));
+  game.state.grown.roots = game.state.grown.blossoms = 1;
+  game.step(1 / 60, { ...NONE, burst: true, pulse: true });
+  assert.ok(game.events.some(({ type }) => type === 'burst') && game.events.some(({ type }) => type === 'pulse'));
+});
+
+test('flight is the same at any frame rate', () => {
+  const fly = (rate) => {
+    const game = createGame({ start: 'ring' });
+    Object.assign(game.state.ship, { position: { x: 0, y: 3000, z: 0 }, yaw: 0, pitch: 0 });
+    for (let i = 0; i < 4 * rate; i++) game.step(1 / rate, { ...NONE, thrust: true, steerX: i < 2 * rate ? 0.6 : 0 });
+    return game.state.ship.position;
+  };
+  assert.ok(distance(fly(60), fly(30)) < 0.5);
+  assert.ok(distance(fly(60), fly(120)) < 4);
+});
+
+test('the ship is turned back from the star until all three places are finished', () => {
+  const game = createGame({ start: 'ring' });
+  assert.equal(game.isReady('star'), false);
+  const { position } = game.things.get('star');
+  game.state.ship.position = addScaled(position, { x: 0, y: 0, z: 1 }, 1700);
+  const nearest = [];
+  run(game, 25, { thrust: true }, ({ ship }) => nearest.push(distance(ship.position, position)));
+  assert.ok(Math.min(...nearest) > 1200);
+});
+
+test('saves are kept apart from Explore, and damage only means starting over', () => {
+  const kept = new Map([['universe-explorer.settings', '{"muted":true}']]);
+  const storage = { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value), removeItem: (key) => kept.delete(key) };
+  const saves = createSaves(storage);
+  assert.equal(saves.load(), null);
+  const game = beside('ring-shelter', 40);
+  saves.store(game.save());
+  assert.ok(createGame({ save: saves.load() }).state.things['husk-shelter'].awake);
+  assert.equal(saves.settings.getItem('universe-explorer.settings'), '{"muted":true}');
+  saves.settings.setItem('universe-explorer.settings', '{}');
+  assert.equal(kept.get('universe-explorer.settings'), '{"muted":true}');
+  assert.ok([...kept.keys()].filter((key) => key !== 'universe-explorer.settings').every((key) => key.startsWith('universe-explorer.voyage.')));
+  kept.set('universe-explorer.voyage.chapter-1', '{nonsense');
+  assert.equal(saves.load(), null);
+  saves.clear();
+  assert.equal(saves.load(), null);
+});
+
+test('the song is never finished', () => {
+  const MISSING = 74; // see VOYAGE.md
+  assert.equal(HUM.length, 8);
+  assert.ok(!HUM.some(([note]) => note >= MISSING));
+  const notes = (mood) => CHORDS[mood].flatMap(({ pedal, organ, choir, glass }) => [...pedal, ...organ, ...choir, ...glass]);
+  for (const mood of Object.keys(CHORDS)) assert.ok(!notes(mood).includes(MISSING), mood);
+  // Around a lost ship, no D at all.
+  for (const mood of ['ring', 'storm', 'rest', 'still']) assert.ok(notes(mood).every((note) => note % 12 !== MISSING % 12), mood);
+  const played = readFileSync(new URL('../../src/voyage/sound/index.js', import.meta.url), 'utf8');
+  assert.ok(!/\b74\b/.test(played));
+});
+
+test('as the light fades the music falls silent part by part, the lowest note last', () => {
+  const grown = { roots: 1, leaves: 1, shield: 1, blossoms: 1 };
+  const at = (light) => levelsOf({ grown, phase: 'fly', mood: 'open', light, flow: 0, quiet: 0 });
+  assert.ok(at(1).choir > 0.1 && at(0.3).choir === 0 && at(0.3).organ > 0);
+  assert.ok(at(0.1).organ === 0 && at(0.1).pedal > 0);
+});
+
+test('every line is from the poem, and short', () => {
+  const story = readFileSync(new URL('../../VOYAGE.md', import.meta.url), 'utf8').replaceAll('’', "'").replaceAll('‘', "'");
+  for (const line of Object.values(LINES).flat()) assert.ok(story.includes(line.replaceAll('’', "'").replace(/[,.!]$/, '')), line);
+});
+
+test('the rules use no page and no Three.js', () => {
+  const folder = new URL('../../src/voyage/rules/', import.meta.url);
+  for (const name of readdirSync(folder)) assert.ok(!/from 'three'|document\.|window\./.test(readFileSync(new URL(name, folder), 'utf8')), name);
+  assert.ok(THINGS.length > 15);
+});
