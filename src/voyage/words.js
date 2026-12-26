@@ -57,7 +57,7 @@ export function createWords(root) {
         if (teaching.done !== null) teaching.done += dt;
         const gone = teaching.done === null ? 0 : ease((teaching.done - 0.3) / 1);
         // After a while it is no longer pressing, but it stays readable.
-        lesson.style.opacity = (ease(teaching.age / 1.2) * (1 - gone) * (quiet ? 0 : 1) * (teaching.age > 14 ? 0.55 : 0.85)).toFixed(3);
+        lesson.style.opacity = (ease(teaching.age / 1.2) * (1 - gone) * (quiet ? 0 : 1) * (teaching.age > 14 ? 0.75 : 1)).toFixed(3);
         if (gone >= 1) { teaching = null; lesson.replaceChildren(); }
       }
       mouse.style.opacity = at && !quiet ? 0.55 : 0;

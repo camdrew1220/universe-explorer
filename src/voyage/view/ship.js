@@ -239,8 +239,8 @@ export function createShipView() {
       const burst = clamp(ship.burst * 3);
       const asleep = state.phase === 'dormant' ? 1 - vigor : 0;
       const resting = state.rest.at ? 0.72 : 0.42;
-      const spread = asleep ? 0.1 : resting * (1 - 0.86 * ship.thrust) + 0.05 + 0.35 * shown.flow;
-      pose.spread += ((burst ? 0 : spread) - pose.spread) * toward(dt, burst ? 9 : 2.6);
+      const spread = asleep ? 0.1 : resting * (1 - 0.86 * ship.thrust) + 0.05 + 0.35 * shown.flow + (state.rest.at ? 0.15 : 0.5) * ship.brake;
+      pose.spread += ((burst ? 0 : spread) - pose.spread) * toward(dt, burst ? 9 : 2.6 + 4 * ship.brake);
       pose.sway += ((0.22 + 0.2 * ship.thrust + 0.25 * burst) * (0.35 + 0.65 * vigor) * calmer - pose.sway) * toward(dt, 3);
       pose.clock += dt * (0.7 + 2.4 * ship.thrust + 5 * burst) * calmer;
       poseRoots(shown.roots);
@@ -253,7 +253,7 @@ export function createShipView() {
       leafSpots.forEach((leaf, i) => {
         const grownBy = clamp(have - i);
         const flutter = (0.09 * Math.sin(time * 2.1 + leaf.phase) + 0.07 * ship.thrust * Math.sin(time * 11 + leaf.phase * 3)) * calmer;
-        const back = 0.35 + leaf.lean * 0.6 + ship.thrust * 0.35 + shown.folded * 0.75 + flutter;
+        const back = 0.35 + leaf.lean * 0.6 + ship.thrust * 0.35 + shown.folded * 0.75 + flutter - 0.55 * ship.brake * (1 - shown.folded);
         direction.copy(leaf.out).multiplyScalar(Math.cos(back)).addScaledVector(OUT, Math.sin(back)).normalize();
         turn.setFromUnitVectors(UP, direction);
         scale.setScalar(Math.max(1e-4, grownBy * leaf.size * (1 - 0.25 * shown.folded)));

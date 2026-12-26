@@ -6,6 +6,7 @@ import { TUNING as T } from '../tuning.js';
 import { BLOSSOMS } from '../story.js';
 import { ECHOES, ghostAt } from '../rules/echoes.js';
 import { THINGS } from '../rules/map.js';
+import { capacityOf } from '../rules/growth.js';
 import { clamp, createRandom, smooth, toward } from '../rules/math.js';
 import { flowerGeometry, leafGeometry, merge, tubeGeometry } from './shapes.js';
 import { glowPoints, glowSprite, petalMaterial, SHARED } from './materials.js';
@@ -67,6 +68,26 @@ export function createEffects() {
   const side = new THREE.Vector3();
   const up = new THREE.Vector3();
   const ahead = new THREE.Vector3();
+  // The guide: when nothing has been woken for a while, a few sparks fly ahead along the way.
+  const GUIDES = 30;
+  const guides = glowPoints({ count: GUIDES, sizeMin: 2 });
+  group.add(guides.points);
+  const guide = { since: 0, t: Infinity, way: new THREE.Vector3(), far: 0 };
+  // Light on its way from one thing to another: out of the lost ship to the blossoms it waits for,
+  // and from each of them to the ship.
+  const LINES = 6;
+  const EACH = 46;
+  const strands = glowPoints({ count: LINES * EACH, sizeMin: 1.8 });
+  group.add(strands.points);
+  const flights = Array.from({ length: LINES }, () => ({ t: 9, from: new THREE.Vector3(), to: new THREE.Vector3() }));
+  let nextFlight = 0;
+  const send = (from, to) => { const one = flights[nextFlight++ % LINES]; one.t = 0; one.from.copy(v(BY_ID.get(from).position)); one.to.copy(v(BY_ID.get(to).position)); };
+  // Rest: what I gave comes back from the lights of the arch.
+  const BACK = 90;
+  const back = glowPoints({ count: BACK, sizeMin: 1.6 });
+  group.add(back.points);
+  const returning = Array.from({ length: BACK }, (_, i) => ({ t: i / BACK, a: random() * Math.PI, wide: random() - 0.5, size: 0.5 + random() }));
+  let filling = 0;
   let owed = 0;
   let flow = 0;
   let nextGrain = 0;
@@ -137,8 +158,19 @@ export function createEffects() {
   const budPlaces = { roots: new THREE.Vector3(), leaves: new THREE.Vector3(), shield: new THREE.Vector3(), blossoms: new THREE.Vector3() };
 
   // Echoes ------------------------------------------------------------------------------------
+  // A dark sheet between the world and the ghosts, so that nothing else is bright while one remembers.
+  const hush = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+    transparent: true, depthTest: false, depthWrite: false, uniforms: { uDark: { value: 0 } },
+    vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: 'uniform float uDark; void main() { gl_FragColor = vec4(0.004, 0.005, 0.012, uDark); }',
+  }));
+  hush.frustumCulled = false;
+  hush.visible = false;
+  hush.renderOrder = 20;
+  group.add(hush);
   const ghosts = Object.fromEntries(Object.entries(ECHOES).map(([id, echo], k) => [id, echo.ghosts.map((script, i) => {
-    const ghost = createGhost({ size: 9 * script.size / 1.5, color: script.color, density: 1.3, seed: 21 + k * 12 + i });
+    const ghost = createGhost({ size: 9 * script.size / 1.5, color: script.color, density: 2.2, seed: 21 + k * 12 + i, depthTest: false });
+    ghost.points.renderOrder = 21;
     ghost.points.visible = false;
     group.add(ghost.points);
     return { script, ghost };
@@ -148,7 +180,7 @@ export function createEffects() {
     group,
     budPlaces,
     get flow() { return flow; },
-    update({ state, dt, events, camera, shipView, reducedMotion, tone }) {
+    update({ state, dt, events, camera, shipView, reducedMotion, tone, stage }) {
       const time = SHARED.uTime.value;
       const { ship, give } = state;
 
@@ -218,6 +250,70 @@ export function createEffects() {
         stream.set(i, at.x, at.y, at.z, 1.55 * k, (0.95 - 0.1 * t) * k, (0.36 - 0.1 * t) * k, (give.bud ? 0.16 : 0.46) * (0.5 + grain.size * 0.8));
       });
       stream.done();
+      for (const event of events) {
+        if (event.type === 'passed') for (const to of event.to) send(event.from, to);
+        if (event.type === 'wake' && event.kind === 'blossom' && event.place === 'ring' && !state.things['ring-lost'].awake) send(event.id, 'ring-lost');
+      }
+      strands.points.visible = flights.some(({ t }) => t < 1.5);
+      if (strands.points.visible) {
+        flights.forEach((one, n) => {
+          one.t += dt / T.ring.flight;
+          for (let i = 0; i < EACH; i++) {
+            const t = one.t - i * 0.009;
+            if (t <= 0 || t >= 1) { strands.hide(n * EACH + i); continue; }
+            const e = t * t * (3 - 2 * t);
+            at.lerpVectors(one.from, one.to, e);
+            const swing = Math.sin(Math.PI * t);
+            at.y += swing * 26 + Math.sin(t * 14 + i * 0.4) * 2.5;
+            at.x += Math.cos(t * 14 + i * 0.4) * 2.5;
+            const k = (1 - i / EACH) * 2.4;
+            strands.set(n * EACH + i, at.x, at.y, at.z, 1.5 * k, 1.05 * k, 0.4 * k, (i ? 2.4 : 7) + 0.006 * at.distanceTo(camera.position));
+          }
+        });
+        strands.done();
+      }
+      const G = T.guide;
+      if (events.some(({ type }) => ['wake', 'finished', 'grown', 'rest', 'moved'].includes(type)) || give.on || state.rest.at || state.phase !== 'fly') guide.since = 0;
+      else guide.since += dt;
+      const onward = BY_ID.get(state.gleam.goal);
+      if (onward && guide.since > G.after && guide.t > G.every) {
+        guide.t = 0;
+        guide.far = goal.copy(v(onward.position)).sub(heart).length();
+        guide.way.copy(goal).normalize();
+      }
+      guide.t += dt;
+      guides.points.visible = guide.t < G.seconds;
+      if (guides.points.visible) {
+        for (let i = 0; i < GUIDES; i++) {
+          const t = Math.max(0, guide.t - i * 0.028); // one behind the other
+          const gone = Math.min(guide.far, 6 + G.speed * t * (1 + 0.25 * t));
+          const turnBy = t * 3.2 + i * 0.05;
+          at.copy(heart).addScaledVector(guide.way, gone);
+          at.x += Math.cos(turnBy) * 2.4;
+          at.y += Math.sin(turnBy) * 2.4;
+          const k = smooth(0, 0.3, t) * (1 - smooth(G.seconds * 0.6, G.seconds, guide.t)) * (1 - i / GUIDES) * 2;
+          guides.set(i, at.x, at.y, at.z, 1.5 * k, 1 * k, 0.45 * k, (i ? 1.5 : 4) + 0.012 * gone);
+        }
+        guides.done();
+      }
+      const from = state.rest.at && BY_ID.get(state.rest.at);
+      filling += ((from && from.kind === 'shelter' && !give.on && state.light < capacityOf(state) - 0.5 ? 1 : 0) - filling) * toward(dt, 4);
+      back.points.visible = filling > 0.01;
+      if (back.points.visible && from) {
+        const way = state.gleam.direction;
+        const flat = Math.hypot(way.x, way.z) || 1;
+        returning.forEach((grain, i) => {
+          grain.t = (grain.t + dt * (0.35 + 0.25 * grain.size)) % 1;
+          const e = grain.t * grain.t;
+          const across = Math.cos(grain.a) * 28;
+          at.set(from.position.x + (way.x / flat) * 52 - (way.z / flat) * across, from.position.y + Math.sin(grain.a) * 30 - 4, from.position.z + (way.z / flat) * 52 + (way.x / flat) * across);
+          at.lerp(heart, e);
+          at.y += Math.sin(Math.PI * e) * 5 * grain.wide;
+          const k = filling * smooth(0, 0.15, grain.t) * 1.5;
+          back.set(i, at.x, at.y, at.z, 1.5 * k, 0.95 * k, 0.4 * k, (1.1 - 0.75 * e) * (0.5 + 0.5 * grain.size));
+        });
+        back.done();
+      }
       leaving.position.copy(heart);
       leaving.material.uniforms.uPower.value = 0.85 * flow;
       landing.visible = flow > 0.01 && !nothing;
@@ -230,8 +326,9 @@ export function createEffects() {
         if (event.type === 'wake') {
           const entry = BY_ID.get(event.id);
           const rgb = entry.kind === 'lost' || entry.kind === 'blossom' ? BLOSSOMS[entry.place] ?? BLOSSOMS.mine : entry.kind === 'garden' ? BLOSSOMS.moon : [1, 0.76, 0.42];
-          if (entry.kind !== 'star') wave(v(entry.position), rgb, entry.kind === 'garden' ? 520 : 130, entry.kind === 'garden' ? 4 : 1.8, 1.1);
+          if (entry.kind !== 'star' && entry.kind !== 'lost') wave(v(entry.position), rgb, entry.kind === 'garden' ? 520 : 130, entry.kind === 'garden' ? 4 : 1.8, 1.1);
         }
+        if (event.type === 'full') wave(v(ship.position), BLOSSOMS.mine, 20, 1.2, 0.7);
         if (event.type === 'grown') wave(v(ship.position), BLOSSOMS.mine, 26, 1.4, 0.9);
         if (event.type === 'strike') {
           boltAge = 0;
@@ -258,6 +355,8 @@ export function createEffects() {
 
       updateBuds(state, dt, camera, shipView, time);
 
+      hush.material.uniforms.uDark.value = T.echo.dim * smooth(0, 1, stage);
+      hush.visible = stage > 0;
       for (const [id, list] of Object.entries(ghosts)) {
         const on = state.echo?.id === id;
         for (const { script, ghost } of list) {
@@ -268,7 +367,7 @@ export function createEffects() {
           ghost.points.position.set(position.x + now.position.x, position.y + now.position.y, position.z + now.position.z);
           ghost.points.rotation.y = Math.PI + (now.turn * Math.PI) / 180;
           ghost.uniforms.uSpread.value = now.spread;
-          ghost.uniforms.uLight.value = now.light * 1.25;
+          ghost.uniforms.uLight.value = now.light * T.echo.bright;
           ghost.uniforms.uLoose.value = 1 - smooth(0, 1, now.light);
         }
       }

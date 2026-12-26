@@ -170,9 +170,9 @@ export function createVoyageView(canvas, settings, events) {
       rig.update({ state, dt, size: ship.shown.size, reducedMotion, aspect: size.width / size.height });
       ship.root.updateMatrixWorld();
 
-      const frame = { state, dt, events: happened, camera, shipView: ship, reducedMotion, tone };
+      const frame = { state, dt, events: happened, camera, shipView: ship, reducedMotion, tone, stage: rig.stage };
       worlds.update(frame);
-      things.update({ state, dt, ready });
+      things.update({ state, dt, ready, events: happened });
       effects.update(frame);
 
       const blazing = worlds.worlds.star.uniforms.uBlaze.value;

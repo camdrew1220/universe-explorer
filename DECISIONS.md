@@ -569,3 +569,10 @@ Seven rounds of pictures, from Andromeda, the Tempest and the Cartwheel, out and
 - **The gleam leads to the next step** in this place, or else to the place the ship is facing, so any order works without a map.
 - **Lightning strikes a little ahead** of the ship and glows for more than a second first, so it is always seen and can be avoided.
 - **Placeholders:** all shapes, the clouds and light, the music (slow chords on the title's instruments) and every sound.
+- **After Cameron's first play (2026-12-26):**
+  - Nothing that looks like it wants light may ignore it. The ship in the ice still needs four frozen blossoms, because Cameron liked that step once it was clear. But each blossom now sends light to the ship and lights some of its flowers, and a ship that is given light too early passes it on, in sparks that fly to the blossoms still asleep. The ship in the storm no longer waits for the third shelter. The two seeds no longer wait for the garden, but the moon needs all three.
+  - Everything that sleeps and can be woken has the same slow, warm heartbeat, seen from far away. The frozen blossoms looked like any other ice, so each also stands in a tall thin ray of light. When nothing has been woken for a while, a few sparks fly ahead toward the next one.
+  - Beside a sleeping lost ship the words about Space come back until one has been woken.
+  - While a lost ship remembers, my ship is held, the camera steps away to the side, the rest of the world goes dark and the song starts over. Before, all of it could happen behind the player's back. Giving again shows it again.
+  - A shelter can be rested in from everywhere around it. Its arch stands 52 m from the resting place, and only 48 m counted, so S inside the arch did nothing.
+  - S stops the ship within a second and opens its roots and leaves, so the key always shows something. While resting, light streams in from the arch.
