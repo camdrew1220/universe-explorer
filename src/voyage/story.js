@@ -1,0 +1,40 @@
+// The words, the song and the lost ships. VOYAGE.md has the reasons.
+
+/** Lines from Tennyson's "Ulysses" (1842). Each is shown once. */
+export const LINES = Object.freeze({
+  waking: ['How dull it is to pause, to make an end,', 'To rust unburnish’d, not to shine in use!'],
+  growth: ['I am a part of all that I have met.'],
+  dormant: ['every hour is saved', 'From that eternal silence'],
+  garden: ['The lights begin to twinkle from the rocks'],
+  star: ['To follow knowledge like a sinking star,', 'Beyond the utmost bound of human thought.'],
+  end: ['’Tis not too late to seek a newer world.'],
+});
+
+/** A few words that teach a control the first time it is needed: [key, what it does]. */
+export const LESSONS = Object.freeze({
+  fly: ['W', 'hold to push'],
+  steer: ['mouse', 'or arrows to turn'],
+  give: ['Space', 'hold to give light'],
+  slow: ['S', 'slow down and rest'],
+  strengthen: ['Space', 'give, to grow'],
+  burst: ['Shift', 'burst'],
+  pulse: ['E', 'call to what is hidden'],
+});
+
+/** What every lost ship hums: [MIDI note, beats]. It stops too soon, on purpose. Read VOYAGE.md before touching it. */
+export const HUM = Object.freeze([[62, 1], [69, 1], [71, 0.5], [69, 0.5], [66, 1], [67, 1], [64, 1], [73, 3]]);
+export const HUM_BEAT_SECONDS = 1;
+
+/** The part of the sky with no stars in it. Every lost ship faces it. */
+export const DARK = Object.freeze({ x: 0, y: 0, z: 1 });
+
+/** Blossom colors, linear RGB. A star has the color of the ship it was. */
+export const BLOSSOMS = Object.freeze({
+  mine: [1, 0.52, 0.24],
+  husk: [0.55, 0.75, 1], // the great ship that carried me
+  ring: [1, 0.76, 0.2], // never became a star
+  storm: [0.72, 0.5, 1],
+  sheltered: [1, 0.5, 0.72], // the one it turned back for
+  moon: [0.4, 0.95, 0.8],
+  star: [1, 0.3, 0.13], // the Sinking Star was this one
+});

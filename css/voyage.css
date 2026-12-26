@@ -1,0 +1,33 @@
+/* Voyage only; loaded when it is chosen. Almost no text, so what there is stays small and slow. */
+@font-face { font-family: Marcellus; font-weight: 400; font-display: block; src: url("../assets/ui/fonts/marcellus-latin-400-normal.woff2") format("woff2"); }
+
+.voyage #view { cursor: none; }
+.voyage #ui.is-paused { pointer-events: auto; background: rgb(3 3 6 / .55); }
+.is-voyage { font-family: Marcellus, Georgia, serif; color: #f6e9d2; }
+.is-voyage p { margin: 0; }
+.is-voyage .poem {
+  position: absolute; left: 0; right: 0; bottom: 17vh; padding: 0 24px; text-align: center;
+  font-size: clamp(16px, 2.5vmin, 25px); line-height: 1.65; letter-spacing: .045em; text-shadow: 0 0 .9em #000, 0 0 .3em rgb(0 0 0 / .8);
+}
+.is-voyage .poem span { display: block; opacity: 0; }
+.is-voyage .lesson {
+  position: absolute; left: 0; right: 0; bottom: 8vh; text-align: center; opacity: 0;
+  font-size: clamp(14px, 1.9vmin, 19px); letter-spacing: .05em; text-shadow: 0 0 .8em #000, 0 0 .3em rgb(0 0 0 / .8);
+}
+.is-voyage kbd {
+  font: inherit; display: inline-block; min-width: 1.9em; padding: .1em .55em; margin-right: .35em; border: 1px solid rgb(246 233 210 / .5); border-radius: .35em;
+}
+.is-voyage .mouse {
+  position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: #ffe2ae; opacity: 0; box-shadow: 0 0 9px 2px rgb(255 200 120 / .55);
+}
+#ui .voyage-menu {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; gap: 4px; justify-items: center;
+}
+#ui .voyage-menu[hidden] { display: none; }
+#ui .voyage-menu button {
+  min-height: 44px; padding: 8px 24px; background: none; border: 0; border-radius: 4px; color: inherit; font: inherit; font-size: 20px; letter-spacing: .05em;
+  opacity: .72; cursor: pointer; text-shadow: 0 0 10px #000;
+}
+#ui .voyage-menu button:is(:hover, :focus-visible) { opacity: 1; }
+#ui .voyage-menu button:focus-visible { outline: 1px solid rgb(246 233 210 / .5); }
+.is-voyage .rate { position: absolute; right: 14px; top: 10px; font: 12px/1 system-ui, sans-serif; opacity: .6; }

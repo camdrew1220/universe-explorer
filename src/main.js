@@ -119,9 +119,21 @@ function start() {
   if (params.has('bench')) import('./bench/index.js').then(({ createBench }) => { ctx.bench = createBench(ctx, benchOptions(params)); });
 }
 
-try {
-  start();
-} catch (error) {
+/** ?voyage is a separate story game. Explore is not started at all, so it uses no memory meanwhile. */
+function startVoyage(params) {
+  const elements = { canvas: document.getElementById('view'), root: document.getElementById('ui'), boot, params };
+  import('./voyage/index.js').then((voyage) => voyage.startVoyage(elements)).catch(cannotStart);
+}
+
+function cannotStart(error) {
   console.error(error);
   boot.textContent = 'Universe Explorer could not start 3D graphics. Try a current version of Chrome or Safari with hardware acceleration turned on.';
+}
+
+try {
+  const params = new URLSearchParams(location.search);
+  if (params.has('voyage')) startVoyage(params);
+  else start();
+} catch (error) {
+  cannotStart(error);
 }
