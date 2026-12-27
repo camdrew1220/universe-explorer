@@ -25,7 +25,7 @@ const three = ({ x, y, z }) => new THREE.Vector3(x, y, z);
 const CENTER = three(STORM.center);
 const TO_STAR = three(STAR.center).sub(CENTER).normalize();
 /** Share of the picture's width that the clouds are drawn with, and the most steps along a ray. */
-const LEVELS = { low: { share: 0.5, steps: 40 }, medium: { share: 0.42, steps: 52 }, high: { share: 0.42, steps: 64 } };
+const LEVELS = { low: { share: 0.5, steps: 52 }, medium: { share: 0.45, steps: 60 }, high: { share: 0.45, steps: 72 } };
 
 /** Seen from above: how far each spot is from the open way. */
 function paintWay() {
@@ -88,8 +88,11 @@ const MARCH = `
     if (blocked) until = solid;
     if (until <= from) { outColor = vec4(0.0); return; }
 
-    float jitter = weave(gl_FragCoord.xy);
-    float t = from + jitter * 14.0, light = 1.0, uneven = 0.84 + 0.32 * weave(gl_FragCoord.yx + 37.0); // uneven steps, so that no contour lines appear
+    // Uneven steps, so that no contour lines appear: nine different ones, over and over, which the
+    // nine reads below take out again without a trace.
+    int cell = (int(gl_FragCoord.x) % 3) + 3 * (int(gl_FragCoord.y) % 3);
+    float jitter = (float(int[9](1, 6, 4, 8, 3, 0, 5, 2, 7)[cell]) + 0.5) / 9.0;
+    float t = from + jitter * 14.0, light = 1.0, uneven = 0.84 + 0.32 * (float(int[9](4, 0, 7, 2, 6, 3, 1, 8, 5)[cell]) + 0.5) / 9.0;
     vec3 sum = vec3(0.0);
     for (int i = 0; i < 80; i++) {
       if (i >= uSteps || t > until || light < 0.015) break;
@@ -152,7 +155,7 @@ export function createStorm() {
   const uniforms = {
     uNoise: SHARED.uNoise, uTime: SHARED.uTime, uWay: { value: paintWay() }, uWide: { value: 0 }, uTall: { value: 1 },
     uBack: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, uStarWay: { value: TO_STAR }, uSolid: { value: null },
-    uDeep: { value: new THREE.Color(0.03, 0.013, 0.085) }, uBody: { value: new THREE.Color(0.15, 0.075, 0.33) }, uLit: { value: new THREE.Color(0.95, 0.42, 0.62) },
+    uDeep: { value: new THREE.Color(0.016, 0.007, 0.05) }, uBody: { value: new THREE.Color(0.15, 0.075, 0.33) }, uLit: { value: new THREE.Color(0.95, 0.42, 0.62) },
     uFlash: { value: Array.from({ length: FLASHES + 1 }, () => new THREE.Vector4()) }, uShip: { value: new THREE.Vector4() },
     uCalm: { value: 0 }, uGloom: { value: 0 }, uSteps: { value: 48 },
   };
@@ -191,8 +194,16 @@ export function createStorm() {
     uniforms: { uPicture: { value: picture.texture }, uTexel: { value: new THREE.Vector2() }, uDepth: { value: 0 } },
     vertexShader: 'varying vec2 vUv2; uniform float uDepth; void main() { vUv2 = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, uDepth, 1.0); }',
     fragmentShader: `varying vec2 vUv2; uniform sampler2D uPicture; uniform vec2 uTexel;
-      void main() { // four soft reads take out the grain of the steps
-        gl_FragColor = 0.25 * (texture2D(uPicture, vUv2 + uTexel * 0.75) + texture2D(uPicture, vUv2 - uTexel * 0.75) + texture2D(uPicture, vUv2 + uTexel * vec2(0.75, -0.75)) + texture2D(uPicture, vUv2 + uTexel * vec2(-0.75, 0.75)));
+      void main() { // the pattern of uneven steps repeats every three pixels: nine reads take it out
+        // Reads with more cloud count for more, or the sky would shine through along every solid edge.
+        vec4 sum = vec4(0.0);
+        float all_ = 0.0;
+        for (int i = 0; i < 9; i++) {
+          vec4 one = texture2D(uPicture, vUv2 + uTexel * vec2(float(i % 3) - 1.0, float(i / 3) - 1.0));
+          sum += one * (0.03 + one.a);
+          all_ += 0.03 + one.a;
+        }
+        gl_FragColor = sum / all_;
       }`,
   }));
   over.frustumCulled = false;
@@ -210,8 +221,8 @@ export function createStorm() {
       uniforms.uCalm.value = calmed;
       uniforms.uTall.value = 1 - 0.6 * smooth(1700, 3000, far); // they rise as I come near, and from the Husk they leave the star free
       uniforms.uWide.value += ((staged ? 170 : 0) - uniforms.uWide.value) * (staged ? 1 : toward(dt, 2));
-      uniforms.uBody.value.setRGB(0.15 + 0.12 * calmed, 0.075 + 0.07 * calmed, 0.33 + 0.02 * calmed);
-      uniforms.uLit.value.setRGB(0.95 + 0.25 * calmed, 0.42 + 0.22 * calmed, 0.62);
+      uniforms.uBody.value.setRGB(0.075 + 0.05 * calmed, 0.034 + 0.035 * calmed, 0.17 + 0.03 * calmed);
+      uniforms.uLit.value.setRGB(0.62 + 0.25 * calmed, 0.24 + 0.16 * calmed, 0.42 + 0.02 * calmed);
       const flashes = uniforms.uFlash.value;
       const { strike } = state;
       if (strike) flashes[FLASHES].set(strike.position.x - CENTER.x, strike.position.y - CENTER.y, strike.position.z - CENTER.z, 0);

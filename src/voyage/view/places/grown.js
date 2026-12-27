@@ -78,9 +78,9 @@ export function barkMaterial({ tint = [0.2, 0.13, 0.09], rim = [0.2, 0.09, 0.05]
   return grown({
     tint, rough: 0.86, rim, smooth: true, fiber: true, side,
     shape: `
-      vec3 woodAt = vFiber * vec3(0.4, 0.035, 0.4);
+      vec3 woodAt = vFiber * vec3(0.62, 0.05, 0.62);
       ${relief('grain(at).b * 0.75 + grain(at * vec3(2.9, 2.0, 2.9) + 0.3).b * 0.4', 'woodAt', '0.02', '1.5')}
       vec4 wood = grain(woodAt), woodFine = grain(woodAt * vec3(2.9, 2.0, 2.9) + 0.3);`,
-    paint: 'float furrow = smoothstep(0.25, 0.62, wood.b * 0.65 + woodFine.b * 0.35); diffuseColor.rgb *= 0.22 + 1.15 * furrow; roughnessFactor = 0.95 - 0.25 * furrow;',
+    paint: 'float furrow = smoothstep(0.3, 0.66, wood.b * 0.6 + woodFine.b * 0.4); diffuseColor.rgb *= 0.07 + 1.3 * furrow; roughnessFactor = 0.95 - 0.25 * furrow;',
   });
 }

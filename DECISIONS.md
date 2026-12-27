@@ -628,3 +628,18 @@ Seven rounds of pictures, from Andromeda, the Tempest and the Cartwheel, out and
 - **The choice comes after Begin, and Explore is chosen already.** Enter twice, or Begin and one click, still leads to Explore. Skip and a click anywhere also lead to the choice, so nobody misses Voyage. Esc goes back.
 - **The two lines:** “The real universe, at its true size.” and “A story about a small ship and its light.” They say what each is and leave the story alone.
 - **Explore is otherwise unchanged.** Its audio only gained `fadeOut`, which the title uses on the way to Voyage. “Back to the title” in Voyage's menu loads the page without `?voyage`.
+
+## Voyage: the five places
+
+- **One light and one material for each place,** so a single glance says where you are: red light through dark wood, pale gold through clear ice, violet clouds lit from inside, black glass with only my own light in it, and a dying fire. Shapes alone had left them looking related.
+- **The shell is cut, not modeled.** The cracks are holes made in the shader, so their edges are ragged at any distance and have real thickness. It is close and dark, and the brightest thing in it is what comes in from outside.
+- **The rings have depth from three sizes of ice:** blocks to steer around, small pieces that slide past, and gold dust. Blocks are clear with pale faces, so they are seen against the dust and against the dark.
+- **The storm is real clouds with volume,** not a painted ball. Lightning lights the towers around it, not the whole sky, so its place and distance can be read. The towers sink when seen from afar, so the star stays free in the view from the Husk.
+- **Clouds are drawn at half size with fewer steps than Explore uses,** and not refined at rest. The storm is the hardest part to fly, so quick controls win there.
+- **The moon has no light of its own.** Its ground mirrors only lamps, in thin bands of color like oil on water. Waking the garden is then the moment the moon is seen for the first time.
+- **What can be given light stays plain:** sleeping things keep their glow and their free space, and nothing in the scenery uses the gold of my own light as a point.
+- **The sky holds no stars toward the dark,** and the gas thins out that way too. Nothing points this out.
+- **Reduced motion** keeps every place and calms the dust and the lightning.
+- **Measured on Cameron's MacBook (M2 Pro, High, 3024 by 1720, Chromium, 2026-12-27):** half of all frames take less than 6.5 to 12 ms and 99 of 100 less than 15 ms, in every place. The storm is the slowest at 12, then the rings at 10. So 60 fps holds at full sharpness and nothing had to be cut.
+- **Shaders are prepared for the picture they are drawn into.** They had been prepared for the screen, which needs other ones, so each was made again when first seen: a quarter of a second as the last arch appeared.
+- **Pictures had been darker than the game.** The tools stepped the game without drawing it, so the eased light lagged behind. Skipped time is now handed to the next drawn frame, and all brightness was tuned again after that.

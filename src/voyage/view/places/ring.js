@@ -11,7 +11,7 @@ import { DUST, DUST_OVER, iceGeometry, iceMaterial } from './ice.js';
 
 const three = ({ x, y, z }) => new THREE.Vector3(x, y, z);
 const TO_STAR = three(STAR.center).sub(three(RING.center)).normalize();
-const SHINE = new THREE.Color(0.42, 0.66, 1);
+const SHINE = new THREE.Color(0.25, 0.41, 0.64);
 const VARYINGS = 'varying vec3 vAt, vWorldAt;';
 const VERTEX = `${VARYINGS} void main() { vAt = position; vec4 at = modelMatrix * vec4(position, 1.0); vWorldAt = at.xyz; gl_Position = projectionMatrix * viewMatrix * at; }`;
 
@@ -95,7 +95,7 @@ export function createRing() {
         float rim = pow(1.0 - facing, 3.2);
         lit += rim * (uShine * 0.55 + uKey * vec3(1.0, 0.86, 0.7) * 1.5 * smoothstep(-0.35, 0.5, sun));
         vec4 hidden = dustOver(cameraPosition, vWorldAt);
-        gl_FragColor = vec4(lit * (1.0 - hidden.w) + hidden.rgb, 1.0);
+        gl_FragColor = vec4(lit * 0.72 * (1.0 - hidden.w) + hidden.rgb, 1.0);
       }`,
   }));
   planet.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), up);
@@ -165,7 +165,7 @@ export function createRing() {
           float thick = exp(-abs(high) / 34.0) * smoothstep(1100.0, 900.0, r) * smoothstep(470.0, 580.0, r);
           if (thick > 0.01) {
             float cloud = smoothstep(0.3, 0.72, grain(at * vec3(0.0021) + vec3(uTime * 0.0008, 0.0, 0.0)).b * 0.7 + grain(TURN_A * at * 0.0083).b * 0.3);
-            float k = 1.0 - exp(-thick * (0.15 + 1.7 * cloud) * stride * 0.0021 * uDustPower);
+            float k = 1.0 - exp(-thick * (0.15 + 1.7 * cloud) * stride * 0.0021 * uDustPower * 0.8);
             float past = pastWorld(at, uStarWay);
             sum += light * k * (dustLight(way, at + uRingAt) * (0.12 + 0.88 * past) + uShine * 0.07);
             light *= 1.0 - k;
@@ -225,7 +225,7 @@ export function createRing() {
       const inside = far < RING.reach * 1.5 ? 1 : 0;
       power += (inside - power) * toward(dt || 1, 0.8);
       DUST.uDustPower.value = power;
-      DUST.uDust.value.copy(tone.dust).multiplyScalar(1.15);
+      DUST.uDust.value.copy(tone.dust).multiplyScalar(0.55);
       DUST.uShine.value.copy(SHINE).lerp(tone.shine, power);
       haze.visible = power > 0.01;
       if (haze.visible) haze.material.uniforms.uBack.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);

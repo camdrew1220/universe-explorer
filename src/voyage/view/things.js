@@ -81,7 +81,7 @@ function shelter(entry, i) {
       lamps.done();
       built.glow(shine);
       key.set(0.03 + 1.5 * lit, 0.1 + 0.9 * clamp(shine));
-      glow.material.uniforms.uPower.value = 0.1 * lit;
+      glow.material.uniforms.uPower.value = 0.07 * lit;
     },
   };
 }
