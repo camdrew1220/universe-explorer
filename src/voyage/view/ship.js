@@ -116,7 +116,9 @@ export function createShipView() {
       leaves.uniforms.uClock.value = pose.clock * 0.9 + time * 0.25 * calmer;
       leaves.uniforms.uGust.value = 0.2 + 0.55 * ship.thrust + 0.7 * burst;
       leaves.uniforms.uFold.value = shown.folded - 0.9 * ship.brake * (1 - shown.folded) - 0.35 * shown.flow;
-      const green = (0.22 + 0.7 * vigor * flicker) * (1 + 0.9 * flow + 1.6 * bloomed) + 1.6 * picked.leaves;
+      // Before the open star it is a dark shape, and comes back slowly in the night after it.
+      const dusk = state.phase === 'blaze' ? 1 - 0.8 * smooth(1, 4, state.since) : state.phase === 'dark' ? 0.2 + 0.5 * smooth(2, 14, state.since) : state.phase === 'end' ? 0.7 : 1;
+      const green = dusk * (0.22 + 0.7 * vigor * flicker) * (1 + 0.9 * flow + 1.6 * bloomed) + 1.6 * picked.leaves;
       leaves.uniforms.uGlow.value.setRGB(green * 1.05, green, green * 0.7);
       leaves.uniforms.uVein.value.setRGB(0.5, 0.34, 0.08).multiplyScalar(0.35 * vigor + 0.9 * flow + 0.6 * bloomed + picked.leaves);
 

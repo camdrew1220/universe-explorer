@@ -527,9 +527,10 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     }
     const gift = Boolean(here) && isGift(BY_ID.get(here));
     if (here && !gift && state.safe !== here) { state.safe = here; emit('save'); }
-    if (!here || input.thrust || state.echo || (now.at !== here && length(ship.velocity) > (input.brake ? T.rest.brakeSpeed : T.rest.speed))) {
+    if (!here || input.thrust || state.echo || (state.time < now.again && !input.brake) || (now.at !== here && length(ship.velocity) > (input.brake ? T.rest.brakeSpeed : T.rest.speed))) {
       if (now.at) {
         emit('leave', { id: now.at });
+        now.again = state.time + T.rest.again; // letting go of W for a moment on the way out is not a wish to stay
         for (const id of ['strengthen', 'pick']) takeBack(id);
       }
       now.at = null;

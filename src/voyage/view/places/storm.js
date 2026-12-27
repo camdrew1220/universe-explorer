@@ -120,7 +120,9 @@ const MARCH = `
       if (t < 900.0) deep -= (1.0 - textureLod(uNoise, TURN_B * p * 0.027 - vec3(0.0, uTime * 0.003, 0.0), clamp(t * 0.005 - 0.7, 0.0, 4.0)).g) * 30.0 * smoothstep(900.0, 300.0, t) * smoothstep(60.0, 0.0, deep);
       if (t < 260.0) deep -= (1.0 - textureLod(uNoise, TURN_A * p * 0.083 + vec3(0.0, uTime * 0.006, 0.0), clamp(t * 0.012 - 0.7, 0.0, 3.0)).g) * 11.0 * smoothstep(260.0, 90.0, t) * smoothstep(40.0, 0.0, deep);
       stride = (7.0 + (t - from) * 0.021 + from * 0.005) * uneven;
-      float thick = smoothstep(-2.0, 30.0, deep) * 0.03;
+      float thick = smoothstep(-2.0, 30.0, deep) * 0.03 * (0.14 + 0.86 * smoothstep(30.0, 230.0, t)); // thin right around the eye, so that from inside its shapes still show
+      // Deep inside there are hollows and thicker banks, so that flying through it is never one flat color.
+      thick *= mix(1.0, 0.06 + 2.1 * smoothstep(0.36, 0.68, mid.r * 0.7 + mid.b * 0.3), smoothstep(20.0, 90.0, deep) * smoothstep(800.0, 200.0, t));
       if (thick > 0.0003) {
         float k = 1.0 - exp(-(thick + mist) * stride);
         // Toward the star: how much cloud stands in between.
@@ -191,19 +193,23 @@ export function createStorm() {
   });
   const over = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    uniforms: { uPicture: { value: picture.texture }, uTexel: { value: new THREE.Vector2() }, uDepth: { value: 0 } },
+    uniforms: { uPicture: { value: picture.texture }, uSolid: { value: solids.texture }, uTexel: { value: new THREE.Vector2() }, uDepth: { value: 0 } },
     vertexShader: 'varying vec2 vUv2; uniform float uDepth; void main() { vUv2 = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, uDepth, 1.0); }',
-    fragmentShader: `varying vec2 vUv2; uniform sampler2D uPicture; uniform vec2 uTexel;
+    fragmentShader: `varying vec2 vUv2; uniform sampler2D uPicture, uSolid; uniform vec2 uTexel;
       void main() { // the pattern of uneven steps repeats every three pixels: nine reads take it out
-        // Reads with more cloud count for more, or the sky would shine through along every solid edge.
-        vec4 sum = vec4(0.0);
-        float all_ = 0.0;
+        // Beside something solid, reads with more cloud count for more, or the sky would shine through along
+        // its edge. Anywhere else that would turn the soft edges of the clouds into steps.
+        vec4 plain_ = vec4(0.0), sum = vec4(0.0);
+        float all_ = 0.0, solid = 0.0;
         for (int i = 0; i < 9; i++) {
-          vec4 one = texture2D(uPicture, vUv2 + uTexel * vec2(float(i % 3) - 1.0, float(i / 3) - 1.0));
+          vec2 at = vUv2 + uTexel * vec2(float(i % 3) - 1.0, float(i / 3) - 1.0);
+          vec4 one = texture2D(uPicture, at);
+          solid = max(solid, texture2D(uSolid, at).r);
+          plain_ += one;
           sum += one * (0.03 + one.a);
           all_ += 0.03 + one.a;
         }
-        gl_FragColor = sum / all_;
+        gl_FragColor = solid > 0.0 ? sum / all_ : plain_ / 9.0;
       }`,
   }));
   over.frustumCulled = false;

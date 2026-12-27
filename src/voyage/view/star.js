@@ -52,15 +52,17 @@ const SURFACE = `${GRAIN}${VARYINGS}
     float threads = pow(smoothstep(0.72, 1.0, mid.a), 2.0) * 0.6 + pow(smoothstep(0.76, 1.0, small.a), 2.0) * 0.5 + 0.2 * smoothstep(0.8, 1.0, tiny.a);
 
     // Cooling plates, cracked, that spread as it sinks. Their torn edges are the hottest of all.
-    float cold = grain(p * 0.3 + vec3(0.3, slow * 0.8, 0.1)).b * 0.62 + broad.r * 0.3 + (small.b - 0.5) * 0.16 + (tiny.b - 0.5) * 0.05;
-    float limit = 0.405 + 0.15 * uHeat;
-    float plates = smoothstep(limit, limit + 0.022, cold);
-    float torn = exp(-abs(cold - limit + 0.004) / 0.009) + 0.35 * exp(-max(0.0, limit - cold) / 0.05) * (1.0 - plates);
-    float deep = smoothstep(limit, limit + 0.2, cold); // toward the middle of a plate
-    float cracks = pow(smoothstep(0.9, 1.0, small.a), 2.0) + 0.7 * pow(smoothstep(0.93, 1.0, tiny.a), 2.0);
+    // Many small ones around a few large, and the fire dims toward them, or they look like land on a globe.
+    float cold = grain(p * 0.3 + vec3(0.3, slow * 0.8, 0.1)).b * 0.5 + broad.r * 0.24 + (mid.b - 0.5) * 0.3 + (small.b - 0.5) * 0.34 + (tiny.b - 0.5) * 0.2 + 0.08;
+    float limit = 0.362 + 0.15 * uHeat;
+    float plates = smoothstep(limit - 0.01, limit + 0.075, cold);
+    float cooling = smoothstep(limit - 0.15, limit, cold);
+    float torn = 0.6 * exp(-abs(cold - limit + 0.004) / 0.012) * (0.3 + 0.9 * tiny.r);
+    float deep = smoothstep(limit, limit + 0.26, cold); // toward the middle of a plate
+    float cracks = pow(smoothstep(0.84, 1.0, mid.a), 2.0) * 1.2 + pow(smoothstep(0.86, 1.0, small.a), 2.0) + 0.7 * pow(smoothstep(0.9, 1.0, tiny.a), 2.0);
 
     float limb = 0.42 + 0.58 * pow(facing, 0.6);
-    float heat = (0.04 + 0.62 * pow(fire, 1.35) + 0.5 * threads) * (0.62 + 0.8 * uHeat);
+    float heat = (0.04 + 0.62 * pow(fire, 1.35) + 0.5 * threads) * (0.62 + 0.8 * uHeat) * (1.0 - 0.5 * cooling);
     vec3 c = ember(heat * limb * 1.12) * (0.12 + 1.5 * uHeat);
     vec3 crust = vec3(0.011, 0.005, 0.005) * (0.4 + 1.3 * small.b) * (0.4 + 0.6 * facing) + ember(0.24 + 0.3 * uHeat) * cracks * (0.08 + 0.9 * uHeat) * (1.0 - 0.7 * deep);
     c = mix(c, crust, plates);

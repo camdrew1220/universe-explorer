@@ -36,7 +36,7 @@ export function grown({ uniforms = {}, head = '', shape = '', paint = '', light 
       .replace('#include <lights_physical_fragment>', `${paint}\n#include <lights_physical_fragment>`)
       .replace('#include <opaque_fragment>', `${light}\n#include <opaque_fragment>`);
   };
-  material.customProgramCacheKey = () => `${fiber}` + head + shape + paint + light;
+  material.customProgramCacheKey = () => `${fiber}${smooth}` + head + shape + paint + light;
   return material;
 }
 
@@ -52,9 +52,9 @@ export const relief = (height, at, step, strength) => `{
 }`;
 
 /** Weathered stone in layers. @param ember fire in its cracks, 0 to 1, in `userData.uniforms.uEmber` */
-export function stoneMaterial({ tint = [0.3, 0.26, 0.34], rim = [0, 0, 0], pale = [0.6, 0.52, 0.66], ember = [0, 0, 0], scale = 0.09 } = {}) {
+export function stoneMaterial({ tint = [0.3, 0.26, 0.34], rim = [0, 0, 0], pale = [0.6, 0.52, 0.66], ember = [0, 0, 0], scale = 0.09, smooth = false } = {}) {
   return grown({
-    tint, rough: 0.9, rim,
+    tint, rough: 0.9, rim, smooth,
     uniforms: { uPale: { value: new THREE.Color(...pale) }, uEmber: { value: new THREE.Color(...ember) } },
     head: 'uniform vec3 uPale, uEmber;',
     shape: `

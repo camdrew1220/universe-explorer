@@ -68,7 +68,7 @@ const towardHusk = normalize(add(flat(sub(HUSK.center, STAR.center)), vec(0, -0.
 export const THINGS = Object.freeze([
   { id: 'husk-shelter', kind: 'shelter', place: 'husk', position: vec(120, 26, -400), stock: 0 },
 
-  { id: 'ring-shelter', kind: 'shelter', place: 'ring', position: ringSpot(0, 1110, 10) },
+  { id: 'ring-shelter', kind: 'shelter', place: 'ring', position: ringSpot(43, 1130, 10) },
   { id: 'ring-1', kind: 'blossom', place: 'ring', position: ringSpot(20, 880, 24) },
   { id: 'ring-2', kind: 'blossom', place: 'ring', position: ringSpot(44, 700, -26) },
   { id: 'ring-3', kind: 'blossom', place: 'ring', position: ringSpot(68, 860, 34) },
