@@ -147,10 +147,18 @@ export const TUNING = {
     blaze: 17.5, // seconds of its last light, with the ship it was
     song: 5, // seconds into it when the ship inside begins to hum
     push: 105, // how hard that light pushes my ship back, so that all of the star is seen
-    dark: 5, // seconds of darkness before the far galaxy begins to rise
-    rise: 17, // seconds it takes to come out from behind the dead star
-    end: 26, // seconds from the dark to the end of the chapter
+    dark: 5, // seconds of darkness before the ship moves again
+    eyes: [2.5, 21], // seconds into the dark in which the far galaxy comes out, as stars do for eyes that get used to the night
+    beside: 0.21, // how far beside the edge of the star it stands, in radians
+    line: 10, // seconds into the dark until the poem's last line
+    end: 26, // seconds more until the ship flies off
   },
+
+  /** The end of the chapter, in seconds. My ship flies off while its song's last note sounds. */
+  finale: { push: 48, flies: 8.5, fade: 4, wait: 1, card: 5.5, leaves: 1.4 },
+
+  /** The name of an area, each time I come in. `leave`: how far outside its edge (1) I am when I have left it. */
+  area: { leave: 1.12, nearer: 0.12, first: 5, wait: 0.6, comes: 1.1, holds: 3, goes: 1.4 },
 
   /** Each time the light runs out it lasts a little longer, until something new wakes. Nobody gets stuck. */
   mercy: { each: 0.15, most: 0.8 },

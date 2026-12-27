@@ -29,6 +29,7 @@ async function playByKeys(page, order, seconds = 3600) {
     const finished = [];
     const lines = new Set();
     const lessons = new Set();
+    const areas = new Set();
     let dormant = 0;
     voyage.heard = (event) => { if (event.type === 'finished') finished.push(event.place); if (event.type === 'dormant') dormant += 1; };
     for (let i = 0; state.phase !== 'end' && state.time < seconds; i++) {
@@ -42,13 +43,14 @@ async function playByKeys(page, order, seconds = 3600) {
       if (input.pulse) tap('KeyE');
       voyage.step(1 / 30, i % 240 === 0);
       if (i % 30 === 0) {
-        const { line, lesson } = voyage.words.showing;
+        const { line, lesson, area } = voyage.words.showing;
         if (line) lines.add(line);
         if (lesson) lessons.add(lesson);
+        if (area) areas.add(area);
       }
       if (i % 600 === 0) await new Promise((resolve) => { setTimeout(resolve); });
     }
-    return { phase: state.phase, minutes: state.time / 60, finished, dormant, lines: [...lines], lessons: [...lessons], grown: state.grown };
+    return { phase: state.phase, minutes: state.time / 60, finished, dormant, lines: [...lines], lessons: [...lessons], areas: [...areas], grown: state.grown };
   }, { order, seconds });
 }
 
@@ -60,7 +62,13 @@ try {
     const result = await playByKeys(page, isOrder ? what.split(',') : ['moon', 'ring', 'storm']);
     console.log(JSON.stringify(result));
     assert.equal(result.phase, 'end');
+    // The ship flies off, the picture goes dark, the last words show, and the title comes back.
+    assert.ok(await page.evaluate(() => { for (let i = 0; i < 600 && !voyage.words.showing.over; i++) voyage.step(1 / 30, i % 30 === 0); return voyage.words.showing.over; }));
+    assert.ok(await page.getByText('End of Chapter 1').isVisible());
+    await page.evaluate(() => { for (let i = 0; i < 300; i++) voyage.step(1 / 30, false); });
+    await page.waitForFunction(() => location.search === '' && globalThis.explorer?.loop, null, { timeout: 60000 });
     if (isOrder) {
+      assert.deepEqual([...result.areas].sort(), ['husk', 'moon', 'ring', 'star', 'storm']);
       assert.deepEqual(result.finished, what.split(','));
       assert.deepEqual(result.lines.filter((id) => id !== 'dormant'), ['waking', 'growth', 'garden', 'star', 'end'].sort((a, b) => result.lines.indexOf(a) - result.lines.indexOf(b)));
     }

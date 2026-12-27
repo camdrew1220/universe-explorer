@@ -36,8 +36,9 @@ function freshState() {
     safe: null, // the last shelter
     mercy: 0, // times the light ran out since something new woke
     crack: 0,
-    far: null, // the way to the far galaxy at the very end, and how far it has risen
-    risen: 0,
+    far: null, // the way to the far galaxy at the very end, and how much of it can be seen
+    dawn: 0,
+    over: false, // the picture goes dark
     give: { on: false, flow: 0, rate: 0, held: 0, target: null, bud: null, spent: false }, // `spent`: the key must be let go first
     beside: { id: null, seconds: 0 }, // a lost ship in reach that still sleeps
     rest: { at: null, seconds: 0, choice: 0 },
@@ -49,6 +50,7 @@ function freshState() {
     nextStrike: 2,
     gleam: { direction: vec(0, 0, -1), strength: 0, goal: null },
     place: 'husk',
+    area: null, // where I am, for the name on the screen; null between the places
     weather: { storm: 0, heat: 0, dark: 0, wind: vec() },
     seen: { lines: {}, lessons: {} },
     idle: 0, // seconds since something woke or the pulse was used
@@ -368,6 +370,7 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     }
     if (nearest < 1 && place !== state.place) { state.place = place; emit('place', { place }); }
     state.inPlace = nearest < 1 ? place : null;
+    nameArea(state.inPlace, nearest);
     weather.storm = stormAt(p, THINGS.filter(({ id }) => id.startsWith('storm-') && (id === 'storm-lost' || thing(id).awake || BY_ID.get(id).kind === 'shelter')))
       * (state.done.storm ? T.storm.after : 1);
     weather.wind = windAt(p, state.time, weather.storm);
@@ -382,6 +385,13 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     if (state.echo || state.growing) { weather.wind = vec(); state.strike = null; } // nothing may disturb these
     else if (weather.storm > 0.4) strike(dt);
     else if (state.strike) state.strike = null;
+  }
+
+  /** Tells each time I come into an area, but not again and again while I drift along its edge. */
+  function nameArea(place, share) {
+    const now = state.area ? distance(ship.position, CENTERS[state.area]) / REACH[state.area] : Infinity;
+    if (place && place !== state.area && (now > 1 || share < now - T.area.nearer)) { state.area = place; emit('entered', { place }); }
+    else if (now !== Infinity && now > T.area.leave) state.area = null;
   }
 
   function strike(dt) {
@@ -632,6 +642,7 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
 
   /** Inside the shell: hold to push, and it cracks in stages. */
   function inHusk(dt, input) {
+    nameArea('husk', 0);
     if (state.time > 0.4) line('waking');
     ship.yawRate += (-input.steerX * 0.4 - ship.yawRate) * toward(dt, 4);
     ship.pitchRate += (input.steerY * 0.3 - ship.pitchRate) * toward(dt, 4);
@@ -704,37 +715,41 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
       if (state.since > S.blaze) setPhase('dark');
     } else {
       ship.velocity = scale(ship.velocity, Math.exp(-dt * 0.35));
-      const free = state.phase === 'dark' && state.since > S.dark;
-      if (free) line('end');
-      if (free && state.since > S.dark + S.end) { setPhase('end'); emit('save'); }
-      if (free) {
-        ship.velocity = addScaled(ship.velocity, facing(ship.yaw, ship.pitch), dt * 5);
+      if (state.phase === 'dark') {
+        if (state.since > S.dark) ship.velocity = addScaled(ship.velocity, facing(ship.yaw, ship.pitch), dt * 5);
+        if (state.since > S.line) line('end');
+        if (state.since > S.dark + S.end) { setPhase('end'); emit('save'); }
+      } else {
+        const { push, flies } = T.finale;
+        ship.velocity = addScaled(ship.velocity, facing(ship.yaw, ship.pitch), dt * push * smooth(0.5, 4, state.since));
+        if (state.since > flies && !state.over) { state.over = true; emit('over'); }
       }
     }
     ship.position = addScaled(ship.position, ship.velocity, dt);
-    // The next chapter rises from behind the dead star, and the ship turns to it.
-    if (state.phase !== 'blaze' && (state.phase === 'end' || state.since > S.dark)) state.risen = Math.min(1, state.risen + dt / S.rise);
-    const limb = Math.asin(Math.min(1, STAR.radius / distance(ship.position, STAR.center)));
-    const angle = mix(limb * 0.5, limb + 0.2, smooth(0, 1, state.risen));
-    const beside = (turn) => { // so far around from the middle of the star, to the left and up
-      const ahead = scale(away, -1);
+    // The next chapter was always there, beside the star, and hidden only by its light. It never moves.
+    const ahead = scale(away, -1);
+    if (!state.far && state.phase === 'dark') {
       const left = normalize(cross(vec(0, 1, 0), ahead));
       const side = normalize(add(scale(left, 0.87), scale(cross(ahead, left), 0.5)));
-      return add(scale(ahead, Math.cos(turn)), scale(side, Math.sin(turn)));
-    };
-    state.far = beside(angle);
-    if (state.risen > 0) {
+      const angle = Math.asin(Math.min(1, STAR.radius / distance(ship.position, STAR.center))) + S.beside;
+      state.far = add(scale(ahead, Math.cos(angle)), scale(side, Math.sin(angle)));
+    }
+    if (state.phase === 'dark') state.dawn = smooth(...S.eyes, state.since);
+    if (state.far) {
       state.gleam.direction = state.far;
       state.gleam.goal = 'far';
-      state.gleam.strength = Math.max(state.gleam.strength, 0.8 * smooth(0.62, 0.9, state.risen));
+      state.gleam.strength = Math.max(state.gleam.strength, 0.8 * smooth(0.75, 1, state.dawn));
     }
-    const look = beside(angle * 0.72 * smooth(0, 0.5, state.risen));
+    // The ship turns to it slowly, and wholly when it leaves.
+    const turned = state.phase === 'end' ? 1 : state.phase === 'dark' ? 0.72 * smooth(S.dark, S.dark + 9, state.since) : 0;
+    const look = turned ? normalize(add(scale(ahead, 1 - turned), scale(state.far, turned))) : ahead;
     const k = toward(dt, state.phase === 'blaze' ? 1.2 : 0.5);
     ship.yaw += turnTo(ship.yaw, yawOf(look)) * k;
     ship.pitch += (pitchOf(look) - ship.pitch) * k;
     ship.roll += (0 - ship.roll) * k;
     ship.yawRate = ship.pitchRate = 0;
-    ship.thrust += ((state.phase !== 'blaze' && state.since > S.dark ? 0.35 : 0) - ship.thrust) * toward(dt, 1);
+    ship.speed = length(ship.velocity);
+    ship.thrust += ((state.phase === 'end' ? 1 : state.phase === 'dark' && state.since > S.dark ? 0.35 : 0) - ship.thrust) * toward(dt, 1);
     void input;
   }
 

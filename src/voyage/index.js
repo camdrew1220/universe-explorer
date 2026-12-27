@@ -17,6 +17,7 @@ import { createBar } from './bar.js';
 import { createWords } from './words.js';
 import { createGame } from './rules/game.js';
 import { STARTS } from './rules/map.js';
+import { TUNING as T } from './tuning.js';
 
 const PLACE_KEYS = { Digit1: 'husk', Digit2: 'ring', Digit3: 'storm', Digit4: 'moon', Digit5: 'star' };
 const LONGEST = 0.1; // seconds one frame may move the game on; a slow start must not cost light
@@ -55,7 +56,7 @@ export async function startVoyage({ canvas, root, boot, params }) {
   let time = 0;
   let unsaved = 0;
   let undrawn = 0; // seconds since the last picture
-  let endedAt = null;
+  let over = null; // seconds since the picture began to go dark at the end of the chapter
   let canStore = true;
   const unseen = []; // events since the last frame drawn
 
@@ -65,6 +66,16 @@ export async function startVoyage({ canvas, root, boot, params }) {
   }
   const store = () => { if (!place && game.state.phase !== 'husk') saves.store(game.save()); };
   const restart = () => { location.search = place ? `?voyage=${place}` : '?voyage'; };
+
+  /** The chapter is over, and the title comes back. */
+  function finish() {
+    if (over === Infinity) return;
+    over = Infinity;
+    store();
+    location.search = '';
+  }
+  /** Whoever has read the last words may go on at once. */
+  const isRead = () => over !== null && over > T.finale.fade + T.finale.wait + 1;
 
   function pause(on) {
     if (paused === on) return;
@@ -84,6 +95,7 @@ export async function startVoyage({ canvas, root, boot, params }) {
 
   const controls = createControls(canvas, {
     onKey(event) {
+      if (isRead()) { finish(); return true; }
       sound.start();
       if (event.code === 'Escape' || event.code === 'KeyP') { pause(!paused); return true; }
       if (event.code === 'KeyM') { settings.set('muted', !settings.get('muted')); return true; }
@@ -92,7 +104,7 @@ export async function startVoyage({ canvas, root, boot, params }) {
       return false;
     },
   });
-  addEventListener('pointerup', () => sound.start());
+  addEventListener('pointerup', () => { if (isRead() && !paused) finish(); else sound.start(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
   addEventListener('pagehide', () => { if (canStore) store(); });
   events.on('settings:changed', () => { sound.setVolumes(); menu.draw(); });
@@ -111,12 +123,16 @@ export async function startVoyage({ canvas, root, boot, params }) {
       if (event.type === 'lesson') words.lesson(event.id);
       if (event.type === 'learned') words.learned(event.id);
       if (event.type === 'save') store();
-      if (event.type === 'phase' && event.phase === 'end') { endedAt = time; }
+      if (event.type === 'entered') words.entered(event.place);
+      if (event.type === 'over') { over = 0; sound.fadeOut(T.finale.fade); }
       voyage.heard?.(event);
     }
     unsaved += moving;
     if (unsaved > 10) { unsaved = 0; store(); }
-    words.update(moving, { mouse: play ? null : controls.mouse, quiet: paused || state.phase === 'dormant',
+    if (over !== null) over += moving;
+    words.update(moving, { area: state.area, over,
+      busy: state.phase === 'husk' ? state.time < T.area.first : state.phase !== 'fly' || Boolean(state.echo || state.growing),
+      mouse: play ? null : controls.mouse, quiet: paused || state.phase === 'dormant',
       rest: state.rest.at && state.phase === 'fly' && !state.growing ? (state.light < game.capacity() - 0.5 ? 'filling' : 'full') : null,
       choices: view.choices(state), growing: state.growing && { part: state.growing.part, first: state.growing.level === 1 && state.growing.part !== 'leaves' } });
     bar.update(moving, state, happened.some(({ type }) => type === 'full'));
@@ -125,8 +141,8 @@ export async function startVoyage({ canvas, root, boot, params }) {
     undrawn += dt;
     if (draw) view.render({ state, dt: undrawn, time, happened: unseen.splice(0), ready: game.isReady, finished: game.isFinished(), shipSize: game.size(), reducedMotion: settings.get('reducedMotion') });
     if (draw) undrawn = 0;
-    // The chapter is over: a moment to look, and then the menu.
-    if (endedAt !== null && time - endedAt > 14) { endedAt = null; pause(true); }
+    const { fade, wait, card, leaves } = T.finale;
+    if (over !== null && over > fade + wait + card + leaves) finish();
     voyage.frame?.(dt);
   }
   const loop = createLoop((frame) => step(frame.dt));

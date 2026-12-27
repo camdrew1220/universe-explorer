@@ -219,7 +219,7 @@ export function createRing() {
   object.add(near);
   let power = 0;
   return {
-    object, center: RING.center, within: 9000,
+    object, center: RING.center, size: RING.outer, within: 9000,
     update({ state, far, dt, camera, tone }) {
       near.visible = far < 2600;
       const inside = far < RING.reach * 1.5 ? 1 : 0;

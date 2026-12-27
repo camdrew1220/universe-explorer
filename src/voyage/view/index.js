@@ -20,7 +20,7 @@ import { createThings } from './things.js';
 import { createWorlds } from './worlds.js';
 import { bakeBark } from './grown/bark.js';
 import { makeGrain } from './places/grain.js';
-import { SOLID_LAYER } from './places/storm.js';
+import { createOrder } from './order.js';
 
 /**
  * The air of each place: light from everywhere, light from below, dust, and the tint of the sky and its glowing gas.
@@ -71,21 +71,7 @@ export function createVoyageView(canvas, settings, events) {
   const dustAndBolts = createAir();
   const memories = createMemories();
   scene.add(sky.group, sky.gleam, worlds.group, things.group, ship.root, ship.trails, effects.group, dustAndBolts.group, memories.group, worlds.worlds.storm.over);
-  // What stands in the storm must be able to hide its clouds.
-  for (const group of [things.group, memories.group]) {
-    const solids = [];
-    group.traverse((one) => { if (one.isMesh && (one.material.userData.far || (one.material.isMeshStandardMaterial && !one.material.transparent))) solids.push(one); });
-    for (const one of solids) {
-      const { far } = one.material.userData;
-      if (!far) one.layers.enable(SOLID_LAYER);
-      else if (!one.isInstancedMesh) { // it takes its shape on the graphics card, so it needs a twin that does too
-        const twin = new THREE.Mesh(one.geometry, far());
-        twin.frustumCulled = false;
-        twin.layers.set(SOLID_LAYER);
-        one.add(twin);
-      }
-    }
-  }
+  const order = createOrder({ worlds: worlds.worlds, things: things.things, ship: ship.root, always: [memories.group, effects.group] });
 
   const air = new THREE.HemisphereLight(0xffffff, 0x222222, 1);
   const sun = new THREE.DirectionalLight(0xff6a3a, 0.5);
@@ -274,7 +260,7 @@ export function createVoyageView(canvas, settings, events) {
       let dark = 0;
       if (state.phase === 'dormant') dark = smooth(fade * 0.45, fade, state.since) * (1 - smooth(fade + drift, fade + drift + wake * 0.8, state.since));
       if (state.phase === 'husk') dark = 1 - smooth(0.3, 4.5, state.time);
-      if (state.phase === 'end') dark = 0.6 * smooth(0, 5, state.since);
+      if (state.phase === 'end') dark = smooth(T.finale.flies, T.finale.flies + T.finale.fade, state.since);
       dark = Math.max(dark, stage.curtain);
       black = Math.max(dark, black - dt / 1.6);
       veil.material.uniforms.uBlack.value = black;
@@ -282,9 +268,9 @@ export function createVoyageView(canvas, settings, events) {
       veil.material.uniforms.uEdge.value += ((['fly', 'dormant'].includes(state.phase) && !stage.on ? low : 0) - veil.material.uniforms.uEdge.value) * toward(dt, 1.8);
       veil.material.uniforms.uAspect.value = size.width / size.height;
 
-      const far = state.phase === 'dark' ? smooth(T.star.dark - 1, T.star.dark + 4, state.since) : state.phase === 'end' ? 1 : 0;
-      sky.update({ camera, dim: tone.dim * (1 - 0.6 * blazing), far, state });
+      sky.update({ camera, dim: tone.dim * (1 - 0.6 * blazing), state });
 
+      order.update(camera);
       worlds.worlds.storm.paint({ renderer, scene, camera, width: target.width, height: target.height, quality: settings.get('quality') });
       renderer.setRenderTarget(target);
       renderer.setClearColor(0x000000, 1);

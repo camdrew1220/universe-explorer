@@ -99,7 +99,7 @@ export function createMoon() {
   }));
   object.add(ball, edge);
   return {
-    object, center: MOON.center, within: 9000,
+    object, center: MOON.center, size: MOON.radius * 1.3, within: 9000,
     update({ state, far }) {
       edge.material.uniforms.uPower.value = (1 - 0.6 * state.weather.dark) * smooth(R * 1.25, R * 2.2, far);
       edge.visible = edge.material.uniforms.uPower.value > 0.01;

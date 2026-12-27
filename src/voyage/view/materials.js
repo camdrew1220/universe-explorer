@@ -119,7 +119,7 @@ const PLANE = new THREE.PlaneGeometry(1, 1);
 
 /** Flowers that open and close, many at a time. Instance colors carry their light. */
 export function petalMaterial() {
-  return new THREE.ShaderMaterial({
+  const material = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
     uniforms: { uTime: SHARED.uTime },
     vertexShader: `
@@ -162,6 +162,8 @@ export function petalMaterial() {
         gl_FragColor = vec4(c, 1.0);
       }`,
   });
+  material.userData.far = () => farMaterial(material.vertexShader.replace('gl_Position =', 'vFar = length(at.xyz); gl_Position ='), material.uniforms);
+  return material;
 }
 
 /** Smooth repeating noise for shaders. */
