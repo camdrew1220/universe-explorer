@@ -35,6 +35,8 @@
 #ui.is-voyage .part.is-chosen { background: rgb(40 24 6 / .86); box-shadow: 0 0 0 1px rgb(255 214 140 / .5); }
 .is-voyage :is(.part, .grew) b { font-weight: 400; color: #ffd58a; margin-right: .3em; }
 .is-voyage .resting kbd { margin-left: 1em; }
+.is-voyage .resting small { display: block; margin-top: .35em; text-align: center; font-size: .92em; color: #ffd58a; }
+.is-voyage .resting small:empty { display: none; }
 .is-voyage .light {
   position: absolute; left: 22px; bottom: 22px; width: 140px; height: 7px; padding: 1px; opacity: 0;
   border: 1px solid rgb(246 220 170 / .45); border-radius: 6px; background: rgb(4 4 8 / .55);
@@ -73,9 +75,10 @@
 }
 .is-voyage .rate { position: absolute; right: 14px; top: 10px; font: 12px/1 system-ui, sans-serif; opacity: .6; }
 .is-voyage .ship-name {
-  position: absolute; left: 0; top: 0; width: max-content; opacity: 0; pointer-events: none;
+  position: absolute; left: 0; top: 0; width: max-content; max-width: 92vw; opacity: 0; pointer-events: none; text-align: center;
   font-size: clamp(16px, 2.35vmin, 24px); letter-spacing: .09em; color: #fdf3df; text-shadow: 0 0 .15em #000, 0 0 .3em #000, 0 0 .5em #000, 0 0 .8em #000, 0 0 1.2em rgb(0 0 0 / .8);
 }
+.is-voyage .ship-name q { display: block; width: fit-content; margin: .3em auto 0; padding: .16em .7em; background: rgb(4 4 8 / .5); border-radius: .6em; font-size: 1.16em; letter-spacing: .03em; color: #ffdf9e; }
 
 /* Which chapter? */
 #ui .chapters { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: clamp(20px, 8vw, 110px); flex-wrap: wrap; background: #000; pointer-events: auto; }
@@ -95,6 +98,7 @@
 #ui .memories .ship { position: absolute; transform: translate(-50%, -11px); display: grid; justify-items: center; gap: 2px; width: max-content; max-width: 30vw; text-align: center; }
 #ui .memories .ship i { width: 22px; height: 22px; border-radius: 50%; margin-bottom: 6px; background: radial-gradient(circle, #fff 0 12%, var(--light) 34%, transparent 72%); box-shadow: 0 0 26px 7px var(--light); }
 #ui .memories .ship b { font-weight: 400; font-size: clamp(15px, 2.2vmin, 22px); letter-spacing: .06em; text-shadow: 0 0 8px #000, 0 0 3px #000; }
+#ui .memories .ship q { margin-top: 3px; font-size: clamp(14px, 1.95vmin, 19px); letter-spacing: .02em; color: #ffdf9e; text-shadow: 0 0 8px #000, 0 0 3px #000; }
 #ui .memories button { min-height: 36px; padding: 4px 14px; background: rgb(2 2 5 / .5); border: 0; border-radius: 4px; color: inherit; font: inherit; font-size: clamp(14px, 1.9vmin, 18px); letter-spacing: .04em; opacity: .75; cursor: pointer; }
 #ui .memories button:is(:hover, :focus-visible) { opacity: 1; color: #ffd58a; }
 #ui .memories button:focus-visible { outline: 1px solid rgb(246 233 210 / .5); }

@@ -45,7 +45,7 @@ export function freshState({ things, motes, first, firstPlace }) {
     over: false, // the picture goes dark
     give: { on: false, flow: 0, rate: 0, held: 0, target: null, bud: null, spent: false }, // `spent`: the key must be let go first
     beside: { id: null, seconds: 0 }, // a lost ship in reach that still sleeps
-    rest: { at: null, seconds: 0, choice: 0 },
+    rest: { at: null, seconds: 0, choice: 0, nothing: null }, // `nothing`: why this arch has no part to offer, 'grown' or 'used'
     pulse: { age: Infinity, from: vec(), reach: 0, calls: 0, rest: 0 },
     echo: null, // { id, seconds }
     visit: { id: null, low: false, rested: false }, // the shelter whose light I am in, and how I came there
@@ -294,8 +294,19 @@ export function createCore(chapter, { seed = 1842 } = {}) {
     if (state.light <= 0 && state.phase === 'fly' && !state.echo && !state.growing) goDormant();
   }
 
+  /** Whoever flies on beside an arch that could still make them grow is told to stop there. */
+  let passing = 0; // seconds beside it
+  function tellToStop(dt) {
+    const near = !state.rest.at && !isHeld() && things.some(({ id, kind, position }) => kind === 'shelter' && thing(id).awake && thing(id).stock > 0 && distance(position, ship.position) < T.rest.radius * 1.5)
+      && PARTS.some((part) => canStrengthen(state, part));
+    passing = near ? passing + dt : 0;
+    if (passing > T.rest.tell && state.seen.lessons.slow === 'learned') lesson('stop');
+    if (!near) takeBack('stop');
+  }
+
   /** Coming to a shelter with little light and resting until there is no more room: that is said, once. Nothing else is. */
-  function feelFull() {
+  function feelFull(dt) {
+    tellToStop(dt);
     const { visit } = state;
     const near = things.find(({ id, kind, position }) => (kind === 'shelter' || kind === 'garden') && thing(id).awake
       && distance(position, ship.position) < T.things[kind].glow * (visit.id === id ? 1.3 : 1))?.id ?? null;
@@ -350,6 +361,7 @@ export function createCore(chapter, { seed = 1842 } = {}) {
       }
       now.at = null;
       now.seconds = 0;
+      now.nothing = null;
       return false;
     }
     if (now.at !== here) { now.at = here; now.seconds = 0; emit('rest', { id: here, first: !state.visit.rested }); state.visit.rested = true; learned('slow'); if (gift) learned('gift'); }
@@ -360,6 +372,8 @@ export function createCore(chapter, { seed = 1842 } = {}) {
       if (gift || state.light > capacity() * 0.6) lesson(buds.length > 1 ? 'pick' : 'strengthen');
     }
     now.buds = buds;
+    const { kind, stock } = byId.get(here);
+    now.nothing = kind !== 'shelter' || !stock ? null : !PARTS.some((part) => canStrengthen(state, part)) ? 'grown' : thing(here).stock <= 0 ? 'used' : null;
     return true;
   }
 

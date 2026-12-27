@@ -145,7 +145,9 @@ export const CUES = {
   comes: ({ i = 0 }, { tones }) => [hit('bowl', 0.2, 1), ...row('chime', tuned([69, 76, 81, 85], tones), 0.12, 0.28), note('harp', [57, 59, 61, 64, 66, 67, 69, 73][i % 8], 0, 0.42)],
   turns: ({ i = 0 }) => [hit('creak', 0.2, 0.7), note('bass', [33, 40, 42, 45, 47, 49, 52, 54][i % 8], 0, 0.34)],
   choir: () => [],
-  empty: () => [note('bell', 57, 0.4, 0.2)],
+  empty: () => [hit('heart', 0.6), hit('heart', 0.4, 0.92, 0.26), note('bell', 57, 0.4, 0.2)],
+  pours: () => [air(260, 900, 5, 0.14, 1), ...row('harp', [76, 73, 69, 64, 61, 57], 0.6, 0.36)],
+  pullsBack: () => [air(900, 160, 2.6, 0.2), hit('heart', 0.7), hit('heart', 0.45, 0.92, 0.26), hit('creak', 0.3, 0.9)],
   beat: ({ i = 0 }) => { const level = i < 5 ? 0.42 + 0.09 * i : clamp(0.7 - 0.13 * (i - 4), 0.1); return [hit('heart', level), hit('heart', level * 0.6, 0.92, 0.26)]; },
   fail: ({ i = 0 }) => [note('bell', [64, 61][i] ?? 61, 0, 0.4), air(500, 90, 1.6, 0.06)],
 };

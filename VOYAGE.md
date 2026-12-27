@@ -116,7 +116,7 @@ It begins where Chapter 1 ends, in the far galaxy, with my ship as I grew it. It
 | The One Who Held On | gold | ice, and flowers closed around its light | the rings |
 | The One Who Turned Back | violet | the scales of its shield | the storm |
 | The Small One | pink | one root, burned black by the lightning | the storm, then the Nursery |
-| The Last to Leave, later The One Who Stayed | teal | a forked crest of two branches, with a lamp at every tip | the Dark Moon, then the dust |
+| The Last to Leave, later The One Who Saved Its Light | teal | a forked crest of two branches, with a lamp at every tip | the Dark Moon, then the dust |
 | The Two Who Slept | pale, nearly white | two closed shells side by side | the Dark Moon |
 | The Two Together | blue and green | never seen apart | the Twins |
 | The One Who Wanted to Know | silver | one great round flower on its nose, like an eye | the Slow Place |
@@ -141,7 +141,7 @@ Then three places, in any order:
 
 Then:
 
-5. **The One Who Stayed.** An enormous, withered ship, alone in the dust, full of light it never used. It is barely alive, and the only other living ship I can touch. I give it light and it slowly wakes. Remembering: it is The Last to Leave, the young ship that waited beside The Two Who Slept, and its name on the screen changes from one to the other. The scene: over ages it saves every bit of light, passes chances to become a star, and always turns back toward the Dark Moon. It was going to go back for them, and never got strong enough. Then it sees the two flowers that I carry in their color, and it knows. It hums with me. It gives me all the light it was saving, and goes out at peace. *Reason: to go back for someone.* This is the emotional peak. Give it time and quiet.
+5. **The One Who Saved Its Light.** An enormous, withered ship, alone in the dust, full of light it never used. It is barely alive, and the only other living ship I can touch. I give it light and it slowly wakes. Remembering: it is The Last to Leave, the young ship that waited beside The Two Who Slept, and its name on the screen changes from one to the other. The scene: over ages it saves every bit of light, passes chances to become a star, and always turns back toward the Dark Moon. It was going to go back for them, and never got strong enough. Then it sees the two flowers that I carry in their color, and it knows. It hums with me. It gives me all the light it was saving, and goes out at peace. *Reason: to go back for someone.* This is the emotional peak. Give it time and quiet.
 6. **The Center.** The light it gave me makes me fully grown. Every ship I have met, from both chapters, appears as light. One by one they spread their roots and turn to face the dark, in the same pose as the wrecks of Chapter 1. Now it is clearly a choice. They hum together, and the last note is still missing. There is an empty place among them. I could fill it, but I am not ready. I turn and sail out of the galaxy, and it is dimmer behind me than when I came.
 
 ### The lines
@@ -154,7 +154,7 @@ Each is shown once, as in Chapter 1.
 | The Nursery | Souls that have toil'd, and wrought, and thought with me |
 | The Twins | both with those / That loved me, and alone |
 | The Slow Place | whose margin fades / For ever and for ever when I move. |
-| The One Who Stayed | Made weak by time and fate, but strong in will |
+| The One Who Saved Its Light | Made weak by time and fate, but strong in will |
 | The Center | that which we are, we are; |
 | Leaving | for my purpose holds / To sail beyond the sunset, and the baths / Of all the western stars, until I die. |
 

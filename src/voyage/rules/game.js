@@ -214,7 +214,7 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     bump();
     live(dt, input);
     g.useLight(dt);
-    g.feelFull();
+    g.feelFull(dt);
     g.moveGleam(dt);
     if (state.give.target && state.light > 12) lesson('give');
     teachWaking(dt);

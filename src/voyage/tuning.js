@@ -74,7 +74,7 @@ export const TUNING = {
     memory: { needs: 10, range: 150, returns: 0, glow: 0 }, // the two lights to fly with
     soul: { needs: 18, range: 210, returns: 4, glow: 200 },
     elder: { needs: 46, range: 270, returns: 0, glow: 0 },
-    gather: { needs: 1, range: 0, returns: 0, glow: 0 },
+    gather: { needs: 10, range: 230, returns: 0, glow: 0 },
   },
 
   rest: {
@@ -84,6 +84,7 @@ export const TUNING = {
     again: 1.5, // seconds after leaving in which only S rests again
     settle: 1.5, // how quickly the ship comes to a stop there, wherever it is; nothing pulls or turns it
     tap: 0.28, // Give let go sooner than this picks another part to grow instead
+    tell: 1.2, // seconds beside an arch that could make me grow until I am told to stop there
     before: 58, // how far in front of the arch the ship wakes
     low: 0.6, // share of capacity: coming with less than this and filling up is worth a chime
     quietAfter: 22, // seconds until it begins to feel too quiet
@@ -230,15 +231,18 @@ export const TUNING = {
     cost: 9,
     push: 30,
   },
-  /** How large my ship is in Chapter 2: as it begins, for each place done, and with all the light of The One Who Stayed. */
-  grownSize: { first: 1, each: 0.04, whole: 1.42 },
+  /**
+   * How large my ship is in Chapter 2: after none, one, two and all three of the open places, and with all the light of The One Who Saved Its
+   * Light. Then it is as large as the others at the center (8 to 10; view/cast.js). `faster`: a ship twice as large flies 2 ** this times as fast.
+   */
+  grownSize: { first: 1, open: [1, 1.7, 2.7, 4], whole: 8.5, faster: 0.35 },
   /** A burned-out star that I give light shows the ship it was, for a heartbeat. */
   glimpse: { seconds: 3.4 },
   /** A ship returns: seconds of the earlier scene, of melting into the one here, and of looking at it. */
-  recall: { lead: 1.1, melt: 1.7, blink: 0.45 },
+  recall: { lead: 1.1, melt: 1.7, blink: 0.45, glimpse: 0.45 },
   /** I drift past the last star, my leaves open in its light, and the camera swings from the two of us to the way ahead. */
   arriving: { from: 400, speed: [12, 58], seconds: 12.5, line: 1.2, opens: 2.2, turns: [4.6, 10], galaxy: [9, 13.8], words: 10 },
-  leaving: { from: 640, seconds: 27, line: 5, turns: [1, 9], push: 26, most: 85 },
+  leaving: { from: 300, fades: [7, 15], seconds: 27, line: 5, turns: [1, 9], push: 26, most: 85 },
   /** The short look back for whoever has not played Chapter 1: seconds each scene melts into the next. */
   back: { melt: 1.1 },
 

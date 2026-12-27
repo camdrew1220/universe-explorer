@@ -9,25 +9,58 @@
 // `suns`     ships that become stars: how far, 0 to 1.
 // `flock`    others, whose names I never learn.
 // `mine`     where my own ship is, from the second in which it is in the picture.
+// `close`    when the camera is close to my own ship, and for which size of it: it stands back as my ship has grown.
 // `real`     how much is left of the things that stand there today, such as the star itself: `[[second, 0 to 1]]`.
 //
+// `glimpses` a moment of an earlier scene within this one, from which second of it.
+//
 // Seconds below 0 belong to the remembering. Every scene has one choice, shows what else the ship could
-// have done, and ends in exactly what is in front of me. No words, but for the names.
+// have done, and ends in exactly what is in front of me. No words, but for the names and what each says at its end (`says`).
 
-import { BLOSSOMS } from '../story.js';
+import { BLOSSOMS, VOICES } from '../story.js';
 import { TUNING as T } from '../tuning.js';
-import { cameraAt, ease, ECHOES, moments, shot, trackAt } from '../rules/echoes.js';
+import { cameraAt, ease, ECHOES, moments, namesAt, shot, trackAt } from '../rules/echoes.js';
 import { mix, smooth } from '../rules/math.js';
 import { ARC, NEST, TWINS } from './map.js';
 
 const deep = (value) => { if (value && typeof value === 'object') Object.values(value).forEach(deep); return Object.freeze(value); };
 
-/** The ships of the center, in the order in which they appear, and the second in which they do. */
-export const COMES = Object.freeze([
-  ['held', 3], ['turned', 7], ['small', 10.6], ['know', 14.6], ['blue', 18.6], ['green', 19.2], ['slept', 23], ['stayed', 27],
+/** Where my ship is while they come: on the side of the galaxy, looking past the empty place into the dark. */
+export const HERE = Object.freeze({ x: 12, y: 8, z: -190 });
+/**
+ * How they come to the center: one after another out of my own ship. `at` is the second, `glimpse` the two seconds that show
+ * once more what each chose: [scene, from which second, which ship of it]. Then it stands in its place and faces me.
+ */
+const COMING = deep([
+  { who: ['held'], name: 'held', at: 3.6, glimpse: ['ring-lost', 17.4, 0] },
+  { who: ['turned'], name: 'turned', at: 9.4, glimpse: ['storm-lost', 14.3, 0] },
+  { who: ['small'], name: 'small', at: 15.2, glimpse: ['nursery-star', 27, 0] },
+  { who: ['know'], name: 'know', at: 21, glimpse: ['slow-ship', 11.8, 0] },
+  { who: ['blue', 'green'], name: 'twins', at: 26.8, glimpse: ['twins-memory', 22.8, [0, 1]] },
+  { who: ['slept'], name: 'slept', at: 32.6, glimpse: ['moon-garden', 25.4, 'seeds'] },
+  { who: ['stayed'], name: 'stayed', at: 37.4, glimpse: ['stay-ship', 14.5, 0] },
 ]);
+const RISES = 1.9; // seconds from my ship toward its place, before the glimpse
+const GLIMPSE = 2.2;
+const ALL = 43.6; // everyone stands
+/** The ships of the center, in the order in which they appear, and the second in which they do. */
+export const COMES = deep(COMING.flatMap(({ who, at }) => who.map((id, i) => [id, at + 0.5 * i])));
 /** One after another they spread their roots and turn to the dark. */
-const TURNS = Object.freeze(Object.fromEntries(['held', 'turned', 'small', 'know', 'stayed', 'slept', 'blue', 'green'].map((id, i) => [id, 33.5 + 1.15 * i])));
+const TURNS = Object.freeze(Object.fromEntries(['held', 'turned', 'small', 'know', 'stayed', 'slept', 'blue', 'green'].map((id, i) => [id, ALL + 4 + 0.95 * i])));
+const RING = 57.6; // the empty place begins to shine
+/** The way each of them is seen as it rises from my ship, and then in its place. */
+const arrivals = COMING.flatMap(({ who, at }) => {
+  const [x, y, z] = ['x', 'y', 'z'].map((axis) => who.reduce((sum, id) => sum + ARC[id][axis], 0) / who.length);
+  const far = Math.hypot(x - HERE.x, z - HERE.z);
+  const [dx, dz] = [(x - HERE.x) / far, (z - HERE.z) / far];
+  const from = (along, up, side) => [HERE.x + dx * along - dz * side, HERE.y + up, HERE.z + dz * along + dx * side];
+  const near = { blue: 200, stayed: 220, slept: 140, know: 170 }[who[0]] ?? 130;
+  const back = (away, side) => [x - dx * away - dz * side, y + 0.2 * away, z - dz * away + dx * side];
+  return [
+    shot(at, from(-190, 52, -70), from(30, 12, 10), true), shot(at + RISES, from(-150, 48, -60), from(far * 0.6, 16, 0)), // out of my ship
+    shot(at + RISES + 0.01, back(near, 0.5 * near), [x, y - 0.1 * near, z], true), shot(at + 5.8, back(near * 0.88, 0.42 * near), [x, y - 0.1 * near, z]),
+  ];
+});
 
 export const TALES = deep({
   // The Small One, saved in the storm. It is fully grown, others gather, and it could fly on with them.
@@ -52,7 +85,7 @@ export const TALES = deep({
     flock: { count: 9, size: 3.4, rgb: BLOSSOMS.others, moves: [{ at: 6.6, kind: 'gather' }, { at: 13.6, kind: 'on' }, { at: 31.4, kind: 'feast' }], young: 33.8 },
     seeds: [[0, 0], [30.6, 0], [35, 1]], cold: [[0, 1], [27.6, 1], [31, 0]],
     sparks: [{ from: 31, until: 42 }],
-    names: [{ id: 'small', of: 0, from: 1, until: 6.2 }],
+    names: [{ id: 'small', of: 0, from: 1, until: 6.2 }, { id: 'small', of: 0, from: 35.4, until: 41, says: 35.7 }],
     camera: [
       shot(0, [96, 22, 122], [52, 20, 148]), shot(2.4, [92, 22, 104], [44, 14, 116]), shot(6.4, [98, 30, 96], [4, 2, 0]), // its burned root, and then all of it
       shot(6.6, [150, 46, 165], [0, 6, 0], true), shot(13.2, [120, 38, 172], [0, 6, 0]),
@@ -97,7 +130,7 @@ export const TALES = deep({
     ],
     gifts: [{ from: 0, to: 1, start: 21.4, end: 28.2, reach: 1 }],
     sparks: [{ from: 34, until: 40 }],
-    names: [{ id: 'twins', of: [0, 1], from: 1, until: 6 }, { id: 'twins', of: [0, 1], from: 35.6, until: 39.6 }],
+    names: [{ id: 'twins', of: [0, 1], from: 1, until: 6 }, { id: 'twins', of: [0, 1], from: 34.8, until: 39.6, says: 35.4 }],
     camera: [
       shot(0, [96, 34, -196], [6, 32, -330]), shot(5.6, [70, 24, 150], [4, 0, 0]),
       shot(5.8, [16, 16, 172], [6, -2, 0], true), shot(12.2, [58, 22, 250], [22, -8, 0]), // the strong one begins, and the other falls back
@@ -127,8 +160,9 @@ export const TALES = deep({
     flock: { count: 6, size: 5, rgb: BLOSSOMS.others, moves: [{ at: 0, kind: 'beside' }, { at: 3.4, kind: 'away' }] },
     /** The crown of bright stars: how many of them have gone out, and how fast the sky turns. */
     crown: [[14, 0], [27, 1]], wheel: [[0, 0.004], [9, 0.012], [13, 0.12], [20, 0.5], [27, 0.42], [30, 0.03], [42, 0.02]],
+    close: { spans: [[33.62, 35.61]], size: 1.1 },
     mine: { from: 28.4, moments: moments({ at: 0, x: -520, y: 176, z: 1110, turn: 0 }, { at: 28.4, x: -520, y: 176, z: 1110, turn: 0 }, { at: 31.6, x: -250, y: 88, z: 530, turn: 0 }, { at: 33.6, x: -140, y: 50, z: 300, turn: 0 }, { at: 35.6, x: -112, y: 39, z: 244, turn: 0 }, { at: 38.6, x: -78, y: 26, z: 168, turn: 0 }, { at: 42, x: -74, y: 24, z: 158, turn: 0 }) },
-    names: [{ id: 'know', of: 0, from: 1, until: 7.4 }],
+    names: [{ id: 'know', of: 0, from: 1, until: 7.4 }, { id: 'know', of: 0, from: 36.6, until: 41.2, says: 37 }],
     camera: [
       shot(0, [390, 168, 330], [230, 90, 170]), shot(4.6, [246, 150, 316], [70, 24, 40]), shot(9.8, [96, 66, 150], [10, -6, -40]),
       shot(10, [96, 16, 142], [-10, 40, -10], true), shot(27.4, [78, 10, 122], [-20, 46, -18]), // over its shoulder, the sky
@@ -177,9 +211,10 @@ export const TALES = deep({
     ],
     motes: [[4, 0], [6, 1], [28, 1], [31, 0]], // the light it gathers
     pair: [[40.7, 0], [41.7, 1], [55, 1], [60, 0]], // how my two pale flowers shine, and its lamps in their color with them
+    close: { spans: [[40.6, 42.61]], size: 1.16 },
     mine: { from: 34.4, moments: moments({ at: 0, x: 0, y: 22, z: 236, turn: 180 }, { at: 34.4, x: 0, y: 22, z: 236, turn: 180 }, { at: 40, z: 216 }, { at: 68, z: 212 }) },
     gifts: [{ from: 0, to: 'mine', start: 55.6, end: 64, reach: 1 }],
-    names: [{ id: 'stayed', of: 0, from: 29.8, until: 34 }],
+    names: [{ id: 'stayed', of: 0, from: 29.8, until: 34 }, { id: 'stayed', of: 0, from: 62.4, until: 67.2, says: 62.8 }],
     camera: [
       shot(0, [58, 92, 590], [22, 76, 690]), shot(4.8, [52, 92, 572], [18, 78, 680]), // it, and the two it leaves behind
       shot(5, [148, 74, 30], [-40, 34, 176], true), shot(9.4, [132, 62, 30], [-50, 34, 150]), shot(13.4, [120, 60, 20], [-56, 34, 140]), shot(16.6, [96, 58, -40], [0, 40, 260]),
@@ -199,26 +234,32 @@ export const TALES = deep({
     ],
   },
 
-  // Everyone, as light. One by one they spread their roots and turn to the dark, as the wrecks stand. One place is empty.
+  // The empty place takes my light, and one after another they rise out of my own ship, with what each chose. They face me. Then,
+  // one by one, they spread their roots and turn to the dark, together. One place beside them is mine. They look back at me,
+  // I drift to it, my light begins to pour out, and I pull back.
   'center-heart': {
-    seconds: 62, ends: 'center', tones: [[0, 'heart']], arc: true, ships: [],
-    mine: { from: 0, moments: moments({ at: 0, x: 12, y: 8, z: 250, turn: 180 }, { at: 6, z: 214 }, { at: 62, z: 206 }) },
-    ring: [[49, 0], [51.5, 1], [62, 1]], // the empty place
-    names: COMES.filter(([id]) => id !== 'green').map(([id, at]) => ({ id: id === 'blue' ? 'twins' : id, of: id === 'blue' ? ['blue', 'green'] : id, from: at + 0.5, until: at + (id === 'stayed' ? 5.4 : 3.7) })),
+    seconds: 74, ends: 'center', tones: [[0, 'heart']], arc: true, ships: [],
+    mine: { from: 0, moments: moments({ at: 0, ...HERE }, { at: 60.4, ...HERE }, { at: 66, z: -96 }, { at: 67.4, z: -92 }, { at: 71, z: -160 }, { at: 74, z: -170 }) },
+    /** The empty place, and how much of my light has gone into it. */
+    ring: [[0, 0.7], [3.4, 0.7], [5, 0.22], [RING, 0.22], [RING + 1.6, 1], [74, 1]],
+    pours: { track: [[62, 0], [66.8, 0.86], [68, 0.86], [71.4, 0]], start: 61.6, end: 69 },
+    glimpses: COMING.map(({ name, at, glimpse: [of, from, ship] }) => ({ name, of, at: from, ship, from: at + RISES, until: at + RISES + GLIMPSE })),
+    /** How far they turn back to look at me, 0 to 1. */
+    looks: [[0, 0], [58.8, 0], [61, 0.86], [69.4, 0.86], [72.4, 0]],
+    names: COMING.map(({ who, name, at }, i) => ({ id: name, of: who, from: at + 0.5, until: (COMING[i + 1]?.at ?? ALL) - 0.02, ...(name in VOICES ? { says: at + RISES } : {}) })),
     camera: [
-      shot(0, [36, 40, 352], [6, 14, 20]), shot(2.8, [30, 34, 330], [-120, 12, -10]),
-      // From one to the next, along the arc.
-      ...COMES.filter(([id]) => id !== 'green').flatMap(([id, at]) => {
-        const { x, y, z } = id === 'blue' ? { x: (ARC.blue.x + ARC.green.x) / 2, y: 14, z: -56 } : ARC[id];
-        const far = id === 'blue' ? 178 : id === 'stayed' ? 186 : id === 'small' ? 104 : 136;
-        return [shot(at, [x + 62, y + 24, z + far], [x, y, z], true), shot(at + 3.5, [x + 48, y + 20, z + far * 0.94], [x, y, z])];
-      }),
-      shot(32.6, [330, 150, 420], [0, 0, -30], true), shot(42, [40, 74, 560], [0, 0, -30]), // one by one they turn
-      shot(42.2, [-560, 46, 120], [-240, 4, -34], true), shot(48.4, [-520, 40, 150], [-190, 4, -20]), // as I saw the first of them
-      shot(48.6, [52, 46, 326], [4, 4, 10], true), shot(62, [24, 34, 272], [2, 6, 0]), // and the empty place
+      shot(0, [70, 176, -400], [12, -6, -50]), shot(3.5, [48, 150, -370], [12, -4, -50]), // my light goes into the empty place
+      ...arrivals,
+      shot(ALL, [30, 210, -630], [0, 0, -30], true), shot(ALL + 3.9, [20, 176, -560], [0, 0, -30]), // all of them look at me
+      shot(ALL + 4, [-150, 34, -200], [-250, 6, -30], true), shot(ALL + 7.8, [-60, 34, -214], [-120, 4, -10]), // and turn, one by one
+      shot(ALL + 7.9, [40, 58, 470], [0, 0, -30], true), shot(RING, [26, 48, 420], [4, 2, -40]), // seen from the dark; I am behind them, where a place is free
+      shot(RING + 0.1, [40, 170, -390], [12, -4, -40], true), shot(61.8, [28, 146, -360], [12, -4, -40]), // the free place, and all who look at me
+      shot(61.9, [84, 70, 190], [12, 0, -70], true), shot(67.4, [58, 52, 130], [12, 0, -56]), // my light pours out
+      shot(67.5, [30, 130, -320], [12, -4, -40], true), shot(74, [22, 120, -330], [12, 4, -40]),
     ],
-    cues: [{ at: 0.4, cue: 'heart' }, ...COMES.map(([, at], i) => ({ at, cue: 'comes', i })), ...Object.values(TURNS).map((at, i) => ({ at, cue: 'turns', i })), { at: 43.4, cue: 'choir' }, { at: 51, cue: 'empty' }],
-    line: { at: 44.5, id: 'are' },
+    cues: [{ at: 0.4, cue: 'heart' }, ...COMING.flatMap(({ who, at }, k) => who.map((id, i) => ({ at: at + 0.5 * i, cue: 'comes', i: i + COMING.slice(0, k).reduce((sum, one) => sum + one.who.length, 0), ...(id === 'green' ? {} : { hums: id === 'blue' ? 'twins' : id }) }))),
+      ...Object.values(TURNS).map((at, i) => ({ at, cue: 'turns', i })), { at: 53.4, cue: 'choir' }, { at: RING, cue: 'empty' }, { at: 62, cue: 'pours' }, { at: 67.4, cue: 'pullsBack' }].sort((one, two) => one.at - two.at),
+    line: { at: 49, id: 'are' },
   },
 });
 /** When a ship of the center turns to the dark. */
@@ -240,6 +281,18 @@ export function partOf(id, seconds) {
   if (seconds < 0) return { part: 'present', seconds: seconds + tale.hold, melt: tale.recall ? 1 - smooth(0, T.recall.melt, seconds + tale.hold) : 0 };
   return { part: seconds < tale.seconds ? 'scene' : 'after', seconds, melt: 0 };
 }
+/** The two seconds of another scene that show within this one: `{ name, of, seconds, ship }`, or null. */
+export function glimpseAt(id, seconds) {
+  const one = TALES[id].glimpses?.find(({ from, until }) => seconds >= from && seconds < until);
+  return one ? { name: one.name, of: one.of, ship: one.ship, seconds: one.at + seconds - one.from } : null;
+}
+/** 1 to 0: how much of the picture before can still be seen, just after a glimpse has begun or ended. */
+export function glimpseMelt(id, seconds) {
+  const cut = TALES[id].glimpses?.flatMap(({ from, until }) => [from, until]).findLast((at) => at <= seconds) ?? -9;
+  return 1 - smooth(0, T.recall.glimpse, seconds - cut);
+}
+/** The share of my light that a scene has taken from me. */
+export const pouredAt = (id, seconds) => (TALES[id].pours ? trackAt(TALES[id].pours.track, seconds) : 0);
 /** Is the tale on, instead of my ship? */
 export const isTold = (echo) => Boolean(echo) && ['recall', 'present', 'scene'].includes(partOf(echo.id, echo.seconds).part);
 
@@ -268,11 +321,11 @@ export function presentView(id, seconds, shipThen) {
   return { ex, ey, ez, lx, ly, lz };
 }
 
-/** The names that show now: `[{ id, of, share }]`. While a ship is remembered its name stays, or changes to what I know it as today. */
+/** The names that show now: `[{ id, of, share, voice }]`. While a ship is remembered its name stays, or changes to what I know it as today. */
 export function namesOf(id, seconds) {
   const tale = TALES[id];
   const now = partOf(id, seconds);
-  if (now.part === 'recall') { const since = seconds + beforeOf(tale); return [{ id: tale.name, of: 'recall', share: smooth(0.5, 1.1, since) }]; }
+  if (now.part === 'recall') { const since = seconds + beforeOf(tale); return [{ id: tale.name, of: 'recall', share: smooth(0.5, 1.1, since), voice: tale.becomes ? smooth(0.9, 1.5, since) : null }]; }
   if (now.part === 'present' && tale.recall) {
     const leave = 1 - smooth(tale.hold - 0.8, tale.hold - 0.3, now.seconds);
     if (!tale.becomes) return [{ id: tale.name, of: 'present', share: leave }];
@@ -280,7 +333,7 @@ export function namesOf(id, seconds) {
     return [{ id: tale.name, of: 'present', share: 1 - smooth(1.3, 2, now.seconds) }, { id: tale.becomes, of: 'present', share: smooth(2.1, 2.9, now.seconds) * leave }].filter(({ share }) => share > 0);
   }
   if (now.part !== 'scene') return [];
-  return tale.names.map(({ id: name, of, from, until }) => ({ id: name, of, share: smooth(from, from + 0.7, seconds) * (1 - smooth(until - 0.7, until, seconds)) })).filter(({ share }) => share > 0);
+  return namesAt(tale, seconds);
 }
 /** How far `who` is a star at a moment of a tale. */
 export const sunAt = (id, who, seconds) => { const sun = TALES[id].suns?.find((one) => one.who === who); return sun ? trackAt(sun.moments, seconds) : null; };

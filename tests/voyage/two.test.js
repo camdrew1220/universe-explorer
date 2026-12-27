@@ -15,7 +15,7 @@ import { COURSE } from '../../src/voyage/two/course.js';
 import { createGame, placeMine } from '../../src/voyage/two/game.js';
 import { ARC, CENTERS, NEST, OPEN, PLACES, placeOf, SLOW, STARTS, THINGS, TWINS } from '../../src/voyage/two/map.js';
 import { sail, starsOf, freshSail } from '../../src/voyage/two/sail.js';
-import { beforeOf, COMES, glowAt, namesOf, partOf, sunAt, TALES, turnsAt } from '../../src/voyage/two/tales.js';
+import { beforeOf, COMES, glimpseAt, glowAt, namesOf, partOf, pouredAt, sunAt, TALES, turnsAt } from '../../src/voyage/two/tales.js';
 
 const ORDERS = [
   ['nursery', 'twins', 'slow'], ['nursery', 'slow', 'twins'], ['twins', 'nursery', 'slow'],
@@ -310,7 +310,7 @@ test('every scene has a name, its time, and cameras that are never inside anybod
     assert.ok(tale.names.length || tale.recall, id);
     for (const { id: name } of tale.names) assert.ok(NAMES[name], name);
     const long = tale.seconds;
-    assert.ok(id === 'stay-ship' || id === 'center-heart' ? long <= 70 : long >= 30 && long <= 42, `${id}: ${long} s`);
+    assert.ok(id === 'stay-ship' || id === 'center-heart' ? long <= 75 : long >= 30 && long <= 42, `${id}: ${long} s`);
     for (const { at } of tale.cues) assert.ok(at >= 0 && at < long, id);
     for (let t = 0; t < long; t += 0.1) {
       const { ex, ey, ez } = cameraAt(tale, t);
@@ -344,7 +344,7 @@ test('any scene can be played again, and that changes nothing in the game', () =
   const game = createGame({ start: 'center' });
   const before = JSON.stringify(game.save());
   for (const id of [...Object.keys(TALES).filter((one) => !TALES[one].sky), 'ring-lost', 'storm-lost', 'moon-garden']) {
-    const replay = createReplay([[id]], { two: { TALES, placeMine, glowAt, placeOf }, game });
+    const replay = createReplay([[id]], { two: { TALES, placeMine, glowAt, placeOf, pouredAt }, game });
     let frames = 0;
     while (!replay.done && frames++ < 6000) assert.ok(replay.step(1 / 30).state);
     assert.ok(replay.done, id);

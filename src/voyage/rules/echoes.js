@@ -3,12 +3,13 @@
 // the camera stands. `present` marks a moment of today, watched from the side with my ship in it.
 //
 // `names` says whose name shows from one second to another, and under what: a ship of the scene, by its
-// number, the one that stays in the garden ('last') or the two seeds ('seeds').
+// number, the one that stays in the garden ('last') or the two seeds ('seeds'). `says` is the second from
+// which its own words show under it (VOICES in story.js): near the end, once I have seen what it did.
 //
 // Places are in meters from the lost ship, and +Z is the dark. `turn` is where a ship faces, in
 // degrees: 0 is the dark, 180 away from it. `spread` opens its roots, `lit` is the share of its
 // blossoms still burning, `open` how far they are open, `light` its sap, `frost` the ice on it.
-// Each scene ends in exactly what is in front of me. No words, ever.
+// Each scene ends in exactly what is in front of me.
 
 import { BLOSSOMS } from '../story.js';
 import { mix, smooth } from './math.js';
@@ -74,7 +75,7 @@ export const ECHOES = Object.freeze({
         { at: 21, lit: 1, frost: 0.08 }, { at: 27, lit: 0, frost: 1, light: 0.06, open: 0.12 }, { at: 29, light: 0, lit: 0, frost: 1 },
       ),
     }],
-    names: [{ id: 'held', of: 0, from: 1.4, until: 7 }],
+    names: [{ id: 'held', of: 0, from: 1.4, until: 7 }, { id: 'held', of: 0, from: 23.2, until: 28.4, says: 23.6 }],
     // The star far behind it: how bright, 0 to 1. It falters twice before it goes.
     star: { x: -400, y: 420, z: -1900, size: 210, moments: [[0, 1], [7, 1], [8.2, 0.55], [9.6, 0.8], [12, 0.4], [13.4, 0.55], [15.4, 0.12], [16.4, 0]] },
     // Light that sets out for the star, and is called back.
@@ -92,7 +93,7 @@ export const ECHOES = Object.freeze({
   // Two flee side by side over the brow of the storm world. Lightning breaks the small one. The large one turns back, stands between
   // it and the dark, and gives it every blossom it has, and the small one gets away.
   'storm-lost': Object.freeze({
-    seconds: 28, tones: [[0, 'fled'], [18, 'cold']], ends: 'storm',
+    seconds: 32.6, tones: [[0, 'fled'], [18, 'cold']], ends: 'storm',
     ships: [{
       size: 9.5, color: 'storm', seed: 33, hull: 0.14, shield: 3,
       moments: moments(
@@ -112,7 +113,7 @@ export const ECHOES = Object.freeze({
         { at: 26, x: -60, y: 150, z: -520, light: 2 }, { at: 28, x: -190, y: 520, z: -1500, light: 2.4 },
       ),
     }],
-    names: [{ id: 'turned', of: 0, from: 0.7, until: 5.2 }, { id: 'small', of: 1, from: 0.7, until: 8 }, { id: 'small', of: 1, from: 22.9, until: 26.8 }],
+    names: [{ id: 'turned', of: 0, from: 0.7, until: 5.2 }, { id: 'small', of: 1, from: 0.7, until: 8 }, { id: 'small', of: 1, from: 22.9, until: 26.8 }, { id: 'turned', of: 0, from: 28.2, until: 32.2, says: 28.4 }],
     gifts: [{ from: 0, to: 1, start: 17.6, end: 23, reach: 1 }],
     shield: [[13.2, 0], [14.2, 1], [19, 1], [23, 0]], // held up in front of it, toward the dark
     dark: [[0, 700], [6, 330], [13, 150], [20, 120], [28, 60]], // the front of the dark: how far it still is
@@ -123,6 +124,7 @@ export const ECHOES = Object.freeze({
       shot(12.8, [-150, 46, 120], [0, 0, -20], true), shot(17.2, [-140, 36, 96], [0, 0, -22]),
       shot(17.4, [150, 38, -150], [0, 0, -42], true), shot(22.6, [128, 26, -8], [0, 4, -60]),
       shot(26, [118, 18, 66], [-30, 70, -250]), shot(28, [118, 18, 72], [-70, 110, -420]),
+      shot(28.02, [-74, 20, 34], [0, 5, 0], true), shot(32.6, [-62, 17, 34], [0, 5, 0]), // and the one that stays
     ],
     cues: [
       { at: 0.4, cue: 'flee' }, { at: 5.7, cue: 'bolt', x: -20, y: 26, z: 14, hit: true }, { at: 8, cue: 'falter' }, { at: 13.2, cue: 'shield' },
@@ -137,7 +139,7 @@ export const ECHOES = Object.freeze({
     seconds: 30.5, lead: 6.4, // the lights come out over the moon first
     tones: [[0, 'night'], [3, 'dawn'], [21, 'night']], music: [4, 20],
     ships: [], young: true,
-    names: [{ id: 'leave', of: 'last', from: 18.5, until: 23.5 }, { id: 'slept', of: 'seeds', from: 18.5, until: 25.5 }],
+    names: [{ id: 'leave', of: 'last', from: 18.5, until: 24.4, says: 19.9 }, { id: 'slept', of: 'seeds', from: 18.5, until: 25.5 }],
     star: {
       x: 900, y: 420, z: -1900, size: 230, sun: true,
       rise: [[0.4, -900], [8, 250], [16, 420]],
@@ -199,8 +201,8 @@ export const trackAt = (track, seconds) => between(track.map(([at, value]) => ({
 
 /** The value of a list like `[[second, name], ...]` that holds now. */
 export const latest = (list, seconds) => list.findLast(([at]) => at <= seconds)?.[1] ?? list[0][1];
-/** Whose names show now: `[{ id, of, share }]`, `share` from 0 to 1. */
-export const namesAt = (script, seconds) => (script.names ?? []).map(({ id, of, from, until }) => ({ id, of, share: smooth(from, from + 0.7, seconds) * (1 - smooth(until - 0.7, until, seconds)) })).filter(({ share }) => share > 0);
+/** Whose names show now: `[{ id, of, share, voice }]`, `share` from 0 to 1, and `voice` how clearly its words show with it, or null. */
+export const namesAt = (script, seconds) => (script.names ?? []).map(({ id, of, from, until, says = null }) => ({ id, of, share: smooth(from, from + 0.7, seconds) * (1 - smooth(until - 0.7, until, seconds)), voice: says && smooth(says, says + 0.7, seconds) })).filter(({ share }) => share > 0);
 /** Seconds into the moment with the two seeds, or -1. */
 export const vigilAt = (echo) => (echo && ECHOES[echo.id]?.present ? Math.max(0, echo.seconds) : -1);
 

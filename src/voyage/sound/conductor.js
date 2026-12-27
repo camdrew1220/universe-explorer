@@ -154,6 +154,8 @@ export function createConductor({ seed = 11, chapter = FIRST } = {}) {
 
       // The song ------------------------------------------------------------------------
       for (const { type, cue, id } of happened) if (type === 'cue' && chapter.sings[id] === cue) sing(play, now, id, 'alive', SONG, 0.9);
+      // A ship that only says who it is: the first notes, in its own voice.
+      for (const { type, hums } of happened) if (type === 'cue' && hums) play.push({ tool: 'song', at: now + AHEAD, song: SONG.slice(0, 4), manner: 'alive', low: hums === 'turned', glassy: hums === 'held', like: hums, level: 0.6 });
       if (state.phase === 'blaze' && !blazeSung && state.since >= T.star.song - AHEAD) { blazeSung = true; sing(play, now, 'star', 'star', SONG, 1); }
       if (mood === 'end' && !endSung && now - dark >= END_FROM - AHEAD) { endSung = true; sing(play, now, 'mine', 'mine', END_SONG, 0.75); }
       if (state.phase === 'fly' && near && !state.growing && now >= nextHum && !voice && mood === 'lost' && now - next.since > 2.5) {

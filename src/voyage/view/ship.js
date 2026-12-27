@@ -178,7 +178,8 @@ export function createShipView() {
         tip.light = leave * (one.born < 0 ? 1 : smooth(0.3, 1, shown.roots - one.born));
       });
       if (events.some(({ type }) => type === 'moved')) trails.cut();
-      trails.update(tips, dt);
+      trails.uniforms.uWide.value = 0.034 * shown.size;
+      trails.update(tips, dt, shown.size);
       started = true;
     },
     /** A spot on the ship in the world, for streams of light. */

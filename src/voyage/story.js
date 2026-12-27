@@ -24,6 +24,7 @@ export const LESSONS = Object.freeze({
   steer: ['mouse', 'or arrows to turn'],
   give: ['Space', 'hold to give light'],
   slow: ['S', 'hold near an arch to stop and rest'],
+  stop: ['S', 'hold to stop at the arch: a part of you can grow here'],
   wake: ['Space', 'hold to give it light'],
   flowers: ['✿', 'wake the flowers in the ice, and it can wake'],
   strengthen: ['Space', 'hold to grow'],
@@ -43,11 +44,12 @@ export const LESSONS = Object.freeze({
   edge: ['✦', 'a ship has stayed here all that time: fly to it, and give it light'],
   ages: ['✧', 'moments for you were ages out here: those stars have burned out'],
   swing: ['☼', 'fly close around a star, and it flings you on'],
-  turn: ['mouse', 'turn around, and sail away'],
+  place: ['✦', 'a place is waiting: fly to the ring, and give it light'],
+  turn: ['W', 'sail on, past them, into the dark'],
 });
 
 /** These belong to the place I am in, so they don't wait for words that are still there. Those come back after them. */
-export const PRESSING = Object.freeze(['into', 'lights', 'follow', 'behind', 'slowly', 'edge', 'ages']);
+export const PRESSING = Object.freeze(['stop', 'into', 'lights', 'follow', 'behind', 'slowly', 'edge', 'ages', 'place']);
 
 /** Shown each time I come into an area. */
 export const AREAS = Object.freeze({ husk: 'The Shell', ring: 'The Ringed World', storm: 'The Storm Giant', moon: 'The Dark Moon', star: 'The Dying Star',
@@ -75,6 +77,8 @@ export const PARTS_DO = Object.freeze({
 
 /** Shown for as long as the ship rests: [while light flows in, when it is full, the key that ends it, what that does]. */
 export const RESTING = Object.freeze(['Resting. Light is flowing in.', 'Resting. Full of light.', 'W', 'fly on']);
+/** Under it, where an arch has no part to offer: why. */
+export const NOTHING_TO_GROW = Object.freeze({ grown: 'Every part of you is fully grown, so there is nothing to pick here.', used: 'A part of you has grown at this arch already. The next arch can do more.' });
 
 /** What every lost ship hums: [MIDI note, beats]. It stops too soon, on purpose. Read VOYAGE.md before touching it. */
 export const HUM = Object.freeze([[62, 1], [69, 1], [71, 0.5], [69, 0.5], [66, 1], [67, 1], [64, 1], [73, 3]]);
@@ -83,22 +87,27 @@ export const HUM_BEAT_SECONDS = 1;
 /** The names of the ships I meet, small under each when it is met and when it returns. Nothing else is ever said about them. */
 export const NAMES = Object.freeze({
   held: 'The One Who Held On', turned: 'The One Who Turned Back', small: 'The Small One', leave: 'The Last to Leave', slept: 'The Two Who Slept',
-  twins: 'The Two Together', know: 'The One Who Wanted to Know', stayed: 'The One Who Stayed',
+  twins: 'The Two Together', know: 'The One Who Wanted to Know', stayed: 'The One Who Saved Its Light',
+});
+/** What each says, once its scene has shown it, and again as it takes its place at the center. It never says what became of anybody. */
+export const VOICES = Object.freeze({
+  held: 'I thought if I kept my light, I would last.', turned: 'It was so small. I couldn’t leave it.', leave: 'I’ll come back for you.',
+  small: 'Someone sheltered me once. Now it’s my turn.', twins: 'Not without you.', know: 'I wanted to see how it ends.', stayed: 'I was always going back for them.',
 });
 
 /**
- * The Memories page. `ships`: where each stands on it (percent), and its scenes: [id, what the scene is called].
+ * The Memories page. `ships`: where each stands on it (percent), and its scenes: [id, what the scene is called, whose words end it].
  * `links`: whose stories connect. At the end of Chapter 2 all of them are linked to the empty place in the middle.
  */
 export const MEMORIES = Object.freeze({
   ships: {
-    held: { at: [16, 34], color: 'ring', scenes: [['ring-lost', 'in the ice']] },
-    turned: { at: [33, 21], color: 'storm', scenes: [['storm-lost', 'in the storm']] },
-    small: { at: [43, 41], color: 'sheltered', scenes: [['storm-lost', 'in the storm'], ['nursery-star', 'today, a star']] },
-    leave: { at: [64, 40], color: 'moon', becomes: 'stayed', scenes: [['moon-garden', 'on the Dark Moon'], ['stay-ship', 'today, in the dust']] },
+    held: { at: [16, 34], color: 'ring', scenes: [['ring-lost', 'in the ice', 'held']] },
+    turned: { at: [33, 21], color: 'storm', scenes: [['storm-lost', 'in the storm', 'turned']] },
+    small: { at: [43, 41], color: 'sheltered', scenes: [['storm-lost', 'in the storm'], ['nursery-star', 'today, a star', 'small']] },
+    leave: { at: [64, 40], color: 'moon', becomes: 'stayed', scenes: [['moon-garden', 'on the Dark Moon', 'leave'], ['stay-ship', 'today, in the dust', 'stayed']] },
     slept: { at: [80, 24], color: 'seeds', scenes: [['moon-garden', 'on the Dark Moon']] },
-    twins: { at: [27, 66], color: 'green', scenes: [['twins-memory', 'two stars']] },
-    know: { at: [75, 67], color: 'know', scenes: [['slow-ship', 'at the black hole']] },
+    twins: { at: [27, 66], color: 'green', scenes: [['twins-memory', 'two stars', 'twins']] },
+    know: { at: [75, 67], color: 'know', scenes: [['slow-ship', 'at the black hole', 'know']] },
   },
   links: [['turned', 'small'], ['leave', 'slept']],
   all: { at: [51, 72], scenes: [['center-heart', 'together']] },
