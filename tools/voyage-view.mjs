@@ -2,7 +2,7 @@
 // Usage: node tools/voyage-view.mjs [at=ring] [quality=low] [size=1280x720] [name=view] [awake=ring-1,ring-2] [done=ring] [t=3] [light=80] <view ...>
 //   A view is `eye>look@fov` or `eye>look` (with my ship at the eye, seen by the game's own camera: add `!`).
 //   Each spot is a thing's id, `husk`, `ring`, `storm`, `moon` or `star` (the middle), or x,y,z, with an offset: `ring-1+0,20,60>ring-1`.
-//   `strike=1` lets lightning strike in front, `give=1` gives light, `ship=x,y,z` puts my ship somewhere else. OUT=folder.
+//   `strike=0.05` is 0.05 s after lightning struck where it looks (`-0.2` before), `give=1` gives light, `ship=x,y,z` puts my ship somewhere else. OUT=folder.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { openVoyage } from './voyage-browser.mjs';
 
@@ -38,12 +38,16 @@ try {
         ship.yaw = Math.atan2(eye.x - look.x, eye.z - look.z);
         ship.pitch = Math.atan2(look.y - eye.y, Math.hypot(look.x - eye.x, look.z - eye.z));
         state.light = Number(options.light ?? 90);
-        if (options.strike) state.strike ??= { position: { x: look.x, y: look.y, z: look.z }, seconds: 0, struck: false };
       };
       voyage.view.spy = own ? null : { eye, look, fov: Number(fov) || 50 };
       voyage.input = { steerX: 0, steerY: 0, thrust: false, brake: false, give: Boolean(options.give), burst: false, pulse: false };
       const count = Math.round(Number(options.t ?? 3) * 20);
-      for (let n = 0; n < count; n++) { hold(); voyage.step(1 / 20, n > count - 3 || n % 8 === 0); }
+      const begins = options.strike ? count - Math.round((1.15 + Number(options.strike)) * 20) : -1; // `warning` in tuning.js
+      for (let n = 0; n < count; n++) {
+        hold();
+        if (n === begins) state.strike = { position: { x: look.x, y: look.y, z: look.z }, seconds: 0, struck: false };
+        voyage.step(1 / 20, n > count - 3 || n % 8 === 0);
+      }
       return voyage.view.renderer.domElement.toDataURL('image/jpeg', 0.92);
     }, { view, options });
     const file = `${out}/${options.name ?? 'view'}-${i}.jpg`;

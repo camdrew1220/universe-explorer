@@ -1,12 +1,12 @@
-// Light on the move: sparks to gather, the stream of Give, the pulse, buds at a shelter,
-// lightning, and the dust that shows how fast the ship flies.
+// Light on the move: sparks to gather, the stream of Give, buds at a shelter and
+// rings of light such as the pulse. Dust and lightning are in `air.js`.
 
 import * as THREE from 'three';
 import { TUNING as T } from '../tuning.js';
 import { BLOSSOMS } from '../story.js';
 import { FACES, STAR, THINGS } from '../rules/map.js';
 import { capacityOf } from '../rules/growth.js';
-import { clamp, createRandom, smooth, toward } from '../rules/math.js';
+import { createRandom, smooth, toward } from '../rules/math.js';
 import { flowerGeometry, leafGeometry, merge, tubeGeometry } from './shapes.js';
 import { glowPoints, glowSprite, petalMaterial, SHARED } from './materials.js';
 
@@ -20,36 +20,6 @@ export function createEffects() {
   // Sparks ---------------------------------------------------------------------------
   const motes = glowPoints({ count: 260, sizeMin: 2 });
   group.add(motes.points);
-
-  // Dust: short lines that stand still in space, stretched by the ship's own speed.
-  const DUST = 420;
-  const BOX = 150;
-  const dustPlace = new Float32Array(DUST * 2 * 4);
-  for (let i = 0; i < DUST; i++) {
-    const p = [random() * BOX, random() * BOX, random() * BOX];
-    dustPlace.set([...p, 0, ...p, 1], i * 8);
-  }
-  const dustGeometry = new THREE.BufferGeometry();
-  dustGeometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(DUST * 2 * 3), 3));
-  dustGeometry.setAttribute('place', new THREE.BufferAttribute(dustPlace, 4));
-  const dust = new THREE.LineSegments(dustGeometry, new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    uniforms: { uEye: { value: new THREE.Vector3() }, uDrift: { value: new THREE.Vector3() }, uStreak: { value: new THREE.Vector3() }, uColor: { value: new THREE.Color() } },
-    vertexShader: `
-      attribute vec4 place;
-      uniform vec3 uEye, uDrift, uStreak; varying float vShow;
-      void main() {
-        const float box = ${BOX.toFixed(1)};
-        vec3 p = mod(place.xyz + uDrift - uEye, box) - box * 0.5;
-        float far = length(p);
-        vShow = smoothstep(box * 0.5, box * 0.28, far) * smoothstep(4.0, 16.0, far) * (1.0 - 0.75 * place.w);
-        gl_Position = projectionMatrix * viewMatrix * vec4(p + uEye + uStreak * place.w, 1.0);
-      }`,
-    fragmentShader: 'uniform vec3 uColor; varying float vShow; void main() { gl_FragColor = vec4(uColor * vShow, 1.0); }',
-  }));
-  dust.frustumCulled = false;
-  group.add(dust);
-  const drift = new THREE.Vector3();
 
   // Give ----------------------------------------------------------------------------------
   const STREAM = 420;
@@ -111,19 +81,6 @@ export function createEffects() {
     one.mesh.material.uniforms.uColor.value.setRGB(...rgb);
   }
 
-  // Lightning ------------------------------------------------------------------------------
-  const BOLT = 26;
-  const bolt = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 4.4, 8), side: THREE.DoubleSide, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-  bolt.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(BOLT * 3 * 12 * 3), 3));
-  bolt.frustumCulled = false;
-  bolt.visible = false;
-  const warning = glowSprite([0.8, 0.66, 1], 70);
-  warning.visible = false;
-  bolt.renderOrder = 6; // over the clouds
-  warning.renderOrder = 6;
-  group.add(bolt, warning);
-  let boltAge = 9;
-
   // Buds: what a shelter offers, floating in an arc over the ship --------------------------------
   const plain = (rgb) => new THREE.ShaderMaterial({
     side: THREE.DoubleSide, uniforms: { uColor: { value: new THREE.Color(...rgb) }, uPower: { value: 1 } },
@@ -159,7 +116,7 @@ export function createEffects() {
     group,
     budPlaces,
     get flow() { return flow; },
-    update({ state, dt, events, camera, shipView, reducedMotion, tone }) {
+    update({ state, dt, events, camera, shipView }) {
       const time = SHARED.uTime.value;
       const { ship, give } = state;
 
@@ -171,16 +128,6 @@ export function createEffects() {
         motes.set(i, mote.position.x + wobble * Math.sin(time * 0.7 + i), mote.position.y + wobble * Math.sin(time * 0.9 + i * 2.1), mote.position.z + wobble * Math.cos(time * 0.6 + i), 1.6 * k, 0.98 * k, 0.36 * k, 3 + 1.4 * near);
       });
       motes.done();
-
-      const { wind, storm } = state.weather;
-      drift.set(drift.x + wind.x * dt * 2, drift.y + wind.y * dt * 2, drift.z + wind.z * dt * 2);
-      for (const axis of ['x', 'y', 'z']) drift[axis] %= 150;
-      dust.material.uniforms.uDrift.value.copy(drift);
-      dust.material.uniforms.uEye.value.copy(camera.position);
-      const streak = reducedMotion ? 0.004 : 0.05 + 0.03 * storm;
-      dust.material.uniforms.uStreak.value.set(
-        -(ship.velocity.x - wind.x * 2) * streak - 0.05, -(ship.velocity.y - wind.y * 2) * streak - 0.05, -(ship.velocity.z - wind.z * 2) * streak - 0.05);
-      dust.material.uniforms.uColor.value.copy(tone.dust).multiplyScalar(0.5 + 0.7 * smooth(8, 60, ship.speed ?? 0) + 0.8 * clamp(ship.burst * 2));
 
       // Where the light goes: to a sleeper, to a bud, or out into the dark.
       shipView.heart(heart);
@@ -307,15 +254,6 @@ export function createEffects() {
           if (entry.kind !== 'star' && entry.kind !== 'lost') wave(v(entry.position), rgb, entry.kind === 'garden' ? 520 : 130, entry.kind === 'garden' ? 4 : 1.8, 1.1);
         }
         if (event.type === 'grown') wave(v(ship.position), BLOSSOMS.mine, 26, 1.4, 0.9);
-        if (event.type === 'cue' && event.cue === 'bolt') { // in a memory
-          const { x, y, z } = BY_ID.get(event.id).position;
-          boltAge = -0.12;
-          drawBolt({ x: x + event.x, y: y + event.y, z: z + event.z });
-        }
-        if (event.type === 'strike') {
-          boltAge = 0;
-          drawBolt(event.position);
-        }
       }
       for (const one of waves) {
         one.age += dt / one.seconds;
@@ -325,40 +263,9 @@ export function createEffects() {
         one.mesh.material.uniforms.uPower.value = one.power * (1 - one.age) ** 1.5;
       }
 
-      const { strike } = state;
-      warning.visible = Boolean(strike && !strike.struck);
-      if (warning.visible) {
-        warning.position.copy(v(strike.position));
-        warning.material.uniforms.uPower.value = 0.7 * (strike.seconds / T.storm.warning) ** 1.5 * (reducedMotion ? 1 : 0.7 + 0.3 * Math.sin(time * 38));
-      }
-      boltAge += dt;
-      bolt.visible = boltAge < 0.34;
-      bolt.material.opacity = clamp(1 - boltAge / 0.34) * (reducedMotion ? 0.35 : 1);
-
       updateBuds(state, dt, camera, shipView, time);
     },
   };
-
-  function drawBolt(position) {
-    const line = bolt.geometry.attributes.position;
-    let n = 0;
-    for (let b = 0; b < 3; b++) {
-      const from = v(position).add(new THREE.Vector3((random() - 0.5) * 130, 190, (random() - 0.5) * 130));
-      const to = b === 0 ? v(position).add(new THREE.Vector3(0, -120, 0)) : v(position).add(new THREE.Vector3((random() - 0.5) * 150, -60 * random(), (random() - 0.5) * 150));
-      let last = from.clone();
-      for (let i = 1; i <= BOLT; i++) {
-        const t = i / BOLT;
-        const next = from.clone().lerp(to, t).add(new THREE.Vector3(random() - 0.5, (random() - 0.5) * 0.4, random() - 0.5).multiplyScalar(17 * Math.sin(Math.PI * t) + 3));
-        // Two crossed ribbons, because browsers draw plain lines only one pixel wide.
-        const wide = (b === 0 ? 1.1 : 0.45) * (1 - 0.6 * t);
-        for (const [x, z] of [[wide, 0], [0, wide]]) {
-          for (const [end, way] of [[last, -1], [last, 1], [next, 1], [last, -1], [next, 1], [next, -1]]) line.setXYZ(n++, end.x + x * way, end.y, end.z + z * way);
-        }
-        last = next;
-      }
-    }
-    line.needsUpdate = true;
-  }
 
   function updateBuds(state, dt, camera, shipView, time) {
     const offered = state.phase === 'fly' && state.rest.at && !state.growing ? state.rest.buds ?? [] : [];

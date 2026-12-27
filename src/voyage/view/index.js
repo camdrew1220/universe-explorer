@@ -8,6 +8,7 @@ import { createSkyPost } from '../../sky/post.js';
 import { STAR } from '../rules/map.js';
 import { smooth, toward } from '../rules/math.js';
 import { capacityOf } from '../rules/growth.js';
+import { createAir } from './air.js';
 import { createCamera } from './camera.js';
 import { createEffects } from './effects.js';
 import { createMemories } from './memories.js';
@@ -65,8 +66,9 @@ export function createVoyageView(canvas, settings, events) {
   const things = createThings();
   const ship = createShipView();
   const effects = createEffects();
+  const dustAndBolts = createAir();
   const memories = createMemories();
-  scene.add(sky.group, sky.gleam, worlds.group, things.group, ship.root, effects.group, memories.group, worlds.worlds.storm.over);
+  scene.add(sky.group, sky.gleam, worlds.group, things.group, ship.root, effects.group, dustAndBolts.group, memories.group, worlds.worlds.storm.over);
   // What stands in the storm must be able to hide its clouds.
   for (const group of [things.group, memories.group]) group.traverse((one) => { if (one.isMesh && one.material.isMeshStandardMaterial && !one.material.transparent) one.layers.enable(SOLID_LAYER); });
 
@@ -211,6 +213,7 @@ export function createVoyageView(canvas, settings, events) {
       }
       things.update({ state, dt, ready, events: happened });
       effects.update(frame);
+      dustAndBolts.update(frame);
 
       const blazing = worlds.worlds.star.look.uBlaze.value;
       const out = worlds.worlds.star.look.uOut.value;

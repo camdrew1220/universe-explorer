@@ -153,7 +153,7 @@ export function createStorm() {
   const uniforms = {
     uNoise: SHARED.uNoise, uTime: SHARED.uTime, uWay: { value: paintWay() }, uWide: { value: 0 },
     uBack: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, uStarWay: { value: TO_STAR }, uSolid: { value: null },
-    uDeep: { value: new THREE.Color(0.012, 0.006, 0.04) }, uBody: { value: new THREE.Color(0.15, 0.075, 0.33) }, uLit: { value: new THREE.Color(0.95, 0.42, 0.62) },
+    uDeep: { value: new THREE.Color(0.03, 0.013, 0.085) }, uBody: { value: new THREE.Color(0.15, 0.075, 0.33) }, uLit: { value: new THREE.Color(0.95, 0.42, 0.62) },
     uFlash: { value: Array.from({ length: FLASHES + 1 }, () => new THREE.Vector4()) }, uShip: { value: new THREE.Vector4() },
     uCalm: { value: 0 }, uGloom: { value: 0 }, uShare: { value: 1 }, uSteps: { value: 48 },
   };
