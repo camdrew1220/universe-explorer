@@ -175,7 +175,7 @@ export const TUNING = {
   gleam: { ahead: 950, near: 230, turn: 0.8 },
 
   /** Everything that sleeps and can be woken has the same slow warm heartbeat. From how far away it is seen. */
-  heartbeat: { blossom: 1500, shelter: 1300, lamp: 460, garden: 600, seed: 170, lost: 330 },
+  heartbeat: { blossom: 1500, shelter: 1300, lamp: 460, garden: 600, seed: 170, lost: 330, dead: 420, memory: 1000, soul: 460, elder: 620 },
 
   /** When nothing has been woken for a while, a few sparks fly ahead to show the way. */
   guide: { after: 14, every: 8, seconds: 3.6, speed: 85 },

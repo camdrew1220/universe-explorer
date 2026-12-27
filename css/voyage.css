@@ -76,3 +76,31 @@
   position: absolute; left: 0; top: 0; width: max-content; opacity: 0; pointer-events: none;
   font-size: clamp(16px, 2.35vmin, 24px); letter-spacing: .09em; color: #fdf3df; text-shadow: 0 0 .8em #000, 0 0 .35em #000, 0 0 .15em rgb(0 0 0 / .9);
 }
+
+/* Which chapter? */
+#ui .chapters { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: clamp(20px, 8vw, 110px); flex-wrap: wrap; background: #000; pointer-events: auto; }
+#ui .chapters button { display: grid; gap: 10px; min-width: 220px; padding: 26px 22px; background: none; border: 0; border-radius: 6px; color: inherit; font: inherit; opacity: .62; cursor: pointer; }
+#ui .chapters b { font-weight: 400; font-size: clamp(28px, 4.6vmin, 46px); letter-spacing: .08em; }
+#ui .chapters span { font-size: clamp(16px, 2.2vmin, 21px); letter-spacing: .06em; opacity: .8; }
+#ui .chapters button:is(:hover, :focus-visible) { opacity: 1; text-shadow: 0 0 1em rgb(255 190 110 / .7); }
+#ui .chapters button:focus-visible { outline: 1px solid rgb(246 233 210 / .4); }
+
+/* Everyone I have met. */
+#ui .memories { position: absolute; inset: 0; background: rgb(2 2 5 / .86); overflow: hidden; }
+#ui .memories[hidden] { display: none; }
+#ui .memories h2 { position: absolute; top: 4vh; left: 0; right: 0; margin: 0; text-align: center; font: inherit; font-size: clamp(22px, 3.6vmin, 36px); letter-spacing: .12em; }
+#ui .memories svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#ui .memories line { opacity: .75; }
+#ui .memories line.glow { opacity: .2; filter: blur(3px); }
+#ui .memories .ship { position: absolute; transform: translate(-50%, -11px); display: grid; justify-items: center; gap: 2px; width: max-content; max-width: 30vw; text-align: center; }
+#ui .memories .ship i { width: 22px; height: 22px; border-radius: 50%; margin-bottom: 6px; background: radial-gradient(circle, #fff 0 12%, var(--light) 34%, transparent 72%); box-shadow: 0 0 26px 7px var(--light); }
+#ui .memories .ship b { font-weight: 400; font-size: clamp(15px, 2.2vmin, 22px); letter-spacing: .06em; text-shadow: 0 0 8px #000, 0 0 3px #000; }
+#ui .memories button { min-height: 36px; padding: 4px 14px; background: rgb(2 2 5 / .5); border: 0; border-radius: 4px; color: inherit; font: inherit; font-size: clamp(14px, 1.9vmin, 18px); letter-spacing: .04em; opacity: .75; cursor: pointer; }
+#ui .memories button:is(:hover, :focus-visible) { opacity: 1; color: #ffd58a; }
+#ui .memories button:focus-visible { outline: 1px solid rgb(246 233 210 / .5); }
+#ui .memories .none { position: absolute; top: 46%; left: 0; right: 0; text-align: center; opacity: .7; }
+#ui .memories .leave { position: absolute; left: 50%; bottom: 3.5vh; transform: translateX(-50%); min-height: 44px; font-size: 20px; }
+.is-voyage.is-replaying :is(.poem, .lesson, .resting, .part, .mouse, .area, .light) { visibility: hidden; }
+#ui.is-voyage.is-replaying { background: none; }
+.is-voyage.is-replaying.is-paused .ship-name { visibility: visible; }
+.is-voyage.is-replaying .voyage-menu { display: none; }

@@ -202,10 +202,14 @@ export const latest = (list, seconds) => list.findLast(([at]) => at <= seconds)?
 /** Whose names show now: `[{ id, of, share }]`, `share` from 0 to 1. */
 export const namesAt = (script, seconds) => (script.names ?? []).map(({ id, of, from, until }) => ({ id, of, share: smooth(from, from + 0.7, seconds) * (1 - smooth(until - 0.7, until, seconds)) })).filter(({ share }) => share > 0);
 /** Seconds into the moment with the two seeds, or -1. */
-export const vigilAt = (echo) => (echo && ECHOES[echo.id].present ? Math.max(0, echo.seconds) : -1);
+export const vigilAt = (echo) => (echo && ECHOES[echo.id]?.present ? Math.max(0, echo.seconds) : -1);
 
-/** Is the scene on, instead of my ship? */
-export const isStaged = (echo) => Boolean(echo) && !ECHOES[echo.id].present && echo.seconds >= 0 && echo.seconds < ECHOES[echo.id].seconds;
+/** What is heard and seen between two moments of a scene, for whoever plays it again. */
+export const cuesBetween = (cues, after, until) => cues.filter(({ at }) => at > after && at <= until);
+
+/** Is the scene on, instead of my ship? Chapter 2 says so itself, in `staged`. */
+export const isStaged = (echo) => Boolean(echo) && (echo.staged ?? isOn(echo));
+const isOn = (echo) => !ECHOES[echo.id].present && echo.seconds >= 0 && echo.seconds < ECHOES[echo.id].seconds;
 /** 0 to 1: how dark the picture is, going into the past and coming back. */
 export function curtainOf(echo) {
   if (!echo || ECHOES[echo.id].present) return 0;

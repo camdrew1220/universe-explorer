@@ -5,20 +5,31 @@
 import { addScaled, distance, length, normalize, scale, sub, vec } from '../../core/vec3.js';
 import { TUNING as T } from '../tuning.js';
 import { createCore, inSteps, KEEP } from '../rules/core.js';
-import { between, trackAt } from '../rules/echoes.js';
+import { between, ECHOES, trackAt } from '../rules/echoes.js';
 import { fly } from '../rules/flight.js';
 import { canStrengthen } from '../rules/growth.js';
 import { PARTS } from '../rules/map.js';
 import { clamp, facing, nearestOn, pitchOf, smooth, toward, turnTo, yawOf } from '../rules/math.js';
-import { at, CENTER, CENTERS, FACES, FIRST, GROWS, MOTES, OPEN, PILLARS, PLACES, REACH, SLOW, SOLID, STARTS, STAY, THINGS, twinAt, TWINS } from './map.js';
+import { at, CENTER, CENTERS, CROWN, FACES, FIRST, GROWS, MOTES, OPEN, PILLARS, PLACES, REACH, SLOW, SOLID, STARTS, STAY, THINGS, twinAt, TWINS } from './map.js';
 import { freshSail, freshSwing, pull, sail, starsOf } from './sail.js';
-import { beforeOf, TALES } from './tales.js';
+import { beforeOf, isTold, TALES } from './tales.js';
 import { goalOf, leadOn, lightsAt, nextStep } from './path.js';
 
 const MINE = [...KEEP, 'gone', 'sawGone', 'turned', 'arrived'];
 /** The ship of whoever has not played Chapter 1. */
 const WELL_GROWN = Object.freeze({ roots: 2, leaves: 2, shield: 2, blossoms: 2 });
 const OLD_LESSONS = ['fly', 'steer', 'give', 'slow', 'wake', 'flowers', 'strengthen', 'pick', 'burst', 'pulse', 'seek', 'gift'];
+
+/** Puts my own ship where a tale has it, looking at the one it is with. */
+export function placeMine(ship, id, now) {
+  const { mine, seconds } = TALES[id];
+  if (!mine || now < mine.from || now >= seconds) return;
+  const position = at(id);
+  const { x, y, z } = between(mine.moments, now);
+  ship.position = { x: position.x + x, y: position.y + y, z: position.z + z };
+  const to = sub(position, ship.position);
+  Object.assign(ship, { velocity: vec(), yaw: yawOf(to), pitch: clamp(pitchOf(to), -0.3, 0.3), roll: 0, yawRate: 0, pitchRate: 0, thrust: 0 });
+}
 
 /**
  * @param save a chapter to go on with @param start a place to start at, for testing
@@ -77,7 +88,7 @@ export function createGame({ save = null, start = null, before = null, seed = 27
   // Moments -----------------------------------------------------------------------------------
   function remember(id) {
     const tale = TALES[id];
-    state.echo = { id, seconds: -(beforeOf(tale) + T.recall.lead), first: !state.done[byId.get(id)?.place], tale: true };
+    state.echo = { id, seconds: -(beforeOf(tale) + T.recall.lead), first: !state.done[byId.get(id)?.place], staged: false };
     state.give.spent = true;
     emit('echo', { id });
   }
@@ -105,21 +116,18 @@ export function createGame({ save = null, start = null, before = null, seed = 27
     const tale = TALES[echo.id];
     const last = echo.seconds;
     echo.seconds += dt;
+    echo.staged = isTold(echo);
     const now = echo.seconds;
     for (const cue of tale.cues) if (cue.at > last && cue.at <= now) emit('cue', { id: echo.id, ...cue });
-    if (tale.recall && last < -tale.hold && now >= -tale.hold) emit('cue', { id: echo.id, cue: 'melts' });
+    if (tale.recall) { // what happened in the earlier scene is heard and seen again
+      const shift = tale.recall.from + beforeOf(tale);
+      if (now >= -beforeOf(tale) && last < -tale.hold) for (const cue of ECHOES[tale.recall.of].cues) if (cue.at > last + shift && cue.at <= Math.min(now, -tale.hold) + shift) emit('cue', { ...cue, id: tale.recall.of });
+      if (last < -tale.hold && now >= -tale.hold) emit('cue', { id: echo.id, cue: 'melts' });
+    }
     if (tale.line && last < tale.line.at && now >= tale.line.at) line(tale.line.id);
     if (tale.crown && now > 0 && now < tale.seconds && tale.sky) state.gone = 1;
     if (tale.pair) state.paired.glow = now > 0 ? trackAt(tale.pair, now) : 0;
-    if (tale.mine && now >= tale.mine.from && now < tale.seconds) {
-      const { x, y, z, turn } = between(tale.mine.moments, now);
-      const { position } = byId.get(echo.id);
-      ship.position = { x: position.x + x, y: position.y + y, z: position.z + z };
-      Object.assign(ship, { velocity: vec(), yaw: Math.PI + (turn * Math.PI) / 180, pitch: 0, roll: 0, yawRate: 0, pitchRate: 0, thrust: 0 });
-      // It looks at the one it is with.
-      const to = sub(position, ship.position);
-      if (turn === 180 || echo.id === 'slow-ship') { ship.yaw = yawOf(to); ship.pitch = clamp(pitchOf(to), -0.3, 0.3); }
-    }
+    placeMine(ship, echo.id, now);
     if (now < tale.seconds && !(!echo.first && now > -beforeOf(tale) + 1 && input.thrust)) return;
     state.echo = null;
     state.paired.glow = 0;
@@ -272,8 +280,8 @@ export function createGame({ save = null, start = null, before = null, seed = 27
   /** Steering while the ship is held: it turns to look at the one that remembers, or back at the sky. */
   function watch() {
     if (!state.echo) return { steerX: 0, steerY: 0 };
-    const to = byId.get(state.echo.id)?.position ?? at('slow-ship');
-    const away = sub(to, ship.position);
+    const to = byId.get(state.echo.id)?.position;
+    const away = to ? sub(to, ship.position) : CROWN;
     return { steerX: clamp(-turnTo(ship.yaw, yawOf(away)) * T.echo.turn, -1, 1), steerY: clamp((pitchOf(away) - ship.pitch) * T.echo.turn, -1, 1) };
   }
 

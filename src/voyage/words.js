@@ -2,14 +2,15 @@
 // a small sign while the ship rests, what each part does while one is chosen or grows, the name of
 // an area on coming in, and the words at the end of the chapter.
 
-import { AREAS, LESSONS, LINES, NAMES, OVER, PARTS_DO, RESTING } from './story.js';
+import { AREAS, LESSONS, LINES, NAMES, PARTS_DO, RESTING } from './story.js';
 import { TUNING as T } from './tuning.js';
 
 // Seconds: a word takes `word` to come up and starts `each` after the one before it, as if somebody
 // spoke it. Then the whole line stays, and goes the way it came.
 const LINE_SECONDS = { word: 1.7, each: 0.24, breath: 0.7, hold: 4.6, leave: 1.9, leaveEach: 0.1 };
 
-export function createWords(root) {
+/** @param over the words at the end of the chapter */
+export function createWords(root, { over: ending }) {
   const poem = document.createElement('p');
   poem.className = 'poem';
   poem.setAttribute('role', 'status');
@@ -109,7 +110,7 @@ export function createWords(root) {
       }
       if (over !== null) {
         const { fade, wait, card: stays, leaves } = T.finale;
-        if (over > fade && !card.textContent) card.textContent = OVER;
+        if (over > fade && !card.textContent) card.textContent = ending;
         card.style.opacity = (ease((over - fade - wait) / 1.8) * (1 - ease((over - fade - wait - stays) / leaves))).toFixed(3);
       }
       for (const [id, one] of Object.entries(parts)) {

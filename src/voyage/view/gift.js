@@ -12,7 +12,6 @@ import { STAR, THINGS } from '../rules/map.js';
 import { createRandom, smooth, toward } from '../rules/math.js';
 import { glowPoints, glowSprite, SHARED } from './materials.js';
 
-const BY_ID = new Map(THINGS.map((thing) => [thing.id, thing]));
 const STRANDS = 8;
 const STEPS = 56;
 const GRAINS = 300;
@@ -104,7 +103,8 @@ export function petalGeometry() {
   return geometry;
 }
 
-export function createGift() {
+export function createGift(things = THINGS) {
+  const BY_ID = new Map(things.map((thing) => [thing.id, thing]));
   const group = new THREE.Group();
   const random = createRandom(303);
   // Two, so that a new one can set out while the last of the old one is still on its way.
@@ -168,9 +168,10 @@ export function createGift() {
         if (target) {
           goal.set(target.position.x, target.position.y, target.position.z);
           if (kind === 'star') goal.lerp(heart, (STAR.radius * 1.01) / goal.distanceTo(heart)); // where it touches the fire
+          if (kind !== 'star' && target.radius) goal.lerp(heart, Math.min(0.9, (target.radius * 1.02) / goal.distanceTo(heart)));
           if (kind === 'garden') goal.y -= 18;
           if (kind === 'lost') goal.y += 6;
-          goalColor.setRGB(...(kind === 'star' ? [1, 0.4, 0.1] : kind === 'garden' ? BLOSSOMS.moon : kind === 'lost' || kind === 'blossom' ? BLOSSOMS[target.place] ?? GOLD : GOLD));
+          goalColor.setRGB(...(target.color ? BLOSSOMS[target.color] : kind === 'star' ? [1, 0.4, 0.1] : kind === 'garden' ? BLOSSOMS.moon : kind === 'lost' || kind === 'blossom' ? BLOSSOMS[target.style ?? target.place] ?? GOLD : GOLD));
         } else if (give.bud) { goal.copy(budPlaces[give.bud]); goalColor.setRGB(...GOLD); } else { goal.copy(heart).addScaledVector(ahead, 46).addScaledVector(up, 4); goalColor.setRGB(...GOLD); }
         lastGoal.copy(goal);
       } else if (nothing) goal.copy(heart).addScaledVector(ahead, 46).addScaledVector(up, 4);

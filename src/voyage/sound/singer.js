@@ -14,6 +14,16 @@ const MANNERS = {
 // The hollow of the ship rings at these heights: [hertz, sharpness, strength].
 const HOLLOW = [[290, 1.4, 1], [520, 2.2, 0.8], [1080, 3.5, 0.42], [2450, 5, 0.12]];
 
+// Each ship of Chapter 2 hums in its own way, wherever it is met: these are laid over the manner of the moment. `open`
+// and `breath` are times what the manner has, `apart` puts the singers to the two sides, `shake` is how much the voice trembles.
+const VOICES = {
+  small: { open: 1.9, low: 0, shake: 15, breath: 1.4 }, // light and quick
+  twins: { apart: 1, singers: 2, open: 1.2, shake: 7 }, // one on each side
+  know: { singers: 1, open: 0.62, low: 0, shake: 1.5, breath: 3 }, // thin, straight and full of air
+  stayed: { open: 0.55, low: 0.7, shake: 11, breath: 2.4 }, // old
+  choir: { singers: 7, apart: 0.9, open: 1.3, low: 0.4 },
+};
+
 export function createSinger(context, noise) {
   const glottis = new PeriodicWave(context, { real: new Float32Array(24), imag: new Float32Array(24).map((_, i) => (i ? i ** -1.35 : 0)) });
 
@@ -21,8 +31,10 @@ export function createSinger(context, noise) {
    * @param song `[[note, seconds], ...]` @param low an octave below joins in more @param level
    * @returns {{ output: GainNode, until: number }} connect `output` to hear it
    */
-  return function sing({ song, manner, at, level = 1, low = false }) {
-    const how = MANNERS[manner];
+  return function sing({ song, manner, at, level = 1, low = false, like = null }) {
+    const base = MANNERS[manner] ?? MANNERS.alive;
+    const own = VOICES[like] ?? {};
+    const how = { ...base, singers: own.singers ?? base.singers, open: base.open * (own.open ?? 1), low: own.low ?? base.low, breath: base.breath * (own.breath ?? 1) };
     const output = new GainNode(context, { gain: 1 });
     const open = new BiquadFilterNode(context, { type: 'lowpass', frequency: how.open, Q: -2 });
     open.connect(output);
@@ -47,7 +59,7 @@ export function createSinger(context, noise) {
     });
 
     const vibrato = new OscillatorNode(context, { frequency: 4.6 });
-    const depth = new GainNode(context, { gain: 7 });
+    const depth = new GainNode(context, { gain: own.shake ?? 7 });
     vibrato.connect(depth);
     const sources = [vibrato];
     const add = (times, detune, strength, pan) => {
@@ -63,7 +75,7 @@ export function createSinger(context, noise) {
     };
     for (let i = 0; i < how.singers; i++) {
       const off = how.singers > 1 ? (2 * i) / (how.singers - 1) - 1 : 0;
-      add(1, 9 * off + 2 * Math.sin(i * 5), 1 / Math.sqrt(how.singers), 0.5 * off);
+      add(1, 9 * off + 2 * Math.sin(i * 5), 1 / Math.sqrt(how.singers), (own.apart ?? 0.5) * off);
     }
     const under = how.low + (low ? 0.3 : 0);
     if (under) add(0.5, 3, under, 0);

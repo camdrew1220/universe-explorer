@@ -98,10 +98,10 @@ export function createSky() {
   const galaxy = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide, // worlds in front hide it
     blending: THREE.AdditiveBlending,
-    uniforms: { uDawn: { value: 0 } },
+    uniforms: { uDawn: { value: 0 }, uStrong: { value: 1 } },
     vertexShader: 'varying vec2 vAt; void main() { vAt = position.xy * 2.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `${NOISE}
-      varying vec2 vAt; uniform float uDawn;
+      varying vec2 vAt; uniform float uDawn, uStrong;
       void main() {
         float d = length(vAt); if (d > 1.0) discard;
         float a = atan(vAt.y, vAt.x);
@@ -114,7 +114,7 @@ export function createSky() {
         float light = max(c.r, max(c.g, c.b));
         float seen = uDawn * light / (light + 0.6 * (1.0 - uDawn) * (1.0 - uDawn) + 1e-4);
         c = mix(vec3(light) * vec3(0.8, 0.88, 1.0), c, smoothstep(0.2, 0.9, uDawn)) * seen;
-        gl_FragColor = vec4(c, 1.0);
+        gl_FragColor = vec4(c * uStrong, 1.0);
       }`,
   }));
   galaxy.scale.setScalar(5200);
@@ -135,20 +135,24 @@ export function createSky() {
       ball.material.dispose();
     },
     dome: dome.material.uniforms,
-    /** @param dim 0 to 1 */
-    update({ camera, dim, state }) {
+    /** @param dim 0 to 1 @param galaxy in Chapter 2: `{ share, size, power, way }` of the far galaxy, or null; the stars are drawn elsewhere then */
+    update({ camera, dim, state, galaxy: other }) {
       group.position.copy(camera.position);
       dome.material.uniforms.uDim.value = dim;
       stars.material.uniforms.uFade.value = dim;
-      stars.points.visible = dim > 0.01;
-      galaxy.visible = state.dawn > 0;
+      stars.points.visible = dim > 0.01 && other === undefined;
+      galaxy.scale.setScalar(5200 * (other?.size ?? 1));
+      galaxy.material.uniforms.uStrong.value = other?.power ?? 1;
+      const dawn = other === undefined ? state.dawn : other?.share ?? 0;
+      const far = other?.way ?? state.far;
+      galaxy.visible = dawn > 0;
       if (galaxy.visible) {
-        galaxy.position.set(state.far.x, state.far.y, state.far.z).multiplyScalar(FAR * 0.8);
+        galaxy.position.set(far.x, far.y, far.z).multiplyScalar(FAR * 0.8);
         galaxy.lookAt(group.position);
         galaxy.rotateX(1.02);
         galaxy.rotateY(0.35);
       }
-      galaxy.material.uniforms.uDawn.value = state.dawn;
+      galaxy.material.uniforms.uDawn.value = dawn;
       const { direction, strength } = state.gleam;
       gleam.position.set(direction.x, direction.y, direction.z).multiplyScalar(120).add(camera.position);
       gleam.visible = strength > 0.01;

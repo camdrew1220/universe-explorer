@@ -18,6 +18,9 @@ export const SLOW = Object.freeze({ center: vec(2500, -60, -3900), reach: 1350, 
 export const STAY = Object.freeze({ center: vec(0, -140, -7300), reach: 1050 });
 export const CENTER = Object.freeze({ center: vec(0, 200, -9700), reach: 1400 });
 
+/** The way to the middle of the crown, nine bright stars around which the sky turns. */
+export const CROWN = Object.freeze(normalize(vec(-0.5, 0.42, -0.77)));
+
 /** Three that can be done in any order, and then two. */
 export const OPEN = Object.freeze(['nursery', 'twins', 'slow']);
 export const PLACES = Object.freeze(['nursery', 'twins', 'slow', 'stay', 'center']);
@@ -57,7 +60,7 @@ export const THINGS = Object.freeze([
   { id: 'nursery-shelter', kind: 'shelter', place: 'nursery', style: 'storm', position: back(NURSERY.center, 1010, 40) },
   { id: 'nursery-1', kind: 'lamp', place: 'nursery', position: beside(NURSERY.center, 610, 130, -10) },
   { id: 'nursery-2', kind: 'lamp', place: 'nursery', position: beside(NURSERY.center, 350, -140, 30) },
-  { id: 'nursery-star', kind: 'soul', place: 'nursery', position: THE_STAR },
+  { id: 'nursery-star', kind: 'soul', place: 'nursery', color: 'sheltered', position: THE_STAR, radius: 60 },
   { id: 'nursery-hidden', kind: 'blossom', place: 'nursery', style: 'sheltered', position: beside(NURSERY.center, 330, 520, 120), hidden: true },
 
   { id: 'twins-shelter', kind: 'shelter', place: 'twins', style: 'ring', position: back(TWINS.center, 1020, -40) },
@@ -65,11 +68,11 @@ export const THINGS = Object.freeze([
   { id: 'twins-hidden', kind: 'blossom', place: 'twins', style: 'ring', position: beside(TWINS.center, -420, 640, 90), hidden: true },
 
   { id: 'slow-shelter', kind: 'shelter', place: 'slow', style: 'moon', position: back(SLOW.center, 1080, 60) },
-  { id: 'slow-ship', kind: 'soul', place: 'slow', position: THE_SLOW },
+  { id: 'slow-ship', kind: 'soul', place: 'slow', color: 'know', position: THE_SLOW },
   { id: 'slow-hidden', kind: 'blossom', place: 'slow', style: 'husk', position: beside(SLOW.center, 460, -700, 130), hidden: true },
 
   { id: 'stay-shelter', kind: 'shelter', place: 'stay', style: 'star', position: add(STAY.center, vec(60, 50, 830)) },
-  { id: 'stay-ship', kind: 'elder', place: 'stay', position: STAY.center },
+  { id: 'stay-ship', kind: 'elder', place: 'stay', color: 'moon', position: STAY.center },
 
   { id: 'center-heart', kind: 'gather', place: 'center', position: CENTER.center },
 ].map((thing) => Object.freeze({ stock: thing.kind === 'shelter' ? 1 : 0, ...thing })));

@@ -74,6 +74,12 @@ export const ANSWERS = {
   // What happens to me
   bump: ({ force }) => [hit('thud', 0.35 + 0.6 * force, 0.9), hit('creak', 0.3 * force, 1.2), hit('crack', 0.25 * force, 1.3)],
   warning: () => [air(1800, 4200, T.storm.warning, 0.07, 5), { tool: 'air', hz: 90, to: 160, seconds: T.storm.warning, level: 0.2, q: 1.2, at: 0 }],
+  // Chapter 2: heat, a swing around a star, the two lights, and a burned-out star for one heartbeat
+  heatWave: () => [air(70, 320, 3.2, 0.2, 0.8)],
+  heatHit: ({ hit: struck, force = 0.5 }) => (struck ? [air(300, 1600, 1.4, 0.2 + 0.3 * force, 0.8), hit('thud', 0.3 + 0.4 * force, 0.7)] : [air(300, 900, 1.6, 0.08, 1)]),
+  swing: (_, { tones }) => [air(140, 1700, 1.8, 0.3), ...row('harp', tuned([57, 64, 69, 76, 81], tones), 0.09, 0.4)],
+  dance: (_, { tones }) => [...row('chime', tuned([69, 76, 81, 88], tones), 0.16, 0.3), ...row('harp', tuned([57, 61, 69, 73], tones), 0.16, 0.36, 0.08)],
+  glimpse: (_, { tones }) => [hit('bowl', 0.5, 0.75), hit('heart', 0.7), hit('heart', 0.45, 0.92, 0.26), ...row('chime', tuned([69, 73, 81, 85], tones), 0.14, 0.32, 0.1), air(700, 80, 2.6, 0.1, 1, 1.2)],
   strike: ({ hit: struck }) => (struck ? [hit('thunder', 1, 1.1), hit('thud', 1, 0.6), hit('creak', 0.5, 0.8, 0.1)] : [hit('thunder', 0.62, 0.95)]),
 
   // The story
@@ -107,6 +113,39 @@ export const CUES = {
   lastOne: () => [air(200, 700, 3, 0.13), ...row('bell', [73, 69], 0.7, 0.3)],
   alone: () => row('bell', [61, 64], 0.9, 0.34), // the notes the two seeds answer with
   hope: () => row('bell', [57, 61, 64, 69, 73, 76], 0.78, 0.26),
+  // Chapter 2. Each of these is also a moment in two/tales.js
+  melts: () => [air(1500, 260, 1.8, 0.1, 1.4), ...row('chime', [81, 76, 69], 0.3, 0.2)],
+  grown: () => row('harp', [45, 52, 57, 61, 64, 69, 73, 76], 0.16, 0.42),
+  gather: () => [air(160, 900, 3.4, 0.16), ...row('chime', [76, 81, 85, 88, 90, 93], 0.34, 0.2)],
+  hum: () => [],
+  fliesOn: () => [air(180, 1300, 3.6, 0.24), ...row('harp', [59, 64, 67, 71, 76], 0.16, 0.36)],
+  seeds: () => row('bell', [66, 61], 0.8, 0.26),
+  kindle: () => [air(60, 420, 3.2, 0.22), hit('bowl', 0.4, 0.5), ...row('harp', [45, 52, 57, 64], 0.4, 0.34)],
+  bloom: () => [hit('bowl', 0.7, 0.75), hit('thud', 0.5, 0.5), air(120, 1700, 3.4, 0.34), ...row('harp', [57, 61, 64, 69, 73, 76, 81, 85], 0.1, 0.5), ...row('chime', [81, 85, 88, 93, 97], 0.2, 0.28, 0.5)],
+  together: () => row('harp', [57, 61, 64, 69], 0.24, 0.34),
+  stops: () => [air(900, 90, 2.4, 0.2), hit('thud', 0.3, 0.6)],
+  goesBack: () => [air(180, 700, 2.8, 0.16), ...row('harp', [64, 59, 57, 52], 0.3, 0.34)],
+  both: () => row('harp', [45, 52, 57, 64, 69, 73], 0.18, 0.46),
+  edge: () => [air(50, 110, 6, 0.3, 1.2), hit('bowl', 0.4, 0.375)],
+  turnAway: () => [air(500, 1300, 2.4, 0.12), ...row('bell', [73, 69, 66], 0.3, 0.2)],
+  dives: () => [air(160, 60, 5, 0.3), note('bass', 33, 0, 0.4)],
+  holds: () => [hit('creak', 0.4, 0.6), hit('bowl', 0.4, 0.5)],
+  /** Each star that goes out: one note, lower than the last, and nothing after it. */
+  starGone: ({ i = 0 }) => [note('bell', [88, 85, 83, 81, 78, 76, 73, 71, 69][i] ?? 69, 0, 0.36), air(1800, 300, 0.8, 0.035, 2)],
+  someone: () => row('chime', [81, 76, 81], 0.5, 0.34),
+  opens: () => [hit('bowl', 0.4, 1), ...row('harp', [57, 61, 64, 69, 73, 76, 81], 0.12, 0.46), ...row('chime', [81, 85, 88, 93], 0.2, 0.28, 0.4)],
+  skyWas: () => row('chime', [78, 81, 85, 88], 0.2, 0.2),
+  turnsBack: () => [air(700, 200, 1.6, 0.1), ...row('bell', [69, 66], 0.5, 0.28)],
+  today: () => [hit('creak', 0.4, 0.4)],
+  pair: () => row('bell', [61, 64], 0.9, 0.36), // what the two seeds answered with
+  knows: () => [...row('bell', [61, 64], 0.9, 0.3, 0.2), hit('creak', 0.36, 0.5), ...row('harp', [45, 52, 57, 61, 64], 0.3, 0.34, 0.6)],
+  humTogether: () => [],
+  peace: () => [hit('bowl', 0.4, 0.5), ...row('bell', [69, 64, 57, 52, 45], 0.55, 0.28), air(400, 60, 3.6, 0.1)],
+  heart: () => [hit('bowl', 0.5, 0.5), air(60, 300, 5, 0.2)],
+  comes: ({ i = 0 }, { tones }) => [hit('bowl', 0.2, 1), ...row('chime', tuned([69, 76, 81, 85], tones), 0.12, 0.28), note('harp', [57, 59, 61, 64, 66, 67, 69, 73][i % 8], 0, 0.42)],
+  turns: ({ i = 0 }) => [hit('creak', 0.2, 0.7), note('bass', [33, 40, 42, 45, 47, 49, 52, 54][i % 8], 0, 0.34)],
+  choir: () => [],
+  empty: () => [note('bell', 57, 0.4, 0.2)],
   beat: ({ i = 0 }) => { const level = i < 5 ? 0.42 + 0.09 * i : clamp(0.7 - 0.13 * (i - 4), 0.1); return [hit('heart', level), hit('heart', level * 0.6, 0.92, 0.26)]; },
   fail: ({ i = 0 }) => [note('bell', [64, 61][i] ?? 61, 0, 0.4), air(500, 90, 1.6, 0.06)],
 };

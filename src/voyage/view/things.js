@@ -44,12 +44,13 @@ function flower(rgb, size, axis, more = 0) {
   return { mesh: made.group, set(light, open, grown = 0) { made.uniforms.uPower.value = light; made.uniforms.uOpen.value = open; level.value = grown; } };
 }
 
-function shelter(entry, i) {
-  const rgb = ARCH_LIGHT[entry.place];
+function shelter(entry, i, faces) {
+  const style = entry.style ?? entry.place;
+  const rgb = ARCH_LIGHT[style];
   const random = createRandom(200 + i);
   const object = new THREE.Group();
   const arch = new THREE.Group();
-  const built = createArch(entry.place, i);
+  const built = createArch(style, i);
   arch.add(built.object);
   // Lamps along the inside of the arch, and one great blossom at the top.
   const LAMPS = 26;
@@ -63,7 +64,7 @@ function shelter(entry, i) {
   const glow = glowSprite(rgb, 62);
   glow.position.set(0, 12, 0);
   arch.add(lamps.points, key.mesh);
-  arch.rotation.y = FACES[entry.id];
+  arch.rotation.y = faces[entry.id];
   object.add(arch, glow);
   let shine = 0;
   return {
@@ -92,7 +93,7 @@ function shelter(entry, i) {
 }
 
 function blossom(entry, i) {
-  const rgb = lightOf(BLOSSOMS[entry.place] ?? BLOSSOMS.mine);
+  const rgb = lightOf(BLOSSOMS[entry.style ?? entry.place] ?? BLOSSOMS.mine);
   const object = new THREE.Group();
   const bloom = flower(rgb, 16, new THREE.Vector3(Math.sin(i) * 0.6, 0.75, Math.cos(i) * 0.6).normalize(), 7);
   // Clear ice, so that what is frozen in it can be seen from every side, and light in the ice itself.
@@ -351,13 +352,17 @@ const BEATS = {
 };
 const DRAWN_WITHIN = { shelter: 2600, blossom: 1700, lamp: 1200, garden: 1500, seed: 700, lost: 1900 };
 
-export function createThings() {
+/** @param things where they are, `faces` which way arches look, and `more` kinds of things: those of Chapter 1 unless told */
+export function createThings({ things: list = THINGS, faces = FACES, more = {} } = {}) {
   const group = new THREE.Group();
-  const things = THINGS.filter(({ kind }) => MAKERS[kind]).map((entry, i) => {
-    const made = MAKERS[entry.kind](entry, i);
+  const makers = { ...MAKERS, ...more.MAKERS };
+  const beats = { ...BEATS, ...more.BEATS };
+  const within = { ...DRAWN_WITHIN, ...more.DRAWN_WITHIN };
+  const things = list.filter(({ kind }) => makers[kind]).map((entry, i) => {
+    const made = makers[entry.kind](entry, i, faces);
     made.object.position.set(entry.position.x, entry.position.y, entry.position.z);
     group.add(made.object);
-    const { size, up = 0, over = false, ray: tall = 0 } = BEATS[entry.kind];
+    const { size, up = 0, over = false, ray: tall = 0 } = beats[entry.kind];
     const rgb = entry.kind === 'blossom' ? made.rgb : [1, 0.66, 0.3];
     const beat = glowSprite(rgb, size, { depthTest: !over });
     beat.renderOrder = 5; // over the clouds
@@ -390,7 +395,7 @@ export function createThings() {
         one.call.material.uniforms.uPower.value = 2.4 * calling;
         one.call.material.uniforms.uSize.value = Math.max(14, one.far * 0.11);
         one.shown += ((now.hidden || burned ? 0 : 1) - one.shown) * toward(dt, 1.4);
-        made.object.visible = one.shown > 0.01 && one.far < DRAWN_WITHIN[entry.kind];
+        made.object.visible = one.shown > 0.01 && one.far < within[entry.kind];
         if (!made.object.visible) continue;
         made.object.scale.setScalar(0.2 + 0.8 * one.shown);
         const { needs, range } = T.things[entry.kind];
@@ -409,7 +414,7 @@ export function createThings() {
           one.ray.visible = one.beat.visible;
           one.ray.material.uniforms.uPower.value = one.beat.material.uniforms.uPower.value * smooth(60, 220, one.far) * 1.8 + 0.25 * power;
         }
-        one.beat.material.uniforms.uSize.value = Math.max(BEATS[entry.kind].size, one.far * (0.07 + 0.05 * one.called));
+        one.beat.material.uniforms.uSize.value = Math.max(beats[entry.kind].size, one.far * (0.07 + 0.05 * one.called));
         made.update({ now, share: clamp(now.given / needs), answer: one.answer, dt, state });
       }
     },
