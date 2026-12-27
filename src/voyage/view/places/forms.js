@@ -3,15 +3,15 @@
 import * as THREE from 'three';
 import { createRandom } from '../../rules/math.js';
 
-/** A weathered crag about 1 in radius: worn into ledges, steep below them, and broken by a few clefts. */
-export function cragGeometry(seed = 1) {
+/** A weathered crag about 1 in radius: worn into ledges, steep below them, and broken by a few clefts. @param fine facets around it */
+export function cragGeometry(seed = 1, fine = 220) {
   const random = createRandom(seed * 57 + 5);
   const waves = Array.from({ length: 34 }, (_, i) => {
     const often = 1.5 * 1.13 ** i;
-    return { way: new THREE.Vector3(random() - 0.5, (random() - 0.5) * 0.7, random() - 0.5).normalize().multiplyScalar(often), phase: random() * 6.28, strong: 0.2 / often ** 0.95 };
+    return { way: new THREE.Vector3(random() - 0.5, (random() - 0.5) * 0.7, random() - 0.5).normalize().multiplyScalar(often), phase: random() * 6.28, strong: often < fine / 2.6 ? 0.2 / often ** 0.95 : 0 }; // no finer than its facets can show
   });
   const clefts = Array.from({ length: 5 }, () => ({ way: new THREE.Vector3(random() - 0.5, 0.25 * (random() - 0.5), random() - 0.5).normalize(), at: random() - 0.5, deep: 0.06 + 0.1 * random() }));
-  const geometry = new THREE.SphereGeometry(1, 220, 150);
+  const geometry = new THREE.SphereGeometry(1, fine, Math.round(fine * 0.68));
   const { position } = geometry.attributes;
   const v = new THREE.Vector3();
   const p = new THREE.Vector3();

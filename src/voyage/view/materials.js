@@ -91,10 +91,11 @@ export function glowSprite(rgb, size, { depthTest = true, ring = 0 } = {}) {
     uniforms: { uColor: { value: color(rgb) }, uSize: { value: size }, uPower: { value: 1 }, uRing: { value: ring } },
     vertexShader: `
       uniform float uSize;
-      varying vec2 vAt;
+      varying vec2 vAt; varying float vApart;
       void main() {
         vAt = position.xy * 2.0;
         vec4 center = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+        vApart = 0.25 + 0.75 * smoothstep(0.3, 1.5, length(center.xyz) / uSize); // from inside, it would only gray the whole view
         gl_Position = projectionMatrix * (center + vec4(position.xy * uSize * 2.0, 0.0, 0.0));
         // Judged as if it were nearer, or the ground it stands on would cut it off in a straight line.
         vec4 nearer = projectionMatrix * vec4(center.xy, center.z + min(uSize * 0.6, -center.z * 0.6), 1.0);
@@ -102,13 +103,13 @@ export function glowSprite(rgb, size, { depthTest = true, ring = 0 } = {}) {
       }`,
     fragmentShader: `
       uniform vec3 uColor; uniform float uPower, uRing;
-      varying vec2 vAt;
+      varying vec2 vAt; varying float vApart;
       void main() {
         float d = length(vAt);
         float k = max(0.0, 1.0 - d);
         float glow = k * k * (0.35 + 0.65 * k * k * k);
         glow = mix(glow, smoothstep(0.12, 0.0, abs(d - 0.86)) * 0.6, uRing);
-        gl_FragColor = vec4(uColor * glow * uPower, 1.0);
+        gl_FragColor = vec4(uColor * glow * uPower * vApart, 1.0);
       }`,
   });
   const mesh = new THREE.Mesh(PLANE, material);

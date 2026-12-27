@@ -785,7 +785,7 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
       state.grown.leaves = 1;
       Object.assign(state.seen.lines, { growth: true, garden: true });
       Object.assign(state.seen.lessons, { burst: 'learned' });
-      thing('storm-1').awake = thing('storm-3').awake = true;
+      thing('husk-shelter').awake = thing('storm-1').awake = thing('storm-3').awake = true;
       settle('storm-3');
       ship.position = addScaled(STAR.center, normalize(sub(BY_ID.get('star-shelter').position, STAR.center)), STAR.reach + 160);
       ship.yaw = 0;
