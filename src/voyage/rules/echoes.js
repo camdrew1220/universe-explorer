@@ -91,8 +91,8 @@ export const ECHOES = Object.freeze({
     ships: [{
       size: 9.5, color: 'storm', seed: 33, hull: 0.14, shield: 3,
       moments: moments(
-        { at: 0, x: 62, y: 265, z: 400, turn: 180, light: 1.4 },
-        { at: 6, x: 74, y: 40, z: -40, turn: 180 }, { at: 8, x: 96, y: 52, z: -190, turn: 200 },
+        { at: 0, x: 62, y: 265, z: 400, turn: 180, light: 1.4, lean: -26 },
+        { at: 6, x: 74, y: 40, z: -40, turn: 180, lean: -18 }, { at: 8, x: 96, y: 52, z: -190, turn: 200, lean: 0 },
         { at: 10, x: 60, y: 30, z: -205, turn: 300 }, { at: 12.6, x: 0, y: 0, z: 0, turn: 360, spread: 0.4 },
         { at: 14, spread: 1, light: 2 }, { at: 17.6, lit: 1 }, { at: 22.4, lit: 0, light: 0.8, open: 0.4 },
         { at: 25, light: 0.1, open: 0.12 }, { at: 28, light: 0 },
@@ -100,8 +100,8 @@ export const ECHOES = Object.freeze({
     }, {
       size: 4, color: 'sheltered', seed: 34, hull: 0,
       moments: moments(
-        { at: 0, x: -34, y: 238, z: 370, turn: 180, light: 1.2 },
-        { at: 5.6, x: -20, y: 26, z: 20, turn: 180 }, { at: 6.4, x: -14, y: 14, z: -20, turn: 214, lean: 50, light: 0.35, lit: 0.2, open: 0.4 },
+        { at: 0, x: -34, y: 238, z: 370, turn: 180, light: 1.2, lean: -26 },
+        { at: 5.6, x: -20, y: 26, z: 20, turn: 180, lean: -22 }, { at: 6.4, x: -14, y: 14, z: -20, turn: 214, lean: 50, light: 0.35, lit: 0.2, open: 0.4 },
         { at: 10, x: 0, y: -10, z: -92, turn: 190, lean: 24, light: 0.12, lit: 0 }, { at: 18.2, light: 0.15, open: 0.3 },
         { at: 22.4, y: 0, turn: 180, lean: 0, light: 1.7, lit: 1, open: 1 }, { at: 23.2, y: 6, z: -100 },
         { at: 26, x: -60, y: 150, z: -520, light: 2 }, { at: 28, x: -190, y: 520, z: -1500, light: 2.4 },

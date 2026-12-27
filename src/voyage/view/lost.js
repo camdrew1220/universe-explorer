@@ -14,7 +14,9 @@ const WOOD = [0.33, 0.2, 0.12];
 /** A grown ship with the blossoms at the ends of its boughs too. They go out here and there, not in a row. */
 function grown({ seed, blossoms, open, wood = WOOD, shield = 0, halo = 1 }) {
   const count = 40;
-  const tree = createTree({ seed, rich: true, rgb: BLOSSOMS[blossoms], wood, halo, order: (i) => ((i * 0.382) % 1) * count, side: open > 0 ? THREE.DoubleSide : THREE.FrontSide,
+  const own = BLOSSOMS[blossoms];
+  // Pure gold turns to lime when it is bright, so those petals lean toward amber.
+  const tree = createTree({ seed, rich: true, rgb: own[1] > 0.6 ? lightOf(own) : own, wood, halo, order: (i) => ((i * 0.382) % 1) * count, side: open > 0 ? THREE.DoubleSide : THREE.FrontSide,
     sap: lightOf(BLOSSOMS[blossoms]).map((c, i) => c * 0.75 + [0.25, 0.14, 0.04][i]) });
   Object.assign(tree.level.roots, { value: 3 });
   Object.assign(tree.level.leaves, { value: 3 });

@@ -37,7 +37,7 @@ A true-to-scale 3D space explorer: the solar system, the Milky Way and the galax
 - `node tools/imagined/tear-galaxies.mjs` — rebuilds `assets/imagined/tempest.bin`, the collision of the Tempest (10 s; rarely needed)
 - `python3 tools/galaxies/bake-maps.py <folder> andromeda|cigar|...` — rebuilds `assets/galaxies/` from WISE, GALEX, Gaia, Hubble, Webb and Pan-STARRS (rarely needed)
 - `node tools/galaxies/portraits.mjs [id ...]` — takes the small pictures of the galaxies as seen from Earth again
-- `node tools/voyage.mjs [at=ring] [order=ring,storm,moon] [quality=low] <seconds or event ...>` — pictures of Voyage while it plays itself: `12`, `wake:ring-lost+6`, `phase:blaze+3`; `fine=1` for smooth ribbons of light (`OUT=folder`)
+- `node tools/voyage.mjs [at=ring] [order=ring,storm,moon] [quality=low] <seconds or event ...>` — pictures of Voyage while it plays itself: `12`, `wake:ring-lost+6`, `phase:blaze+3`; `fine=50` for smooth ribbons of light (`OUT=folder`)
 - `node tools/voyage-ship.mjs [at=star] ['3,2,1,0@150,20,2+give' ...]` — my ship in Voyage from any side at any growth: roots, leaves, shield, blossoms @ degrees around, above, ship lengths away; `+light=0.2`, `+give`, `+thrust`, `+storm`
 - `node tools/voyage-play.mjs [ring,storm,moon | star]` — real browser: Voyage's menu, saving and leaving, or the whole chapter played with real keys (about 10 s)
 - `node tools/shots.mjs [body ...]` — screenshots into `screenshots/` (not committed)
