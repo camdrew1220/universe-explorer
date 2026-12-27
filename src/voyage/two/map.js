@@ -64,7 +64,7 @@ export const THINGS = Object.freeze([
   { id: 'nursery-hidden', kind: 'blossom', place: 'nursery', style: 'sheltered', position: beside(NURSERY.center, 330, 520, 120), hidden: true },
 
   { id: 'twins-shelter', kind: 'shelter', place: 'twins', style: 'ring', position: back(TWINS.center, 1020, -40) },
-  { id: 'twins-memory', kind: 'memory', place: 'twins', position: back(TWINS.center, 700, 0) },
+  { id: 'twins-memory', kind: 'memory', place: 'twins', position: back(TWINS.center, 700, 70) },
   { id: 'twins-hidden', kind: 'blossom', place: 'twins', style: 'ring', position: beside(TWINS.center, -420, 640, 90), hidden: true },
 
   { id: 'slow-shelter', kind: 'shelter', place: 'slow', style: 'moon', position: back(SLOW.center, 1080, 60) },

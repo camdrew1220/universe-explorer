@@ -707,3 +707,12 @@ After Cameron's first note on Chapter 2: the star behind the ship and the sailin
 - **The star now stands at my back** when I get control, so its light carries me before I press anything.
 - **Leaves open wide, grow and shine through in starlight,** at every star in Chapter 2. Flying into the light they flutter.
 - **The words name the star behind me** and stay for eight seconds of good sailing. Flying into the light brings other words, once.
+
+## Voyage: the Twins and the Slow Place made clear (2026-12-27)
+
+After Cameron's notes: nobody would know to find “those very faint lights” and follow them, and it should be clearer what goes on at the black hole.
+
+- **The two lights are now two small ships of light,** blue and green, the same plants as in their scene. As dots they were lost in front of two stars of the same colors. They wait a little higher, in a small pocket of night, and rings of light call from them.
+- **Beads of light run from my ship to the two,** while they wait and whenever I fall behind. A line leads out of the picture to the side I must turn to, which no glow can do. When I fall far behind they turn to look at me.
+- **One thing at a time:** find them, follow them, and only after their scene the words about swinging around a star. Before, those came in the middle of the flight and told me to leave the two.
+- **At the black hole three short texts say what happens to time:** on the way in, that ages fly by outside; then that a ship has stayed there all that time; and outside again, that the stars burned out meanwhile. This explains time and never the cycle. The story of the ship stays without words.

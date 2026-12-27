@@ -5,7 +5,7 @@ import { TUNING as T } from '../../tuning.js';
 import { BLOSSOMS } from '../../story.js';
 import { smooth, toward } from '../../rules/math.js';
 import { createLivingShip } from '../../view/lost.js';
-import { glowSprite, lightOf, SHARED } from '../../view/materials.js';
+import { glowSprite, lightOf } from '../../view/materials.js';
 import { stoneMaterial } from '../../view/places/grown.js';
 
 /** Who the burned-out stars were, for a heartbeat. No two are alike: [color, seed, size, how it stands: turn, lean]. */
@@ -71,26 +71,14 @@ function soul(entry) {
   };
 }
 
-/** Two small lights, blue and green, that hang still until somebody flies with them. */
+/** The two who wait at the Twins are drawn in pair.js. Here is only the light they throw. */
 function memory(entry) {
-  const object = new THREE.Group();
-  const lights = ['blue', 'green'].map((who) => glowSprite(lightOf(BLOSSOMS[who]), 24));
-  object.add(...lights);
   let shine = 1;
   return {
-    object, rgb: [0.6, 0.9, 0.9],
+    object: new THREE.Group(), rgb: [0.6, 0.9, 0.9],
     get light() { return 0.7 * shine; },
     lampAt: new THREE.Vector3(entry.position.x, entry.position.y + 12, entry.position.z),
-    update({ now, share, dt, state }) {
-      const time = SHARED.uTime.value;
-      shine += ((state.dance || state.done.twins ? 0 : 1) - shine) * toward(dt, 3);
-      lights.forEach((light, i) => {
-        const a = time * 0.9 + i * Math.PI;
-        light.position.set(Math.cos(a) * 11, Math.sin(a * 1.7) * 5, Math.sin(a) * 11);
-        light.visible = shine > 0.01;
-        light.material.uniforms.uPower.value = shine * ((i ? 0.75 : 1) + 0.8 * share + (now.awake ? 0.5 : 0));
-      });
-    },
+    update({ dt, state }) { shine += ((state.dance || state.done.twins ? 0 : 1) - shine) * toward(dt, 3); },
   };
 }
 

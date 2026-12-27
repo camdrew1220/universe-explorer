@@ -213,11 +213,15 @@ export const TUNING = {
     most: 420, // how many times faster everything outside goes then
     wheel: 0.0016, // radians a second the sky turns out here
     outside: 640, // so far out again, it shows which stars are gone
+    words: { from: 0.08, seconds: 5 }, // how slow it must be until words say so, and how long they stay
   },
   twins: {
     speed: 74, // of the two lights
     ahead: 46, // meters they keep in front of me
     waits: 210, // and farther than this they wait
+    size: 3.1, apart: 8, above: 9, // how large they are, how far each flies from the middle, and how high above the way, to be seen over my leaves
+    beads: { from: 75, seen: 1000 }, // beads of light lead to them: once they are so far ahead, and from so far while they still wait
+    lost: 2.5, // seconds behind until words say that they wait
     step: 125, // so near I fly in step with them: heat does no harm, and light comes back
     fills: 3,
     every: 7.5, // seconds between two waves of heat
