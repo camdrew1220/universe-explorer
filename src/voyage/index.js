@@ -220,7 +220,7 @@ export async function startVoyage({ canvas, root, boot, params }) {
     get state() { return game.state; },
     get paused() { return paused; },
     pause,
-    look: (id) => look(createReplay([[id]], { two, game })),
+    look: (id, from) => look(createReplay([[id, from]], { two, game })),
     lookBack: () => look(createLookBack()),
     get replay() { return replay; },
     /** Move on by hand while the loop is stopped. `draw` false only plays. */

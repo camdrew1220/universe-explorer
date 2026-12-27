@@ -378,6 +378,7 @@ export function createTales(cast) {
         for (const each of list) { const now = pose(TALES[id].ships[each], seconds); grow = now.grow ?? 1; spot.add(goal.set(now.x, now.y, now.z)); }
         spot.divideScalar(list.length);
         size = TALES[id].ships[list[0]].size * grow;
+        if (id === 'slow-ship') size *= 1.7; // clear of its pale roots
         if (list.length > 1 && seconds > 33) size = 60; // two stars by now
         spot.applyAxisAngle(UP, stands[id].rotation.y).add(base);
       }

@@ -30,6 +30,8 @@ export function createReplay(list, { two = null, game = null } = {}) {
   return {
     get done() { return n >= clips.length || leaving > 0.7; },
     get clip() { return clips[n]?.id ?? null; },
+    /** The second of the scene that shows now. */
+    get at() { return clips[n] ? clips[n].from + age : Infinity; },
     skip() { leaving ??= 0; },
     step(dt) {
       const clip = clips[n];
