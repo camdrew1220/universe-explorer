@@ -149,10 +149,10 @@ export const TUNING = {
     song: 5, // seconds into it when the ship inside begins to hum
     push: 105, // how hard that light pushes my ship back, so that all of the star is seen
     dark: 5, // seconds of darkness before the ship moves again
-    eyes: [2.5, 21], // seconds into the dark in which the far galaxy comes out, as stars do for eyes that get used to the night
+    eyes: [2.5, 18], // seconds into the dark in which the far galaxy comes out, as stars do for eyes that get used to the night
     beside: 0.21, // how far beside the edge of the star it stands, in radians
     line: 10, // seconds into the dark until the poem's last line
-    end: 26, // seconds more until the ship flies off
+    end: 18, // seconds more until the ship flies off: the galaxy is wholly out for the last 5, and the song's last note (`END_FROM`) has just begun
   },
 
   /** The end of the chapter, in seconds. My ship flies off while its song's last note sounds. */

@@ -136,7 +136,10 @@ export function createConductor({ seed = 11 } = {}) {
       while (beat < now + AHEAD) {
         const then = at(beat + 1e-4);
         const start = mood in HARMONY && beat >= origin ? beatOfStep(beat, origin) : mood === 'end' && then.step >= 0 ? { step: then.step, into: Math.floor(then.into + 0.01), long: [...END_SONG.map(([, seconds]) => seconds), 9][then.step] } : { step: null, into: 1 };
-        for (const { at: after, ...one } of playBeat({ beat: Math.round(beat), ...start, chord: then.chord, players: then.players, grown, random })) play.push({ ...one, at: beat + after, music: true });
+        for (const { at: after, ...one } of playBeat({ beat: Math.round(beat), ...start, chord: then.chord, players: then.players, grown, random })) {
+          if (mood === 'end' && at(beat + after).step !== then.step) continue; // two notes of my song change between beats: nobody plays on in the old chord
+          play.push({ ...one, at: beat + after, music: true });
+        }
         beat += 1;
       }
 
