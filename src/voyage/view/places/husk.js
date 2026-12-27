@@ -21,23 +21,29 @@ const HOLE = 0.19;
 const THICK = 1.5;
 const WAY = new THREE.Vector3(STAR.center.x, STAR.center.y, STAR.center.z).normalize(); // toward the star
 
-/** `gapAt(p)`: above 0 in the wood, below 0 in a crack or in the window. `owner` is the piece it belongs to. */
-const CRACKS = `
-  uniform vec3 uSeeds[${PIECES}]; uniform float uWide;
-  const vec3 FORM = vec3(${FORM.toArray().map((x) => x.toFixed(3)).join(', ')});
-  float owner;
-  float gapAt(vec3 p) {
-    vec3 d = normalize(p / FORM), plain = d;
-    vec3 rough = grain(d * 0.55 + 0.2).rgb;
+/** Which piece each direction belongs to, and how far it is from the next one. Painted once, on two cubes. */
+const BREAK = `
+  varying vec3 vAt; uniform vec3 uSeeds[${PIECES}]; uniform bool uOwner;${GRAIN}
+  void main() {
+    vec3 d = normalize(vAt), rough = grain(d * 0.55 + 0.2).rgb;
     d = normalize(d + (rough - 0.45) * 0.24 + (grain(d * 1.9).rgb - 0.5) * 0.055);
-    float best = -2.0, next = -2.0;
-    owner = 0.0;
+    float best = -2.0, next = -2.0, owner = 0.0;
     for (int i = 0; i < ${PIECES}; i++) {
       float k = dot(d, uSeeds[i]);
       if (k > best) { next = best; best = k; owner = float(i); } else if (k > next) next = k;
     }
-    float hole = acos(clamp(dot(plain, vec3(${WINDOW.toArray().map((x) => x.toFixed(4)).join(', ')})), -1.0, 1.0)) - ${HOLE.toFixed(3)};
-    return min(best - next - uWide * (0.15 + 2.6 * rough.b * rough.b), hole);
+    gl_FragColor = uOwner ? vec4(owner) : vec4(best - next, rough.b, 0.0, 1.0);
+  }`;
+
+/** `gapAt(p)`: above 0 in the wood, below 0 in a crack or in the window. */
+const CRACKS = `
+  uniform samplerCube uGaps, uOwners; uniform float uWide;
+  const vec3 FORM = vec3(${FORM.toArray().map((x) => x.toFixed(3)).join(', ')});
+  float gapAt(vec3 p) {
+    vec3 d = normalize(p / FORM);
+    vec2 gap = textureLod(uGaps, d, 0.0).rg;
+    float hole = acos(clamp(dot(d, vec3(${WINDOW.toArray().map((x) => x.toFixed(4)).join(', ')})), -1.0, 1.0)) - ${HOLE.toFixed(3)};
+    return min(gap.r - uWide * (0.15 + 2.6 * gap.g * gap.g), hole);
   }
   /** Where a ray from inside meets the shell. */
   vec3 leaveAt(vec3 p, vec3 way) {
@@ -48,7 +54,7 @@ const CRACKS = `
 
 /** @returns {THREE.BufferGeometry[]} the part of the shell that each piece may need; the shader cuts it to size */
 function shellParts(seeds) {
-  const whole = new THREE.SphereGeometry(1, 220, 150);
+  const whole = new THREE.SphereGeometry(1, 160, 110);
   whole.rotateX(Math.PI / 2); // its poles front and back, where the ribs meet
   const { position } = whole.attributes;
   const v = new THREE.Vector3();
@@ -57,7 +63,7 @@ function shellParts(seeds) {
     v.fromBufferAttribute(position, i).normalize();
     const dots = seeds.map((seed) => seed.dot(v));
     const best = Math.max(...dots);
-    near.push(dots.map((d) => d > best - 0.34));
+    near.push(dots.map((d) => d > best - 0.24));
     // Nine ribs wind from pole to pole, as in every ship.
     const a = Math.atan2(v.y, v.x) * 9 + v.z * 5;
     const flat = Math.hypot(v.x, v.y);
@@ -74,6 +80,9 @@ function shellParts(seeds) {
     part.setAttribute('position', position);
     part.setAttribute('normal', whole.attributes.normal);
     part.setIndex(index);
+    const box = new THREE.Box3();
+    for (const i of index) box.expandByPoint(v.fromBufferAttribute(position, i));
+    part.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
     return part;
   });
 }
@@ -86,8 +95,8 @@ function shellMaterial(piece, shared) {
     shape: `
       vec3 lookOwn = uTurn * normalize(vWorldAt - cameraPosition);
       vec3 ownNormal = normalize(vOwnAt / (FORM * FORM));
-      float gap = gapAt(vOwnAt), mineHere = owner, wall = 0.0;
-      if (abs(mineHere - uPiece) > 0.5) discard;
+      if (abs(textureLod(uOwners, vOwnAt / FORM, 0.0).r - uPiece) > 0.5) discard;
+      float gap = gapAt(vOwnAt), wall = 0.0;
       if (gap < 0.0) { // into the crack: is there wood deeper in?
         float reach = ${THICK.toFixed(2)} / max(0.22, abs(dot(lookOwn, ownNormal)));
         for (int i = 1; i <= 7; i++) {
@@ -130,9 +139,9 @@ function createShafts(shared) {
     fragmentShader: `varying vec3 vAt; uniform vec3 uWay; uniform float uPower, uTime;${GRAIN}${CRACKS}
       void main() {
         vec3 eye = (inverse(viewMatrix) * vec4(0.0, 0.0, 0.0, 1.0)).xyz, way = vAt - eye;
-        float far = length(way), step_ = far / 18.0, t = step_ * weave(gl_FragCoord.xy), sum = 0.0;
+        float far = length(way), step_ = far / 14.0, t = step_ * weave(gl_FragCoord.xy), sum = 0.0;
         way /= far;
-        for (int i = 0; i < 18; i++) {
+        for (int i = 0; i < 14; i++) {
           vec3 p = eye + way * t;
           vec3 q = p / FORM;
           if (dot(q, q) < ${(R * R * 0.96).toFixed(1)}) {
@@ -157,11 +166,13 @@ export function createHusk() {
   const object = new THREE.Group();
   const random = createRandom(3);
   const seeds = Array.from({ length: PIECES }, () => new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).normalize());
-  const shared = { uSeeds: { value: seeds }, uWide: { value: 0.01 }, uRed: { value: 0 }, uWay: { value: WAY } };
+  const cube = (filter) => new THREE.WebGLCubeRenderTarget(768, { type: THREE.HalfFloatType, minFilter: filter, magFilter: filter, generateMipmaps: false });
+  const gaps = cube(THREE.LinearFilter);
+  const owners = cube(THREE.NearestFilter);
+  const shared = { uGaps: { value: gaps.texture }, uOwners: { value: owners.texture }, uWide: { value: 0.01 }, uRed: { value: 0 }, uWay: { value: WAY } };
   const shell = new THREE.Group();
   const pieces = shellParts(seeds).map((geometry, s) => {
     const mesh = new THREE.Mesh(geometry, shellMaterial(s, shared));
-    mesh.frustumCulled = false;
     shell.add(mesh);
     return { mesh, way: seeds[s].clone(), front: seeds[s].z < 0.25, spin: new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5), turn: mesh.material.userData.uniforms.uTurn.value };
   });
@@ -187,6 +198,20 @@ export function createHusk() {
   const turned = new THREE.Matrix4();
   return {
     object, center: HUSK.center, within: 3600,
+    /** Breaks the shell, once, as soon as there is noise to break it with. */
+    paint(renderer) {
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(5, 48, 32), new THREE.ShaderMaterial({
+        side: THREE.BackSide, blending: THREE.NoBlending, uniforms: { uNoise: SHARED.uNoise, uSeeds: { value: seeds }, uOwner: { value: false } },
+        vertexShader: 'varying vec3 vAt; void main() { vAt = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: BREAK,
+      }));
+      const scene = new THREE.Scene().add(ball);
+      for (const target of [gaps, owners]) {
+        ball.material.uniforms.uOwner.value = target === owners;
+        new THREE.CubeCamera(1, 10, target).update(renderer, scene);
+      }
+      ball.geometry.dispose();
+      ball.material.dispose();
+    },
     update({ state, dt, far }) {
       const free = state.phase !== 'husk';
       shell.visible = far < 1200;

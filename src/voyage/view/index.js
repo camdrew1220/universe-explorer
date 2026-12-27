@@ -171,6 +171,7 @@ export function createVoyageView(canvas, settings, events) {
       resize();
       await makeGrain(renderer);
       sky.paint(renderer, settings.get('quality') === 'low' ? 512 : 1024);
+      worlds.worlds.husk.paint(renderer);
       const hidden = [];
       scene.traverse((object) => { if (!object.visible) { hidden.push(object); object.visible = true; } });
       try { await renderer.compileAsync(scene, camera, null); } finally { for (const object of hidden) object.visible = false; }
