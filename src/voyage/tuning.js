@@ -51,6 +51,7 @@ export const TUNING = {
 
   /** Holding the one key. */
   give: {
+    beats: 1.1, // heartbeats a second while light flows
     slow: 7, // light a second as it begins
     fast: 21, // and once it flows
     swell: 1.3, // seconds between the two

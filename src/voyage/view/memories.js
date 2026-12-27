@@ -63,9 +63,9 @@ export function createMemories() {
     place.visible = false;
     group.add(place);
     const ships = script.ships.map((one) => {
-      const ship = createLivingShip({ size: one.size, blossoms: one.color, seed: one.seed, open: one.hull });
+      const ship = createLivingShip({ size: one.size, blossoms: one.color, seed: one.seed, open: one.hull, shield: one.shield ?? 0 });
       const halo = glowSprite(BLOSSOMS[one.color], one.size * 13);
-      place.add(ship.group, halo);
+      place.add(ship.group, ship.trails, halo);
       return { one, ship, halo };
     });
     const ice = id === 'ring-lost' ? createRingIce() : null;

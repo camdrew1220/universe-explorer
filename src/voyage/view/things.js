@@ -311,8 +311,8 @@ function seed(entry) {
 
 function lost(entry) {
   const look = entry.place === 'ring'
-    ? { size: 9, blossoms: 'ring', tint: [0.17, 0.15, 0.15], rim: [0.2, 0.28, 0.4], open: 0.08, seed: 21 }
-    : { size: 9.5, blossoms: 'storm', tint: [0.2, 0.16, 0.22], rim: [0.24, 0.15, 0.4], open: 0.14, seed: 33 };
+    ? { size: 9, blossoms: 'ring', tint: [0.17, 0.15, 0.15], rim: [0.2, 0.28, 0.4], open: 0.08, seed: 21, frost: 1 }
+    : { size: 9.5, blossoms: 'storm', tint: [0.2, 0.16, 0.22], rim: [0.24, 0.15, 0.4], open: 0.14, seed: 33, shield: 3 };
   const ship = createLostShip(look);
   let woken = 0; // each blossom in the ice lights some of its own
   const object = new THREE.Group();

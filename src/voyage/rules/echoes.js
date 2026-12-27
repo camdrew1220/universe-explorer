@@ -89,7 +89,7 @@ export const ECHOES = Object.freeze({
   'storm-lost': Object.freeze({
     seconds: 28, tones: [[0, 'fled'], [18, 'cold']], ends: 'storm',
     ships: [{
-      size: 9.5, color: 'storm', seed: 33, hull: 0.14,
+      size: 9.5, color: 'storm', seed: 33, hull: 0.14, shield: 3,
       moments: moments(
         { at: 0, x: 62, y: 62, z: 400, turn: 180, light: 1.4 },
         { at: 6, x: 74, y: 40, z: -40, turn: 180 }, { at: 8, x: 96, y: 52, z: -190, turn: 200 },

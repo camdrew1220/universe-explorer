@@ -86,7 +86,7 @@ export function createStar() {
       }`,
   }));
   // The ship it was. Dark wood against the fire, so that its shape is clear.
-  const ship = createLivingShip({ size: INSIDE, blossoms: 'star', seed: 58, wood: [0.05, 0.025, 0.018], count: 34, glare: 1.35 });
+  const ship = createLivingShip({ size: INSIDE, blossoms: 'star', seed: 58, wood: [0.05, 0.025, 0.018], glare: 1.35 });
   const hung = new THREE.Group();
   hung.rotation.order = 'YXZ';
   ship.group.position.set(0, 0, 0);

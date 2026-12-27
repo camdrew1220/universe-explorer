@@ -17,6 +17,7 @@ import { createShipView } from './ship.js';
 import { createSky } from './sky.js';
 import { createThings } from './things.js';
 import { createWorlds } from './worlds.js';
+import { bakeBark } from './grown/bark.js';
 
 /** The air of each place: light from everywhere, light from below, dust, and the tint of the sky. */
 const TONES = {
@@ -50,6 +51,7 @@ export function createVoyageView(canvas, settings, events) {
   const size = { width: 0, height: 0, pixelRatio: 0 };
   let target = null;
 
+  bakeBark(renderer);
   const scene = new THREE.Scene();
   const rig = createCamera();
   const { camera } = rig;
@@ -59,7 +61,7 @@ export function createVoyageView(canvas, settings, events) {
   const ship = createShipView();
   const effects = createEffects();
   const memories = createMemories();
-  scene.add(sky.group, sky.gleam, worlds.group, things.group, ship.root, effects.group, memories.group);
+  scene.add(sky.group, sky.gleam, worlds.group, things.group, ship.root, ship.trails, effects.group, memories.group);
 
   const air = new THREE.HemisphereLight(0xffffff, 0x222222, 1);
   const sun = new THREE.DirectionalLight(0xff6a3a, 0.5);
@@ -179,12 +181,13 @@ export function createVoyageView(canvas, settings, events) {
         if (event.type === 'burst') rig.shake(0.3);
       }
       const chosen = state.rest.at && !state.growing && state.phase === 'fly' ? state.rest.buds?.[state.rest.choice] ?? null : state.growing?.part ?? null;
-      ship.update({ state, dt, reducedMotion, size: shipSize, chosen, full: happened.some(({ type }) => type === 'full') });
+      ship.update({ state, dt, reducedMotion, size: shipSize, chosen, full: happened.some(({ type }) => type === 'full'), events: happened, tone });
       ship.root.updateMatrixWorld();
       memories.update({ state, dt, events: happened, shipView: ship, reducedMotion });
       const { stage } = memories;
       rig.update({ state, dt, size: ship.shown.size, reducedMotion, aspect: size.width / size.height, stage });
       ship.root.visible = !stage.on;
+      if (stage.on) ship.trails.visible = false;
 
       const frame = { state, dt, events: happened, camera, shipView: ship, reducedMotion, tone, finished, gloom: stage.id === 'storm-lost' ? 1 : smooth(0.4, 1, worlds.worlds.star.look.uOut.value) };
       worlds.update(frame);
@@ -212,7 +215,7 @@ export function createVoyageView(canvas, settings, events) {
 
       const vigor = smooth(0, T.light.low * 1.2, ship.shown.light);
       mine.position.copy(ship.root.position); // inside the hull, so it lights the world and not the ship itself
-      mine.intensity = (14 + 95 * state.light / 100) * (0.2 + 0.8 * vigor) * (1 + 1.6 * effects.flow) * (state.phase === 'husk' ? 0.22 : 1) * (1 + 5 * state.weather.dark);
+      mine.intensity = (14 + 95 * state.light / 100) * (0.2 + 0.8 * vigor) * (1 + 1.1 * effects.flow + 1.3 * ship.shown.beat) * (state.phase === 'husk' ? 0.22 : 1) * (1 + 5 * state.weather.dark);
       if (stage.on) { // the ship that remembers lights its own past
         mine.position.copy(stage.light);
         mine.color.setRGB(...stage.rgb);
@@ -221,7 +224,7 @@ export function createVoyageView(canvas, settings, events) {
         mine.color.set(0xffc079);
         mine.intensity *= 1 - 0.8 * stage.hush;
       }
-      air.intensity *= 1 - 0.6 * stage.hush;
+      air.intensity *= (1 - 0.6 * stage.hush) * (1 - 0.3 * effects.flow); // while I give, the rest of the world steps back
       setLamps(state, dt);
 
       const { fade, drift, wake } = T.dormant;

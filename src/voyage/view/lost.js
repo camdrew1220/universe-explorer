@@ -4,59 +4,60 @@
 import * as THREE from 'three';
 import { BLOSSOMS } from '../story.js';
 import { clamp, createRandom, smooth } from '../rules/math.js';
-import { flowerGeometry, growRootSet, hullGeometry, hullPoint, leafGeometry, merge, placeWindow, rockGeometry, rootPoint, tubeGeometry, veinGeometry, windowGeometry } from './shapes.js';
-import { petalMaterial, SHARED, solid } from './materials.js';
+import { hullPoint, rockGeometry } from './shapes.js';
+import { SHARED, solid } from './materials.js';
+import { rootAt } from './grown/roots.js';
+import { createTrails } from './grown/trails.js';
+import { createTree } from './grown/tree.js';
 
-const ROOTS = 13;
-const LENGTH = 8.2;
-
-function rootTubes(spread, seed) {
-  return growRootSet(ROOTS, seed).map((root) => tubeGeometry(
-    Array.from({ length: 16 }, (_, i) => rootPoint(root, i / 15, { spread, length: LENGTH })),
-    (t) => root.thick * (0.2 * (1 - t) ** 0.8 + 0.02), 6));
+const WOOD = [0.33, 0.2, 0.12];
+/** A grown ship with the blossoms at the ends of its boughs too. They go out here and there, not in a row. */
+function grown({ seed, blossoms, open, wood = WOOD, shield = 0, halo = 1 }) {
+  const count = 40;
+  const tree = createTree({ seed, rich: true, rgb: BLOSSOMS[blossoms], wood, halo, order: (i) => ((i * 0.382) % 1) * count, side: open > 0 ? THREE.DoubleSide : THREE.FrontSide,
+    sap: BLOSSOMS[blossoms].map((c, i) => c * 0.75 + [0.25, 0.14, 0.04][i]) });
+  Object.assign(tree.level.roots, { value: 3 });
+  Object.assign(tree.level.leaves, { value: 3 });
+  Object.assign(tree.level.blossoms, { value: 3 });
+  Object.assign(tree.level.shield, { value: shield });
+  tree.look.uLining.value.setRGB(0.05, 0.035, 0.03);
+  return { tree, count };
 }
 
-/** @param tint its dead wood @param open share of the hull that has fallen away */
-export function createLostShip({ size, blossoms, tint, rim = [0.1, 0.09, 0.09], open = 0.1, seed = 9 }) {
-  const group = new THREE.Group();
-  const wood = solid({ tint, rough: 0.9, rim, side: THREE.DoubleSide });
-  const hull = new THREE.Mesh(hullGeometry({ open }), wood);
-  const roots = new THREE.Mesh(merge(rootTubes(1, seed)), wood);
-  const pane = windowGeometry();
-  const window = new THREE.Group();
-  const glass = new THREE.Mesh(pane.glass, new THREE.MeshBasicMaterial({ color: 0x000000 }));
-  window.add(new THREE.Mesh(pane.frame, wood), glass);
-  placeWindow(window);
-  const count = 9;
-  const flowers = new THREE.InstancedMesh(flowerGeometry({ layers: 2 }), petalMaterial(), count);
-  flowers.frustumCulled = false;
-  const bloom = new THREE.InstancedBufferAttribute(new Float32Array(count * 4), 4);
-  flowers.geometry.setAttribute('bloom', bloom);
-  const matrix = new THREE.Matrix4();
-  const out = new THREE.Vector3();
-  for (let i = 0; i < count; i++) {
-    const z = -1.6 + 4 * ((i * 0.618 + 0.2) % 1);
-    const foot = hullPoint(z, Math.PI / 2 + (((i * 0.381) % 1) - 0.5) * 2.6 - z * 0.42, 0.04);
-    out.set(foot.x, foot.y, 0.2).normalize();
-    flowers.setMatrixAt(i, matrix.compose(foot, new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), out), new THREE.Vector3().setScalar(0.5)));
-  }
-  group.add(hull, roots, window, flowers);
+/** @param tint its dead wood @param open share of the hull that has fallen away @param frost 0 to 1, ice over all of it @param shield how many rings of scales it has */
+export function createLostShip({ size, blossoms, tint = WOOD, rim = [0.1, 0.09, 0.09], open = 0.1, seed = 9, frost = 0, shield = 0 }) {
+  const { tree, count } = grown({ seed, blossoms, open, wood: tint, shield });
+  const { group, look, flowers, pose } = tree;
   group.scale.setScalar(size);
   group.rotation.y = Math.PI; // toward the dark
+  look.uWither.value = 1;
+  look.uBroken.value = open;
+  look.uFrost.value = frost;
+  look.uFill.value = 0;
+  look.uPower.value = 0;
+  look.uRim.value.setRGB(...rim);
+  tree.leaves.uniforms.uWither.value = 1;
+  tree.hinge.value = 0;
+  pose.spread = 1;
+  tree.settle();
+  const petals = flowers.uniforms;
+  petals.uFrost.value = frost;
+  petals.uWither.value = 1;
+  petals.uAmbient.value.setRGB(0.12, 0.13, 0.17);
   const rgb = BLOSSOMS[blossoms];
   return {
-    group,
-    wood,
+    group, wood: tree.hull.material,
     /** @param light 0 to 1: how much of what it was given still shows @param lit 0 to 1: the share of its blossoms already lit */
     glow(light, lit = 0) {
-      for (let i = 0; i < count; i++) {
-        const kept = clamp(lit * count - i);
-        const k = 0.025 + Math.max(light, 0.8 * kept) * (0.9 + 0.2 * Math.sin(SHARED.uTime.value * 0.9 + i));
-        bloom.setXYZW(i, rgb[0] * k, rgb[1] * k, rgb[2] * k, 0.1 + 0.8 * Math.max(light, kept));
-      }
-      bloom.needsUpdate = true;
-      glass.material.color.setRGB(rgb[0], rgb[1], rgb[2]).multiplyScalar(0.02 + 0.5 * light);
-      wood.userData.uniforms.uLift.value.setRGB(rgb[0], rgb[1], rgb[2]).multiplyScalar(0.035 * light);
+      const time = SHARED.uTime.value;
+      const some = Math.max(lit, smooth(0, 0.35, light));
+      petals.uLit.value = some * (count + 1);
+      petals.uPower.value = Math.max(0.9 * light, lit > 0 ? 0.7 : 0) * (0.9 + 0.1 * Math.sin(time * 0.9));
+      petals.uOpen.value = 0.12 + 0.7 * Math.max(light, 0.8 * lit);
+      tree.hollow.setRGB(rgb[0], rgb[1], rgb[2]).multiplyScalar(0.01 + 0.5 * light);
+      look.uFill.value = clamp(light * 1.1);
+      look.uPower.value = 0.9 * light;
+      look.uLift.value.setRGB(rgb[0], rgb[1], rgb[2]).multiplyScalar(0.03 * light);
     },
   };
 }
@@ -107,87 +108,71 @@ export function createRingIce() {
   return { group, grow };
 }
 
+const FACE = new THREE.Vector3();
 /**
- * A grown ship, alive: the same roots, hull and window as the wreck with this seed, but with warm
- * wood, running sap, leaves and a crown of open blossoms. `pose` takes what rules/echoes.js gives.
- * @param wood the color of its bark @param glare how strongly its light shows
+ * A grown ship, alive: the same plant as the wreck with this seed, but with warm wood, running sap,
+ * leaves and a crown of open blossoms. `pose` takes what rules/echoes.js gives.
+ * @param open share of its hull that will be gone when it is a wreck @param wood the color of its bark @param glare how strongly its light shows
  */
-export function createLivingShip({ size, blossoms, seed = 9, open = 0, wood = [0.36, 0.22, 0.13], count = 26, glare = 1 }) {
-  const group = new THREE.Group();
+export function createLivingShip({ size, blossoms, seed = 9, open = 0, wood = WOOD, glare = 1, shield = 0 }) {
+  const { tree, count } = grown({ seed, blossoms, open, wood, shield });
+  const { group, look, flowers, leaves, pose } = tree;
   const rgb = BLOSSOMS[blossoms];
-  const bark = solid({ tint: wood, rough: 0.8, rim: rgb.map((c) => 0.25 + 0.5 * c), side: THREE.DoubleSide });
-  const hull = new THREE.Mesh(hullGeometry({ open }), bark);
-  // One shape for trailing roots and one for open ones; the graphics card goes between them.
-  const trailing = merge(rootTubes(0.06, seed));
-  const half = merge(rootTubes(0.5, seed));
-  const wide = merge(rootTubes(1, seed));
-  trailing.morphAttributes.position = [half.attributes.position, wide.attributes.position];
-  trailing.morphAttributes.normal = [half.attributes.normal, wide.attributes.normal];
-  const roots = new THREE.Mesh(trailing, bark);
-  roots.frustumCulled = false;
-  const sap = new THREE.MeshBasicMaterial();
-  const veins = new THREE.Mesh(veinGeometry(), sap);
-  const pane = windowGeometry();
-  const window = new THREE.Group();
-  const glass = new THREE.Mesh(pane.glass, new THREE.MeshBasicMaterial());
-  window.add(new THREE.Mesh(pane.frame, bark), glass);
-  placeWindow(window);
-
-  const flowers = new THREE.InstancedMesh(flowerGeometry({ layers: 2 }), petalMaterial(), count);
-  flowers.frustumCulled = false;
-  const bloom = new THREE.InstancedBufferAttribute(new Float32Array(count * 4), 4);
-  flowers.geometry.setAttribute('bloom', bloom);
-  const FORWARD = new THREE.Vector3(0, 0, 1);
-  const UP = new THREE.Vector3(0, 1, 0);
-  const spots = Array.from({ length: count }, (_, i) => {
-    const z = -1.6 + 4 * ((i * 0.618 + 0.2) % 1);
-    const foot = hullPoint(z, Math.PI / 2 + (((i * 0.381) % 1) - 0.5) * (i < 9 ? 2.6 : 3.6) - z * 0.42, 0.04);
-    return { foot, turn: new THREE.Quaternion().setFromUnitVectors(FORWARD, new THREE.Vector3(foot.x, foot.y, 0.2).normalize()), order: (i * 0.382) % 1, i };
-  });
-  const random = createRandom(seed + 7);
-  const LEAVES = 44;
-  const green = solid({ tint: [0.16, 0.34, 0.1], rough: 0.6, side: THREE.DoubleSide });
-  const leaves = new THREE.InstancedMesh(leafGeometry(), green, LEAVES);
-  leaves.frustumCulled = false;
-  const leafSpots = Array.from({ length: LEAVES }, () => {
-    const z = -2 + 4.8 * random();
-    const foot = hullPoint(z, Math.PI / 2 + (random() - 0.5) * 4 - z * 0.42, 0.02);
-    return { foot, turn: new THREE.Quaternion().setFromUnitVectors(UP, new THREE.Vector3(foot.x, foot.y, 0.9 + random()).normalize()), size: 0.5 + 0.5 * random() };
-  });
-  group.add(hull, roots, veins, window, flowers, leaves);
   group.scale.setScalar(size);
   group.rotation.order = 'YXZ';
-  const matrix = new THREE.Matrix4();
-  const scale = new THREE.Vector3();
-  const alive = new THREE.Color(...wood);
-  const DEAD = new THREE.Color(0.17, 0.15, 0.15);
+  const petals = flowers.uniforms;
+  // Light that its roots leave behind when it flies. Kept beside it, in the place of the scene.
+  const RIBBONS = 9;
+  const trails = createTrails({ count: RIBBONS, points: 30, every: 0.05, wide: 0.055 * size, rgb: rgb.map((c, i) => 0.6 * c + [0.4, 0.26, 0.12][i]), late: rgb.map((c) => c * c * 0.8) });
+  const tips = Array.from({ length: RIBBONS }, () => ({ p: new THREE.Vector3(), light: 0 }));
+  const last = new THREE.Vector3();
+  let lastTime = 0;
+  let speed = 0;
   return {
-    group, bark, sap,
-    pose({ x = 0, y = 0, z = 0, turn = 0, lean = 0, spread, lit, open: opened, light, frost = 0 }) {
+    group, trails: trails.mesh, look, tree,
+    /** @param cut it was not here a moment ago */
+    pose({ x = 0, y = 0, z = 0, turn = 0, lean = 0, spread, lit, open: opened, light, frost = 0 }, cut = false) {
       const time = SHARED.uTime.value;
+      const dt = clamp(time - lastTime, 0, 0.2);
+      lastTime = time;
       group.position.set(x, y, z);
+      if (cut) { last.copy(group.position); trails.cut(); }
+      if (dt > 0) speed += (last.distanceTo(group.position) / dt / size - speed) * clamp(dt * 4);
+      last.copy(group.position);
+      const rush = smooth(0.3, 6, speed);
       group.rotation.set((lean * Math.PI) / 180, Math.PI + (turn * Math.PI) / 180, (lean * Math.PI) / 360);
-      roots.morphTargetInfluences[0] = spread < 0.5 ? spread * 2 : 2 - spread * 2;
-      roots.morphTargetInfluences[1] = Math.max(0, spread * 2 - 1);
       const wither = clamp(1 - light * 1.6);
-      bark.color.lerpColors(alive, DEAD, wither);
-      bark.userData.uniforms.uLift.value.setRGB(...rgb).multiplyScalar(0.05 * light * glare);
-      bark.userData.uniforms.uRim.value.setRGB(0.2 + 0.3 * rgb[0] * light, 0.28 + 0.2 * rgb[1] * light - 0.1 * light, 0.4 - 0.25 * Math.min(1, light)).multiplyScalar(glare);
-      const flow = light * (0.85 + 0.15 * Math.sin(time * 2.2));
-      sap.color.setRGB(...rgb).multiplyScalar(0.02 + 1.7 * flow * glare);
-      glass.material.color.setRGB(1, 0.78, 0.46).multiplyScalar(0.01 + 0.9 * light * glare);
-      spots.forEach(({ foot, turn: way, order, i }, k) => {
-        const on = clamp((lit * 1.15 - order) / 0.15); // they go out one after another
-        const full = (i < 9 ? 0.5 : 0.001) + (i < 9 ? 0.32 : 0.78) * (0.25 + 0.75 * opened) * (1 - clamp((frost - 0.3) * 2)) * (i < 9 ? 1 : 1 - 0.9 * wither);
-        flowers.setMatrixAt(k, matrix.compose(foot, way, scale.setScalar(full)));
-        const power = 0.025 + on * (0.5 + 0.3 * light) * (0.9 + 0.1 * Math.sin(time * 1.4 + i)) * glare;
-        bloom.setXYZW(k, rgb[0] * power, rgb[1] * power, rgb[2] * power, 0.1 + 0.85 * opened);
-      });
-      flowers.instanceMatrix.needsUpdate = true;
-      bloom.needsUpdate = true;
-      leafSpots.forEach(({ foot, turn: way, size: large }, k) => leaves.setMatrixAt(k, matrix.compose(foot, way, scale.setScalar(Math.max(1e-4, large * (1 - wither))))));
-      leaves.instanceMatrix.needsUpdate = true;
-      green.userData.uniforms.uLift.value.setRGB(0.05, 0.1, 0.02).multiplyScalar(light);
+      look.uWither.value = wither;
+      look.uBroken.value = open * smooth(0.5, 1, wither);
+      look.uFrost.value = frost;
+      look.uFill.value = clamp(light * 1.05);
+      look.uFlow.value = clamp(light - 1) * 0.8;
+      look.uPower.value = (0.25 + 0.6 * Math.min(1.8, light)) * glare * smooth(0, 0.15, light);
+      look.uLift.value.setRGB(...rgb).multiplyScalar(0.035 * light * glare);
+      look.uRim.value.setRGB(0.2 + 0.3 * rgb[0] * light, 0.28 + 0.2 * rgb[1] * light - 0.1 * light, 0.4 - 0.25 * Math.min(1, light)).multiplyScalar(0.8 * glare);
+      tree.hollow.setRGB(1, 0.62, 0.26).multiplyScalar(0.01 + 0.7 * light * glare);
+      petals.uLit.value = lit * (count + 1);
+      petals.uPower.value = (0.45 + 0.4 * light) * glare;
+      petals.uOpen.value = 0.08 + 0.92 * opened;
+      petals.uFlare.value = clamp(light - 1);
+      petals.uFrost.value = frost;
+      petals.uWither.value = wither;
+      petals.uAmbient.value.setRGB(0.12, 0.13, 0.17);
+      leaves.uniforms.uWither.value = wither;
+      leaves.uniforms.uClock.value = time * (0.8 + rush);
+      leaves.uniforms.uGust.value = 0.15 + 0.7 * rush;
+      leaves.uniforms.uGlow.value.setRGB(0.55, 0.5, 0.4).multiplyScalar(light);
+      leaves.uniforms.uVein.value.setRGB(...rgb).multiplyScalar(0.12 * light);
+      tree.hinge.value = 1 - smooth(0.6, 1, spread);
+      Object.assign(pose, { spread, clock: time * (0.7 + 1.2 * rush), sway: (0.15 + 0.3 * rush) * (1 - wither) });
+      const push = 0.9 * rush * Math.min(1, light) + 0.12 * light;
+      tree.tip.setRGB(...rgb).multiplyScalar(push);
+      tree.settle();
+      group.updateMatrix();
+      tips.forEach((tip, i) => { rootAt(tree.plan.rootSet[i], 1, pose, tip.p).applyMatrix4(group.matrix); tip.light = 0.9 * rush * Math.min(1.5, light) * glare; });
+      trails.update(tips, dt);
     },
+    /** Which way it looks, in its scene. */
+    ahead: () => FACE.set(0, 0, -1).applyQuaternion(group.quaternion),
   };
 }
