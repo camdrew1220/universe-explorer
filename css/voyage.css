@@ -101,6 +101,6 @@
 #ui .memories .none { position: absolute; top: 46%; left: 0; right: 0; text-align: center; opacity: .7; }
 #ui .memories .leave { position: absolute; left: 50%; bottom: 3.5vh; transform: translateX(-50%); min-height: 44px; font-size: 20px; }
 .is-voyage.is-replaying :is(.poem, .lesson, .resting, .part, .mouse, .area, .light) { visibility: hidden; }
-#ui.is-voyage.is-replaying { background: none; }
+.voyage #ui.is-replaying { background: none; }
 .is-voyage.is-replaying.is-paused .ship-name { visibility: visible; }
 .is-voyage.is-replaying .voyage-menu { display: none; }

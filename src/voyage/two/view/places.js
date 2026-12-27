@@ -163,12 +163,13 @@ function createHeat() {
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 40), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     uniforms: { uPower: { value: 0 }, uColor: { value: new THREE.Color() }, uTime: SHARED.uTime, uNoise: SHARED.uNoise },
-    vertexShader: 'varying vec3 vN, vV, vAt; void main() { vAt = position; vec4 p = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-p.xyz); gl_Position = projectionMatrix * p; }',
-    fragmentShader: `${NOISE} varying vec3 vN, vV, vAt; uniform float uPower, uTime; uniform vec3 uColor;
+    vertexShader: 'varying vec3 vN, vV, vAt; varying float vFar; void main() { vAt = position; vec4 p = modelViewMatrix * vec4(position, 1.0); vFar = length(p.xyz); vN = normalize(normalMatrix * normal); vV = normalize(-p.xyz); gl_Position = projectionMatrix * p; }',
+    fragmentShader: `${NOISE} varying vec3 vN, vV, vAt; varying float vFar; uniform float uPower, uTime; uniform vec3 uColor;
       void main() {
         float e = 1.0 - abs(dot(normalize(vN), normalize(vV)));
         float t = layers(vAt * 7.0 + vec3(0.0, uTime * 0.5, 0.0)), u = layers(vAt * 19.0 - uTime * 0.3);
-        float k = (pow(e, 3.0) * smoothstep(1.0, 0.7, e) * 1.5 + 0.13) * (0.12 + 1.9 * smoothstep(0.4, 0.75, t)) * (0.5 + u);
+        float k = (pow(e, 3.0) * smoothstep(1.0, 0.7, e) * 1.6 + 0.035) * (0.45 + 1.1 * smoothstep(0.25, 0.8, t)) * (0.5 + u);
+        k *= smoothstep(10.0, 160.0, vFar); // it goes past me as a breath, not as a wall
         gl_FragColor = vec4(uColor * k * uPower, 1.0);
       }`,
   }));
@@ -261,7 +262,7 @@ export function createPlaces() {
         light.position.set(from.x + Math.cos(a) * 9, from.y + Math.sin(a * 1.3) * 5, from.z + Math.sin(a) * 9);
         light.visible = glow > 0.01;
         light.material.uniforms.uPower.value = glow * (i ? 1.25 : 1.7);
-        light.material.uniforms.uSize.value = Math.max(26, 0.05 * light.position.distanceTo(eye));
+        light.material.uniforms.uSize.value = Math.max(15, 0.05 * light.position.distanceTo(eye));
         tips[i].p.copy(light.position);
         tips[i].light = glow * 1.4;
       });

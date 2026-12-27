@@ -536,7 +536,7 @@ export function createTales(cast) {
         // Its own time stands almost still: nothing about it moves.
         one.pose({ turn: 23, spread: 1, lit: 0.15 + 0.85 * share, open: 0.25 + 0.75 * share, light: 0.45 + 0.95 * share, eye: 0.3 + 0.7 * share }, p.distanceTo(real.know.stand.position));
       }
-      if (state.done.center && near('center-heart', 2600)) { real.center.stand.visible = true; gather(99, real.center.stand, camera); }
+      if (state.done.center && near('center-heart', 5200)) { real.center.stand.visible = true; gather(99, real.center.stand, camera); }
     },
   };
 }

@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { BLOSSOMS } from '../../story.js';
 import { smooth } from '../../rules/math.js';
+import { TUNING as T } from '../../tuning.js';
 import { lightOf } from '../../view/materials.js';
 import { createThings } from '../../view/things.js';
 import { at, CENTER, FACES, PORT, SLOW, THINGS, twinAt } from '../map.js';
@@ -49,6 +50,19 @@ export function createChapterView() {
   const from = new THREE.Vector3();
   let crowned = 0; // how much of the crown is out, as it is drawn
   let ring = 0;
+  const parted = new THREE.Vector3();
+  /** As I sail away the camera swings around me until it looks back at the galaxy. At the very end I fly past it, out of the picture. */
+  function lookBack({ phase, since, ship }, dt, size = 1.4) {
+    const [first, last] = T.leaving.turns;
+    const t = phase === 'end' ? 1 : smooth(first, last, since);
+    const around = 2.86 * t;
+    const { x, y, z } = ship.position;
+    if (phase === 'end') parted.z += 9 * dt; else parted.set(x, y, z);
+    const away = size * (22 + 26 * t);
+    stage.watch = phase === 'end' ? 1 : smooth(0, first + 1, since);
+    stage.eye.set(parted.x + Math.sin(around) * away, parted.y + size * (6 - 2.5 * t), parted.z - Math.cos(around) * away);
+    stage.look.copy(parted).lerp(from.set(parted.x - 60 * t, parted.y + 260 * t, parted.z + (t < 0.5 ? 1 : -1) * 900 * Math.abs(2 * t - 1)), 0.05);
+  }
   return {
     group, heavens: heavens.group, things: things.things, stage, names: tales.names, source,
     recalled: tales.recalled,
@@ -68,6 +82,7 @@ export function createChapterView() {
     update({ state, dt, camera, shipView, reducedMotion }) {
       const { echo } = state;
       tales.update({ state, dt, camera, shipView, reducedMotion, curtain: echo ? curtainAt(echo.id, echo.seconds) : 0 });
+      if (state.phase === 'leaving' || state.phase === 'end') lookBack(state, dt, shipView.size);
     },
     /** Once the camera stands. */
     draw({ state, dt, camera, size, dim, ready, events, reducedMotion }) {

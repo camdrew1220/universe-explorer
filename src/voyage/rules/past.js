@@ -16,10 +16,10 @@ export function createPast() {
   state.things.star.awake = false;
   state.gleam.strength = 0;
   state.motes.forEach((mote) => { mote.gone = 1e6; });
-  /** The state with this scene at this second. */
-  return (id, seconds) => {
+  /** The state with this scene at this second. @param names shown instead of its own */
+  return (id, seconds, names = undefined) => {
     const { place, position } = THINGS.find((thing) => thing.id === id);
-    state.echo = { id, seconds, first: false };
+    state.echo = { id, seconds, first: false, names };
     state.place = state.inPlace = place;
     // My ship waits outside the place, unseen.
     state.ship.position = addScaled(position, normalize(sub(position, CENTERS[place])), 90);

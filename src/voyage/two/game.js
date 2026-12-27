@@ -76,11 +76,11 @@ export function createGame({ save = null, start = null, before = null, seed = 27
     sail: freshSail(),
     swing: freshSwing(),
     slow: { fast: 1, depth: 0, turned: 0 }, // how many times faster all else goes, and how far the sky has turned
-    visited: false, // was I deep in slow time?
+    toSay: null, // a line of the poem that waits
   });
   state.grown = { ...(before?.grown ?? WELL_GROWN) };
   for (const part of PARTS) state.grown[part] = clamp(state.grown[part] ?? 0, 1, T.growth.most);
-  Object.assign(state.seen.lines, before?.seen?.lines ?? {});
+  Object.assign(state.seen.lines, before?.seen?.lines ?? {}, { growth: true }); // that line belongs to Chapter 1
   for (const id of before ? OLD_LESSONS : []) state.seen.lessons[id] = 'learned';
   state.light = capacity() * 0.8;
   ship.position = { ...FIRST, z: FIRST.z + 420 };
@@ -136,7 +136,7 @@ export function createGame({ save = null, start = null, before = null, seed = 27
     if (tale.ends) {
       const fresh = !state.done[tale.ends];
       finish(tale.ends);
-      if (fresh && AFTER[tale.ends]) line(AFTER[tale.ends]);
+      if (fresh) state.toSay = AFTER[tale.ends] ?? null; // once the new part has grown
       if (tale.ends === 'center' && fresh) lesson('turn');
     }
   }
@@ -260,6 +260,7 @@ export function createGame({ save = null, start = null, before = null, seed = 27
     dance(dt);
     if (state.echo) tell(dt, input);
     g.tickGrowing(dt);
+    if (state.toSay && !state.growing) { line(state.toSay); state.toSay = null; }
     g.useLight(dt);
     g.feelFull();
     g.moveGleam(dt);
@@ -268,7 +269,7 @@ export function createGame({ save = null, start = null, before = null, seed = 27
 
   function teach() {
     const { lessons } = state.seen;
-    if (state.sail.light > 0.4 && state.time > 14 && lessons.steer !== 'shown' && lessons.fly !== 'shown') lesson('sail');
+    if (state.inPlace === 'shore' && !state.echo && state.sail.light > 0.4 && state.time > 14 && lessons.steer !== 'shown' && lessons.fly !== 'shown') lesson('sail');
     if (state.sail.good > T.sail.learned) learned('sail');
     if (state.inPlace === 'twins' && state.dance && lessons.follow === 'learned') lesson('swing');
     if (state.swing.charge > 0.75 || state.done.twins) learned('swing');

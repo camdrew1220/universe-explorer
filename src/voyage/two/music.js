@@ -16,7 +16,7 @@ export const SINGS_TWO = Object.freeze({ ...SINGS, 'nursery-star': 'hum', 'twins
 export function moodOf(state, { singing = false, beside = false } = {}) {
   if (state.phase === 'dormant') return 'dormant';
   if (state.phase === 'leaving' || state.phase === 'end') return 'end';
-  if (state.echo && (isTold(state.echo) || state.echo.id in ECHOES)) return 'memory';
+  if (state.echo && (state.echo.id in ECHOES || isTold(state.echo))) return 'memory';
   if (state.growing && state.growing.length >= T.growth.seconds) return 'grow';
   if (singing || beside) return 'lost';
   if (state.rest.at) return 'rest';

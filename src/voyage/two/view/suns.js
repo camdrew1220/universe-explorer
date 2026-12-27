@@ -33,15 +33,17 @@ export function createSun({ rgb, radius }) {
   }));
   const crown = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms,
-    vertexShader: `varying vec2 vAt; uniform float uRadius;
+    vertexShader: `varying vec2 vAt; varying vec3 vSeen, vStar; uniform float uRadius;
       void main() {
         vAt = position.xy * ${CROWN.toFixed(1)};
         vec4 center = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
         float share = min(0.9, uRadius / max(1.0, length(center.xyz))); // from near by one sees less than half of a ball
-        gl_Position = projectionMatrix * (center + vec4(vAt * uRadius / sqrt(1.0 - share * share), 0.0, 0.0));
+        vec4 at = center + vec4(vAt * uRadius / sqrt(1.0 - share * share), 0.0, 0.0);
+        vSeen = at.xyz; vStar = center.xyz;
+        gl_Position = projectionMatrix * at;
       }`,
     fragmentShader: `${GRAIN}
-      varying vec2 vAt; uniform vec3 uColor; uniform float uTime, uLife, uBall;
+      varying vec2 vAt; varying vec3 vSeen, vStar; uniform vec3 uColor; uniform float uTime, uLife, uBall;
       void main() {
         float r = length(vAt); if (r > ${CROWN.toFixed(1)}) discard;
         vec2 way = vAt / max(r, 1e-4);
@@ -51,6 +53,7 @@ export function createSun({ rgb, radius }) {
         float k = exp(-off * 1.9) * (0.4 + 1.1 * rays) + exp(-off * 0.6) * (0.05 + 0.4 * rays) + 0.03;
         k *= mix(0.6 + 0.4 * r * r, smoothstep(0.75, 1.0, r), uBall); // over the ball itself there is none
         k *= smoothstep(${CROWN.toFixed(1)}, 2.0, r);
+        k *= 0.12 + 0.88 * smoothstep(0.3, 0.9, dot(normalize(vSeen), normalize(vStar))); // no fog of light for whoever looks away from it
         gl_FragColor = vec4(mix(uColor, vec3(1.0), 0.35 * exp(-off * 2.0)) * k * (0.35 + 0.65 * uLife) * 1.05 * smoothstep(0.0, 0.12, uLife), 1.0);
       }`,
   }));

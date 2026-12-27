@@ -52,18 +52,18 @@ export function createMemoriesPage(root, { met, replay, back }) {
     };
     for (const [a, b] of MEMORIES.links) if (has(a) && has(b)) link(MEMORIES.ships[a].at, MEMORIES.ships[b].at, css(BLOSSOMS[MEMORIES.ships[a].color]));
     if (together) for (const { at, color } of Object.values(MEMORIES.ships)) link(at, MEMORIES.all.at, css(BLOSSOMS[color]));
-    const node = ([x, y], name, rgb, scenes) => {
+    const node = ([x, y], names, rgb, scenes) => {
       const one = make('div', 'ship');
       one.style.left = `${x}%`;
       one.style.top = `${y}%`;
       one.style.setProperty('--light', rgb);
-      one.append(make('i', ''), make('b', '', name));
+      one.append(make('i', ''), ...names.map((name) => make('b', '', name)));
       for (const [id, text] of scenes) {
         if (!seen.includes(id)) continue;
         const button = make('button', '', text);
         button.type = 'button';
         button.dataset.scene = id;
-        button.setAttribute('aria-label', name ? `${name}: ${text}` : text);
+        button.setAttribute('aria-label', [...names.slice(-1), text].join(': '));
         button.addEventListener('click', () => replay(id));
         one.append(button);
       }
@@ -72,9 +72,9 @@ export function createMemoriesPage(root, { met, replay, back }) {
     for (const [id, { at, color, becomes, scenes }] of Object.entries(MEMORIES.ships)) {
       if (!has(id)) continue;
       const later = becomes && seen.includes(scenes.at(-1)[0]);
-      node(at, later ? `${NAMES[id]}, ${NAMES[becomes]}` : NAMES[id], css(BLOSSOMS[color]), scenes);
+      node(at, (later ? [id, becomes] : [id]).map((name) => NAMES[name]), css(BLOSSOMS[color]), scenes);
     }
-    if (together) node(MEMORIES.all.at, '', css([1, 0.85, 0.6]), MEMORIES.all.scenes);
+    if (together) node(MEMORIES.all.at, [], css([1, 0.85, 0.6]), MEMORIES.all.scenes);
     if (!seen.length) page.append(make('p', 'none', 'No ship has told you its story yet.'));
     const leave = make('button', 'leave', 'Back');
     leave.type = 'button';

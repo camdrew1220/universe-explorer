@@ -194,7 +194,7 @@ export function createMemories() {
     if (!echo || echo.seconds < 0) return;
     const script = ECHOES[echo.id];
     const base = BY_ID.get(echo.id).position;
-    for (const { id, of, share } of namesAt(script, echo.seconds)) {
+    for (const { id, of, share } of echo.names ?? namesAt(script, echo.seconds)) {
       const spot = new THREE.Vector3(base.x, base.y, base.z);
       let under = 8;
       if (of === 'seeds') {

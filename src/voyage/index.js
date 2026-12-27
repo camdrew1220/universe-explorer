@@ -203,11 +203,13 @@ export async function startVoyage({ canvas, root, boot, params }) {
   function again(dt, draw) {
     const { state, past, happened, curtain } = replay.step(dt);
     time += dt;
+    undrawn += dt;
     controls.read(0);
     sound.update({ state, happened, ready: () => false });
     if (draw) {
-      view.render({ state, dt, time, happened, ready: () => false, finished: game.isFinished(), shipSize: game.size(), reducedMotion: settings.get('reducedMotion'), past, curtain });
+      view.render({ state, dt: undrawn, time, happened, ready: () => false, finished: game.isFinished(), shipSize: game.size(), reducedMotion: settings.get('reducedMotion'), past, curtain });
       words.names(view.names());
+      undrawn = 0;
     }
     if (replay.done) lookedBack();
   }
