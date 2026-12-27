@@ -60,7 +60,7 @@ export const DUST_OVER = `
  * @param glow a light of its own from inside, as a color
  * @param transparent see through it, for what is frozen inside
  */
-export function iceMaterial({ tint = [0.6, 0.72, 0.86], clear = 0.57, glow = [0, 0, 0], scale = 0.045, transparent = false } = {}) {
+export function iceMaterial({ tint = [0.6, 0.72, 0.86], clear = 0.66, glow = [0, 0, 0], scale = 0.045, transparent = false } = {}) {
   const material = grown({
     tint, rough: 0.34,
     uniforms: { uInner: { value: color(glow) }, uClear: { value: clear }, uFine: { value: scale }, uThick: { value: 1 }, ...DUST },
@@ -74,7 +74,7 @@ export function iceMaterial({ tint = [0.6, 0.72, 0.86], clear = 0.57, glow = [0,
       normal = normalize(normal + (vec3(iceFine.rgb) - 0.5) * mix(0.08, 0.3, frost));`,
     paint: `
       roughnessFactor = mix(0.13, 0.82, frost);
-      diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.14, 0.27, 0.42), diffuseColor.rgb * 1.15 + 0.08, frost);`,
+      diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.08, 0.24, 0.42), vec3(0.82, 0.92, 1.0), frost);`,
     light: `
       vec3 iceEye = normalize(cameraPosition - vWorldAt);
       vec3 iceUp = inverseTransformDirection(normal, viewMatrix);
@@ -91,7 +91,9 @@ export function iceMaterial({ tint = [0.6, 0.72, 0.86], clear = 0.57, glow = [0,
       float cracks = (pow(smoothstep(0.93, 1.0, crackA), 2.0) + 0.6 * pow(smoothstep(0.92, 1.0, crackB), 2.0)) * smoothstep(0.42, 0.62, iceBroad.r);
       float thin = pow(iceEdge, 1.5); // the edges of a block are thin, and light comes through
       vec3 lit = uShine * ringNear * (0.25 + 0.75 * max(0.0, dot(iceUp, toPlanet) * 0.5 + 0.5)) * vec3(0.45, 0.8, 1.0) + uDust * 1.6 * pow(max(0.0, dot(-iceEye, toStar)), 3.0) + 0.06 * diffuseColor.rgb;
-      outgoingLight += lit * (0.03 + 0.2 * thin + 0.42 * cracks) * (1.0 - 0.8 * frost);
+      // Deep inside it is blue; toward its edges the light of the world behind comes through.
+      float cloudy = iceBroad.r * 0.7 + iceFine.b * 0.3;
+      outgoingLight += lit * vec3(0.5, 0.92, 1.15) * (0.05 + 0.62 * thin + 0.2 * cloudy * cloudy + 0.75 * cracks) * (1.0 - 0.75 * frost);
       outgoingLight += uInner * (0.35 + 0.65 * (1.0 - iceEdge) + 1.4 * cracks) * (1.0 - 0.55 * frost);
       // Glints that come and go as the ship passes.
       float glint = grain(vWorldAt * 0.31).g * grain(TURN_A * vWorldAt * 0.47 + iceEye * 0.6).g;

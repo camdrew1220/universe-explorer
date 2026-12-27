@@ -68,18 +68,18 @@ function roots(random) {
     strands.push(smoothTube(Array.from({ length: 12 }, (_, j) => { const u = j / 11; return start.clone().addScaledVector(way, long * u).addScaledVector(curl, long * 0.4 * u * u + 0.5 * Math.sin(u * 7 + i)); }),
       (u) => 0.42 * (1 - u) ** 0.8 + 0.025, 5));
   }
-  return new THREE.Mesh(merge(strands), barkMaterial({ tint: [0.34, 0.23, 0.16], rim: [0.3, 0.14, 0.07], along: 'vOwnAt * 0.13' }));
+  return new THREE.Mesh(merge(strands), barkMaterial({ tint: [0.34, 0.23, 0.16], rim: [0.3, 0.14, 0.07] }));
 }
 
 /** Long clear splinters that lean outward, and icicles that hang inside. */
 function splinters(random) {
   const group = new THREE.Group();
-  const material = iceMaterial({ clear: 0.5, scale: 0.09 });
+  const material = iceMaterial({ clear: 0.7, scale: 0.09 });
   const shapes = [1, 2, 3].map((k) => iceGeometry(k + 60, 3, 10));
-  group.add(blocks(shapes, material, 96, random, (t) => {
+  group.add(blocks(shapes, material, 129, random, (t) => {
     const { at, away, foot } = spot(clamp(t + 0.01 * random()), 0.5 + 1.5 * random(), (random() - 0.5) * 4.5);
     const long = 3.2 + 5.5 * random() ** 2 + 5 * foot;
-    return { at: at.addScaledVector(away, long * 0.3), way: near(away, 0.75, random), spin: random() * 6, scale: [1.9 + 1.4 * random() + 1.8 * foot, long, 1.9 + 1.2 * random() + 1.4 * foot] };
+    return { at: at.addScaledVector(away, long * 0.3), way: near(away, 0.75, random), spin: random() * 6, scale: [1.3 + 1.1 * random() + 1.6 * foot, long * 1.15, 1.3 + 0.9 * random() + 1.2 * foot] };
   }));
   const thorn = new THREE.ConeGeometry(1, 1, 6, 1).toNonIndexed().translate(0, 0.5, 0);
   thorn.computeVertexNormals();

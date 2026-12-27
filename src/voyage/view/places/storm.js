@@ -55,7 +55,7 @@ function paintWay() {
 
 /** The shape of the clouds. `cloudAt(p)`: how many meters deep in the cloud `p` is, measured from the middle of the world. */
 const CLOUD = `
-  uniform sampler2D uWay; uniform float uTime, uWide;
+  uniform sampler2D uWay; uniform float uTime, uWide, uTall;
   const float R = ${R.toFixed(1)};
   float square(float x) { return x * x; }
   float topOf(vec3 d, out float tower, out float open) {
@@ -63,7 +63,7 @@ const CLOUD = `
     open = smoothstep(uWide + 62.0, uWide + 165.0, off);
     float great = textureLod(uNoise, d * 0.62 + vec3(uTime * 0.00025, 0.3, 0.0), 0.0).b;
     tower = smoothstep(0.42, 0.63, great + 0.15 * exp(-square((off - uWide - 235.0) / 105.0)));
-    return 14.0 + open * (30.0 + 315.0 * tower);
+    return 14.0 + open * (30.0 + 315.0 * tower * uTall);
   }`;
 
 const MARCH = `
@@ -150,7 +150,7 @@ export function createStorm() {
   const object = new THREE.Group();
   object.position.copy(CENTER);
   const uniforms = {
-    uNoise: SHARED.uNoise, uTime: SHARED.uTime, uWay: { value: paintWay() }, uWide: { value: 0 },
+    uNoise: SHARED.uNoise, uTime: SHARED.uTime, uWay: { value: paintWay() }, uWide: { value: 0 }, uTall: { value: 1 },
     uBack: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, uStarWay: { value: TO_STAR }, uSolid: { value: null },
     uDeep: { value: new THREE.Color(0.03, 0.013, 0.085) }, uBody: { value: new THREE.Color(0.15, 0.075, 0.33) }, uLit: { value: new THREE.Color(0.95, 0.42, 0.62) },
     uFlash: { value: Array.from({ length: FLASHES + 1 }, () => new THREE.Vector4()) }, uShip: { value: new THREE.Vector4() },
@@ -158,14 +158,14 @@ export function createStorm() {
   };
 
   // A thin breath of violet around its edge.
-  const air = new THREE.Mesh(new THREE.SphereGeometry(R + 430, 64, 40), new THREE.ShaderMaterial({
+  const air = new THREE.Mesh(new THREE.SphereGeometry(R + 330, 64, 40), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.BackSide, blending: THREE.AdditiveBlending, uniforms: { uPower: { value: 1 }, uStarWay: uniforms.uStarWay },
     vertexShader: 'varying vec3 vN, vV; void main() { vec4 at = modelMatrix * vec4(position, 1.0); vN = normalize(position); vV = normalize(cameraPosition - at.xyz); gl_Position = projectionMatrix * viewMatrix * at; }',
     fragmentShader: `varying vec3 vN, vV; uniform float uPower; uniform vec3 uStarWay;
       void main() {
         float deep = max(0.0, -dot(normalize(vN), normalize(vV)));
-        float k = pow(smoothstep(0.0, 0.69, deep), 3.4) * smoothstep(0.95, 0.66, deep);
-        gl_FragColor = vec4(mix(vec3(0.16, 0.08, 0.36), vec3(0.7, 0.28, 0.42), smoothstep(-0.3, 0.7, dot(vN, uStarWay))) * k * uPower * 0.55, 1.0);
+        float k = pow(smoothstep(0.0, 0.64, deep), 4.0) * smoothstep(0.95, 0.62, deep);
+        gl_FragColor = vec4(mix(vec3(0.16, 0.08, 0.36), vec3(0.7, 0.28, 0.42), smoothstep(-0.3, 0.7, dot(vN, uStarWay))) * k * uPower * 0.4, 1.0);
       }`,
   }));
   object.add(air);
@@ -208,6 +208,7 @@ export function createStorm() {
       uniforms.uGloom.value = gloom; // a memory is darker than the storm of today, and nothing outshines the end
       calmed += ((state.done.storm ? 1 : 0) - calmed) * toward(dt, 0.35);
       uniforms.uCalm.value = calmed;
+      uniforms.uTall.value = 1 - 0.6 * smooth(1700, 3000, far); // they rise as I come near, and from the Husk they leave the star free
       uniforms.uWide.value += ((staged ? 170 : 0) - uniforms.uWide.value) * (staged ? 1 : toward(dt, 2));
       uniforms.uBody.value.setRGB(0.15 + 0.12 * calmed, 0.075 + 0.07 * calmed, 0.33 + 0.02 * calmed);
       uniforms.uLit.value.setRGB(0.95 + 0.25 * calmed, 0.42 + 0.22 * calmed, 0.62);

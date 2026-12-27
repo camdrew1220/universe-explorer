@@ -10,9 +10,10 @@ import { GRAIN } from './grain.js';
  * @param head GLSL before main: uniforms and functions
  * @param shape GLSL that may bend `normal` (in view space) and prepare values
  * @param paint GLSL that may change `diffuseColor` and `roughnessFactor`
+ * @param fiber the shape has the attribute `fiber` (forms.js), handed on as `vFiber`
  * @param light GLSL that may add to `outgoingLight` once all lights are in
  */
-export function grown({ uniforms = {}, head = '', shape = '', paint = '', light = '', smooth = false, ...look }) {
+export function grown({ uniforms = {}, head = '', shape = '', paint = '', light = '', smooth = false, fiber = false, ...look }) {
   const material = solid({ flat: !smooth, ...look });
   const own = { uNoise: SHARED.uNoise, uTime: SHARED.uTime, ...uniforms };
   Object.assign(material.userData.uniforms, uniforms);
@@ -20,21 +21,22 @@ export function grown({ uniforms = {}, head = '', shape = '', paint = '', light 
   material.onBeforeCompile = (shader) => {
     before(shader);
     Object.assign(shader.uniforms, own);
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWorldAt, vOwnAt;')
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vWorldAt, vOwnAt, vFiber;${fiber ? 'attribute vec3 fiber;' : ''}`)
       .replace('#include <project_vertex>', `#include <project_vertex>
         vOwnAt = position;
+        vFiber = ${fiber ? 'fiber' : 'position'};
         vec4 worldAt = vec4(transformed, 1.0);
         #ifdef USE_INSTANCING
           worldAt = instanceMatrix * worldAt;
         #endif
         vWorldAt = (modelMatrix * worldAt).xyz;`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWorldAt, vOwnAt; uniform float uTime;${GRAIN}${head}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWorldAt, vOwnAt, vFiber; uniform float uTime;${GRAIN}${head}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${shape}`)
       .replace('#include <lights_physical_fragment>', `${paint}\n#include <lights_physical_fragment>`)
       .replace('#include <opaque_fragment>', `${light}\n#include <opaque_fragment>`);
   };
-  material.customProgramCacheKey = () => head + shape + paint + light;
+  material.customProgramCacheKey = () => `${fiber}` + head + shape + paint + light;
   return material;
 }
 
@@ -71,14 +73,14 @@ export function stoneMaterial({ tint = [0.3, 0.26, 0.34], rim = [0, 0, 0], pale 
   });
 }
 
-/** Old wood with a deep twisted grain. Its thin places let red light through. @param along GLSL for a spot whose Y runs with the grain */
-export function barkMaterial({ tint = [0.2, 0.13, 0.09], rim = [0.2, 0.09, 0.05], along = 'vWorldAt * vec3(0.5, 0.05, 0.5)', side = THREE.FrontSide } = {}) {
+/** Old wood with a deep grain that runs with it. For shapes with a `fiber`, such as every `smoothTube`. */
+export function barkMaterial({ tint = [0.2, 0.13, 0.09], rim = [0.2, 0.09, 0.05], side = THREE.FrontSide } = {}) {
   return grown({
-    tint, rough: 0.86, rim, smooth: true, side,
+    tint, rough: 0.86, rim, smooth: true, fiber: true, side,
     shape: `
-      vec3 woodAt = ${along};
-      ${relief('grain(at).b * 0.6 + grain(at * 2.7 + 0.3).a * 0.4', 'woodAt', '0.03', '2.6')}
-      vec4 wood = grain(woodAt); vec4 woodFine = grain(woodAt * 2.7 + 0.3);`,
-    paint: 'diffuseColor.rgb *= 0.35 + 1.1 * wood.b * (0.5 + 0.8 * woodFine.a); roughnessFactor = 0.95 - 0.3 * woodFine.a;',
+      vec3 woodAt = vFiber * vec3(0.4, 0.035, 0.4);
+      ${relief('grain(at).b * 0.75 + grain(at * vec3(2.9, 2.0, 2.9) + 0.3).b * 0.4', 'woodAt', '0.02', '1.5')}
+      vec4 wood = grain(woodAt), woodFine = grain(woodAt * vec3(2.9, 2.0, 2.9) + 0.3);`,
+    paint: 'float furrow = smoothstep(0.25, 0.62, wood.b * 0.65 + woodFine.b * 0.35); diffuseColor.rgb *= 0.22 + 1.15 * furrow; roughnessFactor = 0.95 - 0.25 * furrow;',
   });
 }
