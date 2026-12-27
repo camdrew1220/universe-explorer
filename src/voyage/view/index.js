@@ -28,8 +28,8 @@ import { SOLID_LAYER } from './places/storm.js';
 const TONES = {
   husk: { above: [0.2, 0.085, 0.06], below: [0.05, 0.03, 0.045], power: 0.95, dust: [0.42, 0.2, 0.12], sky: [0.024, 0.01, 0.012], gas: [0.05, 0.012, 0.014], dim: 0.9, key: [0.62, 0.2, 0.09] },
   open: { above: [0.12, 0.1, 0.15], below: [0.05, 0.035, 0.04], power: 0.95, dust: [0.26, 0.24, 0.32], sky: [0.02, 0.013, 0.024], gas: [0.05, 0.016, 0.03], dim: 1, key: [0.6, 0.21, 0.1] },
-  ring: { above: [0.09, 0.14, 0.23], below: [0.1, 0.07, 0.045], power: 1.1, dust: [0.62, 0.43, 0.17], sky: [0.013, 0.02, 0.035], gas: [0.05, 0.034, 0.016], dim: 0.9, key: [2.6, 1.6, 0.8], shine: [0.42, 0.66, 1] },
-  storm: { above: [0.36, 0.25, 0.62], below: [0.14, 0.07, 0.26], power: 1.1, dust: [0.52, 0.42, 0.85], sky: [0.026, 0.012, 0.05], gas: [0.05, 0.02, 0.05], dim: 0.55, key: [1.1, 0.46, 0.4], shine: [0.34, 0.2, 0.75] },
+  ring: { above: [0.06, 0.095, 0.16], below: [0.07, 0.048, 0.03], power: 1.1, dust: [0.62, 0.43, 0.17], sky: [0.013, 0.02, 0.035], gas: [0.05, 0.034, 0.016], dim: 0.9, key: [1.45, 0.86, 0.42], shine: [0.25, 0.41, 0.64] },
+  storm: { above: [0.22, 0.15, 0.42], below: [0.08, 0.04, 0.17], power: 1.1, dust: [0.52, 0.42, 0.85], sky: [0.026, 0.012, 0.05], gas: [0.05, 0.02, 0.05], dim: 0.55, key: [1.1, 0.46, 0.4], shine: [0.34, 0.2, 0.75] },
   moon: { above: [0.012, 0.018, 0.022], below: [0.004, 0.006, 0.008], power: 1, dust: [0.05, 0.09, 0.1], sky: [0.002, 0.003, 0.004], gas: [0.001, 0.003, 0.003], dim: 0.14 },
   // In a memory: while there was still light, and after.
   past: { above: [0.62, 0.46, 0.3], below: [0.34, 0.2, 0.1], power: 1.1, dust: [0.7, 0.5, 0.24], sky: [0.04, 0.03, 0.026], gas: [0.09, 0.05, 0.03], dim: 1, key: [2.6, 1.7, 0.95], shine: [0.5, 0.66, 0.9] },
@@ -181,7 +181,7 @@ export function createVoyageView(canvas, settings, events) {
     spy: null,
     /** @param calls { ready(id), size, finished } from the rules */
     render({ state, dt, time, happened, ready, finished, shipSize, reducedMotion }) {
-      if (dt > 0) pace.add(dt);
+      if (dt > 0 && dt < 0.5) pace.add(dt);
       steadyNeeded = state.weather.storm > 0.05 || state.inPlace === 'ring' || state.inPlace === 'storm';
       resize();
       renderer.info.reset();

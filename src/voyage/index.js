@@ -96,6 +96,7 @@ export async function startVoyage({ canvas, root, boot, params }) {
   addEventListener('pagehide', () => { if (canStore) store(); });
   events.on('settings:changed', () => { sound.setVolumes(); menu.draw(); });
 
+  let owed = 0; // time since the last picture: longer than a step only in tools
   function step(dt, draw = true) {
     const { state } = game;
     const moving = paused ? 0 : Math.min(dt, LONGEST);
@@ -121,7 +122,9 @@ export async function startVoyage({ canvas, root, boot, params }) {
     bar.update(moving, state, happened.some(({ type }) => type === 'full'));
     sound.update({ state, happened, ready: game.isReady });
     unseen.push(...happened);
-    if (draw) view.render({ state, dt, time, happened: unseen.splice(0), ready: game.isReady, finished: game.isFinished(), shipSize: game.size(), reducedMotion: settings.get('reducedMotion') });
+    owed += dt;
+    if (draw) view.render({ state, dt: owed, time, happened: unseen.splice(0), ready: game.isReady, finished: game.isFinished(), shipSize: game.size(), reducedMotion: settings.get('reducedMotion') });
+    if (draw) owed = 0;
     // The chapter is over: a moment to look, and then the menu.
     if (endedAt !== null && time - endedAt > 14) { endedAt = null; pause(true); }
     voyage.frame?.(dt);

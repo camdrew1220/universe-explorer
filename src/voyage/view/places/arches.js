@@ -128,7 +128,7 @@ export function createArch(place, seed) {
     const { uInner } = material.userData.uniforms;
     return { object, glow(shine) { uInner.value.setRGB(0.5, 0.3, 0.12).multiplyScalar(0.02 + 0.5 * shine); } };
   }
-  if (place === 'storm') return { object: stones(random, stoneMaterial({ tint: [0.2, 0.16, 0.24], pale: [0.72, 0.58, 0.7], rim: [0.16, 0.1, 0.28] })), glow() {} };
+  if (place === 'storm') return { object: stones(random, stoneMaterial({ tint: [0.13, 0.11, 0.18], pale: [0.27, 0.25, 0.38], rim: [0.16, 0.1, 0.28], scale: 0.17 })), glow() {} };
   if (place === 'moon') return { object: blades(random), glow() {} };
   if (place === 'star') {
     const material = stoneMaterial({ tint: [0.1, 0.055, 0.045], pale: [0.2, 0.1, 0.075], rim: [0.42, 0.1, 0.035], ember: [1.6, 0.34, 0.07], scale: 0.12 });
