@@ -7,9 +7,10 @@ import { createGame } from '../../src/voyage/rules/game.js';
 import { cameraAt, ECHOES, isStaged, shellAt, shipAt, trackAt, vigilAt, youngAt } from '../../src/voyage/rules/echoes.js';
 import { CENTERS, FACES, ICE, REACH, SHELLS, STAR, STORM, THINGS } from '../../src/voyage/rules/map.js';
 import { pitchOf, turnTo, yawOf } from '../../src/voyage/rules/math.js';
+import { AWAKE, wakingAt } from '../../src/voyage/rules/waking.js';
 import { createSaves } from '../../src/voyage/saves.js';
 import { CENTERS as CENTERS_TWO } from '../../src/voyage/two/map.js';
-import { AREAS, KEYS, LESSONS, LINES, PARTS_DO } from '../../src/voyage/story.js';
+import { AREAS, KEYS, LESSONS, LINES, NOTHING_TO_GROW, PARTS_DO } from '../../src/voyage/story.js';
 import { TUNING as T } from '../../src/voyage/tuning.js';
 
 const NONE = { steerX: 0, steerY: 0, thrust: false, brake: false, give: false, burst: false, pulse: false };
@@ -32,10 +33,44 @@ function beside(id, far, start = 'ring') {
 
 test('the shell opens only by pushing', () => {
   const game = createGame();
-  run(game, 12);
+  run(game, 20);
   assert.equal(game.state.phase, 'husk');
   run(game, T.husk.pushSeconds + 0.5, { thrust: true });
   assert.equal(game.state.phase, 'fly');
+});
+
+test('waking shows the pod from outside once, behind closed eyes, before I may push', () => {
+  assert.equal(wakingAt(1).outside, null);
+  let [seen, last] = [0, null];
+  for (let t = 0; t < AWAKE + 2; t += 1 / 60) {
+    const { outside, closed } = wakingAt(t);
+    if (Boolean(outside) !== Boolean(last)) assert.ok(closed > 0.95, 'the picture only changes in the dark');
+    if (outside && last) assert.ok(distance(outside.eye, { x: 0, y: 0, z: 0 }) >= distance(last.eye, { x: 0, y: 0, z: 0 }) - 1e-9, 'it only moves away');
+    if (outside) { seen += 1 / 60; assert.ok(t < AWAKE); }
+    last = outside;
+  }
+  assert.ok(seen > 6);
+  const game = createGame();
+  run(game, AWAKE - 0.2, { thrust: true });
+  assert.equal(game.state.crack, 0);
+});
+
+test('an arch with nothing to pick says why', () => {
+  const at = (grown, stock) => {
+    const game = createGame({ start: 'ring' });
+    const { state } = game;
+    Object.assign(state.things['ring-shelter'], { awake: true, stock });
+    Object.assign(state.grown, grown);
+    state.ship.position = { ...game.things.get('ring-shelter').position };
+    state.ship.velocity = { x: 0, y: 0, z: 0 };
+    run(game, 3, { brake: true });
+    return state.rest;
+  };
+  const full = { roots: 3, leaves: 3, shield: 3, blossoms: 3 };
+  assert.equal(at(full, 1).nothing, 'grown');
+  assert.equal(at({}, 0).nothing, 'used');
+  assert.equal(at({}, 1).nothing, null);
+  for (const why of Object.values(NOTHING_TO_GROW)) assert.ok(why.length < 80);
 });
 
 test('Give starts slowly, flows, and takes its light from the ship', () => {

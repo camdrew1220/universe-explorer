@@ -82,6 +82,17 @@ function memory(entry) {
   };
 }
 
-export const MAKERS = { dead, soul, elder: soul, memory };
-export const BEATS = { dead: { size: 60, over: true }, soul: { size: 90 }, elder: { size: 130, up: 10 }, memory: { size: 60 } };
-export const DRAWN_WITHIN = { dead: 2600, soul: 1500, elder: 1500, memory: 2200 };
+/** The empty place at the center: its ring is in places.js. */
+function gather(entry) {
+  let shine = 0;
+  return {
+    object: new THREE.Group(), rgb: lightOf(BLOSSOMS.mine),
+    get light() { return 0.8 * shine; },
+    lampAt: new THREE.Vector3(entry.position.x, entry.position.y + 10, entry.position.z),
+    update({ dt, now, state }) { shine += ((state.done.stay && !now.awake ? 1 : 0) - shine) * toward(dt, 2); },
+  };
+}
+
+export const MAKERS = { dead, soul, elder: soul, memory, gather };
+export const BEATS = { dead: { size: 60, over: true }, soul: { size: 90 }, elder: { size: 130, up: 10 }, memory: { size: 60 }, gather: { size: 70 } };
+export const DRAWN_WITHIN = { dead: 2600, soul: 1500, elder: 1500, memory: 2200, gather: 3000 };

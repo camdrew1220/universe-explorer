@@ -41,7 +41,7 @@ export function createCamera() {
       now.pitch += (ship.pitch - now.pitch) * k;
       const ease = (rate) => (cut ? 1 : toward(dt, rate));
       const parting = state.phase === 'end';
-      const speed = parting ? 0 : clamp((ship.speed ?? 0) / T.flight.topSpeed[0], 0, 1.5);
+      const speed = parting ? 0 : clamp((ship.speed ?? 0) / T.flight.topSpeed[0] / Math.max(1, size) ** T.grownSize.faster, 0, 1.5);
       const inside = state.phase === 'husk' ? 1 : 0;
       const resting = state.rest.at ? 1 : 0;
       const showing = state.growing && state.growing.length >= T.growth.seconds ? 1 : 0;

@@ -11,7 +11,7 @@ import { createVeil } from '../../view/grown/veil.js';
 import { glowSprite, lightOf, NOISE, SHARED } from '../../view/materials.js';
 import { cragGeometry, smoothTube } from '../../view/places/forms.js';
 import { stoneMaterial } from '../../view/places/grown.js';
-import { at, CENTER, DEAD, NEST, PILLARS, PORT, SLOW, THINGS, twinAt, TWINS } from '../map.js';
+import { at, CENTER, DEAD, GAP, NEST, PILLARS, PORT, SLOW, THINGS, twinAt, TWINS } from '../map.js';
 import { starsOf } from '../sail.js';
 import { createPair } from './pair.js';
 import { createHole, createSun } from './suns.js';
@@ -202,19 +202,19 @@ export function createPlaces() {
   const blown = new THREE.Vector3();
   const windRgb = new THREE.Color(1, 0.8, 0.5);
   const heading = new THREE.Vector3(0, 0, -1);
-  // The empty place at the center: a thin ring of light, as wide as a ship.
+  // The empty place at the center: a ring of light in my own color, as wide as a ship. It beats like a heart.
   const ring = new THREE.Group();
-  const circle = new THREE.Mesh(new THREE.TorusGeometry(26, 0.85, 8, 90), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.6, 0.85), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const circle = new THREE.Mesh(new THREE.TorusGeometry(26, 0.85, 8, 90), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 1.25, 0.5), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
   circle.rotation.x = Math.PI / 2;
   circle.position.y = -9;
   const inside = glowSprite([1, 0.78, 0.45], 40);
   ring.add(circle, inside);
-  place(ring, CENTER.center);
+  place(ring, { ...CENTER.center, x: CENTER.center.x + GAP });
 
   group.add(port.group, pink.group, nest.group, pillars.group, ...twins.map((one) => one.group), hole.mesh, dead, ...heats, pair.group, wind, ring);
   const near = (p, center, far) => Math.hypot(p.x - center.x, p.y - center.y, p.z - center.z) < far;
   return {
-    group, twins, pink, nest, port, hole, ring: { set(k) { ring.visible = k > 0.004; circle.material.opacity = k; inside.material.uniforms.uPower.value = 0.36 * k; } },
+    group, twins, pink, nest, port, hole, ring: { set(k) { const beat = 0.8 + 0.2 * Math.sin(SHARED.uTime.value * 2.2); ring.visible = k > 0.004; circle.material.opacity = k * beat; inside.material.uniforms.uPower.value = 0.5 * k * beat; } },
     /** @param stage what is remembered now @param mask which of the real things a scene hides, `{ pink, twins, nest }` */
     update({ state, dt, camera, stage, mask, reducedMotion }) {
       const eye = camera.position;

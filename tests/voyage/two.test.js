@@ -9,13 +9,13 @@ import { cameraAt, ECHOES, shipAt } from '../../src/voyage/rules/echoes.js';
 import { createRandom } from '../../src/voyage/rules/math.js';
 import { createReplay } from '../../src/voyage/replay.js';
 import { createSaves } from '../../src/voyage/saves.js';
-import { LESSONS, LINES, NAMES } from '../../src/voyage/story.js';
+import { LESSONS, LINES, NAMES, VOICES } from '../../src/voyage/story.js';
 import { TUNING as T } from '../../src/voyage/tuning.js';
 import { COURSE } from '../../src/voyage/two/course.js';
 import { createGame, placeMine } from '../../src/voyage/two/game.js';
 import { ARC, CENTERS, NEST, OPEN, PLACES, placeOf, SLOW, STARTS, THINGS, TWINS } from '../../src/voyage/two/map.js';
 import { sail, starsOf, freshSail } from '../../src/voyage/two/sail.js';
-import { beforeOf, COMES, glowAt, namesOf, partOf, sunAt, TALES, turnsAt } from '../../src/voyage/two/tales.js';
+import { beforeOf, COMES, glimpseAt, glowAt, namesOf, partOf, pouredAt, sunAt, TALES, turnsAt } from '../../src/voyage/two/tales.js';
 
 const ORDERS = [
   ['nursery', 'twins', 'slow'], ['nursery', 'slow', 'twins'], ['twins', 'nursery', 'slow'],
@@ -310,7 +310,7 @@ test('every scene has a name, its time, and cameras that are never inside anybod
     assert.ok(tale.names.length || tale.recall, id);
     for (const { id: name } of tale.names) assert.ok(NAMES[name], name);
     const long = tale.seconds;
-    assert.ok(id === 'stay-ship' || id === 'center-heart' ? long <= 70 : long >= 30 && long <= 42, `${id}: ${long} s`);
+    assert.ok(id === 'stay-ship' || id === 'center-heart' ? long <= 75 : long >= 30 && long <= 42, `${id}: ${long} s`);
     for (const { at } of tale.cues) assert.ok(at >= 0 && at < long, id);
     for (let t = 0; t < long; t += 0.1) {
       const { ex, ey, ez } = cameraAt(tale, t);
@@ -340,11 +340,37 @@ test('at the center everybody comes, one after another they turn to the dark, an
   assert.ok(Object.values(ARC).every(({ x, z }) => Math.hypot(x, z) > 40), 'nobody stands in the middle');
 });
 
+test('at the center each brings a glimpse of its choice, and my light begins to fill the empty place', () => {
+  const tale = TALES['center-heart'];
+  const shown = new Set();
+  for (let t = 0; t < tale.seconds; t += 0.05) { const one = glimpseAt('center-heart', t); if (one) { shown.add(one.of); assert.ok(t < 44); } }
+  assert.deepEqual([...shown].sort(), ['moon-garden', 'nursery-star', 'ring-lost', 'slow-ship', 'stay-ship', 'storm-lost', 'twins-memory']);
+  const poured = Array.from({ length: Math.ceil(tale.seconds * 10) }, (_, i) => pouredAt('center-heart', i / 10));
+  assert.ok(Math.max(...poured) > 0.5 && Math.max(...poured) < 1, 'I begin, and do not finish');
+  assert.equal(poured[0], 0);
+  assert.ok(poured.at(-1) < 0.1);
+});
+
+test('everybody says one thing, at the end of its scene and again at the center', () => {
+  const said = (tale) => new Set(tale.names.filter(({ says }) => says !== undefined).map(({ id }) => id));
+  const scenes = new Set(Object.entries({ ...ECHOES, ...TALES }).filter(([id]) => id !== 'center-heart').flatMap(([, tale]) => [...said(tale)]));
+  assert.deepEqual([...scenes].filter((id) => id !== 'leave').sort(), [...said(TALES['center-heart'])].sort());
+  for (const id of scenes) assert.ok(VOICES[id] && VOICES[id].length < 60, id);
+});
+
+test('I grow with every place, up to the size of the others', () => {
+  const game = createGame({ start: 'nursery' });
+  const sizes = [game.size()];
+  for (const place of PLACES.slice(0, 4)) { game.state.done[place] = true; sizes.push(game.size()); }
+  assert.ok(sizes.every((size, i) => !i || size > sizes[i - 1]), sizes.join(' '));
+  assert.ok(sizes.at(-1) >= 8 && sizes.at(-1) <= 10);
+});
+
 test('any scene can be played again, and that changes nothing in the game', () => {
   const game = createGame({ start: 'center' });
   const before = JSON.stringify(game.save());
   for (const id of [...Object.keys(TALES).filter((one) => !TALES[one].sky), 'ring-lost', 'storm-lost', 'moon-garden']) {
-    const replay = createReplay([[id]], { two: { TALES, placeMine, glowAt, placeOf }, game });
+    const replay = createReplay([[id]], { two: { TALES, placeMine, glowAt, placeOf, pouredAt }, game });
     let frames = 0;
     while (!replay.done && frames++ < 6000) assert.ok(replay.step(1 / 30).state);
     assert.ok(replay.done, id);

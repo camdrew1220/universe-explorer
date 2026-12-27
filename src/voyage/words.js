@@ -2,7 +2,7 @@
 // a small sign while the ship rests, what each part does while one is chosen or grows, the name of
 // an area on coming in, and the words at the end of the chapter.
 
-import { AREAS, LESSONS, LINES, NAMES, PARTS_DO, PRESSING, RESTING } from './story.js';
+import { AREAS, LESSONS, LINES, NAMES, NOTHING_TO_GROW, PARTS_DO, PRESSING, RESTING, VOICES } from './story.js';
 import { TUNING as T } from './tuning.js';
 
 // Seconds: a word takes `word` to come up and starts `each` after the one before it, as if somebody
@@ -25,7 +25,8 @@ export function createWords(root, { over: ending }) {
   const restingIs = document.createElement('span');
   const leave = document.createElement('kbd');
   leave.textContent = key;
-  resting.append(restingIs, leave, on);
+  const nothing = document.createElement('small');
+  resting.append(restingIs, leave, on, nothing);
   const tell = (part, name, what) => {
     const title = document.createElement('b');
     title.textContent = name;
@@ -51,29 +52,33 @@ export function createWords(root, { over: ending }) {
   const card = document.createElement('p');
   card.className = 'area over';
   card.setAttribute('role', 'status');
-  // The name of a ship, small under it. Two are never on top of each other.
+  // The name of a ship, small under it, and at the end of its scene its own words. Two are never on top of each other.
   const tags = Object.fromEntries(Object.entries(NAMES).map(([id, name]) => {
     const tag = document.createElement('p');
     tag.className = 'ship-name';
-    tag.textContent = name;
+    const says = document.createElement('q');
+    says.textContent = VOICES[id] ?? '';
+    tag.append(name, says);
     tag.setAttribute('role', 'status');
-    return [id, tag];
+    return [id, { tag, says }];
   }));
   function showNames(names) {
     const last = [];
-    for (const [id, tag] of Object.entries(tags)) {
+    for (const [id, { tag, says }] of Object.entries(tags)) {
       const now = names.find((one) => one.id === id);
       tag.style.opacity = now ? now.share.toFixed(3) : 0;
+      says.style.display = now?.voice === null ? 'none' : ''; // its room is kept from the start, so that nothing jumps
       if (!now) continue;
+      says.style.opacity = (now.voice ?? 0).toFixed(3);
       const wide = tag.offsetWidth / 2 + 16;
       const x = Math.min(innerWidth - wide, Math.max(wide, now.x));
       let y = Math.max(40, now.y);
-      for (const other of last) if (Math.abs(other.x - x) < wide + other.wide && Math.abs(other.y - y) < 34) y = other.y + 34;
-      last.push({ x, y, wide });
+      for (const other of last) if (Math.abs(other.x - x) < wide + other.wide && y - other.y < other.high && other.y - y < tag.offsetHeight + 4) y = other.y + other.high;
+      last.push({ x, y, wide, high: tag.offsetHeight + 4 });
       tag.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, 0)`;
     }
   }
-  root.append(...Object.values(tags), area, card, poem, lesson, resting, ...Object.values(parts).map(({ shown }) => shown), grew, mouse);
+  root.append(...Object.values(tags).map(({ tag }) => tag), area, card, poem, lesson, resting, ...Object.values(parts).map(({ shown }) => shown), grew, mouse);
   let rested = 0; // how clearly the sign shows
   const lines = []; // waiting
   let line = null; // { id, age, seconds }
@@ -92,19 +97,19 @@ export function createWords(root, { over: ending }) {
       teaching.done = 0;
     },
     entered(id) { entered = id; },
-    /** The names of ships that show now, `[{ id, x, y, share }]`, once the picture is drawn. */
+    /** The names of ships that show now, `[{ id, x, y, share, voice }]`, once the picture is drawn. */
     names: showNames,
     learned(id) {
       if (teaching?.id === id) teaching.done ??= 0;
       if (lessons.includes(id)) lessons.splice(lessons.indexOf(id), 1);
     },
     /**
-     * @param quiet nothing should be shown now @param rest null, 'filling' or 'full'
+     * @param quiet nothing should be shown now @param rest null, 'filling' or 'full' @param why nothing can grow here, 'grown', 'used' or null
      * @param area where I am now, null between the places @param busy a scene is on, so no name may show
      * @param over seconds since the picture began to go dark at the end of the chapter, or null
      * @param choices the parts on offer, `[{ part, x, y, side, chosen }]` @param growing the part that grows now, `{ part, first }`
      */
-    update(dt, { mouse: at = null, quiet = false, rest = null, choices = [], growing = null, area: here = null, busy = false, over = null, telling: watched = false }) {
+    update(dt, { mouse: at = null, quiet = false, rest = null, why = null, choices = [], growing = null, area: here = null, busy = false, over = null, telling: watched = false }) {
       if (entered && entered !== here) entered = null; // gone again before it could be shown
       if (entered && !busy && !quiet) { named = { id: entered, age: 0 }; entered = null; area.textContent = AREAS[named.id]; }
       if (named) {
@@ -136,7 +141,7 @@ export function createWords(root, { over: ending }) {
       grew.style.opacity = ease(grown).toFixed(3);
       rested = Math.min(1, Math.max(0, rested + (rest && !quiet ? dt / 0.6 : -dt / 0.4)));
       resting.style.opacity = (0.85 * ease(rested)).toFixed(3);
-      if (rest) restingIs.textContent = rest === 'full' ? full : filling;
+      if (rest) { restingIs.textContent = rest === 'full' ? full : filling; nothing.textContent = NOTHING_TO_GROW[why] ?? ''; }
       if (!line && lines.length && !quiet) {
         const id = lines.shift();
         const text = LINES[id];

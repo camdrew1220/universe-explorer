@@ -14,6 +14,7 @@ import { createEffects } from './effects.js';
 import { createMemories } from './memories.js';
 import { SHARED } from './materials.js';
 import { ECHOES, isStaged, latest } from '../rules/echoes.js';
+import { wakingAt } from '../rules/waking.js';
 import { createPast } from '../rules/past.js';
 import { createShipView } from './ship.js';
 import { createSky } from './sky.js';
@@ -216,6 +217,8 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
       try { await renderer.compileAsync(scene, camera, null); } finally { for (const object of hidden) object.visible = false; renderer.setRenderTarget(null); }
     },
     cut: () => rig.cut(),
+    /** My ship is this large at once, instead of growing to it. */
+    settle(shipSize) { ship.shown.size = shipSize; },
     /** For pictures: `{ eye, look, fov }` watches from anywhere, without my ship. */
     spy: null,
     /**
@@ -243,7 +246,7 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
       renderer.info.reset();
       SHARED.uTime.value = time;
       SHARED.uPixels.value = (size.height * size.pixelRatio) / 2 / Math.tan((camera.fov * Math.PI) / 360);
-      const showing = recalled ? recalled.id : 'now';
+      const showing = recalled ? recalled.id : two?.showing(playing) ?? 'now';
       if (showing !== drawn) { // a jump: nothing glides over from one to the other
         drawn = showing;
         toned = false;
@@ -267,16 +270,18 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
       const { stage } = chapter ?? memories;
       if (two && recalled) { stage.curtain = past ? past.curtain ?? stage.curtain : 0; }
       if (curtain !== null) stage.curtain = curtain;
-      const melt = past?.melt ?? (chapter ? stage.melt : 0) ?? 0;
+      const melt = past?.melt ?? (chapter ? stage.melt : recalled?.melt) ?? 0;
       melting.visible = melt > 0.001 && Boolean(kept);
       melting.material.uniforms.uShare.value = melt;
       setTone(state, dt, chapter);
       rig.update({ state, dt, size: ship.shown.size, reducedMotion, aspect: size.width / size.height, stage });
       ship.root.visible = (!stage.on || Boolean(stage.mine)) && !this.spy;
       if (!ship.root.visible) ship.trails.visible = false;
-      if (this.spy) rig.from(this.spy, size.width / size.height);
+      const waking = state.phase === 'husk' && !stage.on ? wakingAt(state.since, reducedMotion) : null; // Chapter 1 begins with a look from outside
+      const spy = this.spy ?? waking?.outside;
+      if (spy) rig.from(spy, size.width / size.height);
 
-      const frame = { state, dt, events: happened, camera, shipView: ship, reducedMotion, tone, finished, staged: stage.id === 'storm-lost', gloom: stage.id === 'storm-lost' ? 1 : smooth(0.4, 1, worlds.worlds.star.look.uOut.value) };
+      const frame = { state, dt, events: happened, camera, outside: Boolean(waking?.outside), shipView: ship, reducedMotion, tone, finished, staged: stage.id === 'storm-lost', gloom: stage.id === 'storm-lost' ? 1 : smooth(0.4, 1, worlds.worlds.star.look.uOut.value) };
       if (chapter) chapter.draw({ ...frame, size, dim: tone.dim, ready });
       else {
         worlds.update(frame);
@@ -334,10 +339,10 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
       const { fade, drift, wake } = T.dormant;
       let dark = 0;
       if (state.phase === 'dormant') dark = smooth(fade * 0.45, fade, state.since) * (1 - smooth(fade + drift, fade + drift + wake * 0.8, state.since));
-      if (state.phase === 'husk') dark = 1 - smooth(0.3, 4.5, state.time);
+      if (state.phase === 'husk') dark = Math.max(1 - smooth(0.3, 3.6, state.time), waking?.closed ?? 0);
       if (state.phase === 'end') dark = smooth(T.finale.flies, T.finale.flies + T.finale.fade, state.since);
       dark = Math.max(dark, stage.curtain);
-      black = Math.max(dark, black - dt / 1.6);
+      black = Math.max(dark, black - dt / (waking ? 0.4 : 1.6));
       veil.material.uniforms.uBlack.value = black;
       const low = 1 - smooth(0.03, T.light.low, state.light / capacityOf(state));
       veil.material.uniforms.uEdge.value += ((['fly', 'dormant'].includes(state.phase) && !stage.on ? low : 0) - veil.material.uniforms.uEdge.value) * toward(dt, 1.8);
@@ -358,21 +363,21 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
       const offered = state.phase === 'fly' && state.rest.at && !state.growing ? state.rest.buds ?? [] : [];
       return offered.map((part, i) => ({ part, chosen: i === state.rest.choice, side: Math.sign(i - (offered.length - 1) / 2), ...this.project(effects.budPlaces[part]) }));
     },
-    /** Which names show now, and where: `[{ id, x, y, share }]`, each under its ship. */
+    /** Which names show now, and where: `[{ id, x, y, share, voice }]`, each under its ship. */
     names() {
       const list = [];
       let shown = (two?.group.visible ? two : memories).names;
       if (recalledName) {
-        const { id, share, x, y, z, of, under } = recalledName;
+        const { id, share, voice, x, y, z, of, under } = recalledName;
         const { position } = THINGS.find((thing) => thing.id === of);
-        shown = [{ id, share, under, at: new THREE.Vector3(position.x + x, position.y + y, position.z + z) }];
+        shown = [{ id, share, voice, under, at: new THREE.Vector3(position.x + x, position.y + y, position.z + z) }];
       }
-      for (const { id, share, at, under } of shown) {
+      for (const { id, share, voice, at, under } of shown) {
         const spot = this.project(at);
         if (!spot) continue;
         const far = at.distanceTo(camera.position);
         const below = (under / far) * (size.height / 2 / Math.tan((camera.fov * Math.PI) / 360));
-        list.push({ id, share, x: spot.x, y: Math.min(spot.y + below, size.height * 0.86) });
+        list.push({ id, share, voice, x: spot.x, y: Math.min(spot.y + below, size.height * 0.84) });
       }
       return list;
     },

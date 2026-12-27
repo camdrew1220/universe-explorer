@@ -96,11 +96,13 @@ export async function startVoyage({ canvas, root, boot, params }) {
 
   function look(next) {
     replay = next;
+    view.settle(replaySize());
     root.classList.add('is-replaying');
   }
   /** Back from a scene that was played again. */
   function lookedBack() {
     replay = null;
+    view.settle(game.size());
     root.classList.remove('is-replaying');
     words.names([]);
     view.cut();
@@ -188,7 +190,7 @@ export async function startVoyage({ canvas, root, boot, params }) {
       busy: state.phase === 'husk' ? state.time < T.area.first : state.phase !== 'fly' || Boolean(state.echo || state.growing),
       mouse: play ? null : controls.mouse, quiet: paused || state.phase === 'dormant',
       rest: state.rest.at && state.phase === 'fly' && !state.growing ? (state.light < game.capacity() - 0.5 ? 'filling' : 'full') : null,
-      choices: view.choices(state), growing: state.growing && { part: state.growing.part, first: state.growing.level === 1 && state.growing.part !== 'leaves' } });
+      why: state.rest.nothing, choices: view.choices(state), growing: state.growing && { part: state.growing.part, first: state.growing.level === 1 && state.growing.part !== 'leaves' } });
     bar.update(moving, state, happened.some(({ type }) => type === 'full'));
     sound.update({ state, happened, ready: game.isReady });
     unseen.push(...happened);
@@ -199,6 +201,7 @@ export async function startVoyage({ canvas, root, boot, params }) {
     if (over !== null && over > fade + wait + card + leaves) finish();
     voyage.frame?.(dt);
   }
+  const replaySize = () => (replay?.clip in (two?.TALES ?? {}) ? two.sizeIn(replay.clip) : game.size());
   /** One frame of a scene that is played again. */
   function again(dt, draw) {
     const { state, past, happened, curtain } = replay.step(dt);
@@ -207,7 +210,7 @@ export async function startVoyage({ canvas, root, boot, params }) {
     controls.read(0);
     sound.update({ state, happened, ready: () => false });
     if (draw) {
-      view.render({ state, dt: undrawn, time, happened, ready: () => false, finished: game.isFinished(), shipSize: game.size(), reducedMotion: settings.get('reducedMotion'), past, curtain });
+      view.render({ state, dt: undrawn, time, happened, ready: () => false, finished: game.isFinished(), shipSize: replaySize(), reducedMotion: settings.get('reducedMotion'), past, curtain });
       words.names(view.names());
       undrawn = 0;
     }

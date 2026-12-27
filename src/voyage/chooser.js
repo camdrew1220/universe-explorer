@@ -1,6 +1,6 @@
 // The quiet screen that asks which chapter to play, and the page with every ship I have met.
 
-import { BLOSSOMS, CHAPTERS, MEMORIES, NAMES } from './story.js';
+import { BLOSSOMS, CHAPTERS, MEMORIES, NAMES, VOICES } from './story.js';
 
 const make = (tag, className, text = '') => { const one = document.createElement(tag); one.className = className; one.textContent = text; return one; };
 const css = ([r, g, b]) => `rgb(${[r, g, b].map((c) => Math.round(255 * Math.min(1, c) ** 0.45)).join(' ')})`;
@@ -58,8 +58,9 @@ export function createMemoriesPage(root, { met, replay, back }) {
       one.style.top = `${y}%`;
       one.style.setProperty('--light', rgb);
       one.append(make('i', ''), ...names.map((name) => make('b', '', name)));
-      for (const [id, text] of scenes) {
+      for (const [id, text, voice] of scenes) {
         if (!seen.includes(id)) continue;
+        if (voice) one.append(make('q', '', VOICES[voice]));
         const button = make('button', '', text);
         button.type = 'button';
         button.dataset.scene = id;

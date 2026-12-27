@@ -194,7 +194,7 @@ export function createMemories() {
     if (!echo || echo.seconds < 0) return;
     const script = ECHOES[echo.id];
     const base = BY_ID.get(echo.id).position;
-    for (const { id, of, share } of echo.names ?? namesAt(script, echo.seconds)) {
+    for (const { id, of, share, voice = null } of echo.names ?? namesAt(script, echo.seconds)) {
       const spot = new THREE.Vector3(base.x, base.y, base.z);
       let under = 8;
       if (of === 'seeds') {
@@ -202,7 +202,7 @@ export function createMemories() {
         spot.set((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
         under = 11;
       } else if (of === 'last') { const { x, y, z } = youngAt(LAST, echo.seconds); spot.add(from.set(x, y, z)); under = 7; } else { const { x, y, z } = shipAt(script.ships[of], echo.seconds); spot.add(from.set(x, y, z)); under = script.ships[of].size * 2.3; }
-      names.push({ id, share, at: spot, under });
+      names.push({ id, share, voice, at: spot, under });
     }
   }
 

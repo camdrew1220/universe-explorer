@@ -717,3 +717,17 @@ After Cameron's notes: nobody would know to find “those very faint lights” a
 - **One thing at a time:** find them, follow them, and only after their scene the words about swinging around a star. Before, those came in the middle of the flight and told me to leave the two.
 - **At the black hole three short texts say what happens to time:** on the way in, that ages fly by outside; then that a ship has stayed there all that time; and outside again, that the stars burned out meanwhile. This explains time and never the cycle. The story of the ship stays without words.
 - **Words that belong to a place don't wait** for older ones such as “send out a wave”, which stay until the key is used and would hold up all that follow. The older ones come back afterward.
+
+## Voyage: the ending rebuilt, a line for every ship, and real growth (2026-12-27)
+
+After Cameron played to the end: “I am confused by the ending of this chapter, everyone is just there?”, “it is just difficult to pick all this up”, and questions about sizes, a name and arches.
+
+- **The ships rise out of mine, one at a time.** They are what I carry of them, so nobody has to ask how the dead got here. Each brings its name, its hum, one line and two seconds of its own choice. Only then do they turn to the dark, one by one.
+- **The empty place is a ring in my own color,** and my light begins to pour into it before I pull back. An empty gap was not seen at all.
+- **One line in each ship's own voice, in both chapters.** Pictures alone asked too much. The line says why, in words a child could say, and never explains the cycle. The two sleeping seeds have none, because they never woke.
+- **“The One Who Stayed” is now “The One Who Saved Its Light”.** Cameron asked for a name about saving. It says what the ship did, and the scene shows what it was for. Inside the code it is still `stayed`.
+- **“It should look as if something hunted the ships” is gone** from the story. Cameron never felt it, and a false trail helps nobody.
+- **Arches with nothing to pick say why.** The rules were right: a ship that is fully grown, or an arch already used, has nothing to offer. The third case is flying past without stopping, which has words now too.
+- **I really grow in Chapter 2:** 1, 1.7, 2.7 and 4 times my first size after each of the three places, and 8.5 at the Center, where the others are 8 to 10. Speed grows more slowly than size, so that worlds built for a small ship stay flyable.
+- **Waking shows the pod from outside.** Cameron asked why I hatched from a huge ship and not from a small pod like the others. I did hatch from a pod, but nobody could see that. My eyes close, and for eight seconds the picture stands outside and moves away: a pod with the garden's nine strands, my light beating in it, held by six roots of the dead ship. The picture changes only behind closed eyes, because a camera that flies through the wall looked like a mistake.
+- **Blind test,** one fresh agent with stills of the waking and the ending. Waking: “a hand cradling something”, “another, much larger ship of my kind”, “a parent, or someone who protected me”. Ending: every ship known by name, “they come out of me, as light or memory I carried”, “it feels like a choice”, the ring “has my color, so I read it as my place”, and “it does not finish”. Weak: The One Who Held On is as gold as I am, and the name of a rising ship can lie across mine.

@@ -137,6 +137,7 @@ export function danceAt(u, turned) {
 }
 
 /** Everyone who comes to the center, in the arc they form, measured from its middle. All face the dark. The place in the middle is empty. */
+export const GAP = 12; // the free place among them, to the side
 export const ARC = Object.freeze({
   held: vec(-400, 26, -70), turned: vec(-288, 12, -34), small: vec(-182, 4, -10), know: vec(-88, 0, 0),
   stayed: vec(112, 2, -4), slept: vec(216, 0, -16), blue: vec(306, 10, -40), green: vec(392, 22, -72),

@@ -52,7 +52,7 @@ export function createChapterView() {
   let ring = 0;
   const parted = new THREE.Vector3();
   /** As I sail away the camera swings around me until it looks back at the galaxy. At the very end I fly past it, out of the picture. */
-  function lookBack({ phase, since, ship }, dt, size = 1.4) {
+  function lookBack({ phase, since, ship }, dt, size) {
     const [first, last] = T.leaving.turns;
     const t = phase === 'end' ? 1 : smooth(first, last, since);
     const around = 2.86 * t;
@@ -85,6 +85,7 @@ export function createChapterView() {
     group, heavens: heavens.group, things: things.things, stage, names: tales.names, source,
     recalled: tales.recalled,
     recalledName: tales.recalledName,
+    showing: tales.showing,
     /** The far galaxy: whole and bright as I come, and dimmer when I leave. */
     galaxy(state) {
       const { phase, since } = state;
@@ -101,14 +102,14 @@ export function createChapterView() {
       const { echo } = state;
       tales.update({ state, dt, camera, shipView, reducedMotion, curtain: echo ? curtainAt(echo.id, echo.seconds) : 0 });
       welcome(state, dt, reducedMotion);
-      if (state.phase === 'leaving' || state.phase === 'end') lookBack(state, dt, shipView.size);
+      if (state.phase === 'leaving' || state.phase === 'end') lookBack(state, dt, shipView.shown.size);
     },
     /** Once the camera stands. */
     draw({ state, dt, camera, size, dim, ready, events, reducedMotion }) {
       places.update({ state, dt, camera, stage, mask: stage.hides, reducedMotion });
       things.update({ state, dt, ready, events });
       things.group.visible = !stage.on || stage.id === 'nursery-star' || stage.id === 'slow-after';
-      const wanted = stage.on && stage.ring !== undefined && stage.id === 'center-heart' ? stage.ring : state.done.center ? 0.8 : 0;
+      const wanted = stage.on && stage.ring !== undefined && stage.id === 'center-heart' ? stage.ring : state.done.center ? (state.phase === 'fly' ? 0.8 : 0) : state.done.stay ? 0.7 : 0;
       ring += (wanted - ring) * Math.min(1, dt * 3);
       places.ring.set(ring);
       const gone = stage.crown ?? (state.done.slow ? 1 : 0);
@@ -124,7 +125,7 @@ export function createChapterView() {
         if (power > best) { best = power; source.way.set(center.x - eye.x, center.y - eye.y, center.z - eye.z).normalize(); source.rgb = rgb; }
       }
       source.power = Math.min(2.6, best * 1.5);
-      if (stage.on && stage.id === 'center-heart') source.way.set(CENTER.center.x - 40, 300, 500).normalize();
+      if (stage.on && stage.id === 'center-heart') source.way.set(CENTER.center.x - 40, 300, -300).normalize();
     },
   };
 }

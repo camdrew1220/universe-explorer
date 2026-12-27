@@ -55,6 +55,7 @@ export function createReplay(list, { two = null, game = null } = {}) {
         const { ship } = own;
         two.placeMine(ship, id, now);
         own.echo = { id, seconds: now, first: false, staged: now < to };
+        own.light = game.state.light * (1 - two.pouredAt(id, now));
         own.paired.glow = tale.pair ? two.glowAt(id, now) : 0;
         own.inPlace = own.place = two.placeOf(id);
         frame = { state: own, past: null, curtain: Math.max(gone, 1 - smooth(0, 0.8, age), smooth(to - 0.8, to, now)), happened };
