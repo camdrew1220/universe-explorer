@@ -38,6 +38,11 @@ export function createWords(root, { over: ending }) {
     tell(shown, name, more);
     return [id, { shown, share: 0 }];
   }));
+  // What there is to do here before a scene: one mark for each, bright once it is done.
+  const tally = document.createElement('p');
+  tally.className = 'tally';
+  let counted = 0; // how clearly it shows
+  let told = '';
   const grew = document.createElement('p');
   grew.className = 'lesson grew';
   grew.setAttribute('role', 'status');
@@ -78,7 +83,7 @@ export function createWords(root, { over: ending }) {
       tag.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, 0)`;
     }
   }
-  root.append(...Object.values(tags).map(({ tag }) => tag), area, card, poem, lesson, resting, ...Object.values(parts).map(({ shown }) => shown), grew, mouse);
+  root.append(...Object.values(tags).map(({ tag }) => tag), area, tally, card, poem, lesson, resting, ...Object.values(parts).map(({ shown }) => shown), grew, mouse);
   let rested = 0; // how clearly the sign shows
   const lines = []; // waiting
   let line = null; // { id, age, seconds }
@@ -106,10 +111,11 @@ export function createWords(root, { over: ending }) {
     /**
      * @param quiet nothing should be shown now @param rest null, 'filling' or 'full' @param why nothing can grow here, 'grown', 'used' or null
      * @param area where I am now, null between the places @param busy a scene is on, so no name may show
+     * @param tally how much of what there is to do here is done, `{ done, of }`, or null
      * @param over seconds since the picture began to go dark at the end of the chapter, or null
      * @param choices the parts on offer, `[{ part, x, y, side, chosen }]` @param growing the part that grows now, `{ part, first }`
      */
-    update(dt, { mouse: at = null, quiet = false, rest = null, why = null, choices = [], growing = null, area: here = null, busy = false, over = null, telling: watched = false }) {
+    update(dt, { mouse: at = null, quiet = false, rest = null, why = null, choices = [], growing = null, area: here = null, busy = false, over = null, telling: watched = false, tally: marks = null }) {
       if (entered && entered !== here) entered = null; // gone again before it could be shown
       if (entered && !busy && !quiet) { named = { id: entered, age: 0 }; entered = null; area.textContent = AREAS[named.id]; }
       if (named) {
@@ -125,6 +131,15 @@ export function createWords(root, { over: ending }) {
         if (over > fade && !card.textContent) card.textContent = ending;
         card.style.opacity = (ease((over - fade - wait) / 1.8) * (1 - ease((over - fade - wait - stays) / leaves))).toFixed(3);
       }
+      const now = marks && `${marks.done} ${marks.of}`;
+      if (now && now !== told) {
+        const more = told.endsWith(` ${marks.of}`) && marks.done > Number(told.split(' ')[0]);
+        told = now;
+        tally.replaceChildren(...Array.from({ length: marks.of }, (_, i) => { const mark = document.createElement('i'); mark.classList.toggle('is-done', i < marks.done); mark.classList.toggle('is-new', more && i === marks.done - 1); return mark; }));
+        tally.setAttribute('aria-label', `${marks.done} of ${marks.of}`);
+      }
+      counted = Math.min(1, Math.max(0, counted + (marks && !quiet && !busy ? dt / 0.8 : -dt / 0.8)));
+      tally.style.opacity = ease(counted).toFixed(3);
       for (const [id, one] of Object.entries(parts)) {
         const now = quiet ? null : choices.find(({ part }) => part === id);
         one.share = Math.min(1, Math.max(0, one.share + (now ? dt / 0.4 : -dt / 0.25)));

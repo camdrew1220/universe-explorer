@@ -6,7 +6,7 @@
 #ui.is-voyage > * { transition: none; } /* everything here is faded by hand, frame by frame */
 #ui.is-voyage { font-family: Marcellus, Georgia, serif; color: #f6e9d2; }
 .is-voyage p { margin: 0; }
-.is-voyage.is-paused :is(.poem, .lesson, .resting, .part, .mouse, .area, .ship-name) { visibility: hidden; }
+.is-voyage.is-paused :is(.poem, .lesson, .resting, .part, .mouse, .area, .ship-name, .tally) { visibility: hidden; }
 .is-voyage .lesson:empty { visibility: hidden; }
 .is-voyage .poem {
   position: absolute; left: 0; right: 0; bottom: 17vh; padding: 0 24px; text-align: center;
@@ -15,7 +15,7 @@
 .is-voyage .poem span { display: block; }
 .is-voyage .poem i { font-style: normal; opacity: 0; }
 #ui.is-voyage .lesson {
-  position: absolute; left: 50%; bottom: 8vh; transform: translateX(-50%); width: max-content; padding: .45em 1em; opacity: 0;
+  position: absolute; left: 50%; bottom: max(8vh, 46px); transform: translateX(-50%); width: max-content; max-width: 94vw; padding: .45em 1em; opacity: 0; text-align: center; text-wrap: balance;
   background: rgb(4 4 8 / .5); border-radius: .6em; font-size: clamp(17px, 2.5vmin, 25px); letter-spacing: .05em; text-shadow: 0 0 .8em #000, 0 0 .3em rgb(0 0 0 / .8);
 }
 .is-voyage .area {
@@ -37,10 +37,14 @@
 .is-voyage .resting kbd { margin-left: 1em; }
 .is-voyage .resting small { display: block; margin-top: .35em; text-align: center; font-size: .92em; color: #ffd58a; }
 .is-voyage .resting small:empty { display: none; }
+#ui.is-voyage .tally { position: absolute; left: 50%; bottom: 2vh; transform: translateX(-50%); display: flex; gap: 14px; margin: 0; padding: 5px 12px; border-radius: 1em; background: rgb(4 4 8 / .4); opacity: 0; }
+.is-voyage .tally i { width: 11px; height: 11px; border: 1.5px solid rgb(246 220 170 / .75); border-radius: 50%; transition: background .6s, box-shadow .6s; }
+.is-voyage .tally .is-done { background: #ffd58a; border-color: #ffe9c2; box-shadow: 0 0 10px 2px rgb(255 190 100 / .7); }
 .is-voyage .light {
   position: absolute; left: 22px; bottom: 22px; width: 140px; height: 7px; padding: 1px; opacity: 0;
   border: 1px solid rgb(246 220 170 / .45); border-radius: 6px; background: rgb(4 4 8 / .55);
 }
+@media (max-width: 760px) { #ui.is-voyage .tally { left: auto; right: 16px; bottom: 12px; transform: none; } }
 .is-voyage .light i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(#ffe0a0, #f0a83c); transform-origin: left; }
 #ui.is-voyage kbd {
   font: inherit; display: inline-block; min-width: 1.9em; padding: .1em .55em; margin-right: .35em; border: 1px solid rgb(246 233 210 / .5); border-radius: .35em;
@@ -104,7 +108,7 @@
 #ui .memories button:focus-visible { outline: 1px solid rgb(246 233 210 / .5); }
 #ui .memories .none { position: absolute; top: 46%; left: 0; right: 0; text-align: center; opacity: .7; }
 #ui .memories .leave { position: absolute; left: 50%; bottom: 3.5vh; transform: translateX(-50%); min-height: 44px; font-size: 20px; }
-.is-voyage.is-replaying :is(.poem, .lesson, .resting, .part, .mouse, .area, .light) { visibility: hidden; }
+.is-voyage.is-replaying :is(.poem, .lesson, .resting, .part, .mouse, .area, .light, .tally) { visibility: hidden; }
 .voyage #ui.is-replaying { background: none; }
 .is-voyage.is-replaying.is-paused .ship-name { visibility: visible; }
 .is-voyage.is-replaying .voyage-menu { display: none; }

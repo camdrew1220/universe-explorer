@@ -79,7 +79,15 @@ export const ANSWERS = {
   heatHit: ({ hit: struck, force = 0.5 }) => (struck ? [air(300, 1600, 1.4, 0.2 + 0.3 * force, 0.8), hit('thud', 0.3 + 0.4 * force, 0.7)] : [air(300, 900, 1.6, 0.08, 1)]),
   swing: (_, { tones }) => [air(140, 1700, 1.8, 0.3), ...row('harp', tuned([57, 64, 69, 76, 81], tones), 0.09, 0.4)],
   dance: (_, { tones }) => [...row('chime', tuned([69, 76, 81, 88], tones), 0.16, 0.3), ...row('harp', tuned([57, 61, 69, 73], tones), 0.16, 0.36, 0.08)],
-  glimpse: (_, { tones }) => [hit('bowl', 0.5, 0.75), hit('heart', 0.7), hit('heart', 0.45, 0.92, 0.26), ...row('chime', tuned([69, 73, 81, 85], tones), 0.14, 0.32, 0.1), air(700, 80, 2.6, 0.1, 1, 1.2)],
+  glimpse: (_, { tones }) => [hit('bowl', 0.5, 0.75), hit('heart', 0.7), hit('heart', 0.45, 0.92, 0.26), ...row('chime', tuned([69, 73, 81, 85], tones), 0.14, 0.32, 0.1), air(90, 900, T.flare.after, 0.16, 1)],
+  flares: ({ near = 1 }) => [air(1900, 160, 4.5, 0.5 * near, 0.7), hit('bowl', 0.6 * near, 0.6), hit('thud', 0.6 * near, 0.6)],
+  // Chapter 2: what there is to do before each scene
+  follows: ({ i = 0 }, { tones }) => [hit('creak', 0.16, 1.5), ...row('bell', tuned([[61, 66], [64, 69], [66, 71], [69, 73], [71, 76]][i % 5], tones), 0.24, 0.4), ...row('chime', tuned([81, 85, 88], tones), 0.14, 0.2, 0.3)],
+  home: ({ i = 0 }, { tones }) => [note('harp', tuned([[57, 61, 64, 69, 73][i % 5]], tones)[0], 0, 0.5), note('chime', tuned([[81, 85, 88, 93, 97][i % 5]], tones)[0], 0.1, 0.3)],
+  gate: ({ i = 1 }, { tones }) => [air(140, 1900, 1.6, 0.34), hit('bowl', 0.4, 1 / i), ...row('harp', tuned([57, 64, 69, 76, 81], tones), 0.08, 0.42)],
+  torn: ({ force = 0.5 }) => [air(1700, 260, 0.9, 0.16 + 0.2 * force, 1.2), hit('thud', 0.25 + 0.3 * force, 1.1)],
+  heartbeat: ({ near = 0 }) => [hit('heart', 0.24 + 0.6 * near, 0.8), hit('heart', 0.15 + 0.4 * near, 0.72, 0.28)],
+  stirs: ({ i = 0 }, { tones }) => [hit('creak', 0.5, 0.42 + 0.03 * i), hit('thud', 0.4, 0.5), ...row('harp', tuned([[45, 52], [49, 57], [52, 61], [57, 64], [61, 69]][i % 5], tones), 0.3, 0.44, 0.2)],
   strike: ({ hit: struck }) => (struck ? [hit('thunder', 1, 1.1), hit('thud', 1, 0.6), hit('creak', 0.5, 0.8, 0.1)] : [hit('thunder', 0.62, 0.95)]),
 
   // The story

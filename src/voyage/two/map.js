@@ -33,6 +33,12 @@ export const REACH = Object.freeze(Object.fromEntries(Object.entries(PLACE).map(
 /** Where I am when the chapter begins. */
 export const FIRST = vec(0, 10, 330);
 const HUB = vec(0, 40, -2150);
+/** Everyone who comes to the center, in the arc they form, measured from its middle. All face the dark. The place in the middle is empty. */
+export const GAP = 12; // the free place among them, to the side
+export const ARC = Object.freeze({
+  held: vec(-400, 26, -70), turned: vec(-288, 12, -34), small: vec(-182, 4, -10), know: vec(-88, 0, 0),
+  stayed: vec(112, 2, -4), slept: vec(216, 0, -16), blue: vec(306, 10, -40), green: vec(392, 22, -72),
+});
 /** From a place toward the shelter from which all three can be seen. */
 const back = (center, far, up = 0) => { const way = sub(HUB, center); return add(addScaled(center, normalize({ x: way.x, y: 0, z: way.z }), far), vec(0, up, 0)); };
 /** Beside the way in: `far` from the middle, `side` to the right of somebody who comes in. */
@@ -41,6 +47,8 @@ const beside = (center, far, side, up) => {
   return add(addScaled(addScaled(center, way, far), cross(vec(0, 1, 0), way), side), vec(0, up, 0));
 };
 
+/** Around the middle of the Nursery: `degrees` from the way in, as for the pillars. */
+const among = (degrees, far, up) => { const way = Math.atan2(HUB.z - NURSERY.center.z, HUB.x - NURSERY.center.x) + (degrees * Math.PI) / 180; return add(NURSERY.center, vec(Math.cos(way) * far, up, Math.sin(way) * far)); };
 const THE_STAR = add(NURSERY.center, vec(0, 30, -60));
 const THE_SLOW = add(SLOW.center, vec(-150, 60, 300)); // on the side I come from
 /**
@@ -60,6 +68,8 @@ export const THINGS = Object.freeze([
   { id: 'nursery-shelter', kind: 'shelter', place: 'nursery', style: 'storm', position: back(NURSERY.center, 1010, 40) },
   { id: 'nursery-1', kind: 'lamp', place: 'nursery', position: beside(NURSERY.center, 610, 130, -10) },
   { id: 'nursery-2', kind: 'lamp', place: 'nursery', position: beside(NURSERY.center, 350, -140, 30) },
+  // Asleep in the cold shadow of a pillar, where the star's light does not reach.
+  ...[[-30, 838, -30], [58, 636, 150], [100, 838, -170], [180, 716, 90], [-106, 784, -80]].map((where, i) => ({ id: `nursery-seed-${i + 1}`, kind: 'seedling', place: 'nursery', position: among(...where) })),
   { id: 'nursery-star', kind: 'soul', place: 'nursery', color: 'sheltered', position: THE_STAR, radius: 60 },
   { id: 'nursery-hidden', kind: 'blossom', place: 'nursery', style: 'sheltered', position: beside(NURSERY.center, 330, 520, 120), hidden: true },
 
@@ -72,8 +82,11 @@ export const THINGS = Object.freeze([
   { id: 'slow-hidden', kind: 'blossom', place: 'slow', style: 'husk', position: beside(SLOW.center, 460, -700, 130), hidden: true },
 
   { id: 'stay-shelter', kind: 'shelter', place: 'stay', style: 'star', position: add(STAY.center, vec(60, 50, 830)) },
+  // The tips of its great roots: they lie around it in the dust.
+  ...[[235, -60, 150], [-250, 40, 40], [120, 150, -250], [-140, -120, -270], [285, 20, -110]].map(([x, y, z], i) => ({ id: `stay-root-${i + 1}`, kind: 'root', place: 'stay', position: add(STAY.center, vec(x, y, z)) })),
   { id: 'stay-ship', kind: 'elder', place: 'stay', color: 'moon', position: STAY.center },
 
+  ...Object.entries(ARC).map(([who, where]) => ({ id: `center-${who}`, kind: 'ring', place: 'center', who, position: add(CENTER.center, where) })),
   { id: 'center-heart', kind: 'gather', place: 'center', position: CENTER.center },
 ].map((thing) => Object.freeze({ stock: thing.kind === 'shelter' ? 1 : 0, ...thing })));
 /** Where a thing is. */
@@ -121,6 +134,20 @@ export const PILLARS = Object.freeze((() => {
 /** The sleeping seeds that the pink star woke, measured from it: they lie behind it, away from the dark, as The Small One once did. */
 export const NEST = Object.freeze([[-46, -58, -104, 5.4], [-12, -62, -122, 4.6], [-78, -61, -128, 4.8], [-38, -64, -150, 4.2], [8, -65, -156, 3.8]].map(([x, y, z, size], i) => Object.freeze({ x, y, z, size, turn: i * 1.7, lean: 0.12 })));
 
+/** Where the seeds that I bring settle: around the pink star, in its light, on the side I come from. */
+export const HOMES = Object.freeze([-64, -32, 0, 32, 64].map((degrees, i) => sub(among(degrees, 150, -18 - 26 * (i % 2)), NURSERY.center)).map((to) => add(at('nursery-star'), to)));
+
+/** Around the black hole: rings of torn light, each with one opening that goes around. `wide`: half its angle. */
+export const GATES = Object.freeze([
+  { radius: 880, wide: 0.3, seconds: 150, from: 0.5, tilt: 0.16 }, { radius: 670, wide: 0.33, seconds: 125, from: 2.4, tilt: -0.2 }, { radius: 485, wide: 0.37, seconds: 95, from: 4.2, tilt: 0.24 },
+].map(Object.freeze));
+/** The way from the black hole to the middle of an opening. */
+export function gateWay(k, time) {
+  const { seconds, from, tilt } = GATES[k];
+  const a = from + (time / seconds) * Math.PI * 2;
+  return normalize(vec(Math.cos(a), tilt * Math.sin(a * 2 + k), Math.sin(a)));
+}
+
 /** Where the two stars are, `turned` radians after their first place. */
 export const twinAt = (which, turned) => {
   const a = turned + (which ? Math.PI : 0);
@@ -136,12 +163,6 @@ export function danceAt(u, turned) {
   return add(TWINS.center, vec(x * c - z * s, 70 * Math.sin(a * 3), x * s + z * c));
 }
 
-/** Everyone who comes to the center, in the arc they form, measured from its middle. All face the dark. The place in the middle is empty. */
-export const GAP = 12; // the free place among them, to the side
-export const ARC = Object.freeze({
-  held: vec(-400, 26, -70), turned: vec(-288, 12, -34), small: vec(-182, 4, -10), know: vec(-88, 0, 0),
-  stayed: vec(112, 2, -4), slept: vec(216, 0, -16), blue: vec(306, 10, -40), green: vec(392, 22, -72),
-});
 
 /** Drifting sparks: along the shore, and faint roads between the places. */
 export const MOTES = Object.freeze((() => {
@@ -162,7 +183,6 @@ export const MOTES = Object.freeze((() => {
   trail(at('nursery-shelter'), at('nursery-star'), 9, 40);
   trail(at('slow-shelter'), at('slow-ship'), 8, 30);
   for (const from of ['nursery-star', 'slow-ship', 'twins-memory']) trail(at(from), at('stay-shelter'), 16, 60, 0.15);
-  trail(at('stay-shelter'), STAY.center, 6, 30, 0.2);
   trail(STAY.center, CENTER.center, 16, 40, 0.14);
   return motes.map((position) => Object.freeze({ ...position }));
 })());
