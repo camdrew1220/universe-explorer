@@ -77,7 +77,7 @@ export const TALES = deep({
         { at: 0, x: -20, y: 40, z: -330, turn: 0, light: 1.5, spread: 0.1 }, { at: 5.8, x: -30, y: 0, z: 0, turn: 0, spread: 0.25 },
         { at: 8, spread: 1, light: 2.3 }, { at: 11.6, light: 3 }, { at: 12.6, light: 3 },
         { at: 14.6, light: 2.6, turn: 118 }, { at: 16.8, light: 1.5, spread: 0.4 }, { at: 17.4, spread: 0.15, turn: 118 }, // it stops
-        { at: 20.4, x: 72, y: -66, z: 42, turn: 90, spread: 0.3 }, { at: 21.4, spread: 0.5, light: 1.7 }, { at: 27.6, light: 1.1 },
+        { at: 20.4, x: 42, y: -58, z: 42, turn: 97, spread: 0.3 }, { at: 21.4, spread: 0.5, light: 1.8 }, { at: 27.6, light: 0.8 },
         { at: 30.4, x: -34, y: -8, z: 0, turn: 360, light: 1.6, spread: 0.3 }, { at: 32.2, spread: 1, light: 2.3 }, { at: 34.4, light: 3.2 }, { at: 40, x: -TWINS.apart, y: 0, light: 3.2 },
       ),
     }, {
@@ -101,7 +101,7 @@ export const TALES = deep({
       shot(0, [96, 34, -196], [6, 32, -330]), shot(5.6, [70, 24, 150], [4, 0, 0]),
       shot(5.8, [16, 16, 172], [6, -2, 0], true), shot(12.2, [58, 22, 250], [22, -8, 0]), // the strong one begins, and the other falls back
       shot(12.4, [212, -84, 132], [22, -30, 6], true), shot(17.2, [196, -80, 116], [40, -38, 14]), // from beside the small one
-      shot(17.4, [106, -44, 176], [92, -66, 40], true), shot(28.2, [92, -52, 140], [98, -70, 42]),
+      shot(17.4, [88, -36, 196], [80, -62, 40], true), shot(28.2, [84, -40, 172], [84, -64, 42]),
       shot(28.4, [10, 18, 186], [2, -6, 0], true), shot(33.6, [6, 26, 210], [2, -4, 0]), shot(40, [0, 150, 860], [0, 0, 0]),
     ],
     cues: [
@@ -120,24 +120,25 @@ export const TALES = deep({
         { at: 0, x: 300, y: 130, z: 260, turn: 232, light: 1.4, spread: 0.1, eye: 0.35 }, { at: 4.4, x: 150, y: 80, z: 170, turn: 224, spread: 0.12 },
         { at: 10.4, x: 0, y: 0, z: 0, turn: 218, spread: 0.3 }, { at: 12.8, turn: 296, spread: 1, lean: 24, eye: 1 }, // it holds fast and looks up
         { at: 15, light: 1.3 }, { at: 26, lit: 0.05, open: 0.2, light: 0.5, eye: 0.5 }, { at: 28.6, eye: 0.4, light: 0.42 },
-        { at: 31, turn: 296, lean: 24 }, { at: 33.4, turn: 383, lean: 0, eye: 0.7 }, { at: 35.6, light: 0.5, lit: 0.05, open: 0.2 }, { at: 38.2, light: 1.6, lit: 1, open: 1, eye: 1 }, { at: 42, light: 1.5 },
+        { at: 31, turn: 296, lean: 24 }, { at: 33.4, turn: 383, lean: 0, eye: 0.7 }, { at: 36.2, light: 0.5, lit: 0.05, open: 0.2 }, { at: 38.6, light: 1.6, lit: 1, open: 1, eye: 1 }, { at: 42, light: 1.5 },
       ),
     }],
     flock: { count: 6, size: 5, rgb: BLOSSOMS.others, moves: [{ at: 0, kind: 'beside' }, { at: 3.4, kind: 'away' }] },
     /** The crown of bright stars: how many of them have gone out, and how fast the sky turns. */
     crown: [[14, 0], [27, 1]], wheel: [[0, 0.004], [9, 0.012], [13, 0.12], [20, 0.5], [27, 0.42], [30, 0.03], [42, 0.02]],
-    mine: { from: 28.4, moments: moments({ at: 0, x: -520, y: 176, z: 1110, turn: 0 }, { at: 28.4, x: -520, y: 176, z: 1110, turn: 0 }, { at: 31.6, x: -250, y: 88, z: 530, turn: 0 }, { at: 34, x: -130, y: 46, z: 280, turn: 0 }, { at: 38, x: -78, y: 26, z: 168, turn: 0 }, { at: 42, x: -74, y: 24, z: 158, turn: 0 }) },
+    mine: { from: 28.4, moments: moments({ at: 0, x: -520, y: 176, z: 1110, turn: 0 }, { at: 28.4, x: -520, y: 176, z: 1110, turn: 0 }, { at: 31.6, x: -250, y: 88, z: 530, turn: 0 }, { at: 33.6, x: -140, y: 50, z: 300, turn: 0 }, { at: 35.6, x: -112, y: 39, z: 244, turn: 0 }, { at: 38.6, x: -78, y: 26, z: 168, turn: 0 }, { at: 42, x: -74, y: 24, z: 158, turn: 0 }) },
     names: [{ id: 'know', of: 0, from: 1, until: 7.4 }],
     camera: [
       shot(0, [390, 168, 330], [230, 90, 170]), shot(4.6, [246, 150, 316], [70, 24, 40]), shot(9.8, [96, 66, 150], [10, -6, -40]),
       shot(10, [96, 16, 142], [-10, 40, -10], true), shot(27.4, [78, 10, 122], [-20, 46, -18]), // over its shoulder, the sky
       shot(27.6, [54, 10, 122], [-8, 4, 6], true), shot(31.4, [48, 18, 92], [-20, 14, 24]),
-      shot(31.6, [-74, 30, -98], [-44, 34, 130], true), shot(35, [-80, 32, -92], [-46, 28, 120]), // a small light comes
-      shot(35.2, [-52, 18, 128], [2, 2, 8], true), shot(38.4, [-60, 21, 142], [2, 4, 8]), shot(41.2, [-38, 43, 220], [-68, 12, 40]), shot(42, [-38, 43, 221], [-68, 12, 40]), // and it is me
+      shot(31.4, [-96, 36, -112], [-60, 36, 130], true), shot(33.6, [-100, 38, -104], [-64, 34, 120]), // a small light comes
+      shot(33.62, [-130, 55, 268], [-140, 50, 298], true), shot(35.6, [-101, 43, 208], [-112, 39.5, 243]), // it is me
+      shot(35.62, [-52, 18, 128], [2, 2, 8], true), shot(38.4, [-60, 21, 142], [2, 4, 8]), shot(41.2, [-38, 43, 220], [-68, 12, 40]), shot(42, [-38, 43, 221], [-68, 12, 40]), // the two of us
     ],
     cues: [
       { at: 0.5, cue: 'edge' }, { at: 3.6, cue: 'turnAway' }, { at: 5.4, cue: 'dives' }, { at: 11, cue: 'holds' },
-      ...Array.from({ length: 9 }, (_, i) => ({ at: 14.7 + 1.44 * i, cue: 'starGone', i })), { at: 27.8, cue: 'alone' }, { at: 29.6, cue: 'someone' }, { at: 35.8, cue: 'opens' },
+      ...Array.from({ length: 9 }, (_, i) => ({ at: 14.7 + 1.44 * i, cue: 'starGone', i })), { at: 27.8, cue: 'alone' }, { at: 29.6, cue: 'someone' }, { at: 36.3, cue: 'opens' },
     ],
   },
 

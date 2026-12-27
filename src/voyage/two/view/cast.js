@@ -45,7 +45,7 @@ export function createCast() {
           const open = pose.eye ?? 1;
           flower.uniforms.uOpen.value = 0.08 + 0.9 * open;
           flower.group.position.z = 1.1 * (1 - open); // half closed, it draws back to the wood
-          flower.uniforms.uPower.value = 0.12 + 0.85 * open * Math.min(1.2, light + 0.25);
+          flower.uniforms.uPower.value = 0.12 + 1.4 * open * Math.min(1.2, light + 0.25);
         }
         halo.position.set(pose.x ?? 0, pose.y ?? 0, pose.z ?? 0);
         halo.material.uniforms.uSize.value = Math.max(size * grow * 13, eyeAt * 0.03);
