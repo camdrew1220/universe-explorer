@@ -19,13 +19,11 @@ export function createVeil({ petals = 7, rgb = [0.55, 0.4, 1] } = {}) {
       varying vec3 vAt, vN, vV; uniform float uPower, uTime, uShut, uHit, uFill; uniform vec3 uColor, uHitAt;
       const float COUNT = ${petals.toFixed(1)};
       // One ring of petals: x is the light of its edge, y how far inside a petal this is, z its veins.
-      vec3 ring(float around, float down, float reach, float shift) {
+      vec3 ring(float around, float down, float reach, float shift, float soft) {
         float a = fract(around * COUNT + shift) * 2.0 - 1.0;
         float u = down / reach; // 0 in front, 1 at a petal's tip
         float wide = 1.02 * pow(max(0.0, 1.0 - pow(u, 2.6)), 0.6);
         float d = wide - abs(a);
-        float soft = fwidth(a) + 0.004;
-        soft = min(soft, 0.2);
         float line = exp(-pow(d / (0.045 + soft), 2.0)) * step(u, 1.02);
         float inside = smoothstep(0.0, 0.1 + soft, d) * step(u, 1.0);
         float vein = exp(-pow(a / (0.03 + soft), 2.0)) + 0.5 * exp(-pow((fract(u * 7.0 - abs(a) * 1.6 - uTime * 0.35) - 0.5) / 0.09, 2.0)) * smoothstep(0.02, 0.2, abs(a));
@@ -37,8 +35,10 @@ export function createVeil({ petals = 7, rgb = [0.55, 0.4, 1] } = {}) {
         float around = atan(d.y, d.x) / 6.28318 + 0.5;
         float edge = 1.0 - abs(dot(normalize(vN), normalize(vV)));
         float open = max(0.02, uShut);
-        vec3 a = ring(around + 0.05 * down, down, 1.95 * open, 0.0);
-        vec3 b = ring(around - 0.04 * down, down, 1.45 * open, 0.5);
+        vec2 turned = fwidth(d.xy);
+        float soft = min(0.2, 0.004 + COUNT * 0.3183 * length(turned) / max(0.02, length(d.xy)));
+        vec3 a = ring(around + 0.05 * down, down, 1.95 * open, 0.0, soft);
+        vec3 b = ring(around - 0.04 * down, down, 1.45 * open, 0.5, soft);
         float shimmer = 0.6 + 0.8 * noise(d * 5.0 + vec3(0.0, 0.0, uTime * 0.9));
         float k = 0.55 * a.x + 0.7 * b.x + (0.14 * a.z + 0.16 * b.z) * shimmer + (a.y + b.y) * (uFill + 0.4 * edge * edge * edge * edge) * shimmer;
         float run = acos(clamp(dot(d, uHitAt), -1.0, 1.0));

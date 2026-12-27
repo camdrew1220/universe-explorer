@@ -1,6 +1,7 @@
 // Pictures of Voyage. The automatic player plays, and a picture is taken at each moment asked for.
 // Usage: node tools/voyage.mjs [at=husk|ring|storm|moon|star] [order=ring,storm,moon] [quality=low] [size=1280x720] [name=voyage] <seconds ...>
 //   OUT=folder. Moments may also be events: `wake:ring-lost+6` is six seconds after that. `reduced=1` for reduced motion.
+//   `fine=1` draws every frame before each picture, so that ribbons of light are as smooth as in the game.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { openVoyage } from './voyage-browser.mjs';
 
@@ -14,7 +15,7 @@ const query = `voyage${options.at ? `=${options.at}` : ''}&paused&quality=${opti
 const { page, problems, close } = await openVoyage(query, { width, height, reduced: Boolean(options.reduced) });
 try {
   for (const moment of moments) {
-    const picture = await page.evaluate((wanted) => {
+    const picture = await page.evaluate(({ wanted, fine }) => {
       const [event, after = '0'] = wanted.split('+');
       const timed = !Number.isNaN(Number(event));
       const { state } = voyage;
@@ -28,9 +29,9 @@ try {
         if (state.phase === 'end' && !happened.has(event)) return null;
         voyage.step(1 / 30, false);
       }
-      for (let i = 0; i < 18; i++) voyage.step(1 / 30, i > 14 || i % 4 === 0);
+      for (let i = 0; i < 18; i++) voyage.step(1 / 30, fine || i > 14 || i % 4 === 0);
       return { url: voyage.view.renderer.domElement.toDataURL('image/jpeg', 0.92), time: state.time, light: state.light, place: state.place, phase: state.phase };
-    }, moment);
+    }, { wanted: moment, fine: Boolean(options.fine) });
     if (!picture) { console.log(`${moment}: never came`); continue; }
     const file = `${out}/${options.name ?? 'voyage'}-${moment.replace(/[^\w.+-]/g, '_')}.jpg`;
     writeFileSync(file, Buffer.from(picture.url.split(',')[1], 'base64'));

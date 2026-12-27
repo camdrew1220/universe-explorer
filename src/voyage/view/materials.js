@@ -81,6 +81,9 @@ export function glowPoints({ count, soft = 1, sizeMin = 1.3, depthTest = true })
 /** Set each frame by the view: pixels for one meter at a distance of one meter, and seconds. `uNoise` is made once (places/grain.js). */
 export const SHARED = { uPixels: { value: 800 }, uTime: { value: 0 }, uNoise: { value: null } };
 
+/** The light of a color, in the air and on things: gold would turn to lime there, so it is pulled toward amber. */
+export const lightOf = ([r, g, b]) => (r > g && g > b ? [r, g * 0.78, b * 0.8] : [r, g, b]);
+
 /** A soft disc of light that always faces the camera. */
 export function glowSprite(rgb, size, { depthTest = true, ring = 0 } = {}) {
   const material = new THREE.ShaderMaterial({

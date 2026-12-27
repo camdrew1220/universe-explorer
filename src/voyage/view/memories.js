@@ -5,51 +5,96 @@ import * as THREE from 'three';
 import { BLOSSOMS } from '../story.js';
 import { TUNING as T } from '../tuning.js';
 import { cameraAt, curtainOf, ECHOES, isStaged, LAST, shipAt, trackAt, vigilAt, youngAt } from '../rules/echoes.js';
-import { THINGS } from '../rules/map.js';
+import { STORM, THINGS } from '../rules/map.js';
 import { createRandom, mix, smooth } from '../rules/math.js';
-import { glowPoints, glowSprite, NOISE, SHARED } from './materials.js';
+import { createBraid } from './gift.js';
+import { createVeil } from './grown/veil.js';
+import { glowPoints, glowSprite, lightOf, SHARED } from './materials.js';
+import { GRAIN } from './places/grain.js';
 import { createLivingShip, createRingIce } from './lost.js';
 import { createYoungShips } from './garden.js';
 
 const BY_ID = new Map(THINGS.map((thing) => [thing.id, thing]));
-const GRAINS = 170;
-const STAR_LIGHT = [1, 0.84, 0.58];
+const GRAINS = 110;
 
-/** The front of the dark: tall soft cards of nothing, side by side, that come closer. */
-function createDark() {
+/** The front of the dark: tall soft cards of nothing that pour over the brow of the storm world like a tide, some reaching ahead. */
+function createDark(from) {
   const random = createRandom(77);
-  const COUNT = 54;
+  const COUNT = 76;
   const geometry = new THREE.InstancedBufferGeometry();
   const card = new THREE.PlaneGeometry(1, 1);
   geometry.index = card.index;
   geometry.setAttribute('position', card.attributes.position);
   const place = new Float32Array(COUNT * 4);
-  for (let i = 0; i < COUNT; i++) place.set([(random() - 0.5) * 1300, -120 + 520 * random(), 340 * random() ** 1.4, 230 + 210 * random()], i * 4);
+  for (let i = 0; i < COUNT; i++) {
+    const ahead = i % 4 === 0; // arms that reach out of it
+    place.set([(random() - 0.5) * (ahead ? 700 : 1500), -70 + 400 * random() ** 1.3, ahead ? -60 * random() : 360 * random() ** 1.4, ahead ? 130 + 90 * random() : 260 + 230 * random()], i * 4);
+  }
   geometry.setAttribute('place', new THREE.InstancedBufferAttribute(place, 4));
   geometry.instanceCount = COUNT;
   const mesh = new THREE.Mesh(geometry, new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, uniforms: { uTime: SHARED.uTime },
+    transparent: true, depthWrite: false, uniforms: { uTime: SHARED.uTime, uNoise: SHARED.uNoise, uAhead: { value: 0 }, uMiddle: { value: new THREE.Vector3(STORM.center.x - from.x, STORM.center.y - from.y, STORM.center.z - from.z) } },
     vertexShader: `
-      attribute vec4 place; uniform float uTime; varying vec2 vAt; varying float vKind, vShow;
+      attribute vec4 place; uniform float uTime, uAhead; uniform vec3 uMiddle; varying vec2 vAt; varying float vKind, vShow;
       void main() {
         vAt = position.xy * 2.0; vKind = place.x;
-        vec4 center = modelViewMatrix * vec4(place.xyz, 1.0);
+        // place.y is how high it stands over the ground there.
+        vec2 way = vec2(place.x, place.z + uAhead) - uMiddle.xz;
+        float ground = uMiddle.y + sqrt(max(0.0, ${(STORM.radius ** 2).toFixed(1)} - dot(way, way)));
+        vec4 center = modelViewMatrix * vec4(place.x, ground + place.y, place.z + uAhead, 1.0);
         vShow = smoothstep(place.w * 0.4, place.w * 1.2, -center.z);
         float a = place.x + uTime * 0.05, c = cos(a), s = sin(a);
         gl_Position = projectionMatrix * (center + vec4(mat2(c, s, -s, c) * position.xy * place.w, 0.0, 0.0));
       }`,
-    fragmentShader: `${NOISE}
+    fragmentShader: `${GRAIN}
       varying vec2 vAt; varying float vKind, vShow; uniform float uTime;
       void main() {
         float d = length(vAt); if (d > 1.0) discard;
-        float n = layers(vec3(vAt * 1.9, vKind + uTime * 0.12));
-        float a = smoothstep(1.0, 0.35, d + (n - 0.5) * 0.9) * vShow;
-        gl_FragColor = vec4(vec3(0.006, 0.004, 0.014) + vec3(0.05, 0.03, 0.1) * smoothstep(0.5, 0.8, n) * (1.0 - d), a * 0.96);
+        vec3 p = vec3(vAt * 0.3, vKind * 0.37 + uTime * 0.012);
+        vec4 lumps = grain(p + 0.12 * (grain(p * 1.7).rgb - 0.5));
+        float fine = grain(TURN_A * p * 3.1).a;
+        float edge = d + (0.5 - lumps.b) * 1.5 + (0.5 - fine) * 0.35;
+        float a = smoothstep(0.95, 0.4, edge) * smoothstep(1.0, 0.8, d) * vShow;
+        // A last bruise of color along its torn edges.
+        float torn = smoothstep(0.4, 0.75, edge) * smoothstep(1.0, 0.75, edge);
+        gl_FragColor = vec4(vec3(0.004, 0.003, 0.009) + vec3(0.03, 0.012, 0.06) * torn * (0.3 + fine), a * 0.97);
       }`,
   }));
   mesh.frustumCulled = false;
   mesh.renderOrder = 7; // over the clouds
   return mesh;
+}
+
+/** A star far away: a hot disk, streamers that turn slowly around it, and a wide glow. As it dies it gutters, reddens and shrinks. */
+function createFarStar(size) {
+  const uniforms = { uTime: SHARED.uTime, uNoise: SHARED.uNoise, uLife: { value: 1 }, uFlicker: { value: 1 } };
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms,
+    vertexShader: `varying vec2 vAt;
+      void main() { vAt = position.xy; gl_Position = projectionMatrix * (modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0) + vec4(position.xy * ${(size * 3.4).toFixed(1)}, 0.0, 0.0)); }`,
+    fragmentShader: `${GRAIN}
+      varying vec2 vAt; uniform float uTime, uLife, uFlicker;
+      void main() {
+        float d = length(vAt); if (d > 1.0) discard;
+        vec2 way = vAt / max(d, 1e-4);
+        float big = 0.075 * (0.55 + 0.45 * uLife);
+        float r = d / big;
+        vec3 hot = mix(vec3(1.0, 0.16, 0.03), vec3(1.0, 0.8, 0.52), smoothstep(0.15, 0.9, uLife));
+        vec3 far = mix(vec3(0.8, 0.07, 0.03), vec3(1.0, 0.5, 0.2), smoothstep(0.1, 0.9, uLife));
+        float spots = grain(vec3(vAt / big * 0.21, uTime * 0.01)).b;
+        float disk = smoothstep(1.04, 0.94, r) * (0.55 + 0.45 * sqrt(max(0.0, 1.0 - r * r))) * mix(smoothstep(0.62, 0.3, spots) + 0.12, 1.0, uLife);
+        float streams = grain(vec3(way * 0.55, uTime * 0.006)).b * 0.6 + grain(vec3(way * 1.9, 0.4 - uTime * 0.012 + d * 0.3)).r * 0.4;
+        float rays = pow(smoothstep(0.34, 0.72, streams), 2.0);
+        float out_ = max(0.0, r - 1.0);
+        float crown = exp(-out_ * 1.5) * (0.35 + 1.1 * rays) + exp(-out_ * 0.42) * (0.05 + 0.42 * rays) + 0.05 / (1.0 + out_ * 0.6);
+        crown *= smoothstep(0.92, 1.0, r) * smoothstep(1.0, 0.35, d);
+        vec3 c = hot * disk * (1.2 + 5.0 * uLife) + mix(far, hot, exp(-out_ * 0.9)) * crown * (0.25 + 1.3 * uLife);
+        gl_FragColor = vec4(c * uFlicker * smoothstep(0.0, 0.1, uLife), 1.0);
+      }`,
+  }));
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 1; // behind everything else that shines
+  return { mesh, uniforms };
 }
 
 export function createMemories() {
@@ -64,7 +109,7 @@ export function createMemories() {
     group.add(place);
     const ships = script.ships.map((one) => {
       const ship = createLivingShip({ size: one.size, blossoms: one.color, seed: one.seed, open: one.hull, shield: one.shield ?? 0 });
-      const halo = glowSprite(BLOSSOMS[one.color], one.size * 13);
+      const halo = glowSprite(lightOf(BLOSSOMS[one.color]), one.size * 13);
       place.add(ship.group, ship.trails, halo);
       return { one, ship, halo };
     });
@@ -74,34 +119,29 @@ export function createMemories() {
     if (young) place.add(young.group);
     let star = null;
     if (script.star) {
-      star = { wide: glowSprite(STAR_LIGHT, script.star.size * 3), core: glowSprite([1, 0.95, 0.85], script.star.size * 0.55) };
-      for (const one of Object.values(star)) { one.position.set(script.star.x, script.star.y, script.star.z); place.add(one); }
+      star = createFarStar(script.star.size);
+      star.mesh.position.set(script.star.x, script.star.y, script.star.z);
+      place.add(star.mesh);
     }
     const gifts = (script.gifts ?? []).map((gift) => {
       const grains = glowPoints({ count: GRAINS, sizeMin: 1.6 });
       grains.points.renderOrder = 8;
-      place.add(grains.points);
-      return { gift, grains, list: Array.from({ length: GRAINS }, () => ({ p: random(), a: random() * 6.28, wide: random(), size: 0.6 + random(), x: random() - 0.5, y: random() - 0.5 })) };
+      const braid = createBraid();
+      const rgb = lightOf(BLOSSOMS[script.ships[gift.from].color]);
+      braid.uniforms.uStart.value.setRGB(...rgb).multiplyScalar(0.9);
+      braid.uniforms.uGoal.value.setRGB(...(gift.to === 'star' ? rgb : lightOf(BLOSSOMS[script.ships[gift.to].color])));
+      place.add(grains.points, braid.mesh);
+      return { gift, grains, braid, rgb, list: Array.from({ length: GRAINS }, () => ({ p: random(), a: random() * 6.28, wide: random(), size: 0.6 + random(), x: random() - 0.5, y: random() - 0.5 })) };
     });
     let dark = null;
-    if (script.dark) { dark = createDark(); place.add(dark); }
+    if (script.dark) { dark = createDark(position); place.add(dark); }
     let shield = null;
     if (script.shield) {
-      shield = new THREE.Mesh(new THREE.SphereGeometry(82, 48, 24, 0, Math.PI), new THREE.ShaderMaterial({
-        transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-        uniforms: { uPower: { value: 0 }, uTime: SHARED.uTime, uHit: { value: 0 } },
-        vertexShader: 'varying vec3 vAt, vN, vV; void main() { vAt = position; vec4 p = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-p.xyz); gl_Position = projectionMatrix * p; }',
-        fragmentShader: `${NOISE}
-          varying vec3 vAt, vN, vV; uniform float uPower, uTime, uHit;
-          void main() {
-            float e = 1.0 - abs(dot(normalize(vN), normalize(vV)));
-            float cells = smoothstep(0.08, 0.0, abs(noise(vAt * 0.09 + uTime * 0.25) - 0.5));
-            float rim = smoothstep(0.0, 26.0, vAt.z);
-            gl_FragColor = vec4(vec3(0.62, 0.42, 1.0) * (0.06 + 0.7 * e * e * e + 0.3 * cells) * rim * uPower * 0.75 * (1.0 + 1.4 * uHit), 1.0);
-          }`,
-      }));
-      shield.renderOrder = 8;
-      place.add(shield);
+      shield = createVeil({ petals: 9, rgb: [0.5, 0.3, 1] });
+      shield.mesh.scale.setScalar(82);
+      shield.mesh.rotation.y = Math.PI; // toward the dark
+      shield.mesh.renderOrder = 8;
+      place.add(shield.mesh);
     }
     return [id, { script, place, ships, young, ice, star, gifts, dark, shield, hit: 0 }];
   }));
@@ -114,6 +154,8 @@ export function createMemories() {
   const from = new THREE.Vector3();
   const at = new THREE.Vector3();
   const to = new THREE.Vector3();
+  const heading = new THREE.Vector3();
+  const UP = new THREE.Vector3(0, 1, 0);
 
   const stage = { on: false, id: null, eye: new THREE.Vector3(), look: new THREE.Vector3(), light: new THREE.Vector3(), rgb: [1, 1, 1], power: 0, cold: 0, curtain: 0, sun: { on: false, way: new THREE.Vector3(), power: 0 }, watch: 0, hush: 0 };
   let side = 0; // where a moment of today is watched from: decided once, so that it stays
@@ -131,7 +173,10 @@ export function createMemories() {
       watch(echo, state);
       for (const [id, scene] of Object.entries(scenes)) {
         scene.place.visible = stage.id === id;
-        for (const event of events) if (event.type === 'cue' && event.cue === 'bolt' && event.id === id) scene.hit = 1;
+        for (const event of events) if (event.type === 'cue' && event.cue === 'bolt' && event.id === id) {
+          scene.hit = 1;
+          if (scene.shield) scene.shield.uniforms.uHitAt.value.set(-event.x, event.y - 4, -event.z).normalize(); // the shield is turned around
+        }
         scene.hit = Math.max(0, scene.hit - dt / 0.7);
         if (scene.place.visible) play(scene, echo.seconds, reducedMotion);
       }
@@ -159,7 +204,7 @@ export function createMemories() {
       ice?.grow(first.frost);
       stage.light.copy(heart[0]).add(place.position);
       stage.light.y += 14;
-      stage.rgb = BLOSSOMS[script.ships[0].color];
+      stage.rgb = lightOf(BLOSSOMS[script.ships[0].color]);
       stage.power = first.light * (0.25 + 0.75 * first.lit);
       stage.cold = first.frost;
     }
@@ -174,44 +219,58 @@ export function createMemories() {
 
     if (star) {
       const k = trackAt(script.star.moments, seconds) * (0.93 + 0.07 * Math.sin(time * 5.1) * Math.sin(time * 3.3));
-      star.wide.material.uniforms.uPower.value = 0.7 * k;
-      star.core.material.uniforms.uPower.value = 5 * k * k;
-      if (script.star.rise) for (const one of Object.values(star)) one.position.y = trackAt(script.star.rise, seconds);
+      star.uniforms.uLife.value = Math.min(1, k);
+      star.uniforms.uFlicker.value = 0.94 + 0.06 * Math.sin(time * 7.3) * Math.sin(time * 4.1);
+      if (script.star.rise) star.mesh.position.y = trackAt(script.star.rise, seconds);
       if (script.star.sun) {
         stage.sun.on = true;
-        stage.sun.way.copy(star.core.position).normalize();
-        stage.sun.power = k * smooth(-700, 60, star.core.position.y);
+        stage.sun.way.copy(star.mesh.position).normalize();
+        stage.sun.power = k * smooth(-700, 60, star.mesh.position.y);
       }
     }
-    for (const { gift, grains, list } of gifts) {
+    for (const { gift, grains, braid, rgb, list } of gifts) {
       const t = (seconds - gift.start) / (gift.end - gift.start);
-      grains.points.visible = t > 0 && t < 1;
-      if (!grains.points.visible) continue;
+      grains.points.visible = braid.mesh.visible = t > 0 && t < 1;
+      if (t <= 0 || t >= 1) continue;
       from.copy(heart[gift.from]);
       if (gift.to === 'star') to.set(script.star.x, script.star.y, script.star.z); else to.copy(heart[gift.to]);
-      const color = BLOSSOMS[script.ships[gift.from].color];
-      const wide = gift.back ? 34 : 26;
+      if (gift.back) to.lerpVectors(from, to, gift.reach);
+      // It sets out, slows, and is called back; or else it goes all the way, one heartbeat after another.
+      const head = gift.back ? Math.sin(Math.PI * t) ** 0.8 : smooth(0, 0.16, t) * 1.13;
+      const u = braid.uniforms;
+      const reach = from.distanceTo(to);
+      heading.subVectors(to, from).normalize();
+      u.uFrom.value.copy(from);
+      u.uTo.value.copy(to);
+      u.uMiddle.value.copy(from).lerp(to, 0.45).addScaledVector(UP, reach * (gift.back ? 0.05 : 0.5));
+      u.uSide.value.crossVectors(heading, UP).normalize();
+      u.uUp.value.crossVectors(u.uSide.value, heading);
+      u.uHead.value = head * (gift.back ? 0.98 : 1);
+      u.uTail.value = gift.back ? 0 : 1.1 * smooth(0.84, 1, t);
+      u.uWide.value = gift.back ? 17 : 8;
+      u.uThin.value = gift.back ? 2.4 : 1.25;
+      u.uBeats.value = (seconds - gift.start) * T.give.beats * (gift.back ? 0.8 : 1.1);
+      u.uPower.value = gift.back ? 1.1 * smooth(0, 0.1, t) * smooth(1, 0.9, t) : 1.3;
       list.forEach((grain, i) => {
-        // It sets out, slows, and is called back; or else it goes all the way, one after another.
-        const u = gift.back ? gift.reach * Math.sin(Math.PI * t) ** 0.8 * (0.15 + 0.85 * grain.p) : t * 1.5 - grain.p * 0.5;
-        if (u <= 0 || u >= 1) { grains.hide(i); return; }
-        const e = gift.back ? u : u * u * (3 - 2 * u);
-        at.lerpVectors(from, to, e);
-        const swing = gift.back ? Math.min(1, u * 14) : Math.sin(Math.PI * u);
-        at.x += Math.cos(grain.a + time * 0.7) * wide * grain.wide * swing;
-        at.y += Math.sin(grain.a + time * 0.7) * wide * grain.wide * swing + 20 * (gift.back ? 0 : swing);
-        const k = smooth(0, 0.12, gift.back ? t : u) * (gift.back ? smooth(1, 0.8, t) : smooth(1, 0.9, u)) * 2.2;
-        grains.set(i, at.x, at.y, at.z, (color[0] * 0.6 + 0.4) * k, (color[1] * 0.6 + 0.35) * k, (color[2] * 0.6 + 0.2) * k, 2.6 * grain.size);
+        const e = gift.back ? head * (0.1 + 0.9 * grain.p) : t * 1.6 - grain.p * 0.6;
+        if (e <= 0 || e >= 1) { grains.hide(i); return; }
+        at.copy(from).multiplyScalar((1 - e) ** 2).addScaledVector(u.uMiddle.value, 2 * e * (1 - e)).addScaledVector(to, e * e);
+        const wide = (gift.back ? 24 * (0.3 + grain.p) : 16) * grain.wide * Math.sin(Math.PI * Math.min(1, e + 0.05));
+        const around = grain.a + e * 4 + time * 0.7;
+        at.addScaledVector(u.uSide.value, Math.cos(around) * wide).addScaledVector(u.uUp.value, Math.sin(around) * wide);
+        const k = smooth(0, 0.1, e) * (gift.back ? smooth(0, 0.1, t) * smooth(1, 0.8, t) : smooth(1, 0.92, e)) * (0.65 + 0.35 * Math.sin(time * 6 + i)) * 1.5;
+        grains.set(i, at.x, at.y, at.z, (rgb[0] * 0.8 + 0.25) * k, (rgb[1] * 0.8 + 0.16) * k, (rgb[2] * 0.8 + 0.08) * k, 0.9 + grain.size);
       });
       grains.done();
     }
-    if (dark) dark.position.z = trackAt(script.dark, seconds);
+    if (dark) dark.material.uniforms.uAhead.value = trackAt(script.dark, seconds);
     if (shield) {
       const k = trackAt(script.shield, seconds);
-      shield.visible = k > 0.01;
-      shield.position.set(first.x, first.y, first.z - 22);
-      shield.material.uniforms.uPower.value = k;
-      shield.material.uniforms.uHit.value = scene.hit;
+      shield.mesh.visible = k > 0.01;
+      shield.mesh.position.set(first.x, first.y, first.z - 22);
+      shield.uniforms.uPower.value = 0.75 * k;
+      shield.uniforms.uShut.value = smooth(0, 1, k);
+      shield.uniforms.uHit.value = scene.hit;
     }
   }
 

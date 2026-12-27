@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { BLOSSOMS } from '../story.js';
 import { clamp, createRandom, smooth } from '../rules/math.js';
 import { hullPoint, rockGeometry } from './shapes.js';
-import { SHARED, solid } from './materials.js';
+import { lightOf, SHARED, solid } from './materials.js';
 import { rootAt } from './grown/roots.js';
 import { createTrails } from './grown/trails.js';
 import { createTree } from './grown/tree.js';
@@ -15,7 +15,7 @@ const WOOD = [0.33, 0.2, 0.12];
 function grown({ seed, blossoms, open, wood = WOOD, shield = 0, halo = 1 }) {
   const count = 40;
   const tree = createTree({ seed, rich: true, rgb: BLOSSOMS[blossoms], wood, halo, order: (i) => ((i * 0.382) % 1) * count, side: open > 0 ? THREE.DoubleSide : THREE.FrontSide,
-    sap: BLOSSOMS[blossoms].map((c, i) => c * 0.75 + [0.25, 0.14, 0.04][i]) });
+    sap: lightOf(BLOSSOMS[blossoms]).map((c, i) => c * 0.75 + [0.25, 0.14, 0.04][i]) });
   Object.assign(tree.level.roots, { value: 3 });
   Object.assign(tree.level.leaves, { value: 3 });
   Object.assign(tree.level.blossoms, { value: 3 });
@@ -114,10 +114,10 @@ const FACE = new THREE.Vector3();
  * leaves and a crown of open blossoms. `pose` takes what rules/echoes.js gives.
  * @param open share of its hull that will be gone when it is a wreck @param wood the color of its bark @param glare how strongly its light shows
  */
-export function createLivingShip({ size, blossoms, seed = 9, open = 0, wood = WOOD, glare = 1, shield = 0, halo = 1 }) {
+export function createLivingShip({ size, blossoms, seed = 9, open = 0, wood = WOOD, glare = 1, shield = 0, halo = 0.45 }) {
   const { tree, count } = grown({ seed, blossoms, open, wood, shield, halo });
   const { group, look, flowers, leaves, pose } = tree;
-  const rgb = BLOSSOMS[blossoms];
+  const rgb = lightOf(BLOSSOMS[blossoms]);
   group.scale.setScalar(size);
   group.rotation.order = 'YXZ';
   const petals = flowers.uniforms;
@@ -152,9 +152,9 @@ export function createLivingShip({ size, blossoms, seed = 9, open = 0, wood = WO
       look.uRim.value.setRGB(0.2 + 0.3 * rgb[0] * light, 0.28 + 0.2 * rgb[1] * light - 0.1 * light, 0.4 - 0.25 * Math.min(1, light)).multiplyScalar(0.8 * glare);
       tree.hollow.setRGB(1, 0.62, 0.26).multiplyScalar(0.01 + 0.7 * light * glare);
       petals.uLit.value = lit * (count + 1);
-      petals.uPower.value = (0.45 + 0.4 * light) * glare;
+      petals.uPower.value = (0.5 + 0.22 * light) * glare;
       petals.uOpen.value = 0.08 + 0.92 * opened;
-      petals.uFlare.value = clamp(light - 1);
+      petals.uFlare.value = 0.5 * clamp(light - 1);
       petals.uFrost.value = frost;
       petals.uWither.value = wither;
       petals.uAmbient.value.setRGB(0.12, 0.13, 0.17);

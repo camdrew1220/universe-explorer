@@ -9,6 +9,9 @@ import { TUNING as T } from '../tuning.js';
 import { BLOSSOMS } from '../story.js';
 import { ECHOES, isStaged, shellAt, trackAt, vigilAt } from '../rules/echoes.js';
 import { createPod, podWood } from './garden.js';
+import { createFlowers } from './grown/flowers.js';
+import { growPlan } from './grown/plan.js';
+import { createLook, grownMaterial } from './grown/wood.js';
 import { FACES, MOON, SHELLS, THINGS } from '../rules/map.js';
 import { flowersOf } from '../rules/path.js';
 import { clamp, createRandom, smooth, toward } from '../rules/math.js';
@@ -202,11 +205,11 @@ function garden(entry) {
   });
   const within = glowPoints({ count: SHELLS.length, sizeMin: 1.2 }); // a light inside each, only when there is a reason
   object.add(within.points);
-  const heart = flower(rgb, 9, 3);
-  heart.mesh.position.y = -18;
-  heart.mesh.rotation.x = -Math.PI / 2;
+  const heart = createFlowers([{ point: new THREE.Vector3(0, -19, 0), axis: new THREE.Vector3(0, 1, 0), size: 12, born: -9, index: 0, phase: 0.4 }], { value: 0 }, rgb, { halo: 0.6, detail: { outer: 11, inner: 8, stamens: 17, rows: 16 } });
+  heart.uniforms.uLit.value = 1;
+  heart.uniforms.uAmbient.value.setRGB(0.1, 0.13, 0.13);
   const stem = new THREE.Mesh(tubeGeometry(Array.from({ length: 8 }, (_, k) => new THREE.Vector3(Math.sin(k * 0.8), -36 + k * 2.6, Math.cos(k * 0.7) - 1)), (t) => 1.5 - 0.8 * t, 7), wood);
-  object.add(heart.mesh, stem);
+  object.add(heart.group, stem);
   // The lights come out rock by rock, from here to the edge of the moon.
   const COUNT = 1500;
   const lights = glowPoints({ count: COUNT, sizeMin: 1.4 });
@@ -235,8 +238,9 @@ function garden(entry) {
       const wanted = past >= 0 ? 0 : (now.awake ? 1 : share * 0.6) * (1 - 0.9 * down);
       shine += (wanted - shine) * toward(dt, now.awake ? 1.6 : 5);
       const time = SHARED.uTime.value;
-      heart.set(0.03 + 1.2 * shine + 0.14 * answer * (0.6 + 0.4 * Math.sin(time * 2.4)), 0.06 + 0.94 * shine);
-      heart.mesh.visible = stem.visible = past < 0;
+      heart.uniforms.uPower.value = 0.03 + 0.85 * shine + 0.2 * answer * (0.6 + 0.4 * Math.sin(time * 2.4));
+      heart.uniforms.uOpen.value = 0.06 + 0.82 * shine;
+      heart.group.visible = stem.visible = past < 0;
       wood.userData.uniforms.uLift.value.setRGB(0.024, 0.036, 0.03).multiplyScalar(past >= 0 ? 0.35 : now.awake ? shine : share * 0.5);
       const lit = vigil < 0 ? 0 : trackAt(hope, vigil);
       SHELLS.forEach((shell, k) => {
@@ -272,7 +276,10 @@ function seed(entry) {
   const way = new THREE.Vector3(other.x - entry.position.x, 0, other.z - entry.position.z).normalize();
   const axis = new THREE.Vector3(0, 1, 0).cross(way);
   // What sleeps in it, seen between the strands when they part.
-  const sleeper = new THREE.Mesh(hullGeometry({ rings: 20, sides: 27 }), new THREE.MeshBasicMaterial({ color: 0x000000 }));
+  const look = createLook({ wood: [0.4, 0.25, 0.15], sap: [1, 0.62, 0.22] });
+  look.uAge.value = 0.2;
+  const sleeper = new THREE.Mesh(growPlan(77, false).hull, grownMaterial('wood', look, { value: 0 }));
+  sleeper.frustumCulled = false;
   sleeper.rotation.x = Math.PI / 2;
   sleeper.scale.setScalar(SIZE * 0.72);
   sleeper.position.y = 0;
@@ -302,9 +309,12 @@ function seed(entry) {
       const lit = shine * beat + 0.06 * answer;
       pod.pose(parted + (vigil >= 0 && vigil < 6 ? 0.012 * Math.sin(time * 9 + which) * Math.min(1, vigil) : 0));
       lean.quaternion.setFromAxisAngle(axis, 0.13 + 0.05 * smooth(8, 12, vigil) + (now.still ? 0.05 : 0) * (vigil >= 0 ? 0 : 1));
-      shell.userData.uniforms.uLift.value.setRGB(0.2, 0.1, 0.035).multiplyScalar(lit);
-      sleeper.material.color.setRGB(1.6, 1.0, 0.46).multiplyScalar(lit);
-      glow.material.uniforms.uPower.value = 0.26 * lit;
+      shell.userData.uniforms.uLift.value.setRGB(0.05, 0.024, 0.008).multiplyScalar(lit);
+      shell.userData.uniforms.uThrough.value.setRGB(1.25, 0.5, 0.13).multiplyScalar(lit);
+      look.uPower.value = 1.5 * lit;
+      look.uFill.value = Math.min(1, 1.3 * lit);
+      look.uLift.value.setRGB(1.2, 0.62, 0.2).multiplyScalar(lit);
+      glow.material.uniforms.uPower.value = 0.17 * lit;
     },
   };
 }

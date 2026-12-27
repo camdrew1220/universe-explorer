@@ -19,7 +19,8 @@ const GRAINS = 300;
 const PETALS = 26;
 const GOLD = [1, 0.6, 0.22];
 
-function createBraid() {
+/** A braid of light from `uFrom` over `uMiddle` to `uTo`. What lies between `uTail` and `uHead` (0 to 1) shines. */
+export function createBraid() {
   const place = [];
   const strand = [];
   const index = [];
@@ -38,7 +39,7 @@ function createBraid() {
     uTime: SHARED.uTime, uFrom: vector(), uMiddle: vector(), uTo: vector(), uSide: vector(), uUp: vector(),
     uHead: { value: 0 }, uTail: { value: 0 }, // the part of the way that is alight
     uPower: { value: 0 }, uBeats: { value: 0 }, uWide: { value: 1 }, uThin: { value: 0.2 }, uLost: { value: 0 },
-    uGoal: { value: new THREE.Color(1, 0.6, 0.3) },
+    uStart: { value: new THREE.Color(1, 0.44, 0.1) }, uGoal: { value: new THREE.Color(1, 0.6, 0.3) },
   };
   const mesh = new THREE.Mesh(geometry, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms,
@@ -55,7 +56,7 @@ function createBraid() {
       }
       void main() {
         float t = position.x;
-        vec4 at = viewMatrix * vec4(spot(t), 1.0), next = viewMatrix * vec4(spot(t + 0.01), 1.0);
+        vec4 at = modelViewMatrix * vec4(spot(t), 1.0), next = modelViewMatrix * vec4(spot(t + 0.01), 1.0);
         vec3 way = next.xyz - at.xyz, across = normalize(cross(way, at.xyz) + vec3(1e-6));
         float thick = uThin * (strand.x < 0.5 ? 2.6 : 0.35 + 0.6 * strand.y) * (0.55 + 0.45 * sin(3.14159 * t));
         at.xyz += across * position.y * max(thick, -at.z * 0.0012);
@@ -63,7 +64,7 @@ function createBraid() {
         gl_Position = projectionMatrix * at;
       }`,
     fragmentShader: `
-      uniform float uHead, uTail, uPower, uTime, uBeats, uLost; uniform vec3 uGoal;
+      uniform float uHead, uTail, uPower, uTime, uBeats, uLost; uniform vec3 uStart, uGoal;
       varying vec3 vAt; varying float vStrand;
       void main() {
         float t = vAt.x, k = 1.0 - vAt.y * vAt.y;
@@ -74,8 +75,8 @@ function createBraid() {
         float front = exp(-pow((t - uHead + 0.04) / 0.035, 2.0)) * step(uHead, 0.999);
         bool core = vStrand < 0.5;
         float light = core ? 0.22 + 0.75 * wave : 0.4 * run + 1.1 * wave;
-        vec3 c = mix(vec3(1.0, 0.44, 0.1), uGoal, smoothstep(0.45, 1.0, t) * 0.75);
-        c = mix(c, vec3(1.0, 0.82, 0.5), 0.55 * wave * k + 0.3 * front);
+        vec3 c = mix(uStart, uGoal, smoothstep(0.45, 1.0, t) * 0.75);
+        c = mix(c, uStart * 0.4 + vec3(0.6, 0.64, 0.46), 0.55 * wave * k + 0.3 * front);
         float ends = smoothstep(0.0, 0.03, t) * (core ? 1.0 : smoothstep(1.0, 0.93, t));
         light *= mix(1.0, (1.0 - t) * (1.0 - t), uLost);
         gl_FragColor = vec4(c * (light + 1.5 * front) * k * (core ? k * k : k) * shown * ends * uPower, 1.0);
