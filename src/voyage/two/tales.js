@@ -34,7 +34,7 @@ export const TALES = deep({
   // It sees a few seeds asleep in the cold, turns back, opens over them the shield that once saved it, and shines.
   'nursery-star': {
     recall: { of: 'storm-lost', from: 22.95, seconds: 3.7, ship: 1, size: 4, now: 13, turn: 0, nears: 0.42 }, hold: 3.8, name: 'small',
-    seconds: 39.5, ends: 'nursery', tones: [[0, 'cradle'], [27, 'joy']],
+    seconds: 42, ends: 'nursery', tones: [[0, 'cradle'], [27, 'joy']],
     ships: [{
       size: 8, color: 'sheltered', seed: 34, hull: 0,
       moments: moments(
@@ -43,15 +43,15 @@ export const TALES = deep({
         { at: 15, turn: 160, spread: 0.12 }, { at: 18.6, x: -34, y: 12, z: -78, turn: 168 }, // it sets out after them
         { at: 20.4, x: -40, y: 8, z: -92, turn: 178, spread: 0.3 }, { at: 22.4, lean: -14, light: 1 }, // it has seen the seeds
         { at: 25.4, x: 0, y: 0, z: 0, turn: 360, lean: 0, spread: 0.4 },
-        { at: 27.6, spread: 1, light: 2.1, open: 1 }, { at: 31, light: 3, spread: 1 }, { at: 33, light: 3.4 }, { at: 39.5, light: 3.4 },
+        { at: 27.6, spread: 1, light: 2.1, open: 1 }, { at: 31, light: 3, spread: 1 }, { at: 33, light: 3.4 }, { at: 42, light: 3.4 },
       ),
     }],
-    suns: [{ who: 'pink', ship: 0, moments: [[0, 0], [29.6, 0], [31.2, 0.35], [33, 1], [39.5, 1]] }],
-    shield: [[26.4, 0], [27.8, 1], [39.5, 1]],
-    /** They come from all sides, hum with it, fly on, and come back for the feast. */
-    flock: { count: 9, size: 3.4, rgb: BLOSSOMS.others, moves: [{ at: 6.6, kind: 'gather' }, { at: 13.6, kind: 'on' }, { at: 31.4, kind: 'feast' }] },
+    suns: [{ who: 'pink', ship: 0, moments: [[0, 0], [29.6, 0], [31.2, 0.35], [33, 1], [42, 1]] }],
+    shield: [[26.4, 0], [27.8, 1], [42, 1]],
+    /** They come from all sides, hum with it, fly on, and come back for the feast. `young`: when the first of those who slept flies up to them. */
+    flock: { count: 9, size: 3.4, rgb: BLOSSOMS.others, moves: [{ at: 6.6, kind: 'gather' }, { at: 13.6, kind: 'on' }, { at: 31.4, kind: 'feast' }], young: 33.8 },
     seeds: [[0, 0], [30.6, 0], [35, 1]], cold: [[0, 1], [27.6, 1], [31, 0]],
-    sparks: [{ from: 31, until: 39.5 }],
+    sparks: [{ from: 31, until: 42 }],
     names: [{ id: 'small', of: 0, from: 1, until: 6.2 }],
     camera: [
       shot(0, [96, 22, 122], [52, 20, 148]), shot(2.4, [92, 22, 104], [44, 14, 116]), shot(6.4, [98, 30, 96], [4, 2, 0]), // its burned root, and then all of it
@@ -60,7 +60,7 @@ export const TALES = deep({
       shot(18.8, [-4, -68, -166], [-36, -16, -92], true), shot(22.6, [0, -66, -170], [-36, -20, -92]), // the seeds, and it over them
       shot(22.8, [-150, 46, 120], [0, 0, -20], true), shot(28.8, [-140, 36, 96], [0, -4, -26]), // from where I saw the storm
       shot(29, [-168, 10, -190], [-10, -14, -20], true), shot(33, [-186, 14, -210], [-8, -10, -20]),
-      shot(33.2, [150, 56, 220], [0, 4, 0], true), shot(39.5, [176, 60, 262], [0, 0, 0]),
+      shot(33.2, [-96, -34, -262], [-14, -30, -60], true), shot(42, [-150, 46, -330], [0, -10, -30]), // those who slept fly up into its light
     ],
     cues: [
       { at: 0.6, cue: 'grown' }, { at: 7, cue: 'gather' }, { at: 8.4, cue: 'hum' }, { at: 13.8, cue: 'fliesOn' }, { at: 19.4, cue: 'falter' }, { at: 21, cue: 'seeds' },
@@ -84,14 +84,14 @@ export const TALES = deep({
       size: 9, color: 'green', seed: 42, hull: 0,
       moments: moments(
         { at: 0, x: 44, y: 28, z: -350, turn: 0, light: 0.8, lit: 0.5, spread: 0.1, grow: 0.42 }, { at: 5.8, x: 40, y: -4, z: 0, turn: 0, spread: 0.25 },
-        { at: 8.4, spread: 0.9, light: 1.3 }, { at: 9.4, light: 0.35, lit: 0.3 }, { at: 10.3, light: 0.95 }, { at: 11.6, light: 0.2, lit: 0.12, spread: 0.7 }, // it tries, and cannot
+        { at: 8.4, spread: 0.9, light: 1.3 }, { at: 9.4, light: 0.35, lit: 0.3 }, { at: 10.3, light: 0.95 }, { at: 11.6, light: 0.2, lit: 0.12, spread: 0.7 }, { at: 12.4, x: 82, y: -30, z: 8 }, // it tries, and cannot
         { at: 17, x: 116, y: -74, z: 40, lean: -24, light: 0.12, lit: 0.06, open: 0.3, spread: 0.3 }, { at: 21, x: 128, y: -78, z: 44, turn: 0, lean: -20 },
         { at: 27.6, y: -70, light: 1.6, lit: 1, open: 1, lean: 0, grow: 0.94 },
         { at: 30.4, x: 38, y: -8, z: 0, turn: 0, light: 1.6, spread: 0.3 }, { at: 32.2, spread: 1, light: 2.3 }, { at: 34.4, light: 3.2 }, { at: 40, x: TWINS.apart, y: 0, light: 3.2 },
       ),
     }],
     suns: [
-      { who: 'blue', ship: 0, moments: [[0, 0], [8.4, 0], [11.8, 0.3], [13.4, 0.3], [16.4, 0], [32.6, 0], [34.8, 0.5], [38, 1], [40, 1]] },
+      { who: 'blue', ship: 0, moments: [[0, 0], [8.4, 0], [11.6, 0.56], [14.4, 0.56], [16.8, 0], [32.6, 0], [34.8, 0.5], [38, 1], [40, 1]] },
       { who: 'green', ship: 1, moments: [[0, 0], [32.6, 0], [34.8, 0.5], [38, 1], [40, 1]] },
     ],
     gifts: [{ from: 0, to: 1, start: 21.4, end: 28.2, reach: 1 }],
@@ -99,8 +99,8 @@ export const TALES = deep({
     names: [{ id: 'twins', of: [0, 1], from: 1, until: 6 }, { id: 'twins', of: [0, 1], from: 35.6, until: 39.6 }],
     camera: [
       shot(0, [96, 34, -196], [6, 32, -330]), shot(5.6, [70, 24, 150], [4, 0, 0]),
-      shot(5.8, [16, 16, 172], [6, -2, 0], true), shot(12.2, [40, 14, 176], [22, -8, 0]), // the strong one begins, and the other falls back
-      shot(12.4, [176, -66, 122], [30, -34, 10], true), shot(17.2, [188, -78, 112], [40, -38, 14]), // from beside the small one
+      shot(5.8, [16, 16, 172], [6, -2, 0], true), shot(12.2, [58, 22, 250], [22, -8, 0]), // the strong one begins, and the other falls back
+      shot(12.4, [212, -84, 132], [22, -30, 6], true), shot(17.2, [196, -80, 116], [40, -38, 14]), // from beside the small one
       shot(17.4, [106, -44, 176], [92, -66, 40], true), shot(28.2, [92, -52, 140], [98, -70, 42]),
       shot(28.4, [10, 18, 186], [2, -6, 0], true), shot(33.6, [6, 26, 210], [2, -4, 0]), shot(40, [0, 150, 860], [0, 0, 0]),
     ],
@@ -113,31 +113,31 @@ export const TALES = deep({
   // It came on purpose. The others turn away from the edge. It goes in, and holds fast where time stands almost still, to see
   // how everything turns out. The stars go out, and it is alone. Then a small light comes: someone is still flying.
   'slow-ship': {
-    seconds: 40, ends: 'slow', tones: [[0, 'edge'], [8, 'deep']],
+    seconds: 42, ends: 'slow', tones: [[0, 'edge'], [8, 'deep']],
     ships: [{
       size: 10, color: 'know', seed: 51, hull: 0, eye: true,
       moments: moments(
         { at: 0, x: 300, y: 130, z: 260, turn: 232, light: 1.4, spread: 0.1, eye: 0.35 }, { at: 4.4, x: 150, y: 80, z: 170, turn: 224, spread: 0.12 },
         { at: 10.4, x: 0, y: 0, z: 0, turn: 218, spread: 0.3 }, { at: 12.8, turn: 296, spread: 1, lean: 24, eye: 1 }, // it holds fast and looks up
-        { at: 15, light: 1.3 }, { at: 26, lit: 0.05, open: 0.2, light: 0.5, eye: 0.5 }, { at: 28.6, eye: 0.3, light: 0.42 },
-        { at: 31, turn: 296, lean: 24 }, { at: 33, turn: 383, lean: 0, eye: 0.9 }, { at: 34.6, light: 0.7, lit: 0.2, open: 0.4 }, { at: 36.2, light: 1.6, lit: 1, open: 1, eye: 1 }, { at: 40, light: 1.5 },
+        { at: 15, light: 1.3 }, { at: 26, lit: 0.05, open: 0.2, light: 0.5, eye: 0.5 }, { at: 28.6, eye: 0.4, light: 0.42 },
+        { at: 31, turn: 296, lean: 24 }, { at: 33.4, turn: 383, lean: 0, eye: 0.7 }, { at: 35.6, light: 0.5, lit: 0.05, open: 0.2 }, { at: 38.2, light: 1.6, lit: 1, open: 1, eye: 1 }, { at: 42, light: 1.5 },
       ),
     }],
     flock: { count: 6, size: 5, rgb: BLOSSOMS.others, moves: [{ at: 0, kind: 'beside' }, { at: 3.4, kind: 'away' }] },
     /** The crown of bright stars: how many of them have gone out, and how fast the sky turns. */
-    crown: [[14, 0], [27, 1]], wheel: [[0, 0.004], [9, 0.012], [13, 0.12], [20, 0.5], [27, 0.42], [30, 0.03], [40, 0.02]],
-    mine: { from: 28.4, moments: moments({ at: 0, x: -520, y: 176, z: 1110, turn: 0 }, { at: 28.4, x: -520, y: 176, z: 1110, turn: 0 }, { at: 31.6, x: -250, y: 88, z: 530, turn: 0 }, { at: 34, x: -130, y: 46, z: 280, turn: 0 }, { at: 37, x: -78, y: 26, z: 168, turn: 0 }, { at: 40, x: -74, y: 24, z: 160, turn: 0 }) },
+    crown: [[14, 0], [27, 1]], wheel: [[0, 0.004], [9, 0.012], [13, 0.12], [20, 0.5], [27, 0.42], [30, 0.03], [42, 0.02]],
+    mine: { from: 28.4, moments: moments({ at: 0, x: -520, y: 176, z: 1110, turn: 0 }, { at: 28.4, x: -520, y: 176, z: 1110, turn: 0 }, { at: 31.6, x: -250, y: 88, z: 530, turn: 0 }, { at: 34, x: -130, y: 46, z: 280, turn: 0 }, { at: 38, x: -78, y: 26, z: 168, turn: 0 }, { at: 42, x: -74, y: 24, z: 158, turn: 0 }) },
     names: [{ id: 'know', of: 0, from: 1, until: 7.4 }],
     camera: [
       shot(0, [390, 168, 330], [230, 90, 170]), shot(4.6, [246, 150, 316], [70, 24, 40]), shot(9.8, [96, 66, 150], [10, -6, -40]),
       shot(10, [96, 16, 142], [-10, 40, -10], true), shot(27.4, [78, 10, 122], [-20, 46, -18]), // over its shoulder, the sky
       shot(27.6, [54, 10, 122], [-8, 4, 6], true), shot(31.4, [48, 18, 92], [-20, 14, 24]),
-      shot(31.6, [78, 24, -100], [-20, 32, 130], true), shot(34, [84, 28, -108], [-22, 28, 120]), // a small light comes
-      shot(34.2, [-52, 18, 128], [2, 2, 8], true), shot(36.6, [-62, 22, 146], [2, 4, 8]), shot(39.4, [-134, 50, 226], [-6, 6, 30]), shot(40, [-136, 50, 228], [-6, 6, 30]), // and it is me
+      shot(31.6, [-74, 30, -98], [-44, 34, 130], true), shot(35, [-80, 32, -92], [-46, 28, 120]), // a small light comes
+      shot(35.2, [-52, 18, 128], [2, 2, 8], true), shot(38.4, [-60, 21, 142], [2, 4, 8]), shot(41.2, [-38, 43, 220], [-68, 12, 40]), shot(42, [-38, 43, 221], [-68, 12, 40]), // and it is me
     ],
     cues: [
       { at: 0.5, cue: 'edge' }, { at: 3.6, cue: 'turnAway' }, { at: 5.4, cue: 'dives' }, { at: 11, cue: 'holds' },
-      ...Array.from({ length: 9 }, (_, i) => ({ at: 14.7 + 1.44 * i, cue: 'starGone', i })), { at: 27.8, cue: 'alone' }, { at: 29.6, cue: 'someone' }, { at: 34.8, cue: 'opens' },
+      ...Array.from({ length: 9 }, (_, i) => ({ at: 14.7 + 1.44 * i, cue: 'starGone', i })), { at: 27.8, cue: 'alone' }, { at: 29.6, cue: 'someone' }, { at: 35.8, cue: 'opens' },
     ],
   },
 
@@ -163,35 +163,36 @@ export const TALES = deep({
         { at: 18.4, x: 0, y: 20, z: 120, turn: 360, grow: 0.5 }, { at: 20, turn: 250, spread: 0.7, light: 1.8 }, { at: 21.8, light: 2.7, spread: 1 }, { at: 23.6, turn: 360, light: 1.2, spread: 0.12 },
         { at: 25, grow: 0.78, x: 0, y: 8, z: 0 }, { at: 27.6, x: 0, y: 16, z: 66, light: 1.1, crest: 1.2 }, { at: 29.4, x: 0, y: 4, z: 74, light: 0.5, lit: 0.3, open: 0.4, lean: -8, crest: 0.8 }, // it sets out, and cannot
         { at: 32, x: 0, y: 0, z: 0, light: 0.16, lit: 0, open: 0.1, lean: 0, spread: 0.6, grow: 1, crest: 0.35 }, { at: 34.4, light: 0.1, spread: 0.7, crest: 0.22 },
-        { at: 43.4, light: 0.1, crest: 0.22 }, { at: 46, light: 0.2, crest: 1.1 }, { at: 48.6, light: 0.75, lit: 0.5, open: 0.5, crest: 1.7 }, { at: 52, light: 1.5, lit: 1, open: 1, crest: 2 },
+        { at: 44.6, light: 0.1, crest: 0.22 }, { at: 46.4, light: 0.2, crest: 1.1 }, { at: 48.6, light: 0.75, lit: 0.5, open: 0.5, crest: 1.7 }, { at: 52, light: 1.5, lit: 1, open: 1, crest: 2 },
         { at: 55.4, light: 1.5 }, { at: 62, light: 0.35, lit: 0.12, open: 0.6 }, { at: 64.6, light: 0.03, lit: 0, crest: 0.8 }, { at: 67, light: 0, crest: 0 }, { at: 68, light: 0, crest: 0 },
       ),
     }],
-    /** The small dark moon far off toward the dark, with two pale lights on it that go on glowing longer than anything. */
-    moon: { x: 0, y: 40, z: 800, size: 92, lights: [[0, 1], [27, 0.8], [33, 0]] },
+    /** The small dark moon far off toward the dark, with two pale lights on it that go on glowing longer than anything. `again`: it thinks of them once more. */
+    moon: { x: 0, y: 40, z: 800, size: 92, lights: [[0, 1], [27, 0.8], [33, 0], [41, 0], [42.4, 1]], again: [42.6, 44.5] },
     suns: [
       { who: 'ageOne', at: [-240, 40, 60], rgb: BLOSSOMS.ring, size: 34, ship: { size: 6, turn: 0 }, moments: [[0, 0], [9, 0], [11, 0.5], [12.4, 1], [19.4, 1], [21.4, 0]] },
       { who: 'ageTwo', at: [230, 70, -40], rgb: BLOSSOMS.storm, size: 40, ship: { size: 7, turn: 0 }, moments: [[0, 0], [18, 0], [20, 0.5], [21.4, 1], [28.6, 1], [31.6, 0]] },
     ],
     motes: [[4, 0], [6, 1], [28, 1], [31, 0]], // the light it gathers
-    pair: [[41.2, 0], [42.6, 1], [55, 1], [60, 0]], // how my two pale flowers shine, and its lamps in their color with them
+    pair: [[40.7, 0], [41.7, 1], [55, 1], [60, 0]], // how my two pale flowers shine, and its lamps in their color with them
     mine: { from: 34.4, moments: moments({ at: 0, x: 0, y: 22, z: 236, turn: 180 }, { at: 34.4, x: 0, y: 22, z: 236, turn: 180 }, { at: 40, z: 216 }, { at: 68, z: 212 }) },
     gifts: [{ from: 0, to: 'mine', start: 55.6, end: 64, reach: 1 }],
-    names: [{ id: 'leave', of: 0, from: 0.9, until: 6.6 }, { id: 'stayed', of: 0, from: 29.8, until: 34 }],
+    names: [{ id: 'stayed', of: 0, from: 29.8, until: 34 }],
     camera: [
       shot(0, [58, 92, 590], [22, 76, 690]), shot(4.8, [52, 92, 572], [18, 78, 680]), // it, and the two it leaves behind
       shot(5, [148, 74, 30], [-40, 34, 176], true), shot(9.4, [132, 62, 30], [-50, 34, 150]), shot(13.4, [120, 60, 20], [-56, 34, 140]), shot(16.6, [96, 58, -40], [0, 40, 260]),
       shot(16.8, [-150, 66, 10], [60, 34, 70], true), shot(22, [-160, 66, 0], [62, 34, 60]), shot(24.4, [-120, 84, -170], [6, 34, 200]),
       shot(24.6, [190, 70, -210], [0, 22, 130], true), shot(34.2, [230, 84, -230], [0, 6, 90]), // alone, and still turned to the moon
       shot(34.6, [250, 62, 270], [0, 10, 80], true), shot(40.4, [214, 52, 268], [0, 14, 100]), // today: how large it is, and how small I am
-      shot(40.6, [12, 32, 196], [0, 23.5, 219], true), shot(43.4, [10, 30, 201], [0, 23.5, 217.5]), // two flowers in their color
-      shot(43.6, [48, 58, 116], [0, 30, 40], true), shot(48.4, [58, 60, 142], [0, 24, 30]), // and its crest answers
+      shot(40.6, [9, 30.5, 203], [-0.6, 23.6, 217], true), shot(42.6, [7.4, 29, 205], [-0.6, 23.6, 216.4]), // two flowers in their color
+      shot(42.62, [6, 66, 612], [0, 108, 738], true), shot(44.5, [4, 70, 626], [0, 108, 738]), // and the two whose color it is
+      shot(44.52, [48, 58, 116], [0, 30, 40], true), shot(48.4, [58, 60, 142], [0, 24, 30]), // and its crest answers
       shot(48.6, [200, 40, 190], [0, 14, 90], true), shot(55.2, [186, 44, 214], [0, 16, 100]),
       shot(55.4, [150, 78, 250], [0, 16, 110], true), shot(63.8, [170, 84, 262], [0, 14, 100]), shot(68, [196, 88, 280], [0, 10, 80]),
     ],
     cues: [
       { at: 0.4, cue: 'together' }, { at: 3.4, cue: 'lastOne' }, { at: 9.4, cue: 'kindle' }, { at: 12, cue: 'bloom' }, { at: 14.8, cue: 'turnsBack' }, { at: 18.4, cue: 'kindle' }, { at: 21, cue: 'bloom' }, { at: 22.6, cue: 'turnsBack' },
-      { at: 26, cue: 'fliesOn' }, { at: 28, cue: 'falter' }, { at: 30, cue: 'starOut' }, { at: 35.2, cue: 'today' }, { at: 41.4, cue: 'pair' }, { at: 44.2, cue: 'knows' },
+      { at: 26, cue: 'fliesOn' }, { at: 28, cue: 'falter' }, { at: 30, cue: 'starOut' }, { at: 35.2, cue: 'today' }, { at: 40.9, cue: 'pair' }, { at: 44.6, cue: 'knows' },
       { at: 48.8, cue: 'humTogether' }, { at: 55.6, cue: 'offer' }, { at: 60, cue: 'rise' }, { at: 64.8, cue: 'peace' },
     ],
   },

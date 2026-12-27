@@ -141,9 +141,9 @@ export function createLivingShip({ size, blossoms, seed = 9, open = 0, wood = WO
     pose({ x = 0, y = 0, z = 0, turn = 0, lean = 0, spread, lit, open: opened, light, frost = 0, burn = 0, ember = 0, crest: worn = light }, cut = false) {
       const time = SHARED.uTime.value;
       const dt = clamp(time - lastTime, 0, 0.2);
-      lastTime = time;
       group.position.set(x, y, z);
-      if (cut) { last.copy(group.position); trails.cut(); }
+      if (cut || time - lastTime > 0.3) { last.copy(group.position); trails.cut(); }
+      lastTime = time;
       if (dt > 0) speed += (last.distanceTo(group.position) / dt / size - speed) * clamp(dt * 4);
       last.copy(group.position);
       const rush = smooth(0.3, 6, speed);

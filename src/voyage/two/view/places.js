@@ -208,7 +208,7 @@ export function createPlaces() {
   const heading = new THREE.Vector3(0, 0, -1);
   // The empty place at the center: a thin ring of light, as wide as a ship.
   const ring = new THREE.Group();
-  const circle = new THREE.Mesh(new THREE.TorusGeometry(26, 0.55, 8, 90), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.6, 0.85), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const circle = new THREE.Mesh(new THREE.TorusGeometry(26, 0.85, 8, 90), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.6, 0.85), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
   circle.rotation.x = Math.PI / 2;
   circle.position.y = -9;
   const inside = glowSprite([1, 0.78, 0.45], 40);
@@ -219,7 +219,7 @@ export function createPlaces() {
   const near = (p, center, far) => Math.hypot(p.x - center.x, p.y - center.y, p.z - center.z) < far;
   let glow = 0;
   return {
-    group, twins, pink, nest, port, hole, ring: { set(k) { ring.visible = k > 0.004; circle.material.opacity = k; inside.material.uniforms.uPower.value = 0.2 * k; } },
+    group, twins, pink, nest, port, hole, ring: { set(k) { ring.visible = k > 0.004; circle.material.opacity = k; inside.material.uniforms.uPower.value = 0.36 * k; } },
     /** @param stage what is remembered now @param mask which of the real things a scene hides, `{ pink, twins, nest }` */
     update({ state, dt, camera, stage, mask, reducedMotion }) {
       const eye = camera.position;
