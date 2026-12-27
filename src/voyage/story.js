@@ -34,7 +34,8 @@ export const LESSONS = Object.freeze({
   found: ['✿', 'a hidden flower: wake it, and a part of you grows'],
   gift: ['S', 'stop beside the flower to grow a part'],
   // Chapter 2
-  sail: ['☼', 'turn away from the star, and its light carries you'],
+  sail: ['☼', 'the star behind you fills your leaves: keep it at your back, and its light carries you'],
+  into: ['☼', 'you fly into its light, and it slows you: turn away from the star'],
   follow: ['✦', 'fly with the two lights, close beside them'],
   swing: ['☼', 'fly close around a star, and it flings you on'],
   turn: ['mouse', 'turn around, and sail away'],

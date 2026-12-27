@@ -697,3 +697,13 @@ Each scene was shown to a fresh agent as still pictures in order, with the names
 | The Center | Everyone known, “clearly a choice”, an empty place for me | The empty place and the two seeds are easier to see | The same. The agent didn't connect The One Who Stayed with The Last to Leave, because it had not been shown the scene in which the name changes |
 
 Still pictures are harder than the moving scene with its sound, so what they can't tell may still be clear in play. The opposite can be true too: only Cameron can say.
+
+## Voyage: sailing made clear on the Dead Shore (2026-12-27)
+
+After Cameron's first note on Chapter 2: the star behind the ship and the sailing weren't clear.
+
+- **What was wrong.** The last star stood outside the picture and nearly beside the ship, not behind it. The leaves opened only in the rules, never in the picture. And the words about sailing counted as learned before they were ever shown.
+- **The chapter opens on the star.** I drift past it, my leaves open in its light, and the camera swings around until it looks where I fly, with the far galaxy ahead. The line about the port and the sail plays over exactly that. With reduced motion the camera cuts instead.
+- **The star now stands at my back** when I get control, so its light carries me before I press anything.
+- **Leaves open wide, grow and shine through in starlight,** at every star in Chapter 2. Flying into the light they flutter.
+- **The words name the star behind me** and stay for eight seconds of good sailing. Flying into the light brings other words, once.

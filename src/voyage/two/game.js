@@ -61,7 +61,7 @@ export function createGame({ save = null, start = null, before = null, seed = 27
     drain: (_, base) => base,
     isFarOut: (position) => distance(position, vec(0, 0, -4700)) > T.light.farOut,
   }, { seed });
-  const { state, ship, byId, emit, thing, capacity, spend, setPhase, line, lesson, learned, settle, push } = g;
+  const { state, ship, byId, emit, thing, capacity, spend, setPhase, line, lesson, learned, takeBack, settle, push } = g;
   Object.assign(state, {
     phase: 'arriving', // then 'fly', 'dormant', 'leaving' and 'end'
     done: Object.fromEntries(PLACES.map((place) => [place, false])),
@@ -83,7 +83,7 @@ export function createGame({ save = null, start = null, before = null, seed = 27
   Object.assign(state.seen.lines, before?.seen?.lines ?? {}, { growth: true }); // that line belongs to Chapter 1
   for (const id of before ? OLD_LESSONS : []) state.seen.lessons[id] = 'learned';
   state.light = capacity() * 0.8;
-  ship.position = { ...FIRST, z: FIRST.z + 420 };
+  ship.position = { ...FIRST, z: FIRST.z + T.arriving.from };
 
   // Moments -----------------------------------------------------------------------------------
   function remember(id) {
@@ -269,8 +269,10 @@ export function createGame({ save = null, start = null, before = null, seed = 27
 
   function teach() {
     const { lessons } = state.seen;
-    if (state.inPlace === 'shore' && !state.echo && state.sail.light > 0.4 && state.time > 14 && lessons.steer !== 'shown' && lessons.fly !== 'shown') lesson('sail');
-    if (state.sail.good > T.sail.learned) learned('sail');
+    if (state.inPlace === 'shore' && !state.echo && state.sail.light > 0.4 && state.time > T.arriving.words && lessons.steer !== 'shown' && lessons.fly !== 'shown' && lessons.into !== 'shown' && state.sail.turn > 0) { if (!lessons.sail) state.sail.good = 0; lesson('sail'); }
+    if (lessons.sail === 'shown' && state.sail.good > T.sail.learned) learned('sail'); // never before the words were there
+    if (state.inPlace === 'shore' && state.sail.wrong > T.sail.wrong && lessons.sail && !lessons.into) { takeBack('sail'); lesson('into'); }
+    if (lessons.into === 'shown' && state.sail.turn > 0.2) learned('into');
     if (state.inPlace === 'twins' && state.dance && lessons.follow === 'learned') lesson('swing');
     if (state.swing.charge > 0.75 || state.done.twins) learned('swing');
     if (state.give.target && state.light > 12) lesson('give');
@@ -286,14 +288,15 @@ export function createGame({ save = null, start = null, before = null, seed = 27
     return { steerX: clamp(-turnTo(ship.yaw, yawOf(away)) * T.echo.turn, -1, 1), steerY: clamp((pitchOf(away) - ship.pitch) * T.echo.turn, -1, 1) };
   }
 
-  /** Out of the dark, toward the lights. */
+  /** Out of the dark, past the last star that burns, and on in its light. */
   function arrive(dt, input) {
     const A = T.arriving;
-    ship.position.z += (FIRST.z - ship.position.z) * toward(dt, 0.55);
-    ship.position.y += (FIRST.y - ship.position.y) * toward(dt, 0.55);
-    ship.speed = 40 * (1 - smooth(3, A.seconds, state.since));
+    const filled = smooth(A.opens, A.seconds, state.since); // the light takes hold of the leaves
+    ship.speed = A.speed[0] + (A.speed[1] - A.speed[0]) * filled;
     ship.velocity = vec(0, 0, -ship.speed);
-    ship.thrust = 0.6 * (1 - smooth(4, A.seconds, state.since));
+    ship.position.z -= ship.speed * dt;
+    ship.thrust = 0;
+    sail(state, dt, stars, { held: state.since < A.opens });
     if (state.since > A.line) line('shore');
     if (state.since < A.seconds && !(state.since > 2.5 && input.thrust)) return;
     state.arrived = true;

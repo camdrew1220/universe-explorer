@@ -125,13 +125,16 @@ export function createShipView() {
       // Leaves unfold with growth and fold with loss.
       shown.folded += (Math.max(1 - vigor, asleep) - shown.folded) * toward(dt, 1.4);
       leaves.uniforms.uClock.value = pose.clock * 0.9 + time * 0.25 * calmer;
-      leaves.uniforms.uGust.value = 0.2 + 0.55 * ship.thrust + 0.7 * burst;
+      // Near a star they open wide and shine through; flying into its light they only flutter.
+      const { open: sails = 0, flutter = 0 } = state.sail ?? {};
+      leaves.uniforms.uSail.value = sails;
+      leaves.uniforms.uGust.value = 0.2 + 0.55 * ship.thrust + 0.7 * burst + 0.9 * flutter;
       leaves.uniforms.uFold.value = shown.folded - 0.9 * ship.brake * (1 - shown.folded) - 0.35 * shown.flow;
       // Before the open star it is a dark shape, and comes back slowly in the night after it.
       const dusk = state.phase === 'blaze' ? 1 - 0.8 * smooth(1, 4, state.since) : state.phase === 'dark' ? 0.2 + 0.5 * smooth(2, 14, state.since) : state.phase === 'end' ? 0.7 : 1;
       const green = dusk * (0.22 + 0.7 * vigor * flicker) * (1 + 0.9 * flow + 1.6 * bloomed) + 1.6 * picked.leaves;
-      leaves.uniforms.uGlow.value.setRGB(green * 1.05, green, green * 0.7);
-      leaves.uniforms.uVein.value.setRGB(0.5, 0.34, 0.08).multiplyScalar(0.35 * vigor + 0.9 * flow + 0.6 * bloomed + picked.leaves);
+      leaves.uniforms.uGlow.value.setRGB(green * 1.05 + 1.5 * sails, green + 0.8 * sails, green * 0.7 + 0.12 * sails);
+      leaves.uniforms.uVein.value.setRGB(0.5, 0.34, 0.08).multiplyScalar(0.35 * vigor + 0.9 * flow + 0.6 * bloomed + picked.leaves + 0.4 * sails);
 
       // Blossoms go out one after another.
       const open = byLevel(FLOWERS, shown.blossoms);

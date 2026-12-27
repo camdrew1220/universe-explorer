@@ -5,8 +5,8 @@ import { add, addScaled, cross, distance, normalize, sub, vec } from '../../core
 import { createRandom } from '../rules/math.js';
 
 export const SHORE = Object.freeze({ center: vec(0, 0, -900), reach: 1750 });
-/** The last star that burns there. */
-export const PORT = Object.freeze({ center: vec(-560, 190, 620), radius: 85 });
+/** The last star that burns there: at my back when I begin to fly, so that its light carries me on. */
+export const PORT = Object.freeze({ center: vec(-250, 150, 880), radius: 85 });
 export const NURSERY = Object.freeze({ center: vec(-2500, 0, -3900), reach: 1250 });
 export const TWINS = Object.freeze({
   center: vec(150, 330, -5050), reach: 1250,

@@ -197,6 +197,27 @@ test('leaves close in the dark, at rest and while I give', () => {
   assert.ok(after(6) < 0.05);
 });
 
+test('the shore says how to sail, and does not take the words back unread', () => {
+  const game = createGame({ start: 'shore' });
+  const { state } = game;
+  const said = [];
+  const run = (seconds, input = NOTHING) => { for (let i = 0; i < seconds * 30; i++) { game.step(1 / 30, input); for (const { type, id } of game.events.splice(0)) if (type === 'lesson' || type === 'learned') said.push(`${type} ${id}`); } };
+  run(T.arriving.opens);
+  assert.ok(state.sail.open < 0.1);
+  run(T.arriving.seconds - T.arriving.opens + 0.2);
+  assert.equal(state.phase, 'fly');
+  assert.ok(state.sail.open > 0.8 && state.sail.turn > 0.8, 'the last star is behind me, and my leaves are open');
+  assert.ok(state.ship.speed > T.arriving.speed[1] * 0.9, 'the light goes on carrying me');
+  run(3);
+  assert.deepEqual(said, ['lesson sail']);
+  state.ship.yaw = Math.PI;
+  run(T.sail.wrong + 0.5);
+  assert.deepEqual(said, ['lesson sail', 'learned sail', 'lesson into']);
+  state.ship.yaw = 0;
+  run(T.sail.learned + 1);
+  assert.deepEqual(said.slice(3, 6), ['learned into', 'lesson sail', 'learned sail']);
+});
+
 test('going around a star wins speed, which stays a while and then fades', () => {
   const game = createGame({ start: 'twins' });
   const { state } = game;
