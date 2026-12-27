@@ -78,6 +78,7 @@ export async function startVoyage({ canvas, root, boot, params }) {
     resume: () => pause(false),
     startOver: () => { saves.clear(); place = null; canStore = false; restart(); },
     leave: () => { store(); location.search = ''; },
+    has: (part) => game.state.grown[part] > 0,
   });
 
   const controls = createControls(canvas, {
@@ -118,7 +119,7 @@ export async function startVoyage({ canvas, root, boot, params }) {
       rest: state.rest.at && state.phase === 'fly' && !state.growing ? (state.light < game.capacity() - 0.5 ? 'filling' : 'full') : null,
       choices: view.choices(state), growing: state.growing && { part: state.growing.part, first: state.growing.level === 1 && state.growing.part !== 'leaves' } });
     bar.update(moving, state, happened.some(({ type }) => type === 'full'));
-    sound.update({ state, dt: moving, happened });
+    sound.update({ state, happened, ready: game.isReady });
     unseen.push(...happened);
     if (draw) view.render({ state, dt, time, happened: unseen.splice(0), ready: game.isReady, finished: game.isFinished(), shipSize: game.size(), reducedMotion: settings.get('reducedMotion') });
     // The chapter is over: a moment to look, and then the menu.
@@ -153,10 +154,13 @@ export async function startVoyage({ canvas, root, boot, params }) {
     let since = 0;
     voyage.frame = (dt) => { count += 1; since += dt; if (since >= 0.5) { shown.textContent = Math.round(count / since); count = since = 0; } };
   }
+  sound.prepare();
   await Promise.all([styles, view.prepare()]);
   controls.block(false);
   canvas.focus({ preventScroll: true });
   voyage.ready = true;
   if (!params.has('paused')) loop.start();
+  // Coming from the title, sound may go on at once where the browser allows it. Otherwise it waits for a key.
+  if (document.referrer.startsWith(location.origin) && !params.has('paused')) sound.start();
   return voyage;
 }

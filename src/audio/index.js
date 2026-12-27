@@ -133,6 +133,8 @@ export function createAudio(ctx) {
   return {
     /** Starts sound. The browser allows it only inside a click, tap or key press. */
     start,
+    /** Fades everything away, before the page is left. */
+    fadeOut(seconds) { sound?.mixer.setVolumes({ ...settings.all(), muted: true }, seconds / 4); },
     /** True once the browser has let sound start. */
     get running() { return sound?.context.state === 'running'; },
     /** The name of the music playing now, or null. */

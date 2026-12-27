@@ -3,14 +3,17 @@
 
 .voyage #view { cursor: none; }
 .voyage #ui.is-paused { pointer-events: auto; background: rgb(3 3 6 / .55); }
-.is-voyage { font-family: Marcellus, Georgia, serif; color: #f6e9d2; }
+#ui.is-voyage > * { transition: none; } /* everything here is faded by hand, frame by frame */
+#ui.is-voyage { font-family: Marcellus, Georgia, serif; color: #f6e9d2; }
 .is-voyage p { margin: 0; }
+.is-voyage.is-paused :is(.poem, .lesson, .resting, .part, .mouse) { visibility: hidden; }
 .is-voyage .lesson:empty { visibility: hidden; }
 .is-voyage .poem {
   position: absolute; left: 0; right: 0; bottom: 17vh; padding: 0 24px; text-align: center;
   font-size: clamp(16px, 2.5vmin, 25px); line-height: 1.65; letter-spacing: .045em; text-shadow: 0 0 .9em #000, 0 0 .3em rgb(0 0 0 / .8);
 }
-.is-voyage .poem span { display: block; opacity: 0; }
+.is-voyage .poem span { display: block; }
+.is-voyage .poem i { font-style: normal; opacity: 0; }
 #ui.is-voyage .lesson {
   position: absolute; left: 50%; bottom: 8vh; transform: translateX(-50%); width: max-content; padding: .45em 1em; opacity: 0;
   background: rgb(4 4 8 / .5); border-radius: .6em; font-size: clamp(17px, 2.5vmin, 25px); letter-spacing: .05em; text-shadow: 0 0 .8em #000, 0 0 .3em rgb(0 0 0 / .8);
@@ -32,7 +35,7 @@
   border: 1px solid rgb(246 220 170 / .45); border-radius: 6px; background: rgb(4 4 8 / .55);
 }
 .is-voyage .light i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(#ffe0a0, #f0a83c); transform-origin: left; }
-.is-voyage kbd {
+#ui.is-voyage kbd {
   font: inherit; display: inline-block; min-width: 1.9em; padding: .1em .55em; margin-right: .35em; border: 1px solid rgb(246 233 210 / .5); border-radius: .35em;
 }
 .is-voyage .mouse {
@@ -42,10 +45,17 @@
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; gap: 4px; justify-items: center;
 }
 #ui .voyage-menu[hidden] { display: none; }
+#ui .voyage-menu .list { display: grid; gap: 4px; justify-items: center; }
 #ui .voyage-menu button {
   min-height: 44px; padding: 8px 24px; background: none; border: 0; border-radius: 4px; color: inherit; font: inherit; font-size: 20px; letter-spacing: .05em;
   opacity: .72; cursor: pointer; text-shadow: 0 0 10px #000;
 }
 #ui .voyage-menu button:is(:hover, :focus-visible) { opacity: 1; }
 #ui .voyage-menu button:focus-visible { outline: 1px solid rgb(246 233 210 / .5); }
+#ui .voyage-menu .volumes { display: grid; gap: 2px; margin: 6px 0; font-size: 17px; letter-spacing: .05em; }
+#ui .voyage-menu label { display: flex; align-items: center; justify-content: space-between; gap: 1em; min-height: 34px; opacity: .82; }
+#ui .voyage-menu input { width: 130px; accent-color: #f0b04a; cursor: pointer; }
+#ui .voyage-menu .keys { display: grid; grid-template-columns: auto auto; gap: 5px 12px; margin-top: 16px; padding-top: 16px; border-top: 1px solid rgb(246 233 210 / .2); font-size: 16px; letter-spacing: .03em; }
+#ui .voyage-menu .keys kbd { justify-self: end; margin: 0; text-align: center; opacity: .9; }
+#ui .voyage-menu .keys span { align-self: center; opacity: .82; }
 .is-voyage .rate { position: absolute; right: 14px; top: 10px; font: 12px/1 system-ui, sans-serif; opacity: .6; }

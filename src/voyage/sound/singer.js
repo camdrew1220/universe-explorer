@@ -1,0 +1,77 @@
+// Sings the unfinished song: a voice of wood and breath. One throat for the whole phrase, so that
+// it slides from note to note as a voice does. The notes come from story.js, through the conductor.
+
+import { frequency } from '../../audio/score.js';
+
+/** `singers` are a little apart in pitch, `open` is the highest tone that comes through, `low` how much of an octave below sounds with it. */
+const MANNERS = {
+  far: { singers: 2, open: 780, low: 0.1, breath: 0.05, level: 0.34, swell: 0.22 }, // through the hull of a sleeping ship
+  alive: { singers: 4, open: 2100, low: 0.3, breath: 0.035, level: 0.34, swell: 0.16 },
+  star: { singers: 6, open: 2900, low: 0.6, breath: 0.03, level: 0.5, swell: 0.2 },
+  mine: { singers: 3, open: 1700, low: 0.12, breath: 0.03, level: 0.3, swell: 0.5 },
+  own: { singers: 2, open: 1200, low: 0, breath: 0.02, level: 0.16, swell: 1.2 },
+};
+// The hollow of the ship rings at these heights: [hertz, sharpness, strength].
+const HOLLOW = [[290, 1.4, 1], [520, 2.2, 0.8], [1080, 3.5, 0.42], [2450, 5, 0.12]];
+
+export function createSinger(context, noise) {
+  const glottis = new PeriodicWave(context, { real: new Float32Array(24), imag: new Float32Array(24).map((_, i) => (i ? i ** -1.35 : 0)) });
+
+  /**
+   * @param song `[[note, seconds], ...]` @param low an octave below joins in more @param level
+   * @returns {{ output: GainNode, until: number }} connect `output` to hear it
+   */
+  return function sing({ song, manner, at, level = 1, low = false }) {
+    const how = MANNERS[manner];
+    const output = new GainNode(context, { gain: 1 });
+    const open = new BiquadFilterNode(context, { type: 'lowpass', frequency: how.open, Q: -2 });
+    open.connect(output);
+    const throat = new GainNode(context, { gain: 1 });
+    throat.connect(new GainNode(context, { gain: 0.5 })).connect(open);
+    for (const [hz, Q, strength] of HOLLOW) throat.connect(new BiquadFilterNode(context, { type: 'bandpass', frequency: hz, Q })).connect(new GainNode(context, { gain: strength })).connect(open);
+    const total = song.reduce((sum, [, seconds]) => sum + seconds, 0);
+    const until = at + total;
+
+    // It swells into each note and hardly lets go between them; the last one is held, and left open.
+    const voice = new GainNode(context, { gain: 0 });
+    voice.connect(throat);
+    const loud = how.level * level;
+    let time = at;
+    song.forEach(([, seconds], i) => {
+      const last = i === song.length - 1;
+      const rise = Math.min(how.swell, seconds * 0.4);
+      voice.gain.setTargetAtTime(loud * (last ? 1.05 : i % 2 ? 0.9 : 1), time, rise / 2);
+      if (last) voice.gain.setTargetAtTime(0, time + seconds * 0.62, seconds * 0.12);
+      else voice.gain.setTargetAtTime(loud * 0.62, time + seconds * 0.8, seconds * 0.07);
+      time += seconds;
+    });
+
+    const vibrato = new OscillatorNode(context, { frequency: 4.6 });
+    const depth = new GainNode(context, { gain: 7 });
+    vibrato.connect(depth);
+    const sources = [vibrato];
+    const add = (times, detune, strength, pan) => {
+      const source = new OscillatorNode(context, { type: 'custom', periodicWave: glottis, frequency: frequency(song[0][0]) * times, detune });
+      let when = at;
+      song.forEach(([note, seconds], i) => {
+        if (i) source.frequency.setTargetAtTime(frequency(note) * times, when - 0.03, 0.035);
+        when += seconds;
+      });
+      depth.connect(source.detune);
+      source.connect(new GainNode(context, { gain: strength })).connect(new StereoPannerNode(context, { pan })).connect(voice);
+      sources.push(source);
+    };
+    for (let i = 0; i < how.singers; i++) {
+      const off = how.singers > 1 ? (2 * i) / (how.singers - 1) - 1 : 0;
+      add(1, 9 * off + 2 * Math.sin(i * 5), 1 / Math.sqrt(how.singers), 0.5 * off);
+    }
+    const under = how.low + (low ? 0.3 : 0);
+    if (under) add(0.5, 3, under, 0);
+    const air = new AudioBufferSourceNode(context, { buffer: noise, loop: true });
+    air.connect(new BiquadFilterNode(context, { type: 'bandpass', frequency: 1300, Q: 1.2 })).connect(new GainNode(context, { gain: how.breath })).connect(voice);
+    sources.push(air);
+    for (const source of sources) { source.start(at); source.stop(until + 1.5); }
+    sources[0].onended = () => output.disconnect();
+    return { output, until };
+  };
+}

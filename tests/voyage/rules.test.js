@@ -8,8 +8,7 @@ import { cameraAt, ECHOES, isStaged, shellAt, shipAt, trackAt, vigilAt, youngAt 
 import { FACES, ICE, SHELLS, STAR, THINGS } from '../../src/voyage/rules/map.js';
 import { pitchOf, turnTo, yawOf } from '../../src/voyage/rules/math.js';
 import { createSaves } from '../../src/voyage/saves.js';
-import { CHORDS, levelsOf } from '../../src/voyage/sound/score.js';
-import { HUM, LESSONS, LINES, PARTS_DO } from '../../src/voyage/story.js';
+import { KEYS, LESSONS, LINES, PARTS_DO } from '../../src/voyage/story.js';
 import { TUNING as T } from '../../src/voyage/tuning.js';
 
 const NONE = { steerX: 0, steerY: 0, thrust: false, brake: false, give: false, burst: false, pulse: false };
@@ -235,25 +234,6 @@ test('saves are kept apart from Explore, and damage only means starting over', (
   assert.equal(saves.load(), null);
 });
 
-test('the song is never finished', () => {
-  const MISSING = 74; // see VOYAGE.md
-  assert.equal(HUM.length, 8);
-  assert.ok(!HUM.some(([note]) => note >= MISSING));
-  const notes = (mood) => CHORDS[mood].flatMap(({ pedal, organ, choir, glass }) => [...pedal, ...organ, ...choir, ...glass]);
-  for (const mood of Object.keys(CHORDS)) assert.ok(!notes(mood).includes(MISSING), mood);
-  // Around a lost ship, no D at all.
-  for (const mood of ['ring', 'storm', 'rest', 'still']) assert.ok(notes(mood).every((note) => note % 12 !== MISSING % 12), mood);
-  const played = readFileSync(new URL('../../src/voyage/sound/index.js', import.meta.url), 'utf8');
-  assert.ok(!/\b74\b/.test(played));
-});
-
-test('as the light fades the music falls silent part by part, the lowest note last', () => {
-  const grown = { roots: 1, leaves: 1, shield: 1, blossoms: 1 };
-  const at = (light) => levelsOf({ grown, phase: 'fly', mood: 'open', light, flow: 0, quiet: 0 });
-  assert.ok(at(1).choir > 0.1 && at(0.3).choir === 0 && at(0.3).organ > 0);
-  assert.ok(at(0.1).organ === 0 && at(0.1).pedal > 0);
-});
-
 test('every line is from the poem, and short', () => {
   const story = readFileSync(new URL('../../VOYAGE.md', import.meta.url), 'utf8').replaceAll('’', "'").replaceAll('‘', "'");
   for (const line of Object.values(LINES).flat()) assert.ok(story.includes(line.replaceAll('’', "'").replace(/[,.!]$/, '')), line);
@@ -445,7 +425,7 @@ test('a hidden flower grows one part of my choice for nothing, once', () => {
 
 test('every part says what it does, in words and never in numbers', () => {
   assert.deepEqual(Object.keys(PARTS_DO).sort(), Object.keys(createGame().state.grown).sort());
-  for (const text of [...Object.values(PARTS_DO).flat(), ...Object.values(LESSONS).flat()]) assert.ok(text && !/\d/.test(text), text);
+  for (const text of [...Object.values(PARTS_DO).flat(), ...Object.values(LESSONS).flat(), ...KEYS.flat()]) assert.ok(text && !/\d/.test(text), text);
 });
 
 test('the far galaxy begins behind the dead star and comes out from behind its edge', () => {

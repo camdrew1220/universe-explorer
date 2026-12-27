@@ -93,14 +93,21 @@ try {
     'intro&t=16': () => see('.skip').click(),
     'intro&t=22': () => page.mouse.click(300, 200),
   };
+  const explore = [() => page.keyboard.press('Enter'), () => page.getByRole('button', { name: /^Explore/ }).click()];
   for (const [query, press] of Object.entries(presses)) {
     await open(`paused&title=${query}`);
     assert.equal((await state()).sound, false);
     await press();
     await soundRuns(true);
+    // Then the choice comes, and nothing has begun yet.
+    await step(1);
+    assert.equal((await state()).begun, false, query);
+    assert.ok(await see('.choices').isVisible() && !(await see('.begin').isVisible()) && !(await see('.skip').isVisible()));
+    assert.ok(await see('.choice').first().evaluate((node) => node === document.activeElement), 'Explore has the keyboard');
+    await explore[query.length % 2]();
     assert.equal((await state()).begun, true, query);
     await step(1);
-    assert.ok(!(await see('.begin').isVisible()) && !(await see('.skip').isVisible()), 'the words are gone');
+    assert.ok(!(await see('.begin').isVisible()) && !(await see('.skip').isVisible()) && !(await see('.choices').isVisible()), 'the words are gone');
     await step(5);
     assert.deepEqual(await state(), { phase: 'off', mode: null, begun: false, sound: true, blocked: false, muted: false });
     assert.equal(await page.evaluate(() => explorer.flight.state.speedKmS), 0, 'the key that begins does not fly the ship');
@@ -113,7 +120,22 @@ try {
   assert.equal((await state()).mode, 'cathedral');
   assert.equal(await opacity('.words p'), 1);
   await see('.begin').click();
+  await step(1);
+  // Esc goes back to Begin, a click beside the two does nothing, and the arrows move between them.
+  await page.keyboard.press('Escape');
+  await step(1);
+  assert.deepEqual([await see('.begin').isVisible(), await see('.choices').isVisible()], [true, false]);
+  await page.keyboard.press('Enter');
+  await step(1);
+  await page.mouse.click(300, 60);
+  await step(0.2);
+  assert.deepEqual([(await state()).begun, await see('.choices').isVisible()], [false, true]);
+  await page.keyboard.press('ArrowRight');
+  assert.ok(await see('.choice').last().evaluate((node) => node === document.activeElement));
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Space');
   await step(6);
+  assert.equal((await state()).phase, 'off');
   await page.keyboard.press('h');
   await page.getByRole('button', { name: 'Settings' }).last().click();
   await page.getByRole('button', { name: 'Replay intro' }).click();
@@ -139,22 +161,33 @@ try {
   assert.equal((await state()).phase, 'playing', 'music plays and the scene stays');
 
   // Everything fits, from a phone to a large screen.
-  for (const [width, height] of [[390, 844], [844, 390], [1280, 720], [1728, 1000], [2560, 1300]]) {
+  for (const choosing of [false, true]) for (const [width, height] of [[390, 844], [844, 390], [1280, 720], [1728, 1000], [2560, 1300]]) {
     await page.setViewportSize({ width, height });
+    if (choosing && width === 390) { await see('.begin').click(); await step(1); }
     await step(0.1);
-    const boxes = await page.evaluate(() => ['.words', '.begin', '.truth', '.again', '.sound'].map((selector) => {
+    if (choosing && process.env.OUT) await page.screenshot({ path: `${process.env.OUT}/choice-${width}.png` });
+    const boxes = await page.evaluate((middle) => ['.words', middle, '.truth', '.again', '.sound'].map((selector) => {
       const parts = selector === '.words' ? document.querySelectorAll('#title .word, #title .words p') : document.querySelectorAll(`#title ${selector}`);
       const all = [...parts].map((node) => node.getBoundingClientRect());
       return { left: Math.min(...all.map((b) => b.left)), right: Math.max(...all.map((b) => b.right)), top: Math.min(...all.map((b) => b.top)), bottom: Math.max(...all.map((b) => b.bottom)) };
-    }));
+    }), choosing ? '.choices' : '.begin');
     for (const box of boxes) assert.ok(box.left >= 0 && box.right <= width && box.top >= 0 && box.bottom <= height, `fits at ${width}x${height}`);
     const overlap = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
     boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => assert.ok(!overlap(a, b), `nothing overlaps at ${width}x${height}`)));
   }
-  await page.keyboard.press('Space');
-  await step(4);
-  assert.equal((await state()).phase, 'off');
-  assert.deepEqual(problems, []);
+
+  // Voyage is a page of its own: the title fades to black and it opens.
+  assert.equal(await page.evaluate(() => typeof voyage), 'undefined');
+  await page.setViewportSize({ width: 640, height: 360 });
+  await page.getByRole('button', { name: /^Voyage/ }).click();
+  await step(1);
+  assert.equal((await state()).begun, false);
+  await step(1);
+  await page.waitForFunction(() => location.search === '?voyage' && globalThis.voyage?.ready, null, { timeout: 90000 });
+  assert.equal(await page.evaluate(() => typeof explorer), 'undefined');
+  assert.equal(await page.evaluate(() => voyage.state.phase), 'husk');
+  // Voyage has shaders of its own to prepare, and software graphics cannot do that in the background.
+  assert.deepEqual(problems.filter((text) => !text.includes('KHR_parallel_shader_compile')), []);
   console.log('PASS title text');
 } finally {
   await close();
