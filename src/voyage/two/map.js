@@ -73,7 +73,8 @@ export const THINGS = Object.freeze([
 
   { id: 'center-heart', kind: 'gather', place: 'center', position: CENTER.center },
 ].map((thing) => Object.freeze({ stock: thing.kind === 'shelter' ? 1 : 0, ...thing })));
-const at = (id) => THINGS.find((thing) => thing.id === id).position;
+/** Where a thing is. */
+export const at = (id) => THINGS.find((thing) => thing.id === id).position;
 
 /** Which way each arch stands, as a yaw: it frames the way on. */
 export const FACES = Object.freeze(Object.fromEntries(Object.entries({
@@ -113,8 +114,8 @@ export const PILLARS = Object.freeze((() => {
     });
 })());
 
-/** The sleeping seeds that the pink star woke, measured from it. They stand on the stump of a pillar. */
-export const NEST = Object.freeze([[-92, -52, 118, 5.2], [-62, -55, 142, 4.4], [-118, -56, 148, 4.7], [-88, -57, 172, 4]].map(([x, y, z, size], i) => Object.freeze({ x, y, z, size, turn: i * 1.7, lean: 0.12 })));
+/** The sleeping seeds that the pink star woke, measured from it: they lie behind it, away from the dark, as The Small One once did. */
+export const NEST = Object.freeze([[-46, -58, -104, 5.4], [-12, -62, -122, 4.6], [-78, -61, -128, 4.8], [-38, -64, -150, 4.2], [8, -65, -156, 3.8]].map(([x, y, z, size], i) => Object.freeze({ x, y, z, size, turn: i * 1.7, lean: 0.12 })));
 
 /** Where the two stars are, `turned` radians after their first place. */
 export const twinAt = (which, turned) => {

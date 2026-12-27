@@ -1,0 +1,377 @@
+// The rules of Chapter 2: sailing, stars that tug, slow time, the two lights to fly with, and when
+// each ship remembers. No Three.js, sound or page here. Everything it shares with Chapter 1 is in
+// rules/core.js; `createGame` returns the same as the one in rules/game.js, and takes the same input.
+
+import { addScaled, distance, length, normalize, scale, sub, vec } from '../../core/vec3.js';
+import { TUNING as T } from '../tuning.js';
+import { createCore, inSteps, KEEP } from '../rules/core.js';
+import { between, trackAt } from '../rules/echoes.js';
+import { fly } from '../rules/flight.js';
+import { canStrengthen } from '../rules/growth.js';
+import { PARTS } from '../rules/map.js';
+import { clamp, facing, nearestOn, pitchOf, smooth, toward, turnTo, yawOf } from '../rules/math.js';
+import { at, CENTER, CENTERS, FACES, FIRST, GROWS, MOTES, OPEN, PILLARS, PLACES, REACH, SLOW, SOLID, STARTS, STAY, THINGS, twinAt, TWINS } from './map.js';
+import { freshSail, freshSwing, pull, sail, starsOf } from './sail.js';
+import { beforeOf, TALES } from './tales.js';
+import { goalOf, leadOn, lightsAt, nextStep } from './path.js';
+
+const MINE = [...KEEP, 'gone', 'sawGone', 'turned', 'arrived'];
+/** The ship of whoever has not played Chapter 1. */
+const WELL_GROWN = Object.freeze({ roots: 2, leaves: 2, shield: 2, blossoms: 2 });
+const OLD_LESSONS = ['fly', 'steer', 'give', 'slow', 'wake', 'flowers', 'strengthen', 'pick', 'burst', 'pulse', 'seek', 'gift'];
+
+/**
+ * @param save a chapter to go on with @param start a place to start at, for testing
+ * @param before what Chapter 1 left: `{ grown, seen }`, or null for somebody who has not played it
+ */
+export function createGame({ save = null, start = null, before = null, seed = 2718 } = {}) {
+  const openDone = ({ done }) => OPEN.every((place) => done[place]);
+  const g = createCore({
+    things: THINGS, motes: MOTES, faces: FACES, centers: CENTERS, reach: REACH, first: FIRST, firstPlace: 'shore',
+    finished: ({ done }) => Boolean(done.stay), // nothing sleeps after that
+    size: ({ done }) => (done.stay ? T.grownSize.whole : T.grownSize.first + T.grownSize.each * OPEN.filter((place) => done[place]).length),
+    goal: () => goalOf(state),
+    isReady(_, entry, now) {
+      if (entry.kind === 'dead') return !now.awake && !g.isHeld();
+      if (entry.kind === 'gather') return false;
+      if (entry.kind === 'elder' && !openDone(state)) return false;
+      if (entry.kind === 'soul' && now.awake) return !g.isHeld() && !state.rest.at; // it can be remembered again
+      return undefined;
+    },
+    woke(_, entry) {
+      if (entry.kind === 'soul' || entry.kind === 'elder') remember(entry.id);
+      if (entry.kind === 'memory') { lesson('follow'); state.dance = { u: 0, position: lightsAt(0, state.turned), far: 0 }; emit('dance', { id: entry.id }); }
+      if (entry.kind === 'dead') emit('glimpse', { id: entry.id, position: entry.position });
+      if (entry.id === 'shore-shelter' && !before && !save) lesson('burst');
+    },
+    again: (_, entry) => remember(entry.id),
+    waitsFor: () => null,
+    passOn() {},
+    drain: (_, base) => base,
+    isFarOut: (position) => distance(position, vec(0, 0, -4700)) > T.light.farOut,
+  }, { seed });
+  const { state, ship, byId, emit, thing, capacity, spend, setPhase, line, lesson, learned, settle, push } = g;
+  Object.assign(state, {
+    phase: 'arriving', // then 'fly', 'dormant', 'leaving' and 'end'
+    done: Object.fromEntries(PLACES.map((place) => [place, false])),
+    paired: { glow: 0 }, // my two pale flowers are always there now
+    arrived: false,
+    gone: 0, // how much of the crown of stars has gone out, 0 to 1
+    sawGone: false,
+    turned: 0.6, // how far the two stars have gone around each other
+    dance: null, // { u, position, far }: the two lights
+    waves: [], // of heat: { from, radius, met }
+    nextWave: 3,
+    sail: freshSail(),
+    swing: freshSwing(),
+    slow: { fast: 1, depth: 0, turned: 0 }, // how many times faster all else goes, and how far the sky has turned
+    visited: false, // was I deep in slow time?
+  });
+  state.grown = { ...(before?.grown ?? WELL_GROWN) };
+  for (const part of PARTS) state.grown[part] = clamp(state.grown[part] ?? 0, 1, T.growth.most);
+  Object.assign(state.seen.lines, before?.seen?.lines ?? {});
+  for (const id of before ? OLD_LESSONS : []) state.seen.lessons[id] = 'learned';
+  state.light = capacity() * 0.8;
+  ship.position = { ...FIRST, z: FIRST.z + 420 };
+
+  // Moments -----------------------------------------------------------------------------------
+  function remember(id) {
+    const tale = TALES[id];
+    state.echo = { id, seconds: -(beforeOf(tale) + T.recall.lead), first: !state.done[byId.get(id)?.place], tale: true };
+    state.give.spent = true;
+    emit('echo', { id });
+  }
+
+  function finish(place) {
+    if (state.done[place]) return;
+    state.done[place] = true;
+    let part = GROWS[place];
+    if (place === 'stay') { // all the light it was saving
+      for (const each of PARTS) state.grown[each] = T.growth.most;
+      state.growing = { part: 'whole', seconds: 0, length: T.growth.seconds + 1, level: T.growth.most };
+      emit('grow', { part: 'whole', level: T.growth.most, big: true });
+    } else if (part) {
+      if (state.grown[part] >= T.growth.most) part = PARTS.find((each) => canStrengthen(state, each));
+      if (part) g.grow(part, T.growth.seconds);
+    }
+    state.light = Math.max(state.light, capacity());
+    emit('finished', { place });
+    emit('save');
+  }
+
+  const AFTER = { nursery: 'nursery', twins: 'twins', stay: 'stay' }; // the poem's line, once its scene is over
+  function tell(dt, input) {
+    const { echo } = state;
+    const tale = TALES[echo.id];
+    const last = echo.seconds;
+    echo.seconds += dt;
+    const now = echo.seconds;
+    for (const cue of tale.cues) if (cue.at > last && cue.at <= now) emit('cue', { id: echo.id, ...cue });
+    if (tale.recall && last < -tale.hold && now >= -tale.hold) emit('cue', { id: echo.id, cue: 'melts' });
+    if (tale.line && last < tale.line.at && now >= tale.line.at) line(tale.line.id);
+    if (tale.crown && now > 0 && now < tale.seconds && tale.sky) state.gone = 1;
+    if (tale.pair) state.paired.glow = now > 0 ? trackAt(tale.pair, now) : 0;
+    if (tale.mine && now >= tale.mine.from && now < tale.seconds) {
+      const { x, y, z, turn } = between(tale.mine.moments, now);
+      const { position } = byId.get(echo.id);
+      ship.position = { x: position.x + x, y: position.y + y, z: position.z + z };
+      Object.assign(ship, { velocity: vec(), yaw: Math.PI + (turn * Math.PI) / 180, pitch: 0, roll: 0, yawRate: 0, pitchRate: 0, thrust: 0 });
+      // It looks at the one it is with.
+      const to = sub(position, ship.position);
+      if (turn === 180 || echo.id === 'slow-ship') { ship.yaw = yawOf(to); ship.pitch = clamp(pitchOf(to), -0.3, 0.3); }
+    }
+    if (now < tale.seconds && !(!echo.first && now > -beforeOf(tale) + 1 && input.thrust)) return;
+    state.echo = null;
+    state.paired.glow = 0;
+    emit('echoed', { id: echo.id });
+    if (tale.sky) { state.sawGone = true; state.gone = 1; line('slow'); emit('save'); return; }
+    if (tale.ends) {
+      const fresh = !state.done[tale.ends];
+      finish(tale.ends);
+      if (fresh && AFTER[tale.ends]) line(AFTER[tale.ends]);
+      if (tale.ends === 'center' && fresh) lesson('turn');
+    }
+  }
+
+  // Places --------------------------------------------------------------------------------------
+  let stars = starsOf(state);
+  function feel(dt) {
+    const { weather, slow } = state;
+    const p = ship.position;
+    let place = 'shore';
+    let nearest = Infinity;
+    for (const id of Object.keys(CENTERS)) {
+      const share = distance(p, CENTERS[id]) / REACH[id];
+      if (share < 1 && share < nearest) { nearest = share; place = id; }
+    }
+    if (nearest < 1 && place !== state.place) { state.place = place; emit('place', { place }); }
+    state.inPlace = nearest < 1 ? place : null;
+    if (!state.echo) g.nameArea(state.inPlace, nearest);
+    if (state.echo?.id !== 'twins-memory') state.turned += (dt * Math.PI * 2) / TWINS.seconds;
+    stars = starsOf(state);
+    weather.wind = state.echo || state.growing ? vec() : pull(state, dt, stars, emit);
+    const hot = Math.min(...[0, 1].map((which) => distance(p, twinAt(which, state.turned)) / TWINS.radii[which]));
+    weather.heat = 0.8 * (1 - smooth(1.5, 2.6, hot));
+
+    // Time.
+    const far = distance(p, SLOW.center);
+    slow.depth = 1 - smooth(T.slow.to, T.slow.from, far);
+    slow.fast = 1 + (T.slow.most - 1) * slow.depth ** 3.2;
+    slow.turned += state.echo ? 0 : dt * T.slow.wheel * slow.fast;
+    if (state.done.slow && !state.sawGone && far > T.slow.outside && state.phase === 'fly' && !g.isHeld() && !state.rest.at) remember('slow-after');
+
+    // Until their time has come, a wind out of the last two places turns the ship away.
+    for (const [id, open] of [['stay', openDone(state)], ['center', state.done.stay]]) {
+      if (open) continue;
+      const from = sub(p, CENTERS[id]);
+      const out = 1 - smooth(REACH[id] * 0.75, REACH[id] * 1.15, length(from));
+      if (out > 0) weather.wind = addScaled(weather.wind, normalize(from), out * T.star.windOut);
+    }
+    if (state.done.stay && !state.done.center && !g.isHeld() && distance(p, CENTER.center) < 470) { emit('heart'); remember('center-heart'); }
+  }
+
+  /** The two lights, and the heat that comes out of both stars in waves. */
+  function dance(dt) {
+    const W = T.twins;
+    const near = distance(ship.position, TWINS.center) < TWINS.reach;
+    const step = state.dance && state.dance.far < W.step && !state.echo;
+    if (state.dance && !state.done.twins && !state.echo) {
+      leadOn(state, dt);
+      if (step) state.light = Math.min(capacity(), state.light + W.fills * dt);
+      if (state.dance.u > 0.3) learned('follow');
+      if (state.dance.u >= 2) { state.dance = { ...state.dance, over: true }; remember('twins-memory'); }
+    }
+    state.nextWave -= dt;
+    if (state.nextWave <= 0 && near && !g.isHeld()) {
+      const from = state.lastWave = state.lastWave ? 0 : 1;
+      state.waves.push({ from, radius: TWINS.radii[from], met: false });
+      emit('heatWave', { position: twinAt(from, state.turned) });
+      state.nextWave = W.every;
+    }
+    for (const wave of state.waves) {
+      wave.radius += W.wave * dt;
+      const center = twinAt(wave.from, state.turned);
+      const away = sub(ship.position, center);
+      const far = length(away);
+      if (wave.met || g.isHeld() || wave.radius < far) continue;
+      wave.met = true;
+      if (far > W.dies) continue;
+      const strong = 1 - far / W.dies;
+      if (step || state.rest.at) { emit('heatHit', { hit: false }); continue; }
+      spend(W.cost * strong * (1 - T.shield.heat[state.grown.shield]) * g.mercy());
+      ship.velocity = addScaled(ship.velocity, away, (W.push * strong) / Math.max(1, far));
+      emit('heatHit', { hit: true, force: strong });
+    }
+    state.waves = state.waves.filter(({ radius }) => radius < W.dies);
+  }
+
+  /** Out of everything solid, and never into the black hole. */
+  function bump() {
+    for (const { center, radius } of SOLID) push(center, radius);
+    for (const which of [0, 1]) push(twinAt(which, state.turned), TWINS.radii[which] + 14);
+    if (state.place === 'nursery') for (const { foot, tip, radius } of PILLARS) push(nearestOn(foot, tip, ship.position), radius * 0.86);
+    const away = sub(ship.position, SLOW.center);
+    const far = length(away);
+    if (far < SLOW.floor * 1.35) { // space itself flows around it: nothing hard, only no way down
+      const out = scale(away, 1 / Math.max(1, far));
+      const down = -(ship.velocity.x * out.x + ship.velocity.y * out.y + ship.velocity.z * out.z);
+      const near = 1 - smooth(SLOW.floor, SLOW.floor * 1.35, far);
+      if (down > 0) ship.velocity = addScaled(ship.velocity, out, down * near);
+      if (far < SLOW.floor) ship.position = addScaled(SLOW.center, out, SLOW.floor);
+    }
+    if (state.done.stay && !state.echo) push(STAY.center, 40);
+  }
+
+  // One step --------------------------------------------------------------------------------------
+  function once(dt, input) {
+    state.time += dt;
+    state.since += dt;
+    if (state.phase !== 'end') state.played += dt;
+    if (state.phase === 'dormant') { g.dormant(dt); return; }
+    if (state.phase === 'arriving') { arrive(dt, input); return; }
+    if (state.phase === 'leaving' || state.phase === 'end') { depart(dt); return; }
+
+    feel(dt);
+    const resting = g.rest(dt, input);
+    const held = g.isHeld();
+    const carry = sail(state, dt, stars, { held });
+    fly(state, held ? { ...input, thrust: false, brake: true, ...watch() } : input, dt, { resting, wind: state.weather.wind, carry: held ? null : carry });
+    if (ship.thrust > 0.5) learned('fly');
+    if (Math.abs(ship.yawRate) + Math.abs(ship.pitchRate) > 0.5) state.steered = (state.steered ?? 0) + dt;
+    if (state.steered > 0.8) learned('steer');
+    if (input.burst && !held && g.startBurst()) learned('burst');
+    if (input.pulse && !held && g.startPulse()) learned('pulse');
+    if (!held && !resting) state.light = Math.min(capacity(), state.light + T.sail.fills * state.sail.power * dt);
+    teach();
+    g.giveLight(dt, input);
+    g.gatherMotes(dt);
+    if (!state.echo) bump();
+    g.tickThings(dt);
+    g.tickPulse(dt);
+    g.remind(dt);
+    dance(dt);
+    if (state.echo) tell(dt, input);
+    g.tickGrowing(dt);
+    g.useLight(dt);
+    g.feelFull();
+    g.moveGleam(dt);
+    if (state.done.center && !g.isHeld() && state.phase === 'fly' && distance(ship.position, CENTER.center) > T.leaving.from) leave();
+  }
+
+  function teach() {
+    const { lessons } = state.seen;
+    if (state.sail.light > 0.4 && state.time > 14 && lessons.steer !== 'shown' && lessons.fly !== 'shown') lesson('sail');
+    if (state.sail.good > T.sail.learned) learned('sail');
+    if (state.inPlace === 'twins' && state.dance && lessons.follow === 'learned') lesson('swing');
+    if (state.swing.charge > 0.75 || state.done.twins) learned('swing');
+    if (state.give.target && state.light > 12) lesson('give');
+    if (lessons.burst === 'learned' && !before && !lessons.pulse && state.things['shore-shelter'].awake) lesson('pulse');
+    if (state.done.center && Math.abs(turnTo(ship.yaw, Math.PI)) < 0.7) learned('turn');
+  }
+
+  /** Steering while the ship is held: it turns to look at the one that remembers, or back at the sky. */
+  function watch() {
+    if (!state.echo) return { steerX: 0, steerY: 0 };
+    const to = byId.get(state.echo.id)?.position ?? at('slow-ship');
+    const away = sub(to, ship.position);
+    return { steerX: clamp(-turnTo(ship.yaw, yawOf(away)) * T.echo.turn, -1, 1), steerY: clamp((pitchOf(away) - ship.pitch) * T.echo.turn, -1, 1) };
+  }
+
+  /** Out of the dark, toward the lights. */
+  function arrive(dt, input) {
+    const A = T.arriving;
+    ship.position.z += (FIRST.z - ship.position.z) * toward(dt, 0.55);
+    ship.position.y += (FIRST.y - ship.position.y) * toward(dt, 0.55);
+    ship.speed = 40 * (1 - smooth(3, A.seconds, state.since));
+    ship.velocity = vec(0, 0, -ship.speed);
+    ship.thrust = 0.6 * (1 - smooth(4, A.seconds, state.since));
+    if (state.since > A.line) line('shore');
+    if (state.since < A.seconds && !(state.since > 2.5 && input.thrust)) return;
+    state.arrived = true;
+    setPhase('fly');
+    if (!before) { lesson('fly'); lesson('steer'); }
+    emit('save');
+  }
+
+  function leave() {
+    setPhase('leaving');
+    emit('save');
+  }
+  /** Out of the galaxy again, toward the dark and past it. */
+  function depart(dt) {
+    const L = T.leaving;
+    state.give.on = false;
+    state.give.flow = Math.max(0, state.give.flow - dt);
+    state.gleam.strength *= Math.exp(-dt * 1.5);
+    state.weather.heat = 0;
+    state.sail.open += (1 - state.sail.open) * toward(dt, 0.8); // all sails set
+    const k = toward(dt, 0.7);
+    ship.yaw += turnTo(ship.yaw, Math.PI) * k;
+    ship.pitch += (0.04 - ship.pitch) * k;
+    ship.roll += (0 - ship.roll) * k;
+    ship.yawRate = ship.pitchRate = 0;
+    ship.velocity = addScaled(scale(ship.velocity, Math.exp(-dt * 0.35)), facing(ship.yaw, ship.pitch), dt * L.push);
+    ship.position = addScaled(ship.position, ship.velocity, dt);
+    ship.speed = length(ship.velocity);
+    ship.thrust += (0.7 - ship.thrust) * toward(dt, 1);
+    if (state.phase === 'leaving') {
+      if (state.since > L.line) line('leave');
+      if (state.since > L.seconds) { setPhase('end'); emit('save'); }
+    } else if (state.since > T.finale.flies && !state.over) { state.over = true; emit('over'); }
+  }
+
+  // Loading -----------------------------------------------------------------------------------------
+  if (save) {
+    g.restore(save, MINE);
+    const ends = { 'nursery-star': 'nursery', 'twins-memory': null, 'slow-ship': 'slow', 'stay-ship': 'stay' };
+    for (const [id, place] of Object.entries(ends)) if (place && thing(id).awake) state.done[place] = true; // left in the middle of its scene
+    if (thing('twins-memory').awake && !state.done.twins) Object.assign(thing('twins-memory'), { awake: false, given: 0 });
+    if (state.done.stay) for (const part of PARTS) state.grown[part] = T.growth.most;
+    if (state.done.center) { state.done.center = false; state.seen.lines.leave = undefined; } // the end is seen as a whole
+    if (state.arrived) {
+      state.phase = 'fly';
+      if (state.safe) settle(state.safe); else ship.position = { ...FIRST };
+      state.light = Math.max(state.light, capacity() * 0.4);
+    }
+  }
+  if (start) {
+    for (const id of [...OLD_LESSONS, 'fly', 'steer']) state.seen.lessons[id] = 'learned';
+    if (start !== 'shore') {
+      state.phase = 'fly';
+      state.seen.lines.shore = true;
+      thing('shore-shelter').awake = thing('shore-1').awake = true;
+      const wake = (place) => { state.done[place] = true; for (const { id, place: where, kind } of THINGS) if (where === place && kind !== 'blossom') thing(id).awake = true; };
+      if (start === 'stay' || start === 'center') { for (const place of OPEN) wake(place); state.gone = 1; state.sawGone = true; }
+      if (start === 'center') { wake('stay'); for (const part of PARTS) state.grown[part] = T.growth.most; }
+      const target = at(STARTS[start]);
+      const from = start === 'center' ? vec(0, 0.02, 1) : normalize({ ...sub(at('shore-shelter'), target), y: 0 });
+      state.safe = start === 'center' ? 'stay-shelter' : 'shore-shelter';
+      ship.position = addScaled(target, from, start === 'center' ? 900 : 330);
+      ship.velocity = vec();
+      ship.yaw = yawOf(scale(from, -1));
+      ship.pitch = 0;
+      state.place = byId.get(STARTS[start]).place;
+      state.gleam.direction = scale(from, -1);
+      state.light = capacity();
+    }
+  }
+
+  return {
+    chapter: 2,
+    state,
+    events: g.events,
+    things: byId,
+    isReady: (id) => g.isReady(byId.get(id)),
+    isFinished: g.finished,
+    capacity,
+    size: g.size,
+    nextStep: (place) => nextStep(state, place),
+    isOver: () => state.phase === 'end',
+    step: inSteps(once),
+    save() {
+      const kept = g.keep(MINE);
+      kept.ended = state.phase === 'end';
+      return kept;
+    },
+  };
+}

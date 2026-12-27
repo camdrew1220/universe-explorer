@@ -69,6 +69,12 @@ export const TUNING = {
     garden: { needs: 30, range: 115, returns: 12, glow: 170 },
     seed: { needs: 12, range: 70, returns: 0, glow: 60 },
     star: { needs: 96, range: 1290, returns: 0, glow: 0 },
+    // Chapter 2
+    dead: { needs: 8, range: 165, returns: 0, glow: 0 }, // a burned-out star
+    memory: { needs: 10, range: 150, returns: 0, glow: 0 }, // the two lights to fly with
+    soul: { needs: 18, range: 210, returns: 4, glow: 200 },
+    elder: { needs: 46, range: 270, returns: 0, glow: 0 },
+    gather: { needs: 1, range: 0, returns: 0, glow: 0 },
   },
 
   rest: {
@@ -173,6 +179,62 @@ export const TUNING = {
 
   /** When nothing has been woken for a while, a few sparks fly ahead to show the way. */
   guide: { after: 14, every: 8, seconds: 3.6, speed: 85 },
+
+  // Chapter 2 ------------------------------------------------------------------------------------
+
+  /** Starlight in open leaves. How strong it is falls from 1 near a star to 0 at the edge of its light. */
+  sail: {
+    speed: 1.15, // with all of it, straight away from the star, top speed is so many times higher
+    push: 0.92, // share of that speed it reaches without W
+    takes: 0.55, // how quickly the light takes hold: like a gust that fills a sail
+    across: 0.62, // what is left flying across the light
+    against: 0.4, // how far into the light the leaves still catch some; beyond it they flutter
+    slows: 0.3, // top speed lost flying straight into full light
+    fills: 2.4, // light a second that full leaves gather
+    eases: 2.2, // how quickly the leaves open and close
+    learned: 2.5, // seconds of good sailing until the words about it go away
+  },
+  /** Every star and the black hole tug, and swinging around one gives speed. */
+  pull: {
+    strength: 21, // meters a second, each second, at `near` times its radius
+    near: 1.8,
+    most: 26,
+    swing: 2.4, // radians around one for a full swing
+    reach: 5.2, // times its radius: how near counts as around it
+    speed: 0.95, // what a full swing adds to top speed
+    lasts: 6.5, // seconds it takes to fade
+    steady: 0.75, // it fades more slowly while still going around
+  },
+  /** Time near the black hole. */
+  slow: {
+    from: 1250, // meters from it where time begins to slow
+    to: 330, // and where it is slowest: where The One Who Wanted to Know is
+    most: 420, // how many times faster everything outside goes then
+    wheel: 0.0016, // radians a second the sky turns out here
+    outside: 640, // so far out again, it shows which stars are gone
+  },
+  twins: {
+    speed: 74, // of the two lights
+    ahead: 46, // meters they keep in front of me
+    waits: 210, // and farther than this they wait
+    step: 125, // so near I fly in step with them: heat does no harm, and light comes back
+    fills: 3,
+    every: 7.5, // seconds between two waves of heat
+    wave: 135, // meters a second
+    dies: 760, // meters from the star where a wave is gone
+    cost: 9,
+    push: 30,
+  },
+  /** How large my ship is in Chapter 2: as it begins, for each place done, and with all the light of The One Who Stayed. */
+  grownSize: { first: 1, each: 0.04, whole: 1.42 },
+  /** A burned-out star that I give light shows the ship it was, for a heartbeat. */
+  glimpse: { seconds: 3.4 },
+  /** A ship returns: seconds of the earlier scene, of melting into the one here, and of looking at it. */
+  recall: { lead: 1.1, melt: 1.7, blink: 0.45 },
+  arriving: { seconds: 9, line: 2.5 },
+  leaving: { from: 640, seconds: 27, line: 5, turns: [1, 9], push: 26, most: 85 },
+  /** The short look back for whoever has not played Chapter 1: seconds each scene melts into the next. */
+  back: { melt: 1.1 },
 
   camera: {
     back: 15.5, // behind the ship, times its size

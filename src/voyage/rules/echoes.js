@@ -15,11 +15,11 @@ import { mix, smooth } from './math.js';
 import { SHELLS } from './map.js';
 
 /** A list of moments. Each says only what is new; the rest stays as it was. */
-function moments(first, ...rest) {
+export function moments(first, ...rest) {
   let last = { x: 0, y: 0, z: 0, turn: 0, lean: 0, spread: 0.1, lit: 1, open: 1, light: 1, frost: 0, burn: 0, ember: 0, ...first };
   return Object.freeze([last, ...rest.map((next) => (last = { ...last, ...next }))].map(Object.freeze));
 }
-const shot = (at, eye, look, cut = false) => Object.freeze({ at, ex: eye[0], ey: eye[1], ez: eye[2], lx: look[0], ly: look[1], lz: look[2], cut });
+export const shot = (at, eye, look, cut = false) => Object.freeze({ at, ex: eye[0], ey: eye[1], ez: eye[2], lx: look[0], ly: look[1], lz: look[2], cut });
 
 // The garden. One shell after another opens in the first light, and a young ship comes out of each.
 const FIRST = 5;
@@ -172,9 +172,9 @@ export const ECHOES = Object.freeze({
   }),
 });
 
-const ease = (t) => t * t * (3 - 2 * t);
+export const ease = (t) => t * t * (3 - 2 * t);
 /** Everything about a list of moments at one second, eased between them. */
-function between(list, seconds) {
+export function between(list, seconds) {
   const next = list.findIndex(({ at }) => at > seconds);
   if (next === 0) return list[0];
   if (next < 0) return list.at(-1);
