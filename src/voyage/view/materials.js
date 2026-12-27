@@ -125,10 +125,10 @@ export function petalMaterial() {
     vertexShader: `
       attribute float petal, spin;
       attribute vec4 bloom; // rgb of its light, and how far it is open
-      varying float vPetal, vOpen;
+      varying float vPetal, vOpen, vAcross;
       varying vec3 vLight, vNormalAt, vViewAt;
       void main() {
-        vPetal = petal; vLight = bloom.rgb; vOpen = bloom.a;
+        vAcross = position.y; vPetal = petal; vLight = bloom.rgb; vOpen = bloom.a;
         // Fold each petal up around the heart as it closes, more toward the tip.
         float fold = mix(1.45, 0.28, bloom.a) + petal * mix(0.35, -0.25, bloom.a);
         vec3 p = vec3(cos(fold) * position.x, position.y * mix(0.8, 1.0, bloom.a), sin(fold) * position.x + position.z * bloom.a);
@@ -143,17 +143,21 @@ export function petalMaterial() {
           vec4 at = modelViewMatrix * vec4(p, 1.0);
           n = mat3(modelViewMatrix) * n;
         #endif
-        vNormalAt = normalize(n); vViewAt = normalize(-at.xyz);
+        vNormalAt = normalize(n); vViewAt = -at.xyz;
         gl_Position = projectionMatrix * at;
       }`,
     fragmentShader: `
-      varying float vPetal, vOpen;
+      varying float vPetal, vOpen, vAcross;
       varying vec3 vLight, vNormalAt, vViewAt;
       void main() {
         float heart = exp(-vPetal * vPetal * 14.0);
         float vein = 0.8 + 0.2 * cos(vPetal * 24.0);
         float edge = 1.0 - abs(dot(normalize(vNormalAt), normalize(vViewAt)));
         vec3 c = vLight * (0.34 + 0.5 * vPetal * vein + 0.7 * edge * edge) + vLight * heart * 2.6;
+        // From near by it is a flower and no longer a lamp: fine veins, folds in shade, light only where it is thin.
+        float near = smoothstep(150.0, 25.0, length(vViewAt));
+        float ribs = 0.5 + 0.5 * cos(vAcross * 90.0 / (0.35 + vPetal)), fold = 0.5 + 0.5 * cos(vAcross * 14.0);
+        c *= mix(1.0, (0.1 + 0.34 * vPetal * vPetal + 0.2 * edge) * (0.55 + 0.45 * ribs) * (0.6 + 0.4 * fold) + 0.3 * heart, near);
         c += vec3(0.012, 0.014, 0.02);
         gl_FragColor = vec4(c, 1.0);
       }`,
