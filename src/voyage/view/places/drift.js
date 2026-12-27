@@ -8,10 +8,11 @@ import { createRandom } from '../../rules/math.js';
 import { cragGeometry } from './forms.js';
 import { stoneMaterial } from './grown.js';
 
-const WAYS = [[HUSK, RING], [HUSK, STORM], [HUSK, MOON], [RING, MOON], [RING, STORM], [MOON, STORM], [RING, STAR], [MOON, STAR]];
-const WORLDS = [[HUSK, 420], [RING, 1350], [STORM, 1650], [MOON, 700], [STAR, 1500]]; // nothing drifts nearer to them than this
+// Not from the Husk to the storm: there the star over its clouds is all I should see.
+const WAYS = [[HUSK, RING], [HUSK, MOON], [RING, MOON], [RING, STORM], [MOON, STORM], [RING, STAR], [MOON, STAR]];
+const WORLDS = [[HUSK, 850], [RING, 1350], [STORM, 1650], [MOON, 700], [STAR, 1500]]; // nothing drifts nearer to them than this
 const SWARMS = 4; // on each way
-const EACH = 13; // stones in a swarm
+const EACH = 11; // stones in a swarm
 const SHAPES = 4;
 const DRAWN_WITHIN = 2200;
 const three = ({ x, y, z }) => new THREE.Vector3(x, y, z);
@@ -28,7 +29,7 @@ function scatter() {
       const aside = spread().cross(along).normalize();
       const middle = a.clone().lerp(b, 0.14 + (0.72 * (s + 0.2 + 0.6 * random())) / SWARMS).addScaledVector(aside, 130 + 150 * random());
       for (let i = 0; i < EACH; i++) {
-        const size = 2.5 + 26 * random() ** 4;
+        const size = 4 + 26 * random() ** 4;
         const base = middle.clone().add(spread().multiplyScalar(230));
         const line = base.clone().sub(a);
         const off = line.addScaledVector(along, -line.dot(along));
@@ -54,9 +55,11 @@ export function createDrift() {
   const away = new THREE.Vector3();
   const turn = new THREE.Quaternion();
   const size = new THREE.Vector3();
+  let left = 1; // the last look back is at the worlds alone
   return {
     object,
-    update({ state, camera, reducedMotion }, time) {
+    update({ state, camera, reducedMotion, dt }, time) {
+      left = Math.max(0, Math.min(1, left + (state.phase === 'dark' || state.phase === 'end' ? -dt / 6 : dt)));
       const ship = state.ship.position;
       const counts = meshes.map(() => 0);
       stones.forEach((stone, i) => {
@@ -68,7 +71,7 @@ export function createDrift() {
         if (away.lengthSq() < clear * clear) at.copy(ship).add(away.setLength(clear));
         turn.setFromAxisAngle(stone.axis, stone.turn + (reducedMotion ? 0 : time * stone.speed));
         // They come out of the dark small, so that none appears all at once.
-        size.copy(stone.wide).multiplyScalar(stone.size * Math.min(1, (DRAWN_WITHIN - far) / 500));
+        size.copy(stone.wide).multiplyScalar(stone.size * left * Math.min(1, (DRAWN_WITHIN - far) / 500) + 1e-5);
         meshes[i % SHAPES].setMatrixAt(counts[i % SHAPES]++, matrix.compose(at, turn, size));
       });
       meshes.forEach((mesh, i) => { mesh.count = counts[i]; mesh.visible = counts[i] > 0; mesh.instanceMatrix.needsUpdate = true; });

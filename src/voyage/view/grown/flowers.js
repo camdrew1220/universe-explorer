@@ -104,7 +104,7 @@ export function createFlowers(list, level, rgb, { halo = 1, order = null, detail
           at = instanceMatrix * at; n = mat3(instanceMatrix) * n;
         #endif
         at = modelViewMatrix * at;
-        vBig = smoothstep(9.0, 2.5, length(at.xyz) / (spot.w * length(modelViewMatrix[0].xyz)));
+        vBig = smoothstep(15.0, 4.0, length(at.xyz) / (spot.w * length(modelViewMatrix[0].xyz)));
         vN = normalize(mat3(modelViewMatrix) * n); vV = normalize(-at.xyz);
         gl_Position = projectionMatrix * at;
       }`,
@@ -133,7 +133,7 @@ export function createFlowers(list, level, rgb, { halo = 1, order = null, detail
             float veins = pow(0.5 + 0.5 * cos(fan * 6.2832), 10.0) * smoothstep(1.0, 0.75, t);
             float folds = 0.5 + 0.5 * cos(vPetal.x * 7.5 + 1.4 * sin(t * 4.0));
             float rim = smoothstep(0.78, 1.0, max(abs(vPetal.x), t));
-            c = mix(c, c * (0.14 + 0.42 * folds * folds + 0.34 * t * t) * (1.0 - 0.45 * veins) + rich * (0.22 * pow(1.0 - facing, 2.0) + 0.3 * rim) + warm * 0.5 * exp(-t * 7.0), vBig);
+            c = mix(c, c * (0.12 + 0.46 * folds * folds) * mix(1.5, 0.42, smoothstep(0.05, 0.9, t)) * (1.0 - 0.5 * veins) + rich * (0.22 * pow(1.0 - facing, 2.0) + 0.3 * rim) + warm * 0.5 * exp(-t * 7.0), vBig);
           }
           c *= light * (1.0 - 0.45 * vClosed * (1.0 - t));
           vec3 dead = mix(uColor * 0.35 + 0.12, vec3(0.7, 0.85, 1.0), uFrost);

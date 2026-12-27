@@ -196,8 +196,8 @@ export function glowRay(rgb, height, width) {
     fragmentShader: `
       uniform vec3 uColor; uniform float uPower; varying vec2 vAt;
       void main() {
-        float up = 1.0 - abs(vAt.y);
-        float k = exp(-vAt.x * vAt.x * 7.0) * (1.0 - abs(vAt.x)) * up * up;
+        float up = max(0.0, 1.0 - abs(vAt.y));
+        float k = exp(-vAt.x * vAt.x * 7.0) * max(0.0, 1.0 - abs(vAt.x)) * up * up;
         gl_FragColor = vec4(uColor * k * uPower, 1.0);
       }`,
   }));

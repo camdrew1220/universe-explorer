@@ -53,7 +53,7 @@ export function createTrails({ count, points = 16, every = 0.017, rgb = [1, 0.62
         #define COLORED mix(uColor, uLate, old)
       #endif
       void main() {
-        float k = 1.0 - vMore.x * vMore.x;
+        float k = max(0.0, 1.0 - vMore.x * vMore.x); // out of range on the edge of a sliver
         float old = vMore.y;
         gl_FragColor = vec4(COLORED * k * k * (1.0 - old) * (1.0 - old) * vMore.z, 1.0);
       }`,

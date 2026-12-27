@@ -218,8 +218,8 @@ function garden(entry) {
   object.add(lights.points);
   let shine = 0;
   return {
-    object, rgb,
-    get light() { return shine; },
+    object, rgb: [0.5, 0.86, 0.72], // paler than the flower itself, or all that it lights turns green, my ship too
+    get light() { return 0.75 * shine; },
     lampAt: new THREE.Vector3(entry.position.x, entry.position.y + 26, entry.position.z),
     update({ now, share, answer, dt, state }) {
       const { echo } = state;
@@ -230,7 +230,7 @@ function garden(entry) {
       const wanted = past >= 0 ? 0 : (now.awake ? 1 : share * 0.6) * (1 - 0.9 * down);
       shine += (wanted - shine) * toward(dt, now.awake ? 1.6 : 5);
       const time = SHARED.uTime.value;
-      heart.uniforms.uPower.value = 0.03 + 0.85 * shine + 0.2 * answer * (0.6 + 0.4 * Math.sin(time * 2.4));
+      heart.uniforms.uPower.value = 0.03 + 0.62 * shine + 0.2 * answer * (0.6 + 0.4 * Math.sin(time * 2.4));
       heart.uniforms.uOpen.value = 0.06 + 0.82 * shine;
       heart.group.visible = stem.visible = past < 0;
       wood.userData.uniforms.uLift.value.setRGB(0.024, 0.036, 0.03).multiplyScalar(past >= 0 ? 0.35 : now.awake ? shine : share * 0.5);
