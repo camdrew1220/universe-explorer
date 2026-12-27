@@ -42,7 +42,8 @@
   position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: #ffe2ae; opacity: 0; box-shadow: 0 0 9px 2px rgb(255 200 120 / .55);
 }
 #ui .voyage-menu {
-  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; gap: 4px; justify-items: center;
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; gap: 4px; justify-items: center; align-items: center;
+  max-height: 100vh; overflow-y: auto; padding: 12px;
 }
 #ui .voyage-menu[hidden] { display: none; }
 #ui .voyage-menu .list { display: grid; gap: 4px; justify-items: center; }
@@ -56,6 +57,13 @@
 #ui .voyage-menu label { display: flex; align-items: center; justify-content: space-between; gap: 1em; min-height: 34px; opacity: .82; }
 #ui .voyage-menu input { width: 130px; accent-color: #f0b04a; cursor: pointer; }
 #ui .voyage-menu .keys { display: grid; grid-template-columns: auto auto; gap: 5px 12px; margin-top: 16px; padding-top: 16px; border-top: 1px solid rgb(246 233 210 / .2); font-size: 16px; letter-spacing: .03em; }
-#ui .voyage-menu .keys kbd { justify-self: end; margin: 0; text-align: center; opacity: .9; }
+#ui .voyage-menu .keys kbd { place-self: center end; margin: 0; text-align: center; opacity: .9; }
 #ui .voyage-menu .keys span { align-self: center; opacity: .82; }
+/* In a low window the keys stand beside the buttons. */
+@media (max-height: 660px) and (min-width: 600px) {
+  #ui .voyage-menu { grid-template-columns: auto auto; column-gap: 40px; }
+  #ui .voyage-menu .list { grid-row: 1 / 3; }
+  #ui .voyage-menu .volumes { align-self: end; }
+  #ui .voyage-menu .keys { align-self: start; margin-top: 4px; padding-top: 12px; }
+}
 .is-voyage .rate { position: absolute; right: 14px; top: 10px; font: 12px/1 system-ui, sans-serif; opacity: .6; }
