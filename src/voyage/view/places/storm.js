@@ -208,7 +208,7 @@ export function createStorm() {
         for (int i = 0; i < 9; i++) {
           vec2 at = vUv2 + uTexel * vec2(float(i % 3) - 1.0, float(i / 3) - 1.0);
           vec4 one = texture2D(uPicture, at);
-          solid = max(solid, texture2D(uSolid, at).r);
+          if (i % 2 == 0) solid = max(solid, texture2D(uSolid, at).r); // the middle and the corners are enough to find an edge
           plain_ += one;
           sum += one * (0.03 + one.a);
           all_ += 0.03 + one.a;
