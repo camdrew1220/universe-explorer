@@ -17,7 +17,7 @@
 import { BLOSSOMS } from '../story.js';
 import { TUNING as T } from '../tuning.js';
 import { cameraAt, ease, ECHOES, moments, shot, trackAt } from '../rules/echoes.js';
-import { smooth } from '../rules/math.js';
+import { mix, smooth } from '../rules/math.js';
 import { ARC, NEST, TWINS } from './map.js';
 
 const deep = (value) => { if (value && typeof value === 'object') Object.values(value).forEach(deep); return Object.freeze(value); };
@@ -33,7 +33,7 @@ export const TALES = deep({
   // The Small One, saved in the storm. It is fully grown, others gather, and it could fly on with them.
   // It sees a few seeds asleep in the cold, turns back, opens over them the shield that once saved it, and shines.
   'nursery-star': {
-    recall: { of: 'storm-lost', from: 22.95, seconds: 3.7, ship: 1, size: 4, now: 13, turn: 0 }, hold: 3.4, name: 'small',
+    recall: { of: 'storm-lost', from: 22.95, seconds: 3.7, ship: 1, size: 4, now: 13, turn: 0, nears: 0.42 }, hold: 3.8, name: 'small',
     seconds: 39.5, ends: 'nursery', tones: [[0, 'cradle'], [27, 'joy']],
     ships: [{
       size: 8, color: 'sheltered', seed: 34, hull: 0,
@@ -113,27 +113,27 @@ export const TALES = deep({
   // It came on purpose. The others turn away from the edge. It goes in, and holds fast where time stands almost still, to see
   // how everything turns out. The stars go out, and it is alone. Then a small light comes: someone is still flying.
   'slow-ship': {
-    seconds: 38, ends: 'slow', tones: [[0, 'edge'], [8, 'deep']],
+    seconds: 40, ends: 'slow', tones: [[0, 'edge'], [8, 'deep']],
     ships: [{
       size: 10, color: 'know', seed: 51, hull: 0, eye: true,
       moments: moments(
         { at: 0, x: 300, y: 130, z: 260, turn: 232, light: 1.4, spread: 0.1, eye: 0.35 }, { at: 4.4, x: 150, y: 80, z: 170, turn: 224, spread: 0.12 },
         { at: 10.4, x: 0, y: 0, z: 0, turn: 218, spread: 0.3 }, { at: 12.8, turn: 296, spread: 1, lean: 24, eye: 1 }, // it holds fast and looks up
         { at: 15, light: 1.3 }, { at: 26, lit: 0.05, open: 0.2, light: 0.5, eye: 0.5 }, { at: 28.6, eye: 0.3, light: 0.42 },
-        { at: 31, turn: 296, lean: 24 }, { at: 33, turn: 383, lean: 0, eye: 0.9 }, { at: 34.6, light: 0.7, lit: 0.2, open: 0.4 }, { at: 36.2, light: 1.6, lit: 1, open: 1, eye: 1 }, { at: 38, light: 1.5 },
+        { at: 31, turn: 296, lean: 24 }, { at: 33, turn: 383, lean: 0, eye: 0.9 }, { at: 34.6, light: 0.7, lit: 0.2, open: 0.4 }, { at: 36.2, light: 1.6, lit: 1, open: 1, eye: 1 }, { at: 40, light: 1.5 },
       ),
     }],
     flock: { count: 6, size: 5, rgb: BLOSSOMS.others, moves: [{ at: 0, kind: 'beside' }, { at: 3.4, kind: 'away' }] },
     /** The crown of bright stars: how many of them have gone out, and how fast the sky turns. */
-    crown: [[14, 0], [27, 1]], wheel: [[0, 0.004], [9, 0.012], [13, 0.12], [20, 0.5], [27, 0.42], [30, 0.03], [38, 0.02]],
-    mine: { from: 28.4, moments: moments({ at: 0, x: -760, y: 210, z: 700, turn: 0 }, { at: 28.4, x: -760, y: 210, z: 700, turn: 0 }, { at: 36.4, x: -78, y: 26, z: 168, turn: 0 }, { at: 38, x: -70, y: 22, z: 158, turn: 0 }) },
+    crown: [[14, 0], [27, 1]], wheel: [[0, 0.004], [9, 0.012], [13, 0.12], [20, 0.5], [27, 0.42], [30, 0.03], [40, 0.02]],
+    mine: { from: 28.4, moments: moments({ at: 0, x: -520, y: 176, z: 1110, turn: 0 }, { at: 28.4, x: -520, y: 176, z: 1110, turn: 0 }, { at: 31.6, x: -250, y: 88, z: 530, turn: 0 }, { at: 34, x: -130, y: 46, z: 280, turn: 0 }, { at: 37, x: -78, y: 26, z: 168, turn: 0 }, { at: 40, x: -74, y: 24, z: 160, turn: 0 }) },
     names: [{ id: 'know', of: 0, from: 1, until: 7.4 }],
     camera: [
       shot(0, [390, 168, 330], [230, 90, 170]), shot(4.6, [246, 150, 316], [70, 24, 40]), shot(9.8, [96, 66, 150], [10, -6, -40]),
       shot(10, [92, -26, 138], [-14, 22, -12], true), shot(27.4, [74, -34, 118], [-24, 30, -20]), // over its shoulder, the sky
       shot(27.6, [54, 10, 122], [-8, 4, 6], true), shot(31.4, [48, 18, 92], [-20, 14, 24]),
-      shot(31.6, [66, 20, -86], [-30, 14, 60], true), shot(33.6, [70, 22, -92], [-34, 14, 70]),
-      shot(33.8, [-52, 18, 128], [2, 2, 8], true), shot(38, [-60, 22, 146], [0, 2, 0]),
+      shot(31.6, [78, 24, -100], [-20, 32, 130], true), shot(34, [84, 28, -108], [-22, 28, 120]), // a small light comes
+      shot(34.2, [-52, 18, 128], [2, 2, 8], true), shot(36.6, [-62, 22, 146], [2, 4, 8]), shot(39.4, [-134, 50, 226], [-6, 6, 30]), shot(40, [-136, 50, 228], [-6, 6, 30]), // and it is me
     ],
     cues: [
       { at: 0.5, cue: 'edge' }, { at: 3.6, cue: 'turnAway' }, { at: 5.4, cue: 'dives' }, { at: 11, cue: 'holds' },
@@ -156,9 +156,9 @@ export const TALES = deep({
     ships: [{
       size: 26, color: 'moon', seed: 77, hull: 0.1, crest: true,
       moments: moments(
-        { at: 0, x: 26, y: 84, z: 668, turn: 180, light: 1.2, spread: 0.1, grow: 0.16, crest: 1.6 },
-        { at: 2.2, x: 24, y: 86, z: 630, turn: 180 }, { at: 3.6, x: 22, y: 86, z: 612, turn: 350 }, { at: 4.8, turn: 360 }, // it looks back at them
-        { at: 6.4, turn: 190 }, { at: 9.4, x: 0, y: 30, z: 190, turn: 180, grow: 0.3 }, { at: 11, turn: 180, spread: 0.7, light: 1.7 }, // others become stars, and so could it
+        { at: 0, x: 26, y: 88, z: 668, turn: 180, light: 1.2, spread: 0.1, grow: 0.16, crest: 1.6 },
+        { at: 2.2, x: 24, y: 86, z: 630, turn: 180 }, { at: 3.6, x: 22, y: 86, z: 612, turn: 350 }, { at: 4.8, x: 22, y: 86, z: 606, turn: 360, grow: 0.16 }, // it looks back at them
+        { at: 5.1, x: 8, y: 44, z: 330, turn: 190, grow: 0.28 }, { at: 9.4, x: 0, y: 30, z: 190, turn: 180, grow: 0.3 }, { at: 11, turn: 180, spread: 0.7, light: 1.7 }, // others become stars, and so could it
         { at: 13.2, light: 2.5, spread: 1 }, { at: 14.4, light: 2.3, spread: 0.7 }, { at: 16, turn: 360, light: 1.2, spread: 0.12 }, // it turns to the moon instead
         { at: 18.4, x: 0, y: 20, z: 120, turn: 360, grow: 0.5 }, { at: 20, turn: 250, spread: 0.7, light: 1.8 }, { at: 21.8, light: 2.7, spread: 1 }, { at: 23.6, turn: 360, light: 1.2, spread: 0.12 },
         { at: 25, grow: 0.78, x: 0, y: 8, z: 0 }, { at: 27.6, x: 0, y: 16, z: 66, light: 1.1, crest: 1.2 }, { at: 29.4, x: 0, y: 4, z: 74, light: 0.5, lit: 0.3, open: 0.4, lean: -8, crest: 0.8 }, // it sets out, and cannot
@@ -212,7 +212,7 @@ export const TALES = deep({
       }),
       shot(32.6, [330, 150, 420], [0, 0, -30], true), shot(42, [40, 74, 560], [0, 0, -30]), // one by one they turn
       shot(42.2, [-560, 46, 120], [-240, 4, -34], true), shot(48.4, [-520, 40, 150], [-190, 4, -20]), // as I saw the first of them
-      shot(48.6, [70, 44, 322], [12, 4, 10], true), shot(62, [44, 30, 262], [12, 6, 0]), // and the empty place
+      shot(48.6, [52, 46, 326], [4, 4, 10], true), shot(62, [24, 34, 272], [2, 6, 0]), // and the empty place
     ],
     cues: [{ at: 0.4, cue: 'heart' }, ...COMES.map(([, at], i) => ({ at, cue: 'comes', i })), ...Object.values(TURNS).map((at, i) => ({ at, cue: 'turns', i })), { at: 43.4, cue: 'choir' }, { at: 51, cue: 'empty' }],
     line: { at: 44.5, id: 'are' },
@@ -258,7 +258,7 @@ export function presentView(id, seconds, shipThen) {
   const { recall, hold } = TALES[id];
   const view = cameraAt(ECHOES[recall.of], recall.from + recall.seconds);
   const k = recall.now / recall.size;
-  const back = 1 + 0.12 * smooth(0, hold, seconds); // a slow step back, to see it
+  const back = mix(1, recall.nears ?? 1.12, smooth(T.recall.melt * 0.6, hold, seconds)); // then a slow step closer, or back, to see all of it
   const turn = (dx, dy, dz) => { const c = Math.cos(recall.turn); const s = Math.sin(recall.turn); return [dx * c + dz * s, dy, -dx * s + dz * c]; };
   const [ex, ey, ez] = turn((view.ex - shipThen.x) * k * back, (view.ey - shipThen.y) * k * back, (view.ez - shipThen.z) * k * back);
   const [lx, ly, lz] = turn((view.lx - shipThen.x) * k, (view.ly - shipThen.y) * k, (view.lz - shipThen.z) * k);

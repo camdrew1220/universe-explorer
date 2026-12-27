@@ -184,7 +184,7 @@ export async function startVoyage({ canvas, root, boot, params }) {
     unsaved += moving;
     if (unsaved > 10) { unsaved = 0; store(); }
     if (over !== null) over += moving;
-    words.update(moving, { area: state.area, over,
+    words.update(moving, { area: state.area, over, telling: Boolean(two && state.echo),
       busy: state.phase === 'husk' ? state.time < T.area.first : state.phase !== 'fly' || Boolean(state.echo || state.growing),
       mouse: play ? null : controls.mouse, quiet: paused || state.phase === 'dormant',
       rest: state.rest.at && state.phase === 'fly' && !state.growing ? (state.light < game.capacity() - 0.5 ? 'filling' : 'full') : null,

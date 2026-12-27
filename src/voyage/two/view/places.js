@@ -12,13 +12,26 @@ import { createVeil } from '../../view/grown/veil.js';
 import { glowSprite, lightOf, NOISE, SHARED } from '../../view/materials.js';
 import { cragGeometry, smoothTube } from '../../view/places/forms.js';
 import { stoneMaterial } from '../../view/places/grown.js';
-import { at, CENTER, DEAD, NEST, PILLARS, PORT, SLOW, twinAt, TWINS } from '../map.js';
+import { at, CENTER, DEAD, NEST, PILLARS, PORT, SLOW, THINGS, twinAt, TWINS } from '../map.js';
 import { starsOf } from '../sail.js';
 import { createHole, createSun } from './suns.js';
 
 const place = (object, { x, y, z }) => { object.position.set(x, y, z); return object; };
 export const STAR = at('nursery-star');
 export const PINK = 60; // its radius
+
+/** Charcoal with fire still in its cracks, as in view/grown/wood.js. */
+const charred = () => new THREE.ShaderMaterial({
+  uniforms: { uTime: SHARED.uTime, uNoise: SHARED.uNoise },
+  vertexShader: 'varying vec3 vAt, vN; void main() { vAt = position; vN = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `${NOISE} varying vec3 vAt, vN; uniform float uTime;
+    void main() {
+      float a = layers(vAt * vec3(0.16, 0.1, 0.16)), b = layers(vAt * 0.4 + 5.0);
+      float crack = smoothstep(0.05, 0.0, abs(a - 0.47)) * (0.5 + b);
+      vec3 c = vec3(0.02, 0.014, 0.014) * (0.4 + 1.6 * b) + vec3(2.6, 0.62, 0.12) * crack * (0.8 + 0.2 * sin(uTime * 1.3 + vAt.x * 0.1));
+      gl_FragColor = vec4(c, 1.0);
+    }`,
+});
 
 /** The pink star: the petals of its shield still stand around it, and one black, crooked root sticks out of its light. */
 export function createPink() {
@@ -27,8 +40,8 @@ export function createPink() {
   const petals = createVeil({ petals: 9, rgb: lightOf(BLOSSOMS.sheltered) });
   petals.mesh.scale.setScalar(PINK * 2.05);
   petals.mesh.rotation.y = Math.PI; // toward the dark
-  const points = [[24, -30, 22], [52, -52, 40], [62, -72, 46], [88, -78, 62], [98, -98, 60], [124, -108, 74], [136, -128, 70]].map(([x, y, z]) => new THREE.Vector3(x, y, z));
-  const root = new THREE.Mesh(smoothTube(points, (t) => 5.4 * (1 - 0.86 * t) + 0.3, 9), stoneMaterial({ tint: [0.018, 0.014, 0.014], pale: [0.05, 0.035, 0.03], rim: [0.05, 0.02, 0.02], ember: [0.75, 0.13, 0.03], scale: 0.2 }));
+  const points = [[35, -43, 32], [50, -50, 42], [61, -68, 46], [72, -71, 58], [82, -84, 58], [97, -86, 70], [106, -103, 70], [122, -106, 78], [128, -121, 74], [140, -129, 80]].map(([x, y, z]) => new THREE.Vector3(x, y, z));
+  const root = new THREE.Mesh(smoothTube(points, (t) => (3.4 + 3 * Math.min(1, t * 6)) * (1 - 0.88 * t) + 0.3, 14), charred());
   const ends = glowSprite([1, 0.32, 0.1], 7);
   ends.position.copy(points.at(-1));
   group.add(sun.group, petals.mesh, root, ends);
@@ -125,7 +138,8 @@ function createPillars() {
     const way = new THREE.Vector3(tip.x - foot.x, tip.y - foot.y, tip.z - foot.z);
     const long = way.length();
     const line = Array.from({ length: 13 }, (_, i) => { const t = i / 12; return new THREE.Vector2(Math.max(0.5, radius * (1.25 - 0.55 * t) * Math.sqrt(1 - Math.max(0, (t - 0.86) / 0.14) ** 2)), t * long); });
-    const mesh = new THREE.Mesh(new THREE.LatheGeometry(new THREE.SplineCurve(line).getPoints(110), 70), material);
+    line.unshift(new THREE.Vector2(radius * 1.9, -1500), new THREE.Vector2(radius * 1.4, -500)); // it comes up out of the dark
+    const mesh = new THREE.Mesh(new THREE.LatheGeometry(new THREE.SplineCurve(line).getPoints(170), 70), material);
     mesh.quaternion.setFromUnitVectors(up, way.normalize());
     group.add(place(mesh, foot));
   }
@@ -163,6 +177,8 @@ function createHeat() {
   return mesh;
 }
 
+const placeOf = Object.fromEntries(THINGS.map(({ id, place: where }) => [id, where]));
+
 export function createPlaces() {
   const group = new THREE.Group();
   const port = createSun({ rgb: [1, 0.72, 0.4], radius: PORT.radius });
@@ -191,7 +207,7 @@ export function createPlaces() {
   const heading = new THREE.Vector3(0, 0, -1);
   // The empty place at the center: a thin ring of light, as wide as a ship.
   const ring = new THREE.Group();
-  const circle = new THREE.Mesh(new THREE.TorusGeometry(26, 0.22, 8, 90), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.05, 0.6), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const circle = new THREE.Mesh(new THREE.TorusGeometry(26, 0.55, 8, 90), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.6, 0.85), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
   circle.rotation.x = Math.PI / 2;
   circle.position.y = -9;
   const inside = glowSprite([1, 0.78, 0.45], 40);
@@ -202,25 +218,28 @@ export function createPlaces() {
   const near = (p, center, far) => Math.hypot(p.x - center.x, p.y - center.y, p.z - center.z) < far;
   let glow = 0;
   return {
-    group, twins, pink, nest, port, hole, ring: { set(k) { ring.visible = k > 0.004; circle.material.opacity = k; inside.material.uniforms.uPower.value = 0.12 * k; } },
+    group, twins, pink, nest, port, hole, ring: { set(k) { ring.visible = k > 0.004; circle.material.opacity = k; inside.material.uniforms.uPower.value = 0.2 * k; } },
     /** @param stage what is remembered now @param mask which of the real things a scene hides, `{ pink, twins, nest }` */
     update({ state, dt, camera, stage, mask, reducedMotion }) {
       const eye = camera.position;
       const time = SHARED.uTime.value;
       const { ship, sail, dance } = state;
-      port.set(1, camera);
-      dead.visible = near(eye, { x: 0, y: 0, z: -900 }, 4200);
-      pillars.group.visible = near(eye, STAR, 3600);
+      const only = stage.on && stage.id !== 'slow-after' ? placeOf[stage.id] : null; // a scene shows nothing of the other places
+      const shown = (id) => !only || only === id;
+      if (shown('shore')) port.set(1, camera); else port.group.visible = false;
+      dead.visible = shown('shore') && near(eye, { x: 0, y: 0, z: -900 }, 4200);
+      pillars.group.visible = shown('nursery') && near(eye, STAR, 3600);
       pillars.uniforms.uShip.value.copy(stage.on ? stage.light : ship.position);
       pillars.uniforms.uShipRgb.value.setRGB(...(stage.on ? stage.rgb : [1, 0.62, 0.3])).multiplyScalar(stage.on ? 2.4 * stage.power : 0.5 + state.light / 200);
       pillars.uniforms.uStarRgb.value.setRGB(1, 0.42, 0.62).multiplyScalar(mask.pinkShare ?? 1);
-      if (!mask.pink) pink.set(1, camera); else pink.group.visible = false;
-      nest.group.visible = !mask.nest && near(eye, STAR, 2600);
+      if (!mask.pink && shown('nursery')) pink.set(1, camera); else pink.group.visible = false;
+      nest.group.visible = !mask.nest && shown('nursery') && near(eye, STAR, 2600);
       if (nest.group.visible) nest.set(1, 0);
       twins.forEach((one, i) => {
         place(one.group, twinAt(i, state.turned));
-        if (mask.twins) one.group.visible = false; else one.set(1, camera);
+        if (mask.twins || !shown('twins')) one.group.visible = false; else one.set(1, camera);
       });
+      hole.mesh.visible = shown('slow');
       hole.uniforms.uTurn.value = time * 0.5;
 
       heats.forEach((mesh, i) => {

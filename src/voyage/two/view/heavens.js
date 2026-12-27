@@ -108,7 +108,7 @@ export function createHeavens() {
   const crown = new THREE.Mesh(bright, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, uniforms: { uTime: SHARED.uTime },
     vertexShader: `attribute vec4 place, light; varying vec2 vAt; varying vec4 vLight;
-      void main() { vAt = position.xy; vLight = light; gl_Position = projectionMatrix * (modelViewMatrix * vec4(place.xyz * ${FAR.toFixed(1)}, 1.0) + vec4(position.xy * place.w * ${(FAR * 0.05).toFixed(1)}, 0.0, 0.0)); }`,
+      void main() { vAt = position.xy; vLight = light; gl_Position = projectionMatrix * (modelViewMatrix * vec4(place.xyz * ${FAR.toFixed(1)}, 1.0) + vec4(position.xy * place.w * ${(FAR * 0.085).toFixed(1)}, 0.0, 0.0)); }`,
     fragmentShader: `varying vec2 vAt; varying vec4 vLight; uniform float uTime;
       void main() {
         float d = length(vAt); if (d > 1.0 || vLight.a < 0.002) discard;

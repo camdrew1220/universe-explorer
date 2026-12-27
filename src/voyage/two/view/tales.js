@@ -5,14 +5,14 @@ import * as THREE from 'three';
 import { BLOSSOMS } from '../../story.js';
 import { TUNING as T } from '../../tuning.js';
 import { cameraAt, ECHOES, LAST, shipAt, trackAt, youngAt } from '../../rules/echoes.js';
-import { mix, smooth } from '../../rules/math.js';
+import { createRandom, mix, smooth } from '../../rules/math.js';
 import { createBraid } from '../../view/gift.js';
 import { createPod, podWood } from '../../view/garden.js';
 import { createVeil } from '../../view/grown/veil.js';
 import { growPlan } from '../../view/grown/plan.js';
 import { createLook, grownMaterial } from '../../view/grown/wood.js';
 import { createLivingShip } from '../../view/lost.js';
-import { glowPoints, glowSprite, lightOf, SHARED, solid } from '../../view/materials.js';
+import { glowPoints, glowSprite, lightOf, NOISE, SHARED } from '../../view/materials.js';
 import { ARC, at, CROWN, TWINS } from '../map.js';
 import { COMES, namesOf, partOf, presentView, sunAt, TALES, turnsAt } from '../tales.js';
 import { createNest, createPink } from './places.js';
@@ -178,7 +178,10 @@ export function createTales(cast) {
   add('twins-memory', ...twins.map((one) => one.group), ...between.objects);
   // The Slow Place.
   const others = createFlock(TALES['slow-ship'].flock);
-  add('slow-ship', others.group);
+  /** My own light, coming from far off. */
+  const lamp = glowSprite([1, 0.72, 0.36], 40);
+  lamp.renderOrder = 8;
+  add('slow-ship', others.group, lamp);
   // The One Who Stayed.
   const tale = TALES['stay-ship'];
   const ages = tale.suns.map((sun) => {
@@ -190,7 +193,17 @@ export function createTales(cast) {
   });
   const moon = new THREE.Group();
   moon.position.set(tale.moon.x, tale.moon.y, tale.moon.z);
-  const globe = new THREE.Mesh(new THREE.SphereGeometry(tale.moon.size, 72, 48), solid({ tint: [0.05, 0.065, 0.075], rough: 0.42, rim: [0.22, 0.34, 0.4] }));
+  const globe = new THREE.Mesh(new THREE.SphereGeometry(tale.moon.size, 72, 48), new THREE.ShaderMaterial({ // lit from one side, so that it is seen to be a world
+    uniforms: { uNoise: SHARED.uNoise },
+    vertexShader: 'varying vec3 vAt; void main() { vAt = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `${NOISE} varying vec3 vAt;
+      void main() {
+        float land = layers(vAt * 2.6), fine = layers(vAt * 9.0 + 3.0), crack = smoothstep(0.03, 0.0, abs(layers(vAt * 1.7 + 7.0) - 0.48));
+        float day = smoothstep(-0.25, 1.0, dot(vAt, normalize(vec3(0.75, 0.6, -0.35))));
+        vec3 c = mix(vec3(0.035, 0.05, 0.075), vec3(0.16, 0.18, 0.21), smoothstep(0.35, 0.65, land)) * (0.35 + 1.3 * fine) + vec3(0.1, 0.13, 0.16) * crack;
+        gl_FragColor = vec4(c * (0.07 + 0.72 * day), 1.0);
+      }`,
+  }));
   const silk = podWood();
   const sleepers = [-1, 1].map((side) => {
     const pod = createPod(silk);
@@ -198,14 +211,16 @@ export function createTales(cast) {
     const spot = new THREE.Vector3(side * 0.17, 0.72, -0.69).normalize();
     pod.mesh.position.copy(spot).multiplyScalar(tale.moon.size - 1);
     pod.mesh.quaternion.setFromUnitVectors(UP, spot);
-    pod.mesh.scale.setScalar(2.4);
-    const light = glowSprite(BLOSSOMS.seeds, 26);
-    light.position.copy(spot).multiplyScalar(tale.moon.size + 9);
+    pod.mesh.scale.setScalar(4.4);
+    const light = glowSprite(BLOSSOMS.seeds, 34);
+    light.position.copy(spot).multiplyScalar(tale.moon.size + 14);
     light.renderOrder = 6;
     moon.add(pod.mesh, light);
     return { pod, light };
   });
   moon.add(globe);
+  const random = createRandom(29);
+  const strewn = Array.from({ length: 90 }, () => [random(), random(), random()]);
   const saved = glowPoints({ count: 90, sizeMin: 1.8 });
   const last = createGiving(lightOf(BLOSSOMS.moon), [1, 0.76, 0.42]);
   add('stay-ship', moon, saved.points, ...last.objects);
@@ -270,7 +285,15 @@ export function createTales(cast) {
       stage.light.copy(poses[0].light >= poses[1].light ? heart[0] : heart[1]);
       stage.power = Math.max(poses[0].light, poses[1].light) * 1.2;
     },
-    'slow-ship'(seconds) { others.pose(seconds); },
+    'slow-ship'(seconds, _, view, shipView) {
+      others.pose(seconds);
+      shipView.heart(goal);
+      const far = goal.distanceTo(view.position);
+      lamp.visible = stage.mine;
+      lamp.position.copy(goal).sub(stands['slow-ship'].position);
+      lamp.material.uniforms.uSize.value = Math.max(34, 0.11 * far);
+      lamp.material.uniforms.uPower.value = 0.25 + 1.1 * smooth(90, 400, far);
+    },
     'stay-ship'(seconds, poses, view, shipView) {
       ages.forEach(({ sun, made, ship }) => {
         const share = sunAt('stay-ship', sun.who, seconds);
@@ -282,18 +305,19 @@ export function createTales(cast) {
       });
       moon.visible = seconds < tale.dusk;
       const theirs = trackAt(tale.moon.lights, seconds);
-      for (const { pod, light } of sleepers) { pod.pose(0); light.material.uniforms.uPower.value = 0.75 * theirs * (0.85 + 0.15 * Math.sin(SHARED.uTime.value * 1.3)); light.material.uniforms.uSize.value = Math.max(26, 0.03 * light.getWorldPosition(spot).distanceTo(stage.eye)); }
+      for (const { pod, light } of sleepers) { pod.pose(0); light.material.uniforms.uPower.value = 0.75 * theirs * (0.85 + 0.15 * Math.sin(SHARED.uTime.value * 1.3)); light.material.uniforms.uSize.value = Math.max(34, 0.045 * light.getWorldPosition(spot).distanceTo(stage.eye)); }
       silk.userData.uniforms.uThrough.value.setRGB(1.05, 0.75, 0.42).multiplyScalar(theirs);
       silk.userData.uniforms.uLift.value.setRGB(0.06, 0.05, 0.035);
       const k = trackAt(tale.motes, seconds);
       saved.points.visible = k > 0.01;
       if (saved.points.visible) {
         for (let i = 0; i < 90; i++) {
-          const t = (seconds * 0.16 + i * 0.618) % 1;
-          const a = i * 2.4 + t * 5;
+          const [when, around, high] = strewn[i];
+          const t = (seconds * 0.16 + when) % 1;
+          const a = around * Math.PI * 2 + t * 1.4;
           const far = 150 * (1 - t) ** 1.6 + 4;
           const own = k * smooth(0, 0.2, t) * 1.2;
-          saved.set(i, heart[0].x + Math.cos(a) * far, heart[0].y + Math.sin(a * 0.7 + i) * far * 0.5, heart[0].z + Math.sin(a) * far, 1.4 * own, 0.95 * own, 0.4 * own, 3);
+          saved.set(i, heart[0].x + Math.cos(a) * far, heart[0].y + (high - 0.5) * far * 1.2, heart[0].z + Math.sin(a) * far, 1.4 * own, 0.95 * own, 0.4 * own, 3);
         }
         saved.done();
       }
@@ -346,7 +370,7 @@ export function createTales(cast) {
         spot.set(0, 0, 0);
         for (const each of list) spot.add(goal.set(ARC[each].x, ARC[each].y, ARC[each].z));
         spot.divideScalar(list.length).add(base);
-        size = of === 'stayed' ? 14 : 9;
+        size = of === 'stayed' ? 19 : of === 'small' ? 11 : 14; // clear of the pale roots
       } else {
         const list = Array.isArray(of) ? of : [of];
         spot.set(0, 0, 0);

@@ -74,7 +74,7 @@
 .is-voyage .rate { position: absolute; right: 14px; top: 10px; font: 12px/1 system-ui, sans-serif; opacity: .6; }
 .is-voyage .ship-name {
   position: absolute; left: 0; top: 0; width: max-content; opacity: 0; pointer-events: none;
-  font-size: clamp(16px, 2.35vmin, 24px); letter-spacing: .09em; color: #fdf3df; text-shadow: 0 0 .8em #000, 0 0 .35em #000, 0 0 .15em rgb(0 0 0 / .9);
+  font-size: clamp(16px, 2.35vmin, 24px); letter-spacing: .09em; color: #fdf3df; text-shadow: 0 0 .15em #000, 0 0 .3em #000, 0 0 .5em #000, 0 0 .8em #000, 0 0 1.2em rgb(0 0 0 / .8);
 }
 
 /* Which chapter? */

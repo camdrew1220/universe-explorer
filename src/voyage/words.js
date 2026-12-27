@@ -97,7 +97,7 @@ export function createWords(root, { over: ending }) {
      * @param over seconds since the picture began to go dark at the end of the chapter, or null
      * @param choices the parts on offer, `[{ part, x, y, side, chosen }]` @param growing the part that grows now, `{ part, first }`
      */
-    update(dt, { mouse: at = null, quiet = false, rest = null, choices = [], growing = null, area: here = null, busy = false, over = null }) {
+    update(dt, { mouse: at = null, quiet = false, rest = null, choices = [], growing = null, area: here = null, busy = false, over = null, telling: watched = false }) {
       if (entered && entered !== here) entered = null; // gone again before it could be shown
       if (entered && !busy && !quiet) { named = { id: entered, age: 0 }; entered = null; area.textContent = AREAS[named.id]; }
       if (named) {
@@ -159,7 +159,7 @@ export function createWords(root, { over: ending }) {
         if (gone >= 1) { line = null; poem.replaceChildren(); }
       }
       // A lesson waits for the poem, and stays until the key has been used.
-      if (!teaching && lessons.length && !line && !lines.length && !quiet) {
+      if (!teaching && lessons.length && !line && !lines.length && !quiet && !watched) {
         const id = lessons.shift();
         const [key, what] = LESSONS[id];
         const cap = document.createElement('kbd');
@@ -172,7 +172,7 @@ export function createWords(root, { over: ending }) {
         if (teaching.done !== null) teaching.done += dt;
         const gone = teaching.done === null ? 0 : ease((teaching.done - 0.3) / 1);
         // After a while it is no longer pressing, but it stays readable.
-        lesson.style.opacity = (ease(teaching.age / 1.2) * (1 - gone) * (quiet ? 0 : 1) * (teaching.age > 14 ? 0.75 : 1) * (1 - ease(grown * 2))).toFixed(3);
+        lesson.style.opacity = (ease(teaching.age / 1.2) * (1 - gone) * (quiet || watched ? 0 : 1) * (teaching.age > 14 ? 0.75 : 1) * (1 - ease(grown * 2))).toFixed(3);
         if (gone >= 1) { teaching = null; lesson.replaceChildren(); }
       }
       mouse.style.opacity = at && !quiet ? 0.55 : 0;
