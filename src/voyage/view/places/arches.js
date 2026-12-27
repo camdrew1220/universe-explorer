@@ -68,7 +68,7 @@ function roots(random) {
     strands.push(smoothTube(Array.from({ length: 12 }, (_, j) => { const u = j / 11; return start.clone().addScaledVector(way, long * u).addScaledVector(curl, long * 0.4 * u * u + 0.5 * Math.sin(u * 7 + i)); }),
       (u) => 0.42 * (1 - u) ** 0.8 + 0.025, 5));
   }
-  return new THREE.Mesh(merge(strands), barkMaterial({ tint: [0.34, 0.23, 0.16], rim: [0.3, 0.14, 0.07] }));
+  return new THREE.Mesh(merge(strands), barkMaterial({ tint: [0.19, 0.115, 0.075], rim: [0.3, 0.14, 0.07] }));
 }
 
 /** Long clear splinters that lean outward, and icicles that hang inside. */

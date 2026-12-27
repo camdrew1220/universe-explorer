@@ -89,7 +89,7 @@ function shellParts(seeds) {
 
 function shellMaterial(piece, shared) {
   return grown({
-    tint: [0.36, 0.23, 0.15], rough: 0.8, rim: [0.02, 0.008, 0.005], smooth: true, side: THREE.DoubleSide,
+    tint: [0.2, 0.125, 0.08], rough: 0.8, rim: [0.02, 0.008, 0.005], smooth: true, side: THREE.DoubleSide,
     uniforms: { ...shared, uPiece: { value: piece }, uTurn: { value: new THREE.Matrix3() } },
     head: `uniform float uPiece, uRed; uniform mat3 uTurn; uniform vec3 uWay;${CRACKS}`,
     shape: `
@@ -116,11 +116,11 @@ function shellMaterial(piece, shared) {
       diffuseColor.rgb *= (0.12 + 1.2 * furrow) * mix(1.0, 0.06 + 0.94 * smoothstep(0.02, 0.5, seam), smoothstep(1.2, 4.0, length(vOwnAt.xy)));
       roughnessFactor = 0.95 - 0.35 * furrow;`,
     light: `
-      vec3 red = vec3(1.0, 0.2, 0.07) * uRed;
+      vec3 red = vec3(1.0, 0.2, 0.07) * uRed * 1.35;
       bool within = dot(lookOwn, ownNormal) > 0.0;
       if (wall > 0.0) outgoingLight = diffuseColor.rgb * red * (within ? 0.5 + 6.0 * wall * wall : 1.2) + red * 0.02;
       else if (within) {
-        outgoingLight *= 0.55;
+        outgoingLight *= 0.17; // the light outside does not reach in here
         // What comes in through the cracks across from here falls on the wood.
         float open = smoothstep(0.012, -0.01, gapAt(leaveAt(vOwnAt * 0.97, uWay))) * max(0.0, dot(uWay, -ownNormal));
         outgoingLight += diffuseColor.rgb * red * (0.022 + 2.6 * open);
@@ -153,7 +153,7 @@ function createShafts(shared) {
           t += step_;
         }
         float toward = 0.45 + 1.5 * pow(max(0.0, dot(way, uWay)), 6.0);
-        gl_FragColor = vec4(vec3(1.0, 0.2, 0.065) * sum * toward * uPower * 0.015, 1.0);
+        gl_FragColor = vec4(vec3(1.0, 0.2, 0.065) * sum * toward * uPower * 0.01, 1.0);
       }`,
   }));
   mesh.frustumCulled = false;
@@ -220,8 +220,8 @@ export function createHusk() {
       wide += ((free ? 0.012 : 0.013 + 0.05 * step + 0.008 * state.crack) - wide) * (free ? 1 : toward(dt, 14));
       shared.uWide.value = wide;
       const wake = smooth(0.4, T.husk.wakeSeconds + 1, state.time);
-      shared.uRed.value = free ? 1 : 0.35 + 0.65 * wake;
-      shafts.material.uniforms.uPower.value = (free ? Math.max(0, 1 - open * 1.4) : 0.25 + 0.75 * wake) * (1 + 0.5 * state.crack);
+      shared.uRed.value = free ? 0.4 : 0.14 + 0.26 * wake;
+      shafts.material.uniforms.uPower.value = (free ? Math.max(0, 1 - open * 1.4) : 0.25 + 0.75 * wake) * 0.4 * (1 + 0.5 * state.crack);
       shafts.visible = shafts.material.uniforms.uPower.value > 0.01;
       pieces.forEach(({ mesh, way, front, spin, turn }) => {
         const out = free ? 0.4 + (front ? 62 * (1 - Math.exp(-open * 0.75)) + open * 0.6 : 2.6 * (1 - Math.exp(-open * 2))) : 0.35 * step + (front ? 0.25 * state.crack : 0);

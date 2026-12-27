@@ -159,7 +159,7 @@ export function createVoyageView(canvas, settings, events) {
       const power = lamp.one && !lamp.leaving ? lamp.one.made.light : 0;
       lamp.power += (power - lamp.power) * toward(dt, 5);
       if (lamp.leaving && lamp.power < 0.01) { lamp.one = null; lamp.leaving = false; lamp.power = 0; }
-      const grand = { garden: 1.7, shelter: 1, lamp: 1.4, lost: 0.8, seed: 0.5, blossom: 0.8 }[lamp.one?.entry.kind] ?? 1;
+      const grand = { garden: 1.7, shelter: 0.45, lamp: 1.4, lost: 0.8, seed: 0.5, blossom: 0.8 }[lamp.one?.entry.kind] ?? 1;
       lamp.light.intensity = 520 * lamp.power * grand;
     }
   }

@@ -175,9 +175,9 @@ export function createStar() {
   const crown = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     uniforms: { uTime: SHARED.uTime, uNoise: SHARED.uNoise, uLimb: { value: 1 }, uPower: { value: 0 }, uTall: { value: 0.1 }, uColor: uniforms.uColor, uGold: { value: 0 } },
-    vertexShader: `varying vec2 vAt; 
+    vertexShader: `varying vec2 vAt; uniform float uLimb;
       void main() {
-        vAt = position.xy * 4.0;
+        vAt = position.xy * 4.0 * uLimb; // always as wide as what it draws
         // Square to the line of sight, or its edge would leave the star's toward the sides of the picture.
         vec3 c = (modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz, to = normalize(c), side = normalize(cross(to, vec3(0.0, 1.0, 0.0)));
         gl_Position = projectionMatrix * vec4(c + (side * vAt.x + cross(side, to) * vAt.y) * ${R.toFixed(1)}, 1.0);
@@ -191,7 +191,7 @@ export function createStar() {
         float out_ = max(0.0, r - 0.985);
         // Tongues that lick outward, bent by slow whirls, and long thin streamers beyond them.
         float bend = grain(vec3(way * 0.6, out_ * 0.7 - uTime * 0.008)).b - 0.5;
-        vec2 turned = way + vec2(-way.y, way.x) * bend * (0.12 + 1.1 * out_);
+        vec2 turned = way + vec2(-way.y, way.x) * bend * (0.12 + 0.6 * out_);
         float tongues = grain(vec3(turned * 0.95, out_ * 0.55 - uTime * 0.034)).b * 0.6 + grain(vec3(turned * 2.6, out_ * 1.2 - uTime * 0.06)).r * 0.45;
         float licks = grain(vec3(turned * 5.5, out_ * 1.7 - uTime * 0.09)).a;
         float tall = uTall * (0.2 + 2.9 * smoothstep(0.36, 0.78, tongues));
@@ -269,7 +269,7 @@ export function createStar() {
 
       const near = clamp(R / Math.max(R * 1.02, camera.position.distanceTo(object.position)));
       crown.material.uniforms.uLimb.value = 1 / Math.sqrt(1 - near * near);
-      crown.material.uniforms.uTall.value = 0.035 + 0.1 * look.heat + 0.06 * share + 0.28 * flare;
+      crown.material.uniforms.uTall.value = 0.035 + 0.1 * look.heat + 0.06 * share + 0.13 * flare;
       crown.material.uniforms.uPower.value = (1 - out) * (0.3 + 1.1 * look.heat + 0.3 * uniforms.uBeat.value + 0.8 * flare);
       crown.material.uniforms.uGold.value = clamp(look.front / 2) * 0.8;
       crown.visible = out < 0.999;

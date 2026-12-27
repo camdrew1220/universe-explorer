@@ -212,8 +212,8 @@ export function createStorm() {
       uniforms.uCalm.value = calmed;
       uniforms.uTall.value = 1 - 0.6 * smooth(1700, 3000, far); // they rise as I come near, and from the Husk they leave the star free
       uniforms.uWide.value += ((staged ? 170 : 0) - uniforms.uWide.value) * (staged ? 1 : toward(dt, 2));
-      uniforms.uBody.value.setRGB(0.075 + 0.1 * calmed, 0.034 + 0.055 * calmed, 0.17 + 0.06 * calmed);
-      uniforms.uLit.value.setRGB(0.62 + 0.4 * calmed, 0.24 + 0.24 * calmed, 0.42 + 0.1 * calmed);
+      uniforms.uBody.value.setRGB(0.075 + 0.05 * calmed, 0.034 + 0.035 * calmed, 0.17 + 0.03 * calmed);
+      uniforms.uLit.value.setRGB(0.62 + 0.25 * calmed, 0.24 + 0.16 * calmed, 0.42 + 0.02 * calmed);
       const flashes = uniforms.uFlash.value;
       const { strike } = state;
       if (strike) flashes[FLASHES].set(strike.position.x - CENTER.x, strike.position.y - CENTER.y, strike.position.z - CENTER.z, 0);

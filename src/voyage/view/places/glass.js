@@ -36,6 +36,7 @@ export function glassMaterial({ waves = 0.07, scale = 0.011, rim = [0.012, 0.022
       #if NUM_DIR_LIGHTS > 0
         for (int i = 0; i < NUM_DIR_LIGHTS; i++) image += directionalLights[i].color * (3.0 * pow(max(0.0, dot(back, directionalLights[i].direction)), 900.0) + 0.05 * pow(max(0.0, dot(back, directionalLights[i].direction)), 24.0));
       #endif
+      around *= 2.4 / (1.0 + 1.6 * max(around.r, max(around.g, around.b))); // seen from farther, never glaring
       outgoingLight += image * mirror;
       // Under the surface it froze while it still flowed: folded sheets, bright along one edge where
       // light falls on them, in the slow colors of a thin film.
