@@ -17,6 +17,7 @@ import { createSaves } from './saves.js';
 import { createSound } from './sound/index.js';
 import { createVoyageView } from './view/index.js';
 import { createBar } from './bar.js';
+import { createEdge } from './edge.js';
 import { createWords } from './words.js';
 import { createGame } from './rules/game.js';
 import { OVER } from './story.js';
@@ -62,6 +63,7 @@ export async function startVoyage({ canvas, root, boot, params }) {
   const view = createVoyageView(canvas, settings, events, two);
   const words = createWords(root, { over: OVER[chapter] });
   const bar = createBar(root);
+  const edge = createEdge(root);
   const sound = createSound(settings, two?.MUSIC);
 
   let game = null;
@@ -97,6 +99,7 @@ export async function startVoyage({ canvas, root, boot, params }) {
   function look(next) {
     replay = next;
     view.settle(replaySize());
+    edge.show(0);
     root.classList.add('is-replaying');
   }
   /** Back from a scene that was played again. */
@@ -196,7 +199,7 @@ export async function startVoyage({ canvas, root, boot, params }) {
     unseen.push(...happened);
     undrawn += dt;
     if (draw) view.render({ state, dt: undrawn, time, happened: unseen.splice(0), ready: game.isReady, finished: game.isFinished(), shipSize: game.size(), reducedMotion: settings.get('reducedMotion') });
-    if (draw) { undrawn = 0; words.names(view.names()); }
+    if (draw) { undrawn = 0; words.names(view.names()); edge.show(state.cue.share, view.aside(state.cue.direction), time); }
     const { fade, wait, card, leaves } = T.finale;
     if (over !== null && over > fade + wait + card + leaves) finish();
     voyage.frame?.(dt);

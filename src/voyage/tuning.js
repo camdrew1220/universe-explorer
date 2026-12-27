@@ -76,8 +76,8 @@ export const TUNING = {
     elder: { needs: 46, range: 270, returns: 0, glow: 0 },
     gather: { needs: 10, range: 230, returns: 0, glow: 0 },
     seedling: { needs: 6, range: 95, returns: 0, glow: 0 }, // a seed asleep among the pillars
-    root: { needs: 9, range: 130, returns: 0, glow: 0 }, // the tip of a great root
-    ring: { needs: 5, range: 115, returns: 3, glow: 120 }, // where one of the others will stand
+    root: { needs: 9, range: 120, returns: 0, glow: 0 }, // the tip of a great root
+    ring: { needs: 5, range: 260, returns: 3, glow: 200 }, // where one of the others will stand
   },
 
   rest: {
@@ -179,10 +179,12 @@ export const TUNING = {
   gleam: { ahead: 950, near: 230, turn: 0.8 },
 
   /** Everything that sleeps and can be woken has the same slow warm heartbeat. From how far away it is seen. */
-  heartbeat: { blossom: 1500, shelter: 1300, lamp: 460, garden: 600, seed: 170, lost: 330, dead: 420, memory: 1000, soul: 460, elder: 620, seedling: 330, root: 260, ring: 900 },
+  heartbeat: { blossom: 1500, shelter: 1300, lamp: 460, garden: 600, seed: 170, lost: 330, dead: 1500, memory: 1000, soul: 460, elder: 620, seedling: 330, root: 260, ring: 2200 },
 
-  /** When nothing has been woken for a while, a few sparks fly ahead to show the way. */
-  guide: { after: 14, every: 8, seconds: 3.6, speed: 85 },
+  /** How much brighter what comes next glows. */
+  next: 0.6,
+  /** The light on the edge of the picture while the next thing is out of view: how far I am turned away from it (radians), seconds until it comes, how quickly, and how near a thing needs no sign. */
+  cue: { from: 0.6, to: 1, after: 2.2, quick: 1.8, near: 45 },
 
   // Chapter 2 ------------------------------------------------------------------------------------
 
@@ -199,15 +201,38 @@ export const TUNING = {
     learned: 8, // seconds of good sailing until the words about it go away
     wrong: 1.5, // seconds into the light until other words say so
   },
-  /**
-   * A burned-out star that I give light gathers it, flares, and goes dark until it is given light again. In seconds, and how far its light carries.
-   * `gust`: how hard its first moment throws me, for how long, and up to how far away.
-   */
-  flare: { gust: [88, 1.4, 420], after: 2.2, rises: 0.5, holds: 6, fades: 3, reach: 1050, fills: 5 },
-  /** Out on the shore, where no star shines: how much of my speed is left, and what the dark costs a second. */
-  calm: { from: 60, to: -250, speed: 0.2, drain: 1 },
+  /** A burned-out star that I give light gathers it, and then flares. In seconds. */
+  flare: { after: 1.7, rises: 0.5, holds: 2.5, fades: 3 },
+  /** The beams I ride over the shore and to the center, and the dark beside them (two/beams.js). */
+  ride: {
+    opens: 1.7, // seconds until the beam comes out
+    light: 620, // meters a second: how fast it reaches out
+    past: 70, // meters that it goes on past its goal
+    top: 1.38, // times my top speed, flying along it
+    speed: 1.12, // the same, without any key
+    burst: 0.86, // and what is left of a burst inside: it is fast already
+    points: [0.76, 0.94], // how well I must point along it to be carried: as the cosine of the angle, from hardly to fully
+    holds: 0.85, // share of its own swing that it takes me along with
+    fills: 5, // light a second
+    from: -330, to: -400, // where the dark of the shore begins (z)
+    haven: [130, 190], // so near a star the dark leaves me alone
+    larger: 1.75, // times that at the center, where I am large
+    grand: 0.74, // and times the speed: the beams there are wide, and nobody is in a hurry
+    crawl: 0.03, // what is left of my speed out in the dark
+    closes: 1.15, // how quickly it closes around me when I fall out of a beam: smaller forgives more
+    drag: 1.9, // how firmly it holds
+    back: [18, 75, 0.14], // meters a second back to the last light: at least, at most, and for each meter away
+    ember: 0.22, // share of my light that the dark never takes
+  },
   /** Seeds that follow me: how far from my nose they fly, how quickly they swing after me in a turn, how near the star they leave me for it and how soon after one another, and the seconds until they are there. */
   flock: { apart: 14, quick: 2.6, home: 330, each: 0.55, settles: 3.2 },
+  /**
+   * A seed that wakes wants to be caught. `speed`: times my top speed; it `tires` by that share between so many seconds of running (`after`), and
+   * `waits` for me when I am so many meters behind. `reach`: how near I must come, and `free` how long nobody can catch it.
+   */
+  tag: { speed: 0.84, tires: 0.6, after: [4, 13], waits: [130, 210], reach: 17, free: 1.3, quick: 2.6 },
+  /** Waking a great root in time with the heart: presses for `each` root, how many seconds beside the beat still count, how long a press pours, seconds between two beats there, and how slow I must be to stay `still` enough beside it. */
+  beat: { each: 3, close: 0.34, pours: 0.42, every: 1.9, still: 34 },
   /** The rings of torn light: how fast they throw me back, and the share of my speed along them that they leave me. And after the scene: how quickly the black hole lets me go without a swing, and with one. */
   gates: { back: 26, keeps: 0.9, words: 1130, holds: 610, free: [5, 190] },
   /** The dust around The One Who Saved Its Light: how far it reaches, what each root takes of it, and its heartbeat: seconds between two, far off and near. */
@@ -237,7 +262,7 @@ export const TUNING = {
     ahead: 46, // meters they keep in front of me
     waits: 210, // and farther than this they wait
     size: 3.1, apart: 8, above: 9, // how large they are, how far each flies from the middle, and how high above the way, to be seen over my leaves
-    beads: { from: 75, seen: 1000 }, // beads of light lead to them: once they are so far ahead, and from so far while they still wait
+    seen: 1000, // from so far the words about them come
     lost: 2.5, // seconds behind until words say that they wait
     step: 125, // so near I fly in step with them: heat does no harm, and light comes back
     fills: 3,

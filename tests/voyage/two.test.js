@@ -215,7 +215,10 @@ test('the shore says how to sail, and does not take the words back unread', () =
   assert.deepEqual(said, ['lesson sail', 'learned sail', 'lesson into']);
   state.ship.yaw = 0;
   run(T.sail.learned + 1);
-  assert.deepEqual(said.slice(3, 6), ['learned into', 'lesson sail', 'learned sail']);
+  assert.deepEqual(said.slice(3, 6), ['learned into', 'lesson sail', 'lesson dead']);
+  state.things['shore-1'].awake = true;
+  run(0.2);
+  assert.deepEqual(said.slice(6), ['learned dead', 'learned sail', 'lesson ride'], 'from here on it is another way of flying');
 });
 
 /** Which words come and go on the way through one place, played by the automatic player. */

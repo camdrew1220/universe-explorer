@@ -85,10 +85,10 @@ export const SHARED = { uPixels: { value: 800 }, uTime: { value: 0 }, uNoise: { 
 export const lightOf = ([r, g, b]) => (r > g && g > b ? [r, g * 0.78, b * 0.8] : [r, g, b]);
 
 /** A soft disc of light that always faces the camera. */
-export function glowSprite(rgb, size, { depthTest = true, ring = 0 } = {}) {
+export function glowSprite(rgb, size, { depthTest = true, ring = 0, thin = 0.12 } = {}) {
   const material = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, depthTest, blending: THREE.AdditiveBlending,
-    uniforms: { uColor: { value: color(rgb) }, uSize: { value: size }, uPower: { value: 1 }, uRing: { value: ring } },
+    uniforms: { uColor: { value: color(rgb) }, uSize: { value: size }, uPower: { value: 1 }, uRing: { value: ring }, uThin: { value: thin } },
     vertexShader: `
       uniform float uSize;
       varying vec2 vAt; varying float vApart;
@@ -102,13 +102,13 @@ export function glowSprite(rgb, size, { depthTest = true, ring = 0 } = {}) {
         if (center.z < 0.0) gl_Position.z = nearer.z / nearer.w * gl_Position.w;
       }`,
     fragmentShader: `
-      uniform vec3 uColor; uniform float uPower, uRing;
+      uniform vec3 uColor; uniform float uPower, uRing, uThin;
       varying vec2 vAt; varying float vApart;
       void main() {
         float d = length(vAt);
         float k = max(0.0, 1.0 - d);
         float glow = k * k * (0.35 + 0.65 * k * k * k);
-        glow = mix(glow, smoothstep(0.12, 0.0, abs(d - 0.86)) * 0.6, uRing);
+        glow = mix(glow, smoothstep(uThin, 0.0, abs(d - 0.86)) * 0.6, uRing);
         gl_FragColor = vec4(uColor * glow * uPower * vApart, 1.0);
       }`,
   });

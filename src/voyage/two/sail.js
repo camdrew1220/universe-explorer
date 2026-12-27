@@ -4,9 +4,8 @@
 import { addScaled, cross, distance, dot, length, normalize, scale, sub, vec } from '../../core/vec3.js';
 import { TUNING as T } from '../tuning.js';
 import { clamp, facing, nearestOn, smooth, toward } from '../rules/math.js';
-import { at as positionOf, NURSERY, PILLARS, PORT, SLOW, THINGS, twinAt, TWINS } from './map.js';
+import { at as positionOf, NURSERY, PILLARS, PORT, SLOW, twinAt, TWINS } from './map.js';
 
-const BURNED = THINGS.filter(({ kind }) => kind === 'dead');
 /** How brightly a burned-out star flares, `seconds` after I gave it light. */
 export function flareAt(seconds) {
   const { after, rises, holds, fades } = T.flare;
@@ -19,11 +18,10 @@ export function flareAt(seconds) {
  */
 export function starsOf(state) {
   return [
-    { id: 'port', center: PORT.center, radius: PORT.radius, light: 1, reach: 1900, weight: 1 },
+    { id: 'port', center: PORT.center, radius: PORT.radius, light: 1, reach: 1500, weight: 1 },
     { id: 'pink', center: positionOf('nursery-star'), radius: 60, light: 0.95, reach: 980, weight: 0.8, shaded: true },
     ...[0, 1].map((which) => ({ id: which ? 'green' : 'blue', center: twinAt(which, state.turned), radius: TWINS.radii[which], light: 0.9, reach: 1250, weight: 1.15 })),
     { id: 'hole', center: SLOW.center, radius: SLOW.edge * 1.25, light: 0.55, reach: 1150, weight: 1.7, around: 8 },
-    ...BURNED.filter(({ id }) => state.things[id].awake).map(({ id, position, radius }) => ({ id, center: position, radius, light: flareAt(state.things[id].since), reach: T.flare.reach, weight: 0 })),
   ];
 }
 
@@ -42,7 +40,7 @@ export function shadeAt(position, star) {
   return shade;
 }
 
-export const freshSail = () => ({ light: 0, open: 0, power: 0, turn: 0, flutter: 0, way: vec(0, 0, -1), good: 0, wrong: 0, flare: false });
+export const freshSail = () => ({ light: 0, open: 0, power: 0, turn: 0, flutter: 0, way: vec(0, 0, -1), good: 0, wrong: 0 });
 export const freshSwing = () => ({ charge: 0, around: null, turned: 0, last: null });
 
 /** The light here, and what my leaves make of it. @returns `carry` for `fly` */
@@ -59,7 +57,9 @@ export function sail(state, dt, stars, { held = false } = {}) {
     if (star.shaded) strength *= 1 - shadeAt(ship.position, star.center);
     wind = addScaled(wind, away, strength / far);
   }
-  now.flare = stars.some(({ reach, center, weight, light: shines }) => weight === 0 && shines > 0.2 && distance(center, ship.position) < reach * 0.8);
+  // Out in the dark no star shines on me: only a beam does (beams.js).
+  const { inside, way } = state.ride;
+  wind = addScaled(scale(wind, (1 - state.calm) * (1 - inside)), way, inside);
   const light = Math.min(1, length(wind));
   if (light > 0.02) now.way = normalize(wind);
   now.light += (light - now.light) * toward(dt, 3);
@@ -73,7 +73,7 @@ export function sail(state, dt, stars, { held = false } = {}) {
   now.wrong = !held && now.light > 0.3 && now.turn < -S.against ? now.wrong + dt : 0;
   const top = 1 + S.speed * now.power - S.slows * now.light * Math.max(0, -now.turn) + T.pull.speed * swing.charge;
   const own = T.flight.topSpeed[state.grown.roots];
-  return { top: top * (1 - (1 - T.calm.speed) * (state.calm ?? 0)), speed: own * (S.push * (1 + S.speed) * now.power + 0.8 * swing.charge) };
+  return { top, speed: own * (S.push * (1 + S.speed) * now.power + 0.8 * swing.charge) };
 }
 
 /** The tug of everything heavy, and the speed won by going around it. @returns an acceleration */

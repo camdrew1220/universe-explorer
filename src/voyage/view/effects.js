@@ -37,12 +37,6 @@ export function createEffects({ things = THINGS, faces = FACES } = {}) {
   const at = new THREE.Vector3();
   const side = new THREE.Vector3();
   const up = new THREE.Vector3();
-  // The guide: when nothing has been woken for a while, a few sparks fly ahead along the way.
-  const GUIDES = 30;
-  const guides = glowPoints({ count: GUIDES, sizeMin: 2 });
-  group.add(guides.points);
-  guides.points.renderOrder = 5; // these fly close to me, before any cloud
-  const guide = { since: 0, t: Infinity, way: new THREE.Vector3(), far: 0 };
   // Light on its way from one thing to another: out of the lost ship to the blossoms it waits for,
   // and from each of them to the ship.
   const LINES = 6;
@@ -204,30 +198,6 @@ export function createEffects({ things = THINGS, faces = FACES } = {}) {
           }
         });
         strands.done();
-      }
-      const G = T.guide;
-      if (events.some(({ type }) => ['wake', 'finished', 'grown', 'rest', 'moved'].includes(type)) || give.on || state.rest.at || state.phase !== 'fly') guide.since = 0;
-      else guide.since += dt;
-      const onward = BY_ID.get(state.gleam.goal);
-      if (onward && guide.since > G.after && guide.t > G.every) {
-        guide.t = 0;
-        guide.far = goal.copy(v(onward.position)).sub(heart).length();
-        guide.way.copy(goal).normalize();
-      }
-      guide.t += dt;
-      guides.points.visible = guide.t < G.seconds;
-      if (guides.points.visible) {
-        for (let i = 0; i < GUIDES; i++) {
-          const t = Math.max(0, guide.t - i * 0.028); // one behind the other
-          const gone = Math.min(guide.far, 6 + G.speed * t * (1 + 0.25 * t));
-          const turnBy = t * 3.2 + i * 0.05;
-          at.copy(heart).addScaledVector(guide.way, gone);
-          at.x += Math.cos(turnBy) * 2.4;
-          at.y += Math.sin(turnBy) * 2.4;
-          const k = smooth(0, 0.3, t) * (1 - smooth(G.seconds * 0.6, G.seconds, guide.t)) * (1 - i / GUIDES) * 2;
-          guides.set(i, at.x, at.y, at.z, 1.5 * k, 1 * k, 0.45 * k, (i ? 1.5 : 4) + 0.012 * gone);
-        }
-        guides.done();
       }
       const from = state.rest.at && BY_ID.get(state.rest.at);
       filling += ((from && from.kind === 'shelter' && !give.on && state.light < capacityOf(state) - 0.5 ? 1 : 0) - filling) * toward(dt, 4);

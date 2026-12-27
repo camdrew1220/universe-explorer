@@ -6,6 +6,7 @@ import { getQuality } from '../../engine/quality.js';
 import { createPace } from '../../engine/pace.js';
 import { createSkyPost } from '../../sky/post.js';
 import { FACES, STAR, THINGS } from '../rules/map.js';
+import { edgeAt } from '../rules/cue.js';
 import { smooth, toward } from '../rules/math.js';
 import { capacityOf } from '../rules/growth.js';
 import { createAir } from './air.js';
@@ -382,6 +383,12 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
         list.push({ id, share, voice, x: spot.x, y: Math.min(spot.y + below, size.height * 0.84) });
       }
       return list;
+    },
+    /** Where on the edge of the picture something lies in this direction: rules/cue.js. */
+    aside(direction) {
+      const { x, y, z } = new THREE.Vector3(direction.x, direction.y, direction.z).applyQuaternion(camera.quaternion.clone().invert());
+      const high = Math.tan((camera.fov * Math.PI) / 360);
+      return edgeAt({ x, y, z }, high * camera.aspect, high);
     },
     /** Where a spot is on the screen, in CSS pixels, or null behind the camera. */
     project(position) {

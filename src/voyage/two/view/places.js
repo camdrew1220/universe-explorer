@@ -14,7 +14,8 @@ import { stoneMaterial } from '../../view/places/grown.js';
 import { at, CENTER, DEAD, GAP, NEST, PILLARS, PORT, SLOW, THINGS, twinAt, TWINS } from '../map.js';
 import { starsOf } from '../sail.js';
 import { createPair } from './pair.js';
-import { createDustPlace, createGates, createHints } from './play.js';
+import { createBeams } from './beams.js';
+import { createDustPlace, createGates } from './play.js';
 import { createHole, createSun } from './suns.js';
 
 const place = (object, { x, y, z }) => { object.position.set(x, y, z); return object; };
@@ -206,7 +207,7 @@ export function createPlaces() {
 
   const pair = createPair();
   const gates = createGates();
-  const hints = createHints();
+  const beams = createBeams();
   const dust = createDustPlace();
 
   // Starlight on its way: threads that run past me, away from the star, while my leaves can catch them.
@@ -223,7 +224,7 @@ export function createPlaces() {
   ring.add(circle, inside);
   place(ring, { ...CENTER.center, x: CENTER.center.x + GAP });
 
-  group.add(port.group, pink.group, nest.group, pillars.group, ...twins.map((one) => one.group), hole.mesh, dead, ...heats, pair.group, gates.group, hints.group, ...dust.objects, wind, ring);
+  group.add(port.group, pink.group, nest.group, pillars.group, ...twins.map((one) => one.group), hole.mesh, dead, ...heats, pair.group, gates.group, beams.group, ...dust.objects, wind, ring);
   const near = (p, center, far) => Math.hypot(p.x - center.x, p.y - center.y, p.z - center.z) < far;
   return {
     group, twins, pink, nest, port, hole, ring: { set(k) { const beat = 0.8 + 0.2 * Math.sin(SHARED.uTime.value * 2.2); ring.visible = k > 0.004; circle.material.opacity = k * beat; inside.material.uniforms.uPower.value = 0.5 * k * beat; } },
@@ -262,7 +263,7 @@ export function createPlaces() {
       });
 
       gates.update({ state, dt, events, visible: !stage.on });
-      hints.update({ state, dt, visible: !stage.on });
+      beams.update({ state, dt, visible: !stage.on });
       dust.update({ state, dt, camera, stage });
       pair.update({ state, dt, camera, visible: !stage.on && near(eye, TWINS.center, 2600) });
 
