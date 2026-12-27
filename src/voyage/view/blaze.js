@@ -31,7 +31,7 @@ function half(front, uniforms) {
       }`,
     fragmentShader: `${GRAIN}
       varying vec3 vRay, vEye; uniform float uTime, uLight, uRays, uGather; uniform vec3 uColor;
-      const int STEPS = ${front ? 5 : 12};
+      const int STEPS = ${front ? 6 : 26};
       void main() {
         vec3 rd = normalize(vRay);
         float middle = -dot(vEye, rd);
@@ -39,7 +39,7 @@ function half(front, uniforms) {
         float reach = sqrt(max(0.0, 0.97 - miss2));
         ${front ? 'float from = middle - reach, to = middle;' : 'float from = middle, to = middle + reach;'}
         float step_ = (to - from) / float(STEPS);
-        float t = from + step_ * (0.35 + 0.3 * weave(gl_FragCoord.xy));
+        float t = from + step_ * (0.4 + 0.2 * weave(gl_FragCoord.xy));
         vec3 light = vec3(0.0);
         for (int i = 0; i < STEPS; i++, t += step_) {
           vec3 p = vEye + rd * t;
@@ -111,6 +111,8 @@ export function createBlaze() {
   const corona = createCorona(uniforms);
   // Dark wood against the fire, so that its shape is clear before its light comes.
   const ship = createLivingShip({ size: INSIDE, blossoms: 'star', seed: 58, wood: [0.05, 0.022, 0.016], glare: 0.9, halo: 0.3 });
+  ship.tree.leaves.uniforms.uYoung.value.setRGB(0.3, 0.075, 0.025);
+  ship.tree.leaves.uniforms.uOld.value.setRGB(0.09, 0.02, 0.012);
   const hung = new THREE.Group();
   hung.add(ship.group);
   const petals = new THREE.InstancedMesh(petalGeometry(), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), PETALS);

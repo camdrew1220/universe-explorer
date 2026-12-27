@@ -23,7 +23,7 @@ const instanced = (array, size) => new THREE.InstancedBufferAttribute(new Float3
 const HEAD = `
   attribute vec4 spot, axis, face; attribute vec2 more;
   uniform float uLevel, uClock, uGust, uFold, uWither;
-  varying vec3 vLeaf; varying float vFresh;`;
+  varying vec3 vLeaf; varying float vFresh, vNearSap;`;
 const SHAPE = `
   float phase = axis.w;
   float g = smoothstep(more.x, more.x + 0.3, uLevel);
@@ -42,7 +42,10 @@ const SHAPE = `
     + (across * position.x * (0.25 + 0.75 * broad) * 1.12 + a * position.y + up * position.z * (2.0 - broad)) * size;
   vLeaf = vec3(position.x * 4.2, position.y, face.w);
   vFresh = 4.0 * g * (1.0 - g);
-  vec3 objectNormal = normalize(up - across * sign(position.x) * 0.36 + face.xyz * 0.55);`;
+  vec3 objectNormal = normalize(up - across * sign(position.x) * 0.36 + face.xyz * 0.55);
+  // The light of the ship comes from its hull: leaves close to it and turned to it catch the most.
+  vec3 toSap = vec3(0.0, 0.0, spot.z) - grownAt;
+  vNearSap = (0.34 + 1.05 * exp(-max(0.0, length(toSap) - 1.2) * 0.62)) * (0.62 + 0.5 * abs(dot(objectNormal, normalize(toSap))));`;
 
 /** @param level `{ value }`, how far the leaves have grown, 0 to 3 */
 export function createLeaves(list, level) {
@@ -83,7 +86,7 @@ export function createLeaves(list, level) {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         uniform vec3 uGlow, uVein, uYoung, uOld; uniform float uTime, uWither;
-        varying vec3 vLeaf; varying float vFresh; float gVein;`)
+        varying vec3 vLeaf; varying float vFresh, vNearSap; float gVein;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         gVein = smoothstep(0.12, 0.02, abs(vLeaf.x));
         gVein = max(gVein, 0.55 * smoothstep(0.13, 0.0, abs(fract(vLeaf.y * 6.0 - abs(vLeaf.x) * 1.3) - 0.5)) * smoothstep(0.0, 0.12, abs(vLeaf.x)));
@@ -91,7 +94,7 @@ export function createLeaves(list, level) {
         green = mix(green, vec3(0.42, 0.17, 0.05), max(0.75 * smoothstep(0.95, 0.97, vLeaf.z) * step(vLeaf.z, 0.999), 0.8 * smoothstep(0.0, 0.5, uWither)));
         diffuseColor.rgb = green * (0.82 + 0.5 * gVein);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        totalEmissiveRadiance += diffuseColor.rgb * uGlow * (0.7 + 0.6 * vLeaf.y) + uVein * gVein * (1.1 - 0.7 * vLeaf.y) + vec3(0.55, 1.0, 0.25) * vFresh * 0.7;`)
+        totalEmissiveRadiance += diffuseColor.rgb * uGlow * (0.7 + 0.6 * vLeaf.y) * vNearSap * mix(vec3(1.0), vec3(1.5, 0.98, 0.6), smoothstep(0.5, 1.2, vNearSap)) + uVein * gVein * (1.1 - 0.7 * vLeaf.y) + vec3(0.55, 1.0, 0.25) * vFresh * 0.7;`)
       .replace('#include <lights_fragment_begin>', LIGHTS);
   };
   const mesh = new THREE.Mesh(geometry, material);

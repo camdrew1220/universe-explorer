@@ -7,10 +7,14 @@ import { BLOSSOMS } from '../story.js';
 import { FACES, THINGS } from '../rules/map.js';
 import { capacityOf } from '../rules/growth.js';
 import { createRandom, smooth, toward } from '../rules/math.js';
-import { flowerGeometry, leafGeometry, merge, tubeGeometry } from './shapes.js';
+import { createFlowers } from './grown/flowers.js';
+import { createLeaves } from './grown/leaves.js';
+import { createVeil } from './grown/veil.js';
+import { smoothTube } from './places/forms.js';
+import { merge } from './shapes.js';
 import { createGift } from './gift.js';
 import { behindStorm } from './order.js';
-import { glowPoints, glowSprite, NOISE, petalMaterial, SHARED } from './materials.js';
+import { glowPoints, glowSprite, lightOf, NOISE, SHARED } from './materials.js';
 
 const BY_ID = new Map(THINGS.map((thing) => [thing.id, thing]));
 const v = (p) => new THREE.Vector3(p.x, p.y, p.z);
@@ -97,29 +101,44 @@ export function createEffects() {
   function burst(position, rgb, reach, seconds) { Object.assign(bursts[nextBurst++ % BURSTS], { t: 0, reach, seconds, rgb }).at.copy(position); }
 
   // Buds: what a shelter offers, floating in an arc over the ship --------------------------------
-  const plain = (rgb) => new THREE.ShaderMaterial({
-    side: THREE.DoubleSide, uniforms: { uColor: { value: new THREE.Color(...rgb) }, uPower: { value: 1 } },
-    vertexShader: 'varying vec3 vN, vV; void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-p.xyz); gl_Position = projectionMatrix * p; }',
-    fragmentShader: 'varying vec3 vN, vV; uniform vec3 uColor; uniform float uPower; void main() { float e = 1.0 - abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(uColor * (0.35 + e * 0.9) * uPower, 1.0); }',
+  // Each is a small piece of the real thing: a knot of roots, a sprig, petals of light, a flower.
+  const full = { value: 3 };
+  const sap = { value: 1 };
+  const rootShape = merge(Array.from({ length: 7 }, (_, i) => smoothTube(Array.from({ length: 16 }, (__, k) => {
+    const t = k / 15;
+    const a = (i / 7) * 6.28 + 1.9 * t + 0.25 * Math.sin(t * 9 + i * 2);
+    const r = 0.07 + (0.34 + 0.2 * random()) * t ** 1.6;
+    return new THREE.Vector3(Math.cos(a) * r, 0.62 - 1.3 * t, Math.sin(a) * r);
+  }), (t) => 0.1 * (1 - 0.86 * t) + 0.012, 7)));
+  const rootBud = new THREE.Mesh(rootShape, new THREE.ShaderMaterial({
+    uniforms: { uPower: sap },
+    vertexShader: 'varying vec3 vN, vV, vAt; void main() { vAt = position; vec4 p = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-p.xyz); gl_Position = projectionMatrix * p; }',
+    fragmentShader: `varying vec3 vN, vV, vAt; uniform float uPower;
+      void main() {
+        vec3 n = normalize(vN);
+        float edge = 1.0 - abs(dot(n, normalize(vV)));
+        float down = clamp(0.5 - vAt.y * 0.75, 0.0, 1.0);
+        float grain = 0.7 + 0.3 * sin(atan(vAt.z, vAt.x) * 9.0 + vAt.y * 26.0 + 2.0 * sin(vAt.y * 11.0));
+        vec3 wood = vec3(0.3, 0.135, 0.05) * (0.35 + 0.65 * (0.5 + 0.5 * n.y)) * grain;
+        gl_FragColor = vec4(wood * (0.6 + 0.5 * uPower) + vec3(1.0, 0.4, 0.08) * (0.5 * pow(edge, 2.5) + 0.9 * pow(down, 5.0)) * uPower, 1.0);
+      }`,
+  }));
+  const sprig = Array.from({ length: 11 }, (_, i) => {
+    const t = i / 10;
+    const a = i * 2.4;
+    const out = i === 10 ? 0.05 : 1;
+    return {
+      point: new THREE.Vector3(0.06 * Math.sin(t * 3), -0.62 + 1.0 * t, 0.03 * Math.cos(t * 4)), axis: new THREE.Vector3(Math.cos(a) * out, 0.55 + 0.9 * t, Math.sin(a) * out).normalize(),
+      face: new THREE.Vector3(-Math.cos(a) * 0.4, 1, 0.5 - Math.sin(a) * 0.4).normalize(), size: 0.62 - 0.2 * t, phase: i * 1.7, tint: random(), born: -1, order: 1,
+    };
   });
-  const rootShape = merge(Array.from({ length: 6 }, (_, i) => tubeGeometry(Array.from({ length: 8 }, (__, k) => {
-    const t = k / 7;
-    const a = (i / 6) * 6.28;
-    return new THREE.Vector3(Math.cos(a) * (0.12 + 0.5 * t * t), 0.55 - 1.2 * t, Math.sin(a) * (0.12 + 0.5 * t * t));
-  }), (t) => 0.075 * (1 - 0.8 * t), 5)));
-  const flowerShape = flowerGeometry({ layers: 2 });
-  flowerShape.setAttribute('bloom', new THREE.InstancedBufferAttribute(new Float32Array([1, 1, 1, 0.9]), 4));
-  const flowerBud = new THREE.InstancedMesh(flowerShape, petalMaterial(), 1);
-  flowerBud.setMatrixAt(0, new THREE.Matrix4());
-  const leafBud = new THREE.Mesh(leafGeometry(), plain([0.35, 0.95, 0.25]));
-  leafBud.geometry.translate(0, -0.5, 0);
-  const buds = {
-    roots: new THREE.Mesh(rootShape, plain([1, 0.62, 0.26])),
-    leaves: leafBud,
-    shield: new THREE.Mesh(new THREE.SphereGeometry(0.62, 20, 12, 0, 6.2832, 0, 1.45), plain([0.6, 0.45, 1])),
-    blossoms: flowerBud,
-  };
-  const budSize = { roots: 1.35, leaves: 1.8, shield: 1.35, blossoms: 1.2 };
+  const leafBud = createLeaves(sprig, full);
+  leafBud.mesh.add(new THREE.Mesh(smoothTube(Array.from({ length: 12 }, (_, k) => new THREE.Vector3(0.06 * Math.sin((k / 11) * 3.3), -0.85 + 1.25 * (k / 11), 0.03 * Math.cos(k * 0.4))), (t) => 0.035 * (1.1 - t), 6), rootBud.material));
+  const veilBud = createVeil({ petals: 5, rgb: [0.55, 0.4, 1] });
+  const flowerBud = createFlowers([{ point: new THREE.Vector3(0, -0.25, 0), axis: new THREE.Vector3(0, 0.55, 0.83), size: 0.95, born: -1, index: 0, phase: 0.4 }], full, lightOf(BLOSSOMS.mine), { halo: 0.5 });
+  flowerBud.uniforms.uLit.value = 1;
+  const buds = { roots: rootBud, leaves: leafBud.mesh, shield: veilBud.mesh, blossoms: flowerBud.group };
+  const budSize = { roots: 1.35, leaves: 1.35, shield: 1.0, blossoms: 1.5 };
   // My light, still seen when my ship is too far off to be more than that.
   const parting = glowSprite([1, 0.66, 0.3], 1);
   parting.renderOrder = 5;
@@ -291,11 +310,10 @@ export function createEffects() {
       mesh.rotateY(part === 'blossoms' ? 0 : Math.sin(time * 0.6) * 0.4);
       mesh.scale.setScalar(budShown[part] * budSize[part] * size * (0.72 + 0.34 * budPicked[part] + 0.4 * share));
       const power = 0.5 + 1.1 * budPicked[part] + 1.8 * share;
-      if (part === 'blossoms') {
-        const { bloom } = mesh.geometry.attributes;
-        bloom.setXYZW(0, power * BLOSSOMS.mine[0] * 0.7, power * BLOSSOMS.mine[1] * 0.7, power * BLOSSOMS.mine[2] * 0.7, 0.35 + 0.6 * budPicked[part]);
-        bloom.needsUpdate = true;
-      } else mesh.material.uniforms.uPower.value = power;
+      if (part === 'blossoms') { flowerBud.uniforms.uPower.value = 0.6 * power; flowerBud.uniforms.uOpen.value = 0.45 + 0.55 * budPicked[part]; }
+      if (part === 'roots') sap.value = power;
+      if (part === 'shield') { veilBud.uniforms.uPower.value = 0.8 * power; veilBud.uniforms.uShut.value = 0.72 + 0.28 * budPicked[part]; }
+      if (part === 'leaves') leafBud.uniforms.uGlow.value.setRGB(0.05, 0.13, 0.03).multiplyScalar(power);
       if (part === chosen) {
         budGlow.position.copy(mesh.position);
         budGlow.material.uniforms.uPower.value = 0.22 + 0.5 * share;

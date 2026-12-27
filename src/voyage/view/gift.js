@@ -67,7 +67,7 @@ export function createBraid() {
       uniform float uHead, uTail, uPower, uTime, uBeats, uLost; uniform vec3 uStart, uGoal;
       varying vec3 vAt; varying float vStrand;
       void main() {
-        float t = vAt.x, k = 1.0 - vAt.y * vAt.y;
+        float t = clamp(vAt.x, 0.0, 1.0), k = max(0.0, 1.0 - vAt.y * vAt.y); // on the edge of a thin sliver both can come in far out of range
         float shown = smoothstep(uHead, uHead - 0.12, t) * smoothstep(uTail - 0.02, uTail + 0.1, t);
         // Heartbeats on their way, faster and closer to white the nearer they are.
         float wave = pow(0.5 + 0.5 * cos(6.28318 * (uBeats - t * 1.25)), 7.0);

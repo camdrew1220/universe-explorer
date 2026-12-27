@@ -31,6 +31,7 @@ for (const order of ORDERS) {
     const happened = play(game, { order });
     assert.ok(game.isOver());
     assert.deepEqual(finished(happened), order);
+    assert.ok(!happened.some(({ type }) => type === 'dormant'), 'who follows the light does not run out of it, whatever the order');
     const lines = happened.filter(({ type }) => type === 'line').map(({ id }) => id);
     assert.equal(new Set(lines).size, lines.length, 'a line is shown twice');
     for (const id of ['waking', 'growth', 'garden', 'star', 'end']) assert.ok(lines.includes(id), id);

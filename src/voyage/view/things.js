@@ -15,10 +15,11 @@ import { createLook, grownMaterial } from './grown/wood.js';
 import { FACES, MOON, SHELLS, THINGS } from '../rules/map.js';
 import { flowersOf } from '../rules/path.js';
 import { clamp, createRandom, smooth, toward } from '../rules/math.js';
-import { flowerGeometry, tubeGeometry } from './shapes.js';
-import { glowPoints, glowRay, glowSprite, petalMaterial, SHARED } from './materials.js';
+import { tubeGeometry } from './shapes.js';
+import { glowPoints, glowRay, glowSprite, lightOf, SHARED } from './materials.js';
 import { createLostShip, createRingIce } from './lost.js';
 import { createArch, WIDE } from './places/arches.js';
+import { cragGeometry } from './places/forms.js';
 import { glassMaterial } from './places/glass.js';
 import { stoneMaterial } from './places/grown.js';
 import { iceGeometry, iceMaterial } from './places/ice.js';
@@ -26,16 +27,21 @@ import { iceGeometry, iceMaterial } from './places/ice.js';
 /** The light in the arch of each place. */
 const ARCH_LIGHT = { husk: [1, 0.62, 0.28], ring: [1, 0.76, 0.42], storm: [1, 0.66, 0.44], moon: [1, 0.7, 0.4], star: [1, 0.6, 0.3] };
 
-function flower(rgb, size, layers = 2) {
-  const material = petalMaterial();
-  const geometry = flowerGeometry({ petals: 6, layers });
-  const bloom = new THREE.InstancedBufferAttribute(new Float32Array(4), 4);
-  geometry.setAttribute('bloom', bloom);
-  const mesh = new THREE.InstancedMesh(geometry, material, 1);
-  mesh.setMatrixAt(0, new THREE.Matrix4());
-  mesh.scale.setScalar(size);
-  mesh.frustumCulled = false;
-  return { mesh, set(light, open) { bloom.setXYZW(0, rgb[0] * light, rgb[1] * light, rgb[2] * light, open); bloom.needsUpdate = true; } };
+/** One great flower that looks along `axis`, and `more` small ones that come out around it once it is awake. */
+function flower(rgb, size, axis, more = 0) {
+  const list = [{ point: axis.clone().multiplyScalar(-size * 0.45), axis, size, born: -9, index: 0, phase: 0.4 }];
+  const side = new THREE.Vector3(axis.y, -axis.x, axis.z + 0.4).cross(axis).normalize();
+  const other = axis.clone().cross(side);
+  for (let k = 0; k < more; k++) {
+    const a = k * 2.4;
+    const out = side.clone().multiplyScalar(Math.cos(a)).addScaledVector(other, Math.sin(a));
+    const far = size * (0.62 + 0.3 * ((k * 0.618) % 1));
+    list.push({ point: out.clone().multiplyScalar(far).addScaledVector(axis, -size * (0.55 + 0.35 * ((k * 0.38) % 1))), axis: out.multiplyScalar(0.9).addScaledVector(axis, 0.75).normalize(), size: size * (0.3 + 0.2 * ((k * 0.77) % 1)), born: 0.2 + 0.4 * (k / more), index: 0, phase: k });
+  }
+  const level = { value: 0 };
+  const made = createFlowers(list, level, rgb, { halo: 0.5, detail: { outer: 9, inner: 7, stamens: 15, rows: 12 } });
+  made.uniforms.uLit.value = 1;
+  return { mesh: made.group, set(light, open, grown = 0) { made.uniforms.uPower.value = light; made.uniforms.uOpen.value = open; level.value = grown; } };
 }
 
 function shelter(entry, i) {
@@ -52,9 +58,8 @@ function shelter(entry, i) {
     const a = 0.06 + ((Math.PI - 0.12) * k) / (LAMPS - 1);
     return { x: Math.cos(a) * (WIDE - 5), y: Math.sin(a) * (WIDE - 5) * 1.08 - 4, z: (random() - 0.5) * 7, phase: random() * 6, order: Math.abs(a - Math.PI / 2) / (Math.PI / 2) };
   });
-  const key = flower(rgb, 6.5);
-  key.mesh.position.set(0, WIDE * 1.08 - 9, 0);
-  key.mesh.rotation.x = Math.PI / 2;
+  const key = flower(rgb, 8, new THREE.Vector3(0, -1, 0.12).normalize());
+  key.mesh.position.set(0, WIDE * 1.08 - 10, 0);
   const glow = glowSprite(rgb, 62);
   glow.position.set(0, 12, 0);
   arch.add(lamps.points, key.mesh);
@@ -80,17 +85,16 @@ function shelter(entry, i) {
       });
       lamps.done();
       built.glow(shine);
-      key.set(0.03 + 1.5 * lit, 0.1 + 0.9 * clamp(shine));
+      key.set(0.03 + 1.1 * lit, 0.1 + 0.9 * clamp(shine));
       glow.material.uniforms.uPower.value = 0.07 * lit;
     },
   };
 }
 
 function blossom(entry, i) {
-  const rgb = BLOSSOMS[entry.place] ?? BLOSSOMS.mine;
+  const rgb = lightOf(BLOSSOMS[entry.place] ?? BLOSSOMS.mine);
   const object = new THREE.Group();
-  const bloom = flower(rgb, 15, 3);
-  bloom.mesh.rotation.set(-1.1, i, 0);
+  const bloom = flower(rgb, 16, new THREE.Vector3(Math.sin(i) * 0.6, 0.75, Math.cos(i) * 0.6).normalize(), 7);
   // Clear ice, so that what is frozen in it can be seen from every side, and light in the ice itself.
   const casing = iceMaterial({ transparent: true, clear: 0.68, scale: 0.075, glow: rgb });
   const ice = new THREE.Mesh(iceGeometry(i + 5, 5, 15), casing);
@@ -120,7 +124,7 @@ function blossom(entry, i) {
       const lit = (1 - 0.72 * beside) * shine * (0.9 + 0.1 * Math.sin(time * 1.4 + i)) + 0.16 * answer * (0.6 + 0.4 * Math.sin(time * 2.4));
       // Asleep it still shines through its ice, or it would be one more lump among hundreds.
       const asleep = now.awake ? 0 : 0.45 + 0.35 * Math.sin(time * 2.4 + entry.position.x);
-      bloom.set(0.03 + 1.25 * lit + asleep, 0.3 + 0.7 * shine);
+      bloom.set(0.03 + 0.95 * lit + asleep, 0.3 + 0.7 * shine, now.awake ? shine : 0);
       ice.visible = !now.awake;
       casing.userData.uniforms.uInner.value.setRGB(...rgb).multiplyScalar(0.1 + 0.3 * asleep + 0.5 * share + 0.3 * lit);
       casing.userData.uniforms.uThick.value = 1 - 0.45 * share;
@@ -214,8 +218,8 @@ function garden(entry) {
   object.add(lights.points);
   let shine = 0;
   return {
-    object, rgb,
-    get light() { return shine; },
+    object, rgb: [0.5, 0.86, 0.72], // paler than the flower itself, or all that it lights turns green, my ship too
+    get light() { return 0.75 * shine; },
     lampAt: new THREE.Vector3(entry.position.x, entry.position.y + 26, entry.position.z),
     update({ now, share, answer, dt, state }) {
       const { echo } = state;
@@ -226,7 +230,7 @@ function garden(entry) {
       const wanted = past >= 0 ? 0 : (now.awake ? 1 : share * 0.6) * (1 - 0.9 * down);
       shine += (wanted - shine) * toward(dt, now.awake ? 1.6 : 5);
       const time = SHARED.uTime.value;
-      heart.uniforms.uPower.value = 0.03 + 0.85 * shine + 0.2 * answer * (0.6 + 0.4 * Math.sin(time * 2.4));
+      heart.uniforms.uPower.value = 0.03 + 0.62 * shine + 0.2 * answer * (0.6 + 0.4 * Math.sin(time * 2.4));
       heart.uniforms.uOpen.value = 0.06 + 0.82 * shine;
       heart.group.visible = stem.visible = past < 0;
       wood.userData.uniforms.uLift.value.setRGB(0.024, 0.036, 0.03).multiplyScalar(past >= 0 ? 0.35 : now.awake ? shine : share * 0.5);
@@ -318,9 +322,9 @@ function lost(entry) {
   if (entry.place === 'ring') {
     object.add(createRingIce().group); // rooted in the ice
   } else {
-    const rock = new THREE.Mesh(iceGeometry(8, 6, 17), stoneMaterial({ scale: 0.045 }));
-    rock.position.set(4, -36, -40);
-    rock.scale.set(46, 24, 52);
+    const rock = new THREE.Mesh(cragGeometry(8), stoneMaterial({ tint: [0.13, 0.11, 0.18], pale: [0.27, 0.25, 0.38], rim: [0.12, 0.08, 0.2], scale: 0.085, smooth: true }));
+    rock.position.set(4, -40, -40);
+    rock.scale.set(47, 30, 54);
     object.add(rock);
   }
   let shine = 0;

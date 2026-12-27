@@ -18,6 +18,7 @@ import { createShipView } from './ship.js';
 import { createSky } from './sky.js';
 import { createThings } from './things.js';
 import { createWorlds } from './worlds.js';
+import { createDrift } from './places/drift.js';
 import { bakeBark } from './grown/bark.js';
 import { makeGrain } from './places/grain.js';
 import { createOrder } from './order.js';
@@ -65,13 +66,14 @@ export function createVoyageView(canvas, settings, events) {
   const { camera } = rig;
   const sky = createSky();
   const worlds = createWorlds();
+  const stones = createDrift();
   const things = createThings();
   const ship = createShipView();
   const effects = createEffects();
   const dustAndBolts = createAir();
   const memories = createMemories();
-  scene.add(sky.group, sky.gleam, worlds.group, things.group, ship.root, ship.trails, effects.group, dustAndBolts.group, memories.group, worlds.worlds.storm.over);
-  const order = createOrder({ worlds: worlds.worlds, things: things.things, ship: ship.root, always: [memories.group, effects.group] });
+  scene.add(sky.group, sky.gleam, worlds.group, stones.object, things.group, ship.root, ship.trails, effects.group, dustAndBolts.group, memories.group, worlds.worlds.storm.over);
+  const order = createOrder({ worlds: worlds.worlds, things: things.things, ship: ship.root, always: [memories.group, effects.group, stones.object] });
 
   const air = new THREE.HemisphereLight(0xffffff, 0x222222, 1);
   const sun = new THREE.DirectionalLight(0xff6a3a, 0.5);
@@ -213,6 +215,8 @@ export function createVoyageView(canvas, settings, events) {
 
       const frame = { state, dt, events: happened, camera, shipView: ship, reducedMotion, tone, finished, staged: stage.id === 'storm-lost', gloom: stage.id === 'storm-lost' ? 1 : smooth(0.4, 1, worlds.worlds.star.look.uOut.value) };
       worlds.update(frame);
+      stones.update(frame, time);
+      stones.object.visible = !stage.on;
       if (stage.on) { // nothing may draw the eye from what is remembered
         worlds.worlds.star.object.visible = false;
         for (const id of ['ring', 'storm']) if (!stage.id.startsWith(id)) worlds.worlds[id].object.visible = false;

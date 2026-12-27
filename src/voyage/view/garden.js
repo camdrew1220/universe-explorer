@@ -122,8 +122,9 @@ export function podWood() {
         vec3 outer = mix(vec3(0.125, 0.082, 0.054), mix(vec3(0.27, 0.18, 0.115), vec3(0.42, 0.32, 0.22), bark.b), smoothstep(0.12, 0.85, high));
         outer *= mix(1.0, 0.16, smoothstep(0.62, 1.0, side)) * mix(0.55, 1.0, smoothstep(0.0, 0.25, vSkin.y));
         // Silk, with fine veins that run up from the foot, darker down where it was joined.
-        float veins = pow(abs(cos(vSkin.x * 9.0 + 0.7 * sin(vSkin.y * 6.0 + vSkin.z))), 14.0);
-        vec3 silk = mix(vec3(0.62, 0.47, 0.33), vec3(0.80, 0.70, 0.56), smoothstep(0.1, 0.9, vSkin.y)) * (0.78 + 0.22 * fine.r) * (1.0 - 0.28 * veins);
+        float veins = pow(abs(cos(vSkin.x * 9.0 + 0.7 * sin(vSkin.y * 6.0 + vSkin.z))), 10.0);
+        vec3 silk = mix(vec3(0.44, 0.27, 0.16), vec3(0.62, 0.48, 0.33), smoothstep(0.1, 0.95, vSkin.y + 0.25 * (bark.b - 0.5))) * (0.62 + 0.5 * fine.r) * (1.0 - 0.42 * veins);
+        silk *= mix(1.0, 0.55, smoothstep(0.55, 1.0, side));
         silk *= mix(0.4, 1.0, smoothstep(0.02, 0.45, vSkin.y));
         diffuseColor.rgb = mix(outer, silk, inner);`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(0.85, 0.46, inner);')

@@ -19,7 +19,7 @@ const NEAR = 32;
 const R = STORM.radius;
 export const HIGH = 470; // no cloud reaches higher
 const REACH = 420; // meters from the open way that the map can tell apart
-const MAP = 256;
+const MAP = 384;
 const FLASHES = 4;
 const three = ({ x, y, z }) => new THREE.Vector3(x, y, z);
 const CENTER = three(STORM.center);
@@ -27,7 +27,10 @@ const TO_STAR = three(STAR.center).sub(CENTER).normalize();
 /** Share of the picture's width that the clouds are drawn with, and the most steps along a ray. */
 const LEVELS = { low: { share: 0.5, steps: 52 }, medium: { share: 0.45, steps: 60 }, high: { share: 0.45, steps: 72 } };
 
-/** Seen from above: how far each spot is from the open way. */
+/**
+ * How far each spot is from the open way. The whole globe lies flat in one round map with the top in its middle
+ * (`topOf` reads it). Whole numbers would be too coarse: they show as terraces in the clouds.
+ */
 function paintWay() {
   const at = (id) => three(THINGS.find((thing) => thing.id === id).position).sub(CENTER);
   const way = [three(stormSpot(-80, 40, 90)).sub(CENTER), at('storm-1'), at('storm-2'), at('storm-3'), at('storm-lost'), three(stormSpot(78, 40, 90)).sub(CENTER)];
@@ -35,20 +38,21 @@ function paintWay() {
   way.slice(1).forEach((to, i) => { for (let k = 0; k < 24; k++) points.push(way[i].clone().lerp(to, k / 24).setLength(R + 80)); });
   // The hidden flower has a pocket of its own beside it.
   const hidden = at('storm-hidden').setLength(R + 80);
-  const data = new Uint8Array(MAP * MAP * 4);
+  const data = new Uint16Array(MAP * MAP);
   const p = new THREE.Vector3();
   for (let j = 0; j < MAP; j++) {
     for (let i = 0; i < MAP; i++) {
       const x = ((i + 0.5) / MAP) * 2 - 1;
       const z = ((j + 0.5) / MAP) * 2 - 1;
       const flat = Math.min(1, x * x + z * z);
-      p.set(x, Math.sqrt(1 - flat), z).setLength(R + 80);
+      const wide = 2 * Math.sqrt(1 - flat);
+      p.set(x * wide, 1 - 2 * flat, z * wide).setLength(R + 80);
       let far = hidden.distanceTo(p) + 25;
       for (const point of points) far = Math.min(far, point.distanceTo(p));
-      data.set([Math.min(255, (far / REACH) * 255), 0, 0, 255], (j * MAP + i) * 4);
+      data[j * MAP + i] = THREE.DataUtils.toHalfFloat(Math.min(1, far / REACH));
     }
   }
-  const texture = new THREE.DataTexture(data, MAP, MAP, THREE.RGBAFormat);
+  const texture = new THREE.DataTexture(data, MAP, MAP, THREE.RedFormat, THREE.HalfFloatType);
   Object.assign(texture, { magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, needsUpdate: true });
   return texture;
 }
@@ -59,7 +63,7 @@ const CLOUD = `
   const float R = ${R.toFixed(1)};
   float square(float x) { return x * x; }
   float topOf(vec3 d, out float tower, out float open) {
-    float off = d.y > 0.0 ? texture(uWay, d.xz * 0.5 + 0.5).r * ${REACH.toFixed(1)} : ${REACH.toFixed(1)};
+    float off = texture(uWay, d.xz / sqrt(2.0 + 2.0 * max(-0.999, d.y)) * 0.5 + 0.5).r * ${REACH.toFixed(1)};
     open = smoothstep(uWide + 62.0, uWide + 165.0, off);
     float great = textureLod(uNoise, d * 0.62 + vec3(uTime * 0.00025, 0.3, 0.0), 0.0).b;
     tower = smoothstep(0.42, 0.63, great + 0.15 * exp(-square((off - uWide - 235.0) / 105.0)));
@@ -120,7 +124,9 @@ const MARCH = `
       if (t < 900.0) deep -= (1.0 - textureLod(uNoise, TURN_B * p * 0.027 - vec3(0.0, uTime * 0.003, 0.0), clamp(t * 0.005 - 0.7, 0.0, 4.0)).g) * 30.0 * smoothstep(900.0, 300.0, t) * smoothstep(60.0, 0.0, deep);
       if (t < 260.0) deep -= (1.0 - textureLod(uNoise, TURN_A * p * 0.083 + vec3(0.0, uTime * 0.006, 0.0), clamp(t * 0.012 - 0.7, 0.0, 3.0)).g) * 11.0 * smoothstep(260.0, 90.0, t) * smoothstep(40.0, 0.0, deep);
       stride = (7.0 + (t - from) * 0.021 + from * 0.005) * uneven;
-      float thick = smoothstep(-2.0, 30.0, deep) * 0.03;
+      float thick = smoothstep(-2.0, 30.0, deep) * 0.03 * (0.14 + 0.86 * smoothstep(30.0, 230.0, t)); // thin right around the eye, so that from inside its shapes still show
+      // Deep inside there are hollows and thicker banks, so that flying through it is never one flat color.
+      thick *= mix(1.0, 0.06 + 2.1 * smoothstep(0.36, 0.68, mid.r * 0.7 + mid.b * 0.3), smoothstep(20.0, 90.0, deep) * smoothstep(800.0, 200.0, t));
       if (thick > 0.0003) {
         float k = 1.0 - exp(-(thick + mist) * stride);
         // Toward the star: how much cloud stands in between.
@@ -191,19 +197,23 @@ export function createStorm() {
   });
   const over = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    uniforms: { uPicture: { value: picture.texture }, uTexel: { value: new THREE.Vector2() }, uDepth: { value: 0 } },
+    uniforms: { uPicture: { value: picture.texture }, uSolid: { value: solids.texture }, uTexel: { value: new THREE.Vector2() }, uDepth: { value: 0 } },
     vertexShader: 'varying vec2 vUv2; uniform float uDepth; void main() { vUv2 = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, uDepth, 1.0); }',
-    fragmentShader: `varying vec2 vUv2; uniform sampler2D uPicture; uniform vec2 uTexel;
+    fragmentShader: `varying vec2 vUv2; uniform sampler2D uPicture, uSolid; uniform vec2 uTexel;
       void main() { // the pattern of uneven steps repeats every three pixels: nine reads take it out
-        // Reads with more cloud count for more, or the sky would shine through along every solid edge.
-        vec4 sum = vec4(0.0);
-        float all_ = 0.0;
+        // Beside something solid, reads with more cloud count for more, or the sky would shine through along
+        // its edge. Anywhere else that would turn the soft edges of the clouds into steps.
+        vec4 plain_ = vec4(0.0), sum = vec4(0.0);
+        float all_ = 0.0, solid = 0.0;
         for (int i = 0; i < 9; i++) {
-          vec4 one = texture2D(uPicture, vUv2 + uTexel * vec2(float(i % 3) - 1.0, float(i / 3) - 1.0));
+          vec2 at = vUv2 + uTexel * vec2(float(i % 3) - 1.0, float(i / 3) - 1.0);
+          vec4 one = texture2D(uPicture, at);
+          solid = max(solid, texture2D(uSolid, at).r);
+          plain_ += one;
           sum += one * (0.03 + one.a);
           all_ += 0.03 + one.a;
         }
-        gl_FragColor = sum / all_;
+        gl_FragColor = solid > 0.0 ? sum / all_ : plain_ / 9.0;
       }`,
   }));
   over.frustumCulled = false;

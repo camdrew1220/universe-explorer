@@ -468,7 +468,7 @@ test('an area tells its name every time I come in, and not again and again at it
   const { state } = game;
   const names = () => game.events.splice(0).filter(({ type }) => type === 'entered').map(({ place }) => place);
   const stand = (share) => { state.ship.position = addScaled(CENTERS.ring, vec(1, 0, 0), REACH.ring * share); state.ship.velocity = vec(); run(game, 0.05); };
-  run(game, 0.1);
+  stand(0.95);
   assert.deepEqual(names(), ['ring']);
   for (const share of [1.03, 0.98, 1.05, 0.99, 1.02, 0.97]) stand(share);
   assert.deepEqual(names(), []);

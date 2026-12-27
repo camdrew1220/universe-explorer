@@ -1,6 +1,36 @@
 // Shapes that the places share.
 
 import * as THREE from 'three';
+import { createRandom } from '../../rules/math.js';
+
+/** A weathered crag about 1 in radius: worn into ledges, steep below them, and broken by a few clefts. @param fine facets around it */
+export function cragGeometry(seed = 1, fine = 220) {
+  const random = createRandom(seed * 57 + 5);
+  const waves = Array.from({ length: 34 }, (_, i) => {
+    const often = 1.5 * 1.13 ** i;
+    return { way: new THREE.Vector3(random() - 0.5, (random() - 0.5) * 0.7, random() - 0.5).normalize().multiplyScalar(often), phase: random() * 6.28, strong: often < fine / 2.6 ? 0.2 / often ** 0.95 : 0 }; // no finer than its facets can show
+  });
+  const clefts = Array.from({ length: 5 }, () => ({ way: new THREE.Vector3(random() - 0.5, 0.25 * (random() - 0.5), random() - 0.5).normalize(), at: random() - 0.5, deep: 0.06 + 0.1 * random() }));
+  const geometry = new THREE.SphereGeometry(1, fine, Math.round(fine * 0.68));
+  const { position } = geometry.attributes;
+  const v = new THREE.Vector3();
+  const p = new THREE.Vector3();
+  for (let i = 0; i < position.count; i++) {
+    v.fromBufferAttribute(position, i).normalize();
+    let r = 0.92;
+    for (const { way, phase, strong } of waves) r += strong * Math.sin(way.dot(v) * 2 + phase);
+    for (const { way, at, deep } of clefts) r -= deep * Math.exp(-(((way.dot(v) - at + 0.05 * Math.sin(v.y * 9 + at * 20)) / 0.045) ** 2));
+    p.copy(v).multiplyScalar(r);
+    // Ledges: each layer keeps its height and drops off at its edge.
+    const layer = p.y * 6 + 0.35 * Math.sin(p.x * 3 + seed) + 0.3 * Math.sin(p.z * 4);
+    const step = layer - Math.floor(layer);
+    p.y += ((step ** 3 - step) * 0.62) / 6;
+    const out = 1 + 0.05 * Math.sin(step * Math.PI);
+    position.setXYZ(i, p.x * out, p.y, p.z * out);
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
 
 /**
  * A tube that never twists: its frame is carried along from one point to the next. `along` runs from 0 to 1.

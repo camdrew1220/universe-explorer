@@ -17,27 +17,35 @@ export function glassMaterial({ waves = 0.07, scale = 0.011, rim = [0.012, 0.022
     light: `{
       vec3 eyeWay2 = normalize(cameraPosition - vWorldAt), eyeWay = normalize(vViewPosition), here = -vViewPosition;
       vec3 back = reflect(-eyeWay, normal);
+      // Fine ripples break what it mirrors into flakes of light, as water does. From far off they are too small to see.
+      vec3 ripple = (grain(TURN_A * vWorldAt * 0.083).rgb - 0.5) + 0.7 * (grain(TURN_B * vWorldAt * 0.31).rgb - 0.5);
+      vec3 broken = normalize(back + (viewMatrix * vec4(ripple, 0.0)).xyz * 0.34 * smoothstep(900.0, 60.0, length(here)));
       float grazing = pow(1.0 - max(0.0, dot(normal, eyeWay)), 5.0);
       float mirror = 0.1 + 0.9 * grazing;
       vec3 around = vec3(0.0), image = vec3(0.0);
+      outgoingLight -= 0.92 * reflectedLight.directSpecular + 0.75 * reflectedLight.directDiffuse; // what it mirrors is worked out here instead, broken up
       #if NUM_POINT_LIGHTS > 0
         for (int i = 0; i < NUM_POINT_LIGHTS; i++) {
           vec3 to = pointLights[i].position - here;
-          float along = dot(to, back), far2 = dot(to, to);
+          float along = dot(to, broken), far2 = dot(to, to);
           vec3 c = pointLights[i].color;
           around += c / (far2 * 0.55 + 260.0);
           if (along > 0.0) {
-            float off = length(to - back * along);
+            float off = length(to - broken * along);
             float soft = 1.5 + 0.02 * along;
             image += c * (0.05 * exp(-off * off / (soft * soft)) + 0.006 * exp(-off / (soft * 3.6))) / (1.0 + far2 * 0.00002);
           }
         }
       #endif
       #if NUM_DIR_LIGHTS > 0
-        for (int i = 0; i < NUM_DIR_LIGHTS; i++) image += directionalLights[i].color * (3.0 * pow(max(0.0, dot(back, directionalLights[i].direction)), 900.0) + 0.05 * pow(max(0.0, dot(back, directionalLights[i].direction)), 24.0));
+        for (int i = 0; i < NUM_DIR_LIGHTS; i++) {
+          vec3 way = directionalLights[i].direction, c = directionalLights[i].color;
+          image += c * (2.2 * pow(max(0.0, dot(broken, way)), 420.0) + 0.03 * pow(max(0.0, dot(back, way)), 20.0));
+          around += c * 0.2 * max(0.0, dot(normal, way) * 0.7 + 0.3); // a star lights the sheets below the surface too
+        }
       #endif
       around *= 2.4 / (1.0 + 1.6 * max(around.r, max(around.g, around.b))); // seen from farther, never glaring
-      image /= 1.0 + 0.9 * max(image.r, max(image.g, image.b)); // black glass: a lamp in it is dimmer than the lamp
+      image /= 1.0 + 1.5 * max(image.r, max(image.g, image.b)); // black glass: a lamp in it is dimmer than the lamp
       outgoingLight += image * mirror;
       // Under the surface it froze while it still flowed: folded sheets, bright along one edge where
       // light falls on them, in the slow colors of a thin film.

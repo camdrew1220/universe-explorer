@@ -75,6 +75,7 @@ export const TUNING = {
     radius: 100, // how near an arch counts as resting
     speed: 16, // slower than this
     brakeSpeed: 48, // or slower than this while holding S
+    again: 1.5, // seconds after leaving in which only S rests again
     settle: 1.5, // how quickly the ship comes to a stop there, wherever it is; nothing pulls or turns it
     tap: 0.28, // Give let go sooner than this picks another part to grow instead
     before: 58, // how far in front of the arch the ship wakes

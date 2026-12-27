@@ -125,6 +125,7 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     if (state.done[place]) return;
     state.done[place] = true;
     grow(GROWS[place], T.growth.seconds);
+    state.light = Math.max(state.light, capacity()); // what I am given there is enough for the way to the next world
     emit('finished', { place });
     emit('save');
   }
@@ -527,9 +528,10 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     }
     const gift = Boolean(here) && isGift(BY_ID.get(here));
     if (here && !gift && state.safe !== here) { state.safe = here; emit('save'); }
-    if (!here || input.thrust || state.echo || (now.at !== here && length(ship.velocity) > (input.brake ? T.rest.brakeSpeed : T.rest.speed))) {
+    if (!here || input.thrust || state.echo || (state.time < now.again && !input.brake) || (now.at !== here && length(ship.velocity) > (input.brake ? T.rest.brakeSpeed : T.rest.speed))) {
       if (now.at) {
         emit('leave', { id: now.at });
+        now.again = state.time + T.rest.again; // letting go of W for a moment on the way out is not a wish to stay
         for (const id of ['strengthen', 'pick']) takeBack(id);
       }
       now.at = null;
@@ -784,7 +786,7 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
       state.grown.leaves = 1;
       Object.assign(state.seen.lines, { growth: true, garden: true });
       Object.assign(state.seen.lessons, { burst: 'learned' });
-      thing('storm-1').awake = thing('storm-3').awake = true;
+      thing('husk-shelter').awake = thing('storm-1').awake = thing('storm-3').awake = true;
       settle('storm-3');
       ship.position = addScaled(STAR.center, normalize(sub(BY_ID.get('star-shelter').position, STAR.center)), STAR.reach + 160);
       ship.yaw = 0;

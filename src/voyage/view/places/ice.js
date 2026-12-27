@@ -76,6 +76,8 @@ export function iceMaterial({ tint = [0.6, 0.72, 0.86], clear = 0.66, glow = [0,
       roughnessFactor = mix(0.13, 0.82, frost);
       diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.17, 0.29, 0.38), vec3(0.88, 0.95, 1.0), frost);`,
     light: `
+      // A lamp right beside it would burn its faces out to plain white.
+      outgoingLight /= 1.0 + 0.9 * max(0.0, max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)) - 0.45);
       vec3 iceEye = normalize(cameraPosition - vWorldAt);
       vec3 iceUp = inverseTransformDirection(normal, viewMatrix);
       float iceEdge = 1.0 - max(0.0, dot(iceUp, iceEye));

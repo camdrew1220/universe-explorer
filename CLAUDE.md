@@ -218,12 +218,13 @@ A separate story game. **Read `VOYAGE.md` first**: story, rules, and clues that 
 
 **Adding a sound.** Name the event in `ANSWERS` or the scene's cue in `CUES`, both in `sound/answers.js`; a cue without an entry is silent. Notes there bend to the chord of the moment. Never write a D (see “The song” in `VOYAGE.md`); `tests/voyage/sound.test.js` listens to the whole chapter for one.
 
-**The places.** `view/worlds.js` puts the five together, one file each in `view/places/` (`husk`, `ring`, `storm`, `moon`; the star is `view/star.js`), with `arches.js` for the shelters. `forms.js` makes shapes, and `grown.js`, `ice.js` and `glass.js` the materials: stone and bark, clear ice, black glass. Every place has its own light in `TONES` (`view/index.js`), so tune brightness there first. `air.js` has the dust, lightning and warnings.
+**The places.** `view/worlds.js` puts the five together, one file each in `view/places/` (`husk`, `ring`, `storm`, `moon`; the star is `view/star.js`), with `arches.js` for the shelters. `forms.js` makes shapes, and `grown.js`, `ice.js` and `glass.js` the materials: stone and bark, clear ice, black glass. Every place has its own light in `TONES` (`view/index.js`), so tune brightness there first. `air.js` has the dust, lightning and warnings, and `places/drift.js` the stones between the worlds.
 
 - `glass.js` shows only the mirror image of lamps, so an unlit moon is black on purpose. Never add a fill light.
 - `storm.js` marches its clouds into a small picture of its own (`paint`), and the rest of the scene is drawn over it. Solid things end the clouds through `SOLID_LAYER`, which `order.js` sets; a material that makes its shape on the graphics card tells the clouds where it stands with `userData.far` (`farMaterial` in `view/materials.js`).
 - `husk.js` bakes its cracks into two cube maps once (`paint`). The holes are cut in the shader.
 - `view/order.js` decides what stands before the storm's clouds: a new world needs `size` (the radius of all it draws), and its solid and shining parts are then sorted by themselves.
+- On a ribbon or thin sliver, edge smoothing passes values far outside the shape: clamp them, or lines flicker.
 - Draw order: star -4 to -2 (5 to 7 while it is open in the last blaze), ring haze 1, storm clouds 4, beacons and bolts 5 to 6, scenes from the past 7 to 8, shafts of light in the shell 9, the black veil 100.
 
 **Everything grown** is in `view/grown/`: `tree.js` makes a whole ship from a seed, and the same seed is the same plant, so a wreck and the living ship in its memory match. Growth happens on the graphics card: each part has the level at which it is born and compares it with `uLevel`. `ship.js` is mine, `lost.js` the wrecks and living ships, `gift.js` the braid of light that Give sends, `memories.js` and `garden.js` the scenes from the past, `blaze.js` the inside of the star in its last blaze.

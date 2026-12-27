@@ -69,7 +69,7 @@ export function createFlowers(list, level, rgb, { halo = 1, order = null, detail
     side: THREE.DoubleSide, uniforms,
     vertexShader: `${HEAD}
       attribute float petal;
-      varying vec3 vN, vV, vPetal; varying float vFresh, vClosed;
+      varying vec3 vN, vV, vPetal; varying float vFresh, vClosed, vBig;
       void main() {
         ${BASIS}
         float g = grownBy(), on = isOn();
@@ -104,12 +104,13 @@ export function createFlowers(list, level, rgb, { halo = 1, order = null, detail
           at = instanceMatrix * at; n = mat3(instanceMatrix) * n;
         #endif
         at = modelViewMatrix * at;
+        vBig = smoothstep(15.0, 4.0, length(at.xyz) / (spot.w * length(modelViewMatrix[0].xyz)));
         vN = normalize(mat3(modelViewMatrix) * n); vV = normalize(-at.xyz);
         gl_Position = projectionMatrix * at;
       }`,
     fragmentShader: `
       uniform vec3 uColor, uDeep, uAmbient; uniform float uPower, uFrost, uFlare, uTime;
-      varying vec3 vN, vV, vPetal; varying float vOn, vFresh, vClosed;
+      varying vec3 vN, vV, vPetal; varying float vOn, vFresh, vClosed, vBig;
       void main() {
         float t = vPetal.y, light = vOn * uPower;
         vec3 n = normalize(vN), v = normalize(vV);
@@ -126,6 +127,14 @@ export function createFlowers(list, level, rgb, { halo = 1, order = null, detail
           c = mix(rich, uColor, 0.25 * t * t) * body * (1.5 - 0.6 * t);
           c += warm * exp(-t * 6.5) * (0.85 + 0.6 * uFlare) + rich * pow(1.0 - facing, 3.0) * 0.5;
           c += uColor * smoothstep(0.86, 1.0, max(abs(vPetal.x), t)) * 0.12; // a fine bright edge
+          // Seen large it is no lamp but a petal with light in it: veins that fan out, folds in shade, a thin bright rim.
+          if (vBig > 0.0) {
+            float fan = vPetal.x * (2.2 + 4.0 * t) + 0.25 * sin(t * 9.0 + vPetal.x * 5.0);
+            float veins = pow(0.5 + 0.5 * cos(fan * 6.2832), 10.0) * smoothstep(1.0, 0.75, t);
+            float folds = 0.5 + 0.5 * cos(vPetal.x * 7.5 + 1.4 * sin(t * 4.0));
+            float rim = smoothstep(0.78, 1.0, max(abs(vPetal.x), t));
+            c = mix(c, c * (0.12 + 0.46 * folds * folds) * mix(1.5, 0.42, smoothstep(0.05, 0.9, t)) * (1.0 - 0.5 * veins) + rich * (0.22 * pow(1.0 - facing, 2.0) + 0.3 * rim) + warm * 0.5 * exp(-t * 7.0), vBig);
+          }
           c *= light * (1.0 - 0.45 * vClosed * (1.0 - t));
           vec3 dead = mix(uColor * 0.35 + 0.12, vec3(0.7, 0.85, 1.0), uFrost);
           c += dead * uAmbient * (0.4 + 0.6 * abs(n.y)) * (0.6 + 0.4 * line) * (1.0 + 2.0 * uFrost * pow(1.0 - facing, 2.0));
