@@ -10,6 +10,8 @@ import { rockGeometry } from './shapes.js';
 import { glowPoints, glowSprite, NOISE, SHARED, solid } from './materials.js';
 import { createLostShip } from './lost.js';
 import { createStar } from './star.js';
+import { createRing } from './places/ring.js';
+import { createStorm } from './places/storm.js';
 
 const three = ({ x, y, z }) => new THREE.Vector3(x, y, z);
 const VARYINGS = 'varying vec3 vAt, vNormalAt, vViewAt;';
@@ -93,184 +95,6 @@ function husk() {
   };
 }
 
-function ringed() {
-  const object = new THREE.Group();
-  const planet = new THREE.Mesh(new THREE.SphereGeometry(RING.radius, 64, 40), new THREE.ShaderMaterial({
-    uniforms: { uTime: SHARED.uTime },
-    vertexShader: BALL_VERTEX,
-    fragmentShader: `${NOISE}${VARYINGS}
-      void main() {
-        vec3 d = normalize(vAt);
-        float bands = layers(vec3(d.x * 1.2, d.y * 9.0, d.z * 1.2) + layers(d * 4.0) * 1.4);
-        vec3 c = mix(vec3(0.16, 0.24, 0.36), vec3(0.62, 0.72, 0.8), smoothstep(0.3, 0.72, bands));
-        c = mix(c, vec3(0.85, 0.68, 0.42), 0.35 * smoothstep(0.55, 0.8, layers(d * vec3(2.0, 13.0, 2.0) + 9.0)));
-        float facing = max(0.0, dot(normalize(vNormalAt), normalize(vViewAt)));
-        // Lit as if its own ice held the last of an old light.
-        float sun = 0.32 + 0.5 * smoothstep(-0.4, 0.9, dot(d, normalize(vec3(0.75, 0.42, 0.35))));
-        c = c * sun * (0.35 + 0.65 * facing) + vec3(0.42, 0.62, 0.95) * pow(1.0 - facing, 3.0) * 0.6;
-        gl_FragColor = vec4(c, 1.0);
-      }`,
-  }));
-  const tilt = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), three(RING_AXES.n));
-  const flat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), three(RING_AXES.n));
-  planet.quaternion.copy(tilt);
-  const disk = new THREE.Mesh(new THREE.RingGeometry(RING.inner, RING.outer, 160, 1), new THREE.ShaderMaterial({
-    transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    uniforms: { uNear: { value: 1 } },
-    vertexShader: 'varying vec3 vAt; varying float vFar; void main() { vAt = position; vec4 at = modelViewMatrix * vec4(position, 1.0); vFar = -at.z; gl_Position = projectionMatrix * at; }',
-    fragmentShader: `${NOISE}
-      varying vec3 vAt; varying float vFar;
-      void main() {
-        float r = length(vAt.xy), t = (r - ${RING.inner.toFixed(1)}) / ${(RING.outer - RING.inner).toFixed(1)};
-        float lanes = noise(vec3(r * 0.045, 1.0, 1.0)) * 0.55 + noise(vec3(r * 0.17, 5.0, 1.0)) * 0.3 + noise(vec3(r * 0.6, 9.0, 2.0)) * 0.15;
-        float a = smoothstep(0.0, 0.1, t) * smoothstep(1.0, 0.82, t) * smoothstep(0.2, 0.75, lanes);
-        a *= 0.62 + 0.38 * noise(vec3(vAt.xy * 0.03, 2.0));
-        a *= mix(0.16, 0.75, smoothstep(90.0, 700.0, length(vec2(vFar, 0.0)))); // thin when you are in it
-        vec3 c = mix(vec3(0.5, 0.62, 0.78), vec3(1.0, 0.74, 0.38), smoothstep(0.25, 0.85, noise(vec3(r * 0.03, 3.0, 7.0))));
-        gl_FragColor = vec4(c * a * 0.75, a * 0.8);
-      }`,
-  }));
-  disk.quaternion.copy(flat);
-  object.add(planet, disk);
-  object.position.copy(three(RING.center));
-
-  const ice = solid({ tint: [0.56, 0.68, 0.82], rough: 0.22, rim: [0.16, 0.24, 0.36], flat: true });
-  const matrix = new THREE.Matrix4();
-  const quaternion = new THREE.Quaternion();
-  const random = createRandom(8);
-  const spin = () => quaternion.setFromEuler(new THREE.Euler(random() * 6, random() * 6, random() * 6));
-  const big = new THREE.InstancedMesh(rockGeometry(11, 1, 0.42), ice, ICE.length);
-  ICE.forEach(({ position, radius }, i) => {
-    big.setMatrixAt(i, matrix.compose(three(position).sub(object.position), spin(), new THREE.Vector3(radius, radius * (0.75 + 0.3 * random()), radius)));
-  });
-  big.frustumCulled = false;
-  const SMALL = 2200;
-  const small = new THREE.InstancedMesh(rockGeometry(17, 0, 0.5), ice, SMALL);
-  small.frustumCulled = false;
-  for (let i = 0; i < SMALL; i++) {
-    const at = ringSpot(random() * 360, 540 + 450 * Math.sqrt(random()), (random() - 0.5) * 70 * (random() + 0.3));
-    small.setMatrixAt(i, matrix.compose(three(at).sub(object.position), spin(), new THREE.Vector3().setScalar(0.6 + 3.4 * random() ** 3)));
-  }
-  const GOLD = 3400;
-  const gold = glowPoints({ count: GOLD, sizeMin: 1.3 });
-  for (let i = 0; i < GOLD; i++) {
-    const at = ringSpot(random() * 360, 530 + 470 * random() ** 0.7, (random() - 0.5) * 120 * random());
-    const k = 0.25 + 0.9 * random() ** 4;
-    gold.set(i, at.x - RING.center.x, at.y - RING.center.y, at.z - RING.center.z, k, 0.66 * k, 0.24 * k, 0.55 + 1.5 * random() ** 5);
-  }
-  gold.done();
-  object.add(big, small, gold.points);
-  return {
-    object, center: RING.center, within: 9000,
-    update({ far }) { big.visible = small.visible = gold.points.visible = far < 2600; },
-  };
-}
-
-function storm() {
-  const object = new THREE.Group();
-  object.position.copy(three(STORM.center));
-  const flash = { uFlash: { value: new THREE.Vector4(0, 0, 0, 0) }, uCalm: { value: 0 }, uGloom: { value: 0 } };
-  const planet = new THREE.Mesh(new THREE.SphereGeometry(STORM.radius, 96, 64), new THREE.ShaderMaterial({
-    uniforms: { uTime: SHARED.uTime, ...flash },
-    vertexShader: BALL_VERTEX,
-    fragmentShader: `${NOISE}${VARYINGS}
-      uniform float uTime, uCalm, uGloom; uniform vec4 uFlash;
-      void main() {
-        vec3 d = normalize(vAt);
-        vec3 q = d * vec3(3.0, 7.0, 3.0) + vec3(uTime * 0.012, 0.0, 0.0);
-        float swirl = layers(q + layers(q * 1.7 + 3.0) * 1.8);
-        float fine = layers(d * 26.0 + swirl * 4.0 + uTime * 0.02);
-        vec3 c = mix(vec3(0.014, 0.008, 0.045), vec3(0.17, 0.085, 0.33), smoothstep(0.25, 0.8, swirl * 0.7 + fine * 0.35));
-        c = mix(c, vec3(0.5, 0.28, 0.46), 0.5 * smoothstep(0.66, 0.9, swirl + 0.2 * fine));
-        float facing = max(0.0, dot(normalize(vNormalAt), normalize(vViewAt)));
-        c *= 0.35 + 0.65 * facing;
-        c += vec3(0.4, 0.24, 0.85) * pow(1.0 - facing, 2.6) * 0.55;
-        c *= 1.0 - 0.72 * uGloom;
-        // Far lightning, deep in the clouds.
-        float cell = noise(d * 4.5 + floor(uTime * 2.6) * 17.3);
-        c += vec3(0.7, 0.62, 1.0) * smoothstep(0.86, 0.97, cell) * exp(-fract(uTime * 2.6) * 5.0) * smoothstep(0.35, 0.8, fine) * 1.6 * (1.0 - 0.8 * uCalm);
-        c += vec3(0.8, 0.7, 1.0) * uFlash.w * exp(-length(vAt - uFlash.xyz) / 130.0) * 1.2;
-        gl_FragColor = vec4(c, 1.0);
-      }`,
-  }));
-  object.add(planet);
-
-  // Clouds: soft cards that stand over the top of the world. They thin out right in front of the eye.
-  const COUNT = 420;
-  const random = createRandom(29);
-  const geometry = new THREE.InstancedBufferGeometry();
-  const card = new THREE.PlaneGeometry(1, 1);
-  geometry.index = card.index;
-  geometry.setAttribute('position', card.attributes.position);
-  const place = new Float32Array(COUNT * 4);
-  const kind = new Float32Array(COUNT * 3);
-  for (let i = 0; i < COUNT; i++) {
-    const high = random();
-    const at = three(stormSpot(-46 + 100 * random(), (random() - 0.5) * 1100, 6 + 330 * high * high)).sub(object.position);
-    place.set([at.x, at.y, at.z, 90 + 150 * random()], i * 4);
-    kind.set([random() * 40, high, random()], i * 3);
-  }
-  geometry.setAttribute('place', new THREE.InstancedBufferAttribute(place, 4));
-  geometry.setAttribute('kind', new THREE.InstancedBufferAttribute(kind, 3));
-  geometry.instanceCount = COUNT;
-  const clouds = new THREE.Mesh(geometry, new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    uniforms: { uTime: SHARED.uTime, uShip: { value: new THREE.Vector4() }, ...flash },
-    vertexShader: `
-      attribute vec4 place; attribute vec3 kind;
-      uniform float uTime; uniform vec4 uFlash, uShip;
-      varying vec2 vAt; varying vec3 vKind; varying float vShow, vFlash, vWarm;
-      void main() {
-        vAt = position.xy * 2.0; vKind = kind;
-        vec4 center = modelViewMatrix * vec4(place.xyz, 1.0);
-        float a = kind.x + uTime * 0.02 * (kind.z - 0.5), c = cos(a), s = sin(a);
-        vec2 corner = mat2(c, s, -s, c) * position.xy * place.w * vec2(1.5, 1.0);
-        float far = -center.z;
-        vShow = smoothstep(place.w * 0.25, place.w * 0.95, far) * smoothstep(2600.0, 1500.0, far);
-        vFlash = uFlash.w * exp(-distance(place.xyz, uFlash.xyz) / 120.0);
-        vWarm = uShip.w * exp(-distance(place.xyz, uShip.xyz) / 60.0);
-        gl_Position = projectionMatrix * (center + vec4(corner, 0.0, 0.0));
-        if (vShow <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
-      }`,
-    fragmentShader: `${NOISE}
-      varying vec2 vAt; varying vec3 vKind; varying float vShow, vFlash, vWarm;
-      uniform float uCalm, uGloom;
-      void main() {
-        float d = length(vAt); if (d > 1.0) discard;
-        float n = noise(vec3(vAt * 1.7, vKind.x)) * 0.6 + noise(vec3(vAt * 4.3, vKind.x + 3.0)) * 0.4;
-        float a = smoothstep(0.28, 0.85, n * 0.9 + 0.55 * (1.0 - d)) * (1.0 - d * d);
-        a *= vShow * mix(0.7, 0.42, vKind.y) * (1.0 - 0.45 * uCalm) * (1.0 - 0.35 * uGloom);
-        vec3 c = mix(vec3(0.055, 0.03, 0.12), vec3(0.42, 0.27, 0.62), vKind.y * 0.8 + 0.25 * n + 0.12 * vAt.y);
-        c = mix(c, vec3(0.62, 0.42, 0.66), uCalm * 0.35);
-        c *= 1.0 - 0.8 * uGloom;
-        c += vec3(0.75, 0.66, 1.0) * vFlash * (0.4 + n) + vec3(1.0, 0.62, 0.3) * vWarm * n;
-        gl_FragColor = vec4(c * a, a);
-      }`,
-  }));
-  clouds.frustumCulled = false;
-  clouds.renderOrder = 4;
-  object.add(clouds);
-  let calmed = 0;
-  let bright = 0;
-  return {
-    object, center: STORM.center, within: 9000,
-    update({ state, dt, far, events, reducedMotion, gloom }) {
-      flash.uGloom.value = gloom; // a memory is darker than the storm of today, and nothing outshines the end
-      calmed += ((state.done.storm ? 1 : 0) - calmed) * toward(dt, 0.35);
-      flash.uCalm.value = calmed;
-      const { strike } = state;
-      if (strike) flash.uFlash.value.set(strike.position.x - STORM.center.x, strike.position.y - STORM.center.y, strike.position.z - STORM.center.z, 0);
-      if (events.some(({ type }) => type === 'strike')) bright = reducedMotion ? 1.2 : 5;
-      bright *= Math.exp(-dt * (reducedMotion ? 2.5 : 7));
-      const warning = strike && !strike.struck ? (strike.seconds / T.storm.warning) ** 2 * 1.5 : 0;
-      flash.uFlash.value.w = bright + warning;
-      const p = state.ship.position;
-      clouds.material.uniforms.uShip.value.set(p.x - STORM.center.x, p.y - STORM.center.y, p.z - STORM.center.z, 0.35 * clamp(state.light / 60) + 0.6 * state.give.flow);
-      clouds.visible = far < 4200;
-    },
-  };
-}
-
 function moon() {
   const object = new THREE.Group();
   object.position.copy(three(MOON.center));
@@ -308,7 +132,7 @@ function moon() {
 
 export function createWorlds() {
   const group = new THREE.Group();
-  const worlds = { husk: husk(), ring: ringed(), storm: storm(), moon: moon(), star: createStar() };
+  const worlds = { husk: husk(), ring: createRing(), storm: createStorm(), moon: moon(), star: createStar() };
   for (const world of Object.values(worlds)) group.add(world.object);
   return {
     group, worlds,
