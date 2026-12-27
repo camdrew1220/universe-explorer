@@ -8,6 +8,7 @@ import { cameraAt, ECHOES, isStaged, shellAt, shipAt, trackAt, vigilAt, youngAt 
 import { CENTERS, FACES, ICE, REACH, SHELLS, STAR, STORM, THINGS } from '../../src/voyage/rules/map.js';
 import { pitchOf, turnTo, yawOf } from '../../src/voyage/rules/math.js';
 import { createSaves } from '../../src/voyage/saves.js';
+import { CENTERS as CENTERS_TWO } from '../../src/voyage/two/map.js';
 import { AREAS, KEYS, LESSONS, LINES, PARTS_DO } from '../../src/voyage/story.js';
 import { TUNING as T } from '../../src/voyage/tuning.js';
 
@@ -424,7 +425,7 @@ test('a hidden flower grows one part of my choice for nothing, once', () => {
 });
 
 test('every part says what it does, in words and never in numbers', () => {
-  assert.deepEqual(Object.keys(PARTS_DO).sort(), Object.keys(createGame().state.grown).sort());
+  assert.deepEqual(Object.keys(PARTS_DO).sort(), [...Object.keys(createGame().state.grown), 'whole'].sort()); // 'whole' is for the end of Chapter 2
   for (const text of [...Object.values(PARTS_DO).flat(), ...Object.values(LESSONS).flat(), ...KEYS.flat()]) assert.ok(text && !/\d/.test(text), text);
 });
 
@@ -463,7 +464,7 @@ test('the far galaxy stands still beside the dead star, comes out slowly, and my
 });
 
 test('an area tells its name every time I come in, and not again and again at its edge', () => {
-  assert.deepEqual(Object.keys(AREAS).sort(), Object.keys(CENTERS).sort());
+  assert.deepEqual(Object.keys(AREAS).sort(), [...Object.keys(CENTERS), ...Object.keys(CENTERS_TWO)].sort());
   const game = createGame({ start: 'ring' });
   const { state } = game;
   const names = () => game.events.splice(0).filter(({ type }) => type === 'entered').map(({ place }) => place);

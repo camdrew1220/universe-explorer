@@ -24,8 +24,9 @@ const AIR = 0.95;
 const LATE = 0.06; // seconds; whatever is later than this is left out, so a slow frame never ends in a clatter
 
 /** Everything that sounds, for one AudioContext. tools/voyage-sound.mjs uses it to record. */
-export function createPlayer(context, mixer, samples) {
-  const conductor = createConductor();
+/** @param chapter what the conductor needs to know about a chapter other than the first */
+export function createPlayer(context, mixer, samples, chapter) {
+  const conductor = createConductor({ chapter });
   const music = createTitleMusic(context, mixer.music);
   const bufferOf = (data) => {
     const buffer = new AudioBuffer({ length: data.length, sampleRate: RATE });
@@ -207,7 +208,7 @@ export function createPlayer(context, mixer, samples) {
   };
 }
 
-export function createSound(settings) {
+export function createSound(settings, chapter = undefined) {
   let samples = null;
   let context = null;
   let mixer = null;
@@ -230,7 +231,7 @@ export function createSound(settings) {
           context = new AudioContext({ latencyHint: 'interactive' });
           mixer = createMixer(context);
           mixer.setVolumes(settings.all(), 1.5);
-          player = createPlayer(context, mixer, samples);
+          player = createPlayer(context, mixer, samples, chapter);
           samples = null; // the instruments have their own copies
         }
         if (context.state !== 'running') context.resume().catch(() => {});

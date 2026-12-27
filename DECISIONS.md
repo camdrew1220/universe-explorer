@@ -669,3 +669,31 @@ The chapter was played again and again, in four orders, over six rounds with pic
 - **Resting ends for a moment when I leave,** so that letting go of W on the way out doesn't bring the rest back.
 - **Left as it is:** the sky toward the dark stays black (a clue), and the young ships in the garden's memory differ only by their light.
 - **At the very end my ship waits 5 seconds before the galaxy, not 10.** Cameron found the wait too long. The galaxy also comes out over 15 seconds, not 18, because it looks finished some seconds before it is. My ship's song starts 2 seconds sooner and is three times slower than the lost ships', not four, so that it still flies off as the last note sounds.
+
+## Voyage: Chapter 2, the playable rough version (Phase 1, 2026-12-27)
+
+- **Chapter 2 is loaded only when it is played** (`src/voyage/two/`, a dynamic import). What both chapters share moved out of `rules/game.js` into `rules/core.js`. A record of whole Chapter 1 runs, number by number, is the same before and after.
+- **Each chapter has its own save.** A third record holds what one chapter leaves to the next: the ship, and the scenes seen. “Begin again” clears a chapter and never that record, so Memories stay. It is filled from saves made before it existed.
+- **The choice of chapters shows only at a plain `?voyage`,** with the chapter to go on with already chosen, so Enter is enough.
+- **Whoever has not finished Chapter 1 sees three short pieces of its scenes first,** about 25 seconds, with the names, because those ships return. Any key ends it.
+- **A scene hides every other place.** Stars and pillars of the next place behind a memory read as part of the story.
+- **Sailing has no key.** Leaves open by themselves in starlight. Flying with the light is twice as fast as without it, across it half as fast again, and straight into it a third slower, with fluttering leaves. Leaves close when I give, rest or fly in the dark.
+- **Nothing falls into the black hole.** Space flows around it. A strong pull is fun only when it can't end badly.
+- **A line of the poem waits until the words about the new growth are gone.** Two texts at once were read by nobody.
+- **The way out ends with a look back:** the camera swings around the ship to the galaxy, dimmer than it was. Otherwise nobody would see that it is.
+- **The music is simple for now,** but already keeps the rule of the missing note. A test listens to two whole chapters for it.
+- **Length.** The automatic player takes 9 minutes. A person who looks around may take 15 to 25, which is less than the 30 to 40 asked for. More room belongs in Phase 2, once it is known what is fun.
+
+### The blind test
+
+Each scene was shown to a fresh agent as still pictures in order, with the names on them, and for returning ships also the earlier scene. It was told only that ships are living beings, that my ship gives light, and what I had just done. It was asked who this is, whether it had seen it before, what it could have done, what it chose, and why. 13 agents in four rounds.
+
+| Scene | First round | What changed | Last round |
+| --- | --- | --- | --- |
+| The Nursery | Knew The Small One, by name and by the scene, and that it passes on what it was given. Didn't know what the gold things were. Mood “bittersweet” | The others have leaves and blossoms in colors of their own. The scene ends with the seeds opening and young ships flying up into the light | “Passing on what was done for it.” “Mostly happy, with some loss” |
+| The Twins | Saw that the large one goes back and shares its light. Took the beginning star for an explosion | It really becomes a star, and stops. The small one tries twice and fails first. The gift crosses open space, and the giver grows dim | “Stopped, and shared its own light so they could become stars together rather than one alone.” Unsure whether the blaze also harmed the small one |
+| The Slow Place | Knew who and why. Took the others for pods, and didn't understand the light at the end | The others look like ships and clearly turn away. The far light is seen to be my ship before the flowers open | “Willing to stay behind and pay with time.” “My light reaching it: someone finally came” |
+| The One Who Stayed | Knew The Last to Leave at once, and that it could not leave the two. Confused by a name that changed back, and unsure why it reacts to me | The name changes once. After my two flowers, the two seeds on the moon show in the same light | “It recognizes the two white flowers as the two it waited for,” and “gives me the last of its strength” |
+| The Center | Everyone known, “clearly a choice”, an empty place for me | The empty place and the two seeds are easier to see | The same. The agent didn't connect The One Who Stayed with The Last to Leave, because it had not been shown the scene in which the name changes |
+
+Still pictures are harder than the moving scene with its sound, so what they can't tell may still be clear in play. The opposite can be true too: only Cameron can say.

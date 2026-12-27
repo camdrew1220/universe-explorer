@@ -12,7 +12,7 @@ const BOX = 150; // meters: the same block of dust, again and again around the e
 const BOLT_POINTS = 1100;
 
 /** Soft grains that stand still in space, drawn out into threads by the ship's own speed. */
-function createDust() {
+export function createDust() {
   const random = createRandom(98);
   const geometry = new THREE.InstancedBufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));

@@ -10,6 +10,7 @@ import { hullRadius, leafGeometry, NOSE, TAIL } from './shapes.js';
 import { glowPoints, lightOf, NOISE, SHARED, solid } from './materials.js';
 import { BARK } from './grown/bark.js';
 import { growPlan } from './grown/plan.js';
+import { createCrest } from './grown/crest.js';
 import { createTrails } from './grown/trails.js';
 import { createTree } from './grown/tree.js';
 import { createLook, grownMaterial } from './grown/wood.js';
@@ -169,6 +170,8 @@ export function createYoungShips() {
   const leaves = new THREE.InstancedMesh(leafGeometry(), green, count * 2);
   // The one that stays is seen from near by.
   const last = createTree({ seed: 77, rgb: BLOSSOMS.moon, wood: [0.4, 0.25, 0.15], sap: [1, 0.5, 0.14] });
+  const crest = createCrest(last.look, BLOSSOMS.moon);
+  last.group.add(crest.group);
   last.look.uAge.value = 0.25;
   last.pose.sway = 0.25;
   last.group.rotation.order = 'YXZ';
@@ -190,6 +193,7 @@ export function createYoungShips() {
   const point = { p: new THREE.Vector3(), light: 0 };
   const Z = new THREE.Vector3(0, 0, 1);
   const SIZE = 1.7;
+  const LAST_SIZE = 2.3; // easy to notice
   return {
     group,
     pose(seconds) {
@@ -197,7 +201,7 @@ export function createYoungShips() {
       rootWood.userData.uniforms.uClock.value = time * 1.6;
       for (let k = 0; k < count; k++) {
         const one = youngAt(k, seconds);
-        const size = Math.max(1e-4, SIZE * one.shown);
+        const size = Math.max(1e-4, (k === LAST ? LAST_SIZE : SIZE) * one.shown);
         const rgb = colors[k];
         turn.setFromEuler(euler.set(one.pitch, one.yaw, 0.12 * Math.sin(time * 1.3 + k)));
         place.set(one.x, one.y, one.z);
@@ -220,6 +224,7 @@ export function createYoungShips() {
           last.leaves.uniforms.uClock.value = time * 1.5;
           last.leaves.uniforms.uGlow.value.setRGB(0.5, 0.5, 0.35).multiplyScalar(one.light);
           last.hollow.setRGB(1, 0.62, 0.26).multiplyScalar(0.8 * one.light);
+          crest.glow(1.5 * one.light);
           last.pose.clock = time * 1.6;
           last.pose.spread = 0.3;
           last.tip.setRGB(...rgb).multiplyScalar(0.5 * one.light);

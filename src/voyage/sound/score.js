@@ -90,12 +90,25 @@ export const HARMONY = Object.freeze(Object.fromEntries(Object.entries({
   moon: ['F#: F# B D', 'F#: F# A C#', 'G: G B', 'F#: F# A', 'F#: F# C#', 'G: G B D', 'E: E G B', 'F#: F# C#', 'F#: F# C#'],
   // Vast and slow.
   star: ['G: G B D', 'G: D F# A', 'G: G B E', 'A: A D E', 'B: B D F#', 'E: E G B', 'A: A C# E', 'F#: F# A C#', 'A: A E'],
+  // Chapter 2. The shore: hardly a chord, over dark water.
+  shore: ['B: B D', 'E: E A', 'G: G B', 'A: A E', 'F#: F# C#', 'E: E G B', 'A: A E', 'F#: F# C#', 'F#: F# C#'],
+  // Warm, as under a wing.
+  nursery: ['G: G B D', 'F#: D F# A', 'G: G B D', 'A: A C# E', 'B: B D F#', 'G: G B D', 'A: A C# E', 'A: A C# E', 'A: A E'],
+  // Two that turn around each other.
+  twins: ['B: B D F#', 'A: A C# E', 'E: E G B', 'F#: F# A C#', 'F#: D F# A', 'E: E G B', 'A: A C# E', 'F#: F# A C#', 'F#: F# C# E'],
+  // One low note that does not move.
+  slow: ['B: B D F#', 'B: B F# A', 'B: B F#', 'B: B E A', 'B: B F#', 'B: B D G', 'B: B E G', 'F#: F# C#', 'F#: F# C#'],
+  // Old, and nearly empty.
+  stay: ['G: G D', 'F#: F# A', 'E: E B', 'A: A E', 'F#: F# C#', 'G: G B', 'E: E G', 'F#: F# C#', 'F#: F# C#'],
+  // Everybody.
+  center: ['A: A D E', 'F#: D F# A', 'G: G B D', 'F#: F# A C#', 'B: B D F#', 'E: E G B', 'A: A C# E', 'A: A C# E', 'A: A E'],
   // A shelter: warm, and in the end not quite home.
   rest: ['B: B D F#', 'F#: D F# A', 'G: G B D', 'F#: D F# A', 'B: B D F#', 'G: G B D', 'A: A C# E', 'A: A C# E', 'A: A E'],
 }).map(([name, list]) => [name, voiced(list, SLOW_SONG)])));
 
-const one = (text) => voiced([text])[0];
-const SILENCE = Object.freeze({ pedal: [], organ: [], choir: [], glass: [], song: null, tones: [], free: true });
+export const chordOf = (text) => voiced([text])[0];
+const one = chordOf;
+export const SILENCE = Object.freeze({ pedal: [], organ: [], choir: [], glass: [], song: null, tones: [], free: true });
 /** Beside a lost ship: only A and E, so that nothing answers its song. */
 export const LOST = one('A: A E');
 const GROW = Object.freeze([one('E: E G B'), one('A: A C# E')]);
@@ -136,6 +149,12 @@ const LEANS = Object.freeze({
   storm: { pedal: 1.4, organ: 1.3, glass: 0.3, harp: 0.7, bass: 1.2, strings: 1.2, drum: 1 },
   moon: { pedal: 0.9, organ: 0.35, choir: 0.5, glass: 0.8, harp: 0.4, bass: 0.45, strings: 0.45, high: 0.5, sparks: 1 },
   star: { pedal: 1.5, organ: 1.2, choir: 1.2, glass: 0.5, harp: 0.8 },
+  shore: { pedal: 1.1, organ: 0.4, choir: 0.4, glass: 1.1, harp: 0.6, strings: 0.5, sparks: 0.5 },
+  nursery: { pedal: 1.1, organ: 1.1, choir: 1.1, glass: 0.7, sparks: 0.7 },
+  twins: { pedal: 1.1, organ: 0.9, bass: 1.2, harp: 1.2, sparks: 0.5 },
+  slow: { pedal: 1.6, organ: 0.5, choir: 0.9, glass: 1.4, harp: 0.35, bass: 0.4, strings: 0.6 },
+  stay: { pedal: 0.8, organ: 0.35, choir: 0.4, glass: 0.6, harp: 0.3, bass: 0.35, strings: 0.45, high: 0.4 },
+  center: { pedal: 1.2, organ: 0.9, choir: 1.2, glass: 1.2, harp: 0.6 },
   rest: { organ: 1.15, choir: 1.1, harp: 0.85, bass: 0.7 },
 });
 

@@ -11,7 +11,7 @@ const button = (text, act) => {
 };
 const QUALITY_NAMES = { low: 'Low', medium: 'Medium', high: 'High' };
 
-export function createMenu(root, { settings, resume, startOver, leave, has = () => true }) {
+export function createMenu(root, { settings, resume, memories, chapters, startOver, leave, has = () => true }) {
   const panel = document.createElement('div');
   panel.className = 'voyage-menu';
   panel.hidden = true;
@@ -42,10 +42,12 @@ export function createMenu(root, { settings, resume, startOver, leave, has = () 
     const levels = Object.keys(QUALITY_NAMES);
     const entries = [
       ['resume', 'Go on', resume],
+      ['memories', 'Memories', memories],
       ['sound', muted ? 'Sound: off' : 'Sound: on', () => settings.set('muted', !muted)],
       ['motion', reducedMotion ? 'Motion: less' : 'Motion: full', () => settings.set('reducedMotion', !reducedMotion)],
       ['quality', `Picture: ${QUALITY_NAMES[quality]}`, () => settings.set('quality', levels[(levels.indexOf(quality) + 1) % levels.length])],
       ['over', sure ? 'Begin again? All growth is lost' : 'Begin again', () => { if (sure) startOver(); else { sure = true; draw(); } }],
+      ['chapters', 'Chapters', chapters],
       ['leave', 'Back to the title', leave],
     ];
     list.replaceChildren(...entries.map(([name, text, act]) => {

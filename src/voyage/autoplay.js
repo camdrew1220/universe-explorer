@@ -30,12 +30,23 @@ function around(from, to, solids) {
   return addScaled(first.center, normalize(out), first.clear * 1.08);
 }
 
+/** The way through Chapter 1. Chapter 2 has its own, in two/course.js. */
+const FIRST_CHAPTER = {
+  places: PLACES,
+  safe: (id) => THINGS.find((thing) => thing.id === id),
+  place: (state, order) => (!state.things['husk-shelter'].awake ? 'husk' : order.find((id) => !state.done[id]) ?? 'star'),
+  /** How near to go, and how much light it takes. */
+  near: ({ kind }) => (kind === 'star' ? 1170 : Math.min(30, T.things[kind].range * 0.5)),
+  reserve: ({ kind }) => (kind === 'star' ? 75 : kind === 'garden' ? 32 : kind === 'seed' ? 14 : 8),
+  solids: (state) => [...SOLID.map((one) => ({ ...one, room: 60 })), ...(state.place === 'ring' ? ICE.map(({ position, radius }) => ({ center: position, radius, room: 9 })) : [])],
+};
+
 /**
- * @param order the places in the order to visit
+ * @param course what this chapter's way is like @param order the places in the order to visit
  * @param skill 1 is steady; lower wanders, forgets to rest and gives late
  * @param strengthen which part to strengthen at shelters, or null to never do it
  */
-export function createAutoplay(game, { order = PLACES, skill = 1, strengthen = 'leaves', seed = 5, extras = false } = {}) {
+export function createAutoplay(game, { course = FIRST_CHAPTER, order = course.places, skill = 1, strengthen = 'leaves', seed = 5, extras = false } = {}) {
   const random = createRandom(seed);
   let wander = { x: 0, y: 0, until: 0 };
   let chose = 0; // when it last moved between buds
@@ -48,7 +59,7 @@ export function createAutoplay(game, { order = PLACES, skill = 1, strengthen = '
     if (state.phase === 'husk') { input.thrust = state.since > T.husk.wakeSeconds + 1; return input; }
     if (state.phase !== 'fly') return input;
 
-    const place = !state.things['husk-shelter'].awake ? 'husk' : order.find((id) => !state.done[id]) ?? 'star';
+    const place = course.place(state, order);
     let step = game.nextStep(place);
     if (extras && state.give.target) step = game.things.get(state.give.target);
     if (!step || state.growing || state.echo) { input.brake = true; return input; }
@@ -72,16 +83,15 @@ export function createAutoplay(game, { order = PLACES, skill = 1, strengthen = '
 
     // Where to: the next step, or back to the last shelter if the light would not last.
     let goal = step.position;
-    let near = step.kind === 'star' ? 1170 : Math.min(30, T.things[step.kind].range * 0.5);
-    const reserve = step.kind === 'star' ? 75 : step.kind === 'garden' ? 32 : step.kind === 'seed' ? 14 : 8;
-    const safe = state.safe && THINGS.find(({ id }) => id === state.safe);
+    let near = course.near(step);
+    const reserve = course.reserve(step);
+    const safe = state.safe && course.safe(state.safe);
     const home = safe ? distance(safe.position, ship.position) : Infinity;
     const low = state.light < reserve && home < 1100;
     const passing = state.light < game.capacity() * 0.85 && home < 170; // a warm place right here: stay a moment
     if ((low || passing) && skill > 0.4 && !state.give.target && (step.kind !== 'star' || state.things.star.given === 0)) { goal = safe.position; near = 12; }
 
-    const solids = [...SOLID.map((one) => ({ ...one, room: 60 })), ...(state.place === 'ring' ? ICE.map(({ position, radius }) => ({ center: position, radius, room: 9 })) : [])];
-    const aim = around(ship.position, goal, solids);
+    const aim = around(ship.position, goal, course.solids(state));
     const direct = aim === goal;
     // Aim against the sideways slide.
     const to = sub(aim, addScaled(ship.position, ship.velocity, 0.25));
@@ -97,9 +107,9 @@ export function createAutoplay(game, { order = PLACES, skill = 1, strengthen = '
     if (direct && far - near < stopping) input.brake = speed > 4;
     else input.thrust = facingIt || speed < 12;
     if (direct && far < near) { input.thrust = false; input.brake = true; }
-    if (state.give.target === step.id && far < T.things[step.kind].range * 0.95) input.give = true;
+    if (state.give.target === step.id && far < (T.things[step.kind]?.range ?? 0) * 0.95 && !state.things[step.id].awake) input.give = true;
     if (facingIt && far > 420 && ship.burstRest <= 0 && state.light > 45 && skill > 0.5) input.burst = true;
-    if (state.things[step.id].hidden && far < 420 && state.time - pulsed > 3) { input.pulse = true; pulsed = state.time; }
+    if (state.things[step.id]?.hidden && far < 420 && state.time - pulsed > 3) { input.pulse = true; pulsed = state.time; }
     return input;
   };
 }

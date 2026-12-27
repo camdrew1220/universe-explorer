@@ -2,14 +2,15 @@
 // a small sign while the ship rests, what each part does while one is chosen or grows, the name of
 // an area on coming in, and the words at the end of the chapter.
 
-import { AREAS, LESSONS, LINES, OVER, PARTS_DO, RESTING } from './story.js';
+import { AREAS, LESSONS, LINES, NAMES, PARTS_DO, RESTING } from './story.js';
 import { TUNING as T } from './tuning.js';
 
 // Seconds: a word takes `word` to come up and starts `each` after the one before it, as if somebody
 // spoke it. Then the whole line stays, and goes the way it came.
 const LINE_SECONDS = { word: 1.7, each: 0.24, breath: 0.7, hold: 4.6, leave: 1.9, leaveEach: 0.1 };
 
-export function createWords(root) {
+/** @param over the words at the end of the chapter */
+export function createWords(root, { over: ending }) {
   const poem = document.createElement('p');
   poem.className = 'poem';
   poem.setAttribute('role', 'status');
@@ -50,7 +51,29 @@ export function createWords(root) {
   const card = document.createElement('p');
   card.className = 'area over';
   card.setAttribute('role', 'status');
-  root.append(area, card, poem, lesson, resting, ...Object.values(parts).map(({ shown }) => shown), grew, mouse);
+  // The name of a ship, small under it. Two are never on top of each other.
+  const tags = Object.fromEntries(Object.entries(NAMES).map(([id, name]) => {
+    const tag = document.createElement('p');
+    tag.className = 'ship-name';
+    tag.textContent = name;
+    tag.setAttribute('role', 'status');
+    return [id, tag];
+  }));
+  function showNames(names) {
+    const last = [];
+    for (const [id, tag] of Object.entries(tags)) {
+      const now = names.find((one) => one.id === id);
+      tag.style.opacity = now ? now.share.toFixed(3) : 0;
+      if (!now) continue;
+      const wide = tag.offsetWidth / 2 + 16;
+      const x = Math.min(innerWidth - wide, Math.max(wide, now.x));
+      let y = Math.max(40, now.y);
+      for (const other of last) if (Math.abs(other.x - x) < wide + other.wide && Math.abs(other.y - y) < 34) y = other.y + 34;
+      last.push({ x, y, wide });
+      tag.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, 0)`;
+    }
+  }
+  root.append(...Object.values(tags), area, card, poem, lesson, resting, ...Object.values(parts).map(({ shown }) => shown), grew, mouse);
   let rested = 0; // how clearly the sign shows
   const lines = []; // waiting
   let line = null; // { id, age, seconds }
@@ -62,6 +85,8 @@ export function createWords(root) {
     line(id) { lines.push(id); },
     lesson(id) { lessons.push(id); },
     entered(id) { entered = id; },
+    /** The names of ships that show now, `[{ id, x, y, share }]`, once the picture is drawn. */
+    names: showNames,
     learned(id) {
       if (teaching?.id === id) teaching.done ??= 0;
       else if (lessons.includes(id)) lessons.splice(lessons.indexOf(id), 1);
@@ -72,7 +97,7 @@ export function createWords(root) {
      * @param over seconds since the picture began to go dark at the end of the chapter, or null
      * @param choices the parts on offer, `[{ part, x, y, side, chosen }]` @param growing the part that grows now, `{ part, first }`
      */
-    update(dt, { mouse: at = null, quiet = false, rest = null, choices = [], growing = null, area: here = null, busy = false, over = null }) {
+    update(dt, { mouse: at = null, quiet = false, rest = null, choices = [], growing = null, area: here = null, busy = false, over = null, telling: watched = false }) {
       if (entered && entered !== here) entered = null; // gone again before it could be shown
       if (entered && !busy && !quiet) { named = { id: entered, age: 0 }; entered = null; area.textContent = AREAS[named.id]; }
       if (named) {
@@ -85,7 +110,7 @@ export function createWords(root) {
       }
       if (over !== null) {
         const { fade, wait, card: stays, leaves } = T.finale;
-        if (over > fade && !card.textContent) card.textContent = OVER;
+        if (over > fade && !card.textContent) card.textContent = ending;
         card.style.opacity = (ease((over - fade - wait) / 1.8) * (1 - ease((over - fade - wait - stays) / leaves))).toFixed(3);
       }
       for (const [id, one] of Object.entries(parts)) {
@@ -134,7 +159,7 @@ export function createWords(root) {
         if (gone >= 1) { line = null; poem.replaceChildren(); }
       }
       // A lesson waits for the poem, and stays until the key has been used.
-      if (!teaching && lessons.length && !line && !lines.length && !quiet) {
+      if (!teaching && lessons.length && !line && !lines.length && !quiet && !watched) {
         const id = lessons.shift();
         const [key, what] = LESSONS[id];
         const cap = document.createElement('kbd');
@@ -147,7 +172,7 @@ export function createWords(root) {
         if (teaching.done !== null) teaching.done += dt;
         const gone = teaching.done === null ? 0 : ease((teaching.done - 0.3) / 1);
         // After a while it is no longer pressing, but it stays readable.
-        lesson.style.opacity = (ease(teaching.age / 1.2) * (1 - gone) * (quiet ? 0 : 1) * (teaching.age > 14 ? 0.75 : 1) * (1 - ease(grown * 2))).toFixed(3);
+        lesson.style.opacity = (ease(teaching.age / 1.2) * (1 - gone) * (quiet || watched ? 0 : 1) * (teaching.age > 14 ? 0.75 : 1) * (1 - ease(grown * 2))).toFixed(3);
         if (gone >= 1) { teaching = null; lesson.replaceChildren(); }
       }
       mouse.style.opacity = at && !quiet ? 0.55 : 0;

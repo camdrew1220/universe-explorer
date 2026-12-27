@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { BLOSSOMS } from '../story.js';
 import { TUNING as T } from '../tuning.js';
-import { cameraAt, curtainOf, ECHOES, isStaged, LAST, shipAt, trackAt, vigilAt, youngAt } from '../rules/echoes.js';
+import { cameraAt, curtainOf, ECHOES, isStaged, LAST, namesAt, shipAt, trackAt, vigilAt, youngAt } from '../rules/echoes.js';
 import { STORM, THINGS } from '../rules/map.js';
 import { createRandom, mix, smooth } from '../rules/math.js';
 import { createBraid } from './gift.js';
@@ -159,9 +159,11 @@ export function createMemories() {
   const UP = new THREE.Vector3(0, 1, 0);
 
   const stage = { on: false, id: null, eye: new THREE.Vector3(), look: new THREE.Vector3(), light: new THREE.Vector3(), rgb: [1, 1, 1], power: 0, cold: 0, curtain: 0, sun: { on: false, way: new THREE.Vector3(), power: 0 }, watch: 0, hush: 0 };
+  const names = []; // `{ id, share, at, under }`: a name, how clearly it shows, and the middle and size of the ship above it
   let side = 0; // where a moment of today is watched from: decided once, so that it stays
   return {
     group,
+    names,
     /** What the rest of the view must know: where the camera stands, and what lights the scene. */
     stage,
     /** Before the camera is placed. */
@@ -172,6 +174,7 @@ export function createMemories() {
       stage.id = stage.on ? echo.id : null;
       stage.sun.on = false;
       watch(echo, state);
+      nameThem(echo);
       for (const [id, scene] of Object.entries(scenes)) {
         scene.place.visible = stage.id === id;
         for (const event of events) if (event.type === 'cue' && event.cue === 'bolt' && event.id === id) {
@@ -184,6 +187,24 @@ export function createMemories() {
       flySpark(state, shipView);
     },
   };
+
+  /** Under which ships a name stands now. */
+  function nameThem(echo) {
+    names.length = 0;
+    if (!echo || echo.seconds < 0) return;
+    const script = ECHOES[echo.id];
+    const base = BY_ID.get(echo.id).position;
+    for (const { id, of, share } of echo.names ?? namesAt(script, echo.seconds)) {
+      const spot = new THREE.Vector3(base.x, base.y, base.z);
+      let under = 8;
+      if (of === 'seeds') {
+        const [a, b] = ['moon-seed-1', 'moon-seed-2'].map((seed) => BY_ID.get(seed).position);
+        spot.set((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+        under = 11;
+      } else if (of === 'last') { const { x, y, z } = youngAt(LAST, echo.seconds); spot.add(from.set(x, y, z)); under = 7; } else { const { x, y, z } = shipAt(script.ships[of], echo.seconds); spot.add(from.set(x, y, z)); under = script.ships[of].size * 2.3; }
+      names.push({ id, share, at: spot, under });
+    }
+  }
 
   function play(scene, seconds, reducedMotion) {
     const { script, place, ships, young, ice, star, gifts, dark, shield } = scene;

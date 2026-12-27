@@ -6,8 +6,11 @@ import { TUNING as T } from '../tuning.js';
 import { clamp, facing, toward } from './math.js';
 import { vigorOf } from './growth.js';
 
-/** @param around { resting: at a shelter, where the ship floats to a stop but still turns freely, wind } */
-export function fly(state, input, dt, { resting, wind }) {
+/**
+ * @param around `{ resting, wind, carry }`: at a shelter the ship floats to a stop but still turns freely. `carry` is what starlight in
+ * the leaves and a swing around a star do (Chapter 2): `{ top, speed }`, times the top speed, and the speed it reaches without any key
+ */
+export function fly(state, input, dt, { resting, wind, carry = null }) {
   const { ship, give } = state;
   const F = T.flight;
   const level = state.grown.roots;
@@ -33,6 +36,7 @@ export function fly(state, input, dt, { resting, wind }) {
   ship.burstRest = Math.max(0, ship.burstRest - dt);
   const bursting = ship.burst > 0;
   if (bursting) top = F.topSpeed[level] * T.burst.speed[level];
+  if (carry) top *= carry.top;
 
   if (resting) ship.velocity = scale(ship.velocity, Math.exp(-dt * (input.brake ? F.brake : T.rest.settle)));
   else {
@@ -43,6 +47,7 @@ export function fly(state, input, dt, { resting, wind }) {
     else if (pushing) speed += (top - speed) * toward(dt, speed > top ? F.speedUp * 0.7 : F.speedUp);
     else speed *= Math.exp(-dt * F.glide);
     if (give.on && (give.target || give.bud) && !bursting) speed += (Math.min(speed, top) - speed) * toward(dt, 1.6);
+    if (carry && !input.brake && !give.on && speed < carry.speed) speed += (carry.speed - speed) * toward(dt, T.sail.takes);
     if (input.brake) speed *= Math.exp(-dt * F.brake);
     slide = scale(slide, Math.exp(-dt * F.grip * (input.brake ? 1.6 : 1)));
     ship.velocity = add(add(scale(ahead, speed), slide), scale(wind ?? vec(), dt));

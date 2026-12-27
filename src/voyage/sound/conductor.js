@@ -13,8 +13,10 @@ import {
   CYCLE, END_FROM, END_SONG, HARMONY, SINGS, STEPS, blazeMoment, dormantMoment, endMoment, growMoment, levelsOf, lostMoment, memoryMoment, moodOf, playBeat, stepAt,
 } from './score.js';
 
-const BY_ID = new Map(THINGS.map((thing) => [thing.id, thing]));
-const LOST = THINGS.filter(({ kind }) => kind === 'lost');
+/** What is particular to Chapter 1. two/music.js has the same for Chapter 2. */
+const FIRST = Object.freeze({
+  things: THINGS, hums: THINGS.filter(({ kind }) => kind === 'lost'), moodOf, memoryOf: memoryMoment, sings: SINGS, manners: Object.freeze({}),
+});
 const AHEAD = 0.16; // seconds of notice for everything that keeps time
 const HUM_REST = 7; // seconds of silence where the last note should be
 const BESIDE_LOST = 300; // meters from a lost ship that still sleeps, where the music makes room for its song
@@ -32,6 +34,10 @@ const STIRS = {
   husk: [3, 6, (random) => ({ tool: 'creak', level: 0.1 + 0.14 * random(), rate: 0.55 + 0.3 * random() })],
   ring: [2, 5, (random) => ({ tool: 'crack', level: 0.04 + 0.08 * random(), rate: 2 + 1.4 * random() })],
   storm: [4, 9, (random, { weather }) => ({ tool: 'thunder', level: (0.08 + 0.14 * random()) * (0.5 + 0.5 * weather.storm), rate: 0.5 + 0.25 * random() })],
+  shore: [4, 9, (random) => ({ tool: 'creak', level: 0.05 + 0.08 * random(), rate: 0.4 + 0.2 * random() })],
+  nursery: [5, 10, (random) => ({ tool: 'bowl', level: 0.05 + 0.05 * random(), rate: [0.75, 1.125, 1.5][Math.floor(3 * random())] })],
+  slow: [6, 12, (random) => ({ tool: 'bowl', level: 0.08 + 0.06 * random(), rate: [0.375, 0.5][Math.floor(2 * random())] })],
+  stay: [5, 11, (random) => ({ tool: 'creak', level: 0.06 + 0.1 * random(), rate: 0.3 + 0.15 * random() })],
   moon: [6, 13, (random) => ({ tool: 'bowl', level: 0.05 + 0.05 * random(), rate: [0.5, 0.75, 1.125][Math.floor(3 * random())] })],
 };
 
@@ -42,7 +48,9 @@ export function panOf(ship, position) {
   return clamp(((to.x * Math.cos(ship.yaw) - to.z * Math.sin(ship.yaw)) / far) * 0.75, -1, 1);
 }
 
-export function createConductor({ seed = 11 } = {}) {
+export function createConductor({ seed = 11, chapter = FIRST } = {}) {
+  const BY_ID = new Map(chapter.things.map((thing) => [thing.id, thing]));
+  const LOST = chapter.hums;
   const random = createRandom(seed);
   let mood = null;
   let next = { mood: null, since: 0 };
@@ -67,7 +75,7 @@ export function createConductor({ seed = 11 } = {}) {
     voice = { id, manner, from, until };
     quietUntil = until + HUM_REST;
     nextHum = quietUntil;
-    play.push({ tool: 'song', at: from, song, manner, low: id === 'storm-lost' || id === 'star', glassy: id === 'ring-lost', level });
+    play.push({ tool: 'song', at: from, song, manner, low: id === 'storm-lost' || id === 'star', glassy: id === 'ring-lost', like: chapter.manners[id], level });
   }
 
   return {
@@ -86,12 +94,13 @@ export function createConductor({ seed = 11 } = {}) {
       // Lost ships ----------------------------------------------------------------
       let near = null;
       if (state.phase === 'fly' && !state.echo) {
-        for (const { id, position } of LOST) { const far = distance(position, ship.position); if (far < T.heartbeat.lost && (!near || far < near.far)) near = { id, position, far }; }
+        for (const { id, kind, position } of LOST) { const far = distance(position, ship.position); if (far < T.heartbeat[kind] && (!near || far < near.far)) near = { id, position, far }; }
       }
       origin ??= Math.ceil(now);
       const hush = () => { if (voice) play.push({ tool: 'hush', at: now }); voice = null; };
       for (const { type, phase, part } of happened) {
-        if (type === 'echo' || type === 'dormant') hush();
+        if (type === 'echo' || type === 'dormant' || type === 'replay') hush();
+        if (type === 'phase' && phase === 'leaving') { hush(); beat = now; dark = now - END_FROM + 3; endSung = false; } // I sing as I sail away
         if (type === 'phase' && phase === 'blaze') { hush(); blazeSung = false; }
         if (type === 'phase' && phase === 'dark') { hush(); dark = beat = now; endSung = false; } // the end keeps its own time
         if (type === 'echoed') nextHum = Math.max(nextHum, now + HUM_REST);
@@ -102,7 +111,7 @@ export function createConductor({ seed = 11 } = {}) {
       // What sounds now -------------------------------------------------------------
       const singing = now < quietUntil;
       const beside = near !== null && near.far < BESIDE_LOST && !state.things[near.id].awake;
-      const wanted = moodOf(state, { singing: singing && state.phase === 'fly', beside });
+      const wanted = chapter.moodOf(state, { singing: singing && state.phase === 'fly', beside });
       if (wanted !== next.mood) next = { mood: wanted, since: now };
       const drifts = mood in HARMONY && wanted in HARMONY && mood !== 'husk'; // anything else happens at once
       if (mood === null || !drifts || now - next.since >= (wanted === 'rest' || mood === 'rest' ? SETTLE_REST : SETTLE)) {
@@ -114,13 +123,13 @@ export function createConductor({ seed = 11 } = {}) {
       const target = state.give.on ? state.give.target : null;
       const flow = state.give.on ? state.give.flow : 0;
       const share = target ? clamp(state.things[target].given / T.things[BY_ID.get(target).kind].needs) : state.give.bud ? clamp(state.buds[state.give.bud] / T.growth.cost) : 0;
-      const place = THINGS.filter((entry) => entry.place === state.place && !entry.hidden && entry.kind !== 'lost' && entry.kind !== 'star');
+      const place = chapter.things.filter((entry) => entry.place === state.place && !entry.hidden && entry.kind !== 'lost' && entry.kind !== 'star');
       const woken = place.length ? place.filter(({ id }) => state.things[id].awake).length / place.length : 0;
       const { grown } = state;
       /** The music at any time: also a little ahead, for the players. */
       const at = (time) => {
         const later = time - now;
-        if (mood === 'memory') return memoryMoment(state.echo.id, state.echo.seconds + later);
+        if (mood === 'memory') return chapter.memoryOf(state.echo.id, state.echo.seconds + later);
         if (mood === 'blaze') return blazeMoment(state.since + later);
         if (mood === 'end') return endMoment(time - dark);
         if (mood === 'grow') return growMoment(state.growing.seconds + later, state.growing.length);
@@ -144,7 +153,7 @@ export function createConductor({ seed = 11 } = {}) {
       }
 
       // The song ------------------------------------------------------------------------
-      for (const { type, cue, id } of happened) if (type === 'cue' && SINGS[id] === cue) sing(play, now, id, 'alive', SONG, 0.9);
+      for (const { type, cue, id } of happened) if (type === 'cue' && chapter.sings[id] === cue) sing(play, now, id, 'alive', SONG, 0.9);
       if (state.phase === 'blaze' && !blazeSung && state.since >= T.star.song - AHEAD) { blazeSung = true; sing(play, now, 'star', 'star', SONG, 1); }
       if (mood === 'end' && !endSung && now - dark >= END_FROM - AHEAD) { endSung = true; sing(play, now, 'mine', 'mine', END_SONG, 0.75); }
       if (state.phase === 'fly' && near && !state.growing && now >= nextHum && !voice && mood === 'lost' && now - next.since > 2.5) {
@@ -165,7 +174,7 @@ export function createConductor({ seed = 11 } = {}) {
       const beats = Math.floor(state.time / HEARTBEAT);
       if (state.phase === 'fly' && !state.echo) {
         let closest = null;
-        for (const { id, kind, position } of THINGS) {
+        for (const { id, kind, position } of chapter.things) {
           if (!ready(id) || state.things[id].awake) continue;
           const reach = kind === 'star' ? T.things.star.range : T.things[kind].range * 1.6;
           const nearness = 1 - distance(position, ship.position) / reach;

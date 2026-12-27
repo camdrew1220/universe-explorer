@@ -33,6 +33,8 @@ export const LIGHTS = THREE.ShaderChunk.lights_fragment_begin.replace(
 );
 
 const f = (x) => x.toFixed(4);
+/** Which root of The Small One the lightning burned: the angle of the eleventh in `rootSet`. */
+const BURNED_ROOT = 10 * 2.39996 + 0.4;
 const HULL_RADIUS = `
   float hullRadius(float z) {
     float t = clamp((z - ${f(NOSE)}) / ${f(TAIL - NOSE)}, 0.0, 1.0);
@@ -43,8 +45,10 @@ const HULL_RADIUS = `
 const ROOT = `${HULL_RADIUS}
   attribute vec4 root; attribute vec4 more; // angle, reach, phase, curl; thickness, born, where a side root starts (or -1), its way
   uniform float uSpread, uLength, uSway, uClock; uniform vec2 uBend;
+  uniform vec2 uBurn; // how far one root was burned by lightning, 0 to 1, and the angle by which it is known
+  float gBurn = 0.0;
   vec3 rootLine(float t) {
-    float angle = root.x, phase = root.z, curl = root.w, lng = uLength * root.y;
+    float angle = mix(root.x, -1.0, gBurn), phase = root.z, curl = root.w * (1.0 - gBurn), lng = uLength * mix(root.y, 0.6, gBurn);
     const float base = ${f(TAIL - 0.35)};
     if (t < 0.0) { // still a strand of the hull
       float z = base + t * 15.0;
@@ -52,11 +56,14 @@ const ROOT = `${HULL_RADIUS}
       return vec3(cos(a) * r, sin(a) * r, z);
     }
     float open = 0.13 + uSpread * (0.95 + 0.25 * sin(phase * 3.0)) * (1.0 - 0.35 * t * uSpread);
-    float wave = uSway * t * (sin(uClock * 1.7 - t * 3.4 + phase) * 0.55 + sin(uClock * 0.9 - t * 2.0 + phase * 2.3) * 0.45);
+    open = mix(open, 1.2, gBurn); // a burned root is stiff: it stands off from the others for good
+    float wave = (1.0 - gBurn) * uSway * t * (sin(uClock * 1.7 - t * 3.4 + phase) * 0.55 + sin(uClock * 0.9 - t * 2.0 + phase * 2.3) * 0.45);
     float wave2 = uSway * t * sin(uClock * 1.3 - t * 3.0 + phase * 1.7) * 0.7;
     float r = 0.29 + lng * sin(open) * pow(t, 0.9 + uSpread * 0.2) + curl * t * t * 0.4;
     float a = angle + t * curl * 0.5;
     float gnarl = 0.028 * lng * t;
+    float bent = gBurn * lng * 0.075 * (abs(fract(t * 2.6 + 0.2) - 0.5) * 4.0 - 1.0) * smoothstep(0.08, 0.3, t);
+    r += bent; a += gBurn * 0.16 * sin(t * 13.0) * smoothstep(0.1, 0.4, t);
     return vec3(cos(a) * r + wave + uBend.x * t * t * lng + gnarl * sin(t * 10.0 + phase * 3.0),
       sin(a) * r + wave2 + uBend.y * t * t * lng + gnarl * cos(t * 8.0 + phase * 5.0),
       base + lng * cos(open) * t * (1.0 - 0.1 * uSpread * t));
@@ -77,6 +84,7 @@ const PARTS = {
     vShade = shade; vBarkUv = uv;` },
   root: { head: ROOT, shape: `
     bool main_ = more.z < 0.0;
+    gBurn = uBurn.x * (1.0 - step(0.02, abs(root.x - uBurn.y))); vBurn = gBurn;
     float s = position.y;
     float g = smoothstep(more.y, more.y + 0.85, uLevel); // it lengthens as it grows
     float t = main_ ? mix(-0.115, max(0.001, g), s) : s * g;
@@ -90,6 +98,7 @@ const PARTS = {
       ? (0.25 * pow(max(1.0 - s, 0.0), 0.85) + 0.012) * smoothstep(-0.13, -0.03, t) * (1.0 + 0.12 * sin(s * 21.0 + root.z * 9.0))
       : 0.4 * (0.25 * pow(1.0 - more.z, 0.85)) * pow(max(1.0 - s, 0.0), 0.8) + 0.006;
     thick *= more.x * (0.74 + 0.1 * uLevel) * smoothstep(0.0, 0.12, g);
+    thick = mix(thick, main_ ? 0.34 * pow(max(1.0 - s, 0.0), 0.38) * smoothstep(-0.13, -0.03, t) * (1.0 + 0.2 * sin(s * 34.0)) : 0.0, gBurn); // a charred stump, and no side roots
     vec3 grownAt = middle + grownNormal * thick;
     vShade = vec4(mix(0.55, 1.0, smoothstep(-0.1, 0.12, t)), 0.4 * (1.0 - s), -max(t, 0.0) * 0.9, 0.5);
     vBarkUv = vec2(position.x / 6.2832 * 0.35 + root.z, t * uLength * 0.22 + root.z);
@@ -111,7 +120,7 @@ const FRAGMENT_HEAD = `
   uniform vec3 uWood, uSap, uRim, uLift, uLining;
   uniform float uTime, uFill, uPower, uFlow, uAge, uWither, uFrost, uBroken;
   uniform vec3 uTip; uniform float uSeam;
-  varying vec4 vShade; varying vec2 vBarkUv; varying vec3 vAlongAt, vLocal; varying float vFresh, vTip, vRootPhase;
+  varying vec4 vShade; varying vec2 vBarkUv; varying vec3 vAlongAt, vLocal; varying float vFresh, vTip, vRootPhase, vBurn; uniform float uEmber;
   float gSeam, gIce, gCrack;
   ${NOISE}`;
 
@@ -120,7 +129,7 @@ export function grownMaterial(part, look, level, { rough = 0.82, side = THREE.Fr
   const material = new THREE.MeshStandardMaterial({ roughness: rough, metalness: 0, side });
   const uniforms = {
     ...look, uLevel: level, uTip: { value: new THREE.Color(0, 0, 0) }, uSeam: { value: 0 },
-    ...(part === 'root' ? { uSpread: { value: 0.4 }, uLength: { value: 8 }, uSway: { value: 0 }, uClock: { value: 0 }, uBend: { value: new THREE.Vector2() } } : {}),
+    ...(part === 'root' ? { uSpread: { value: 0.4 }, uLength: { value: 8 }, uSway: { value: 0 }, uClock: { value: 0 }, uBend: { value: new THREE.Vector2() }, uBurn: { value: new THREE.Vector2(0, BURNED_ROOT) }, uEmber: { value: 0 } } : {}),
     ...(part === 'plate' ? { uOpen: { value: 0 } } : {}), ...extra,
   };
   material.userData.uniforms = uniforms;
@@ -128,7 +137,7 @@ export function grownMaterial(part, look, level, { rough = 0.82, side = THREE.Fr
   const head = `
     ${part === 'root' ? '' : 'attribute vec3 along; attribute vec4 shade, grow;'}
     uniform float uLevel;
-    varying vec4 vShade; varying vec2 vBarkUv; varying vec3 vAlongAt, vLocal; varying float vFresh, vTip, vRootPhase;
+    varying vec4 vShade; varying vec2 vBarkUv; varying vec3 vAlongAt, vLocal; varying float vFresh, vTip, vRootPhase, vBurn;
     ${PARTS[part].head}`;
   material.userData.far = () => farMaterial(`#include <common>${head}
     void main() {
@@ -144,7 +153,7 @@ export function grownMaterial(part, look, level, { rough = 0.82, side = THREE.Fr
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>${head}`)
       .replace('#include <beginnormal_vertex>', `
-        vTip = 0.0; vRootPhase = 0.0;
+        vTip = 0.0; vRootPhase = 0.0; vBurn = 0.0;
         ${shape}
         vFresh = 4.0 * g * (1.0 - g);
         vec3 objectNormal = grownNormal;`)
@@ -185,6 +194,9 @@ export function grownMaterial(part, look, level, { rough = 0.82, side = THREE.Fr
         wood = mix(wood, vec3(1.0, 0.94, 0.96) * gray * 0.82, 0.86 * uWither);
         gIce = smoothstep(0.0, 0.3, uFrost * 1.75 - vShade.z * 0.72 - 0.66 + 0.55 * (1.0 - bark.r) * uFrost);
         wood = mix(wood, vec3(0.52, 0.66, 0.84) * (0.65 + 0.5 * fine.r), 0.88 * gIce);
+        #ifdef GROWN_ROOT
+          wood = mix(wood, vec3(0.012, 0.010, 0.011) + 0.05 * wood, vBurn); // charred
+        #endif
         if (!gl_FrontFacing) { wood = uLining * (0.6 + 0.6 * bark.b); gSeam *= 0.6; }
         diffuseColor.rgb = wood * mix(0.35, 1.0, vShade.x);`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.25, gIce);')
@@ -208,7 +220,10 @@ export function grownMaterial(part, look, level, { rough = 0.82, side = THREE.Fr
         totalEmissiveRadiance += mix(uSap, vec3(0.7, 1.0, 0.3), 0.3) * vFresh * 1.6;
         #ifdef GROWN_ROOT
           float run = 0.5 + 0.5 * sin(vTip * 13.0 - uTime * (1.4 + 5.0 * uFlow) + vRootPhase * 3.0);
-          totalEmissiveRadiance += uTip * (pow(vTip, 3.0) * 1.8 * (0.55 + 0.45 * run) + 0.55 * gCrack * run * run * smoothstep(0.0, 0.3, vTip));
+          totalEmissiveRadiance *= 1.0 - vBurn;
+          totalEmissiveRadiance += (1.0 - vBurn) * uTip * (pow(vTip, 3.0) * 1.8 * (0.55 + 0.45 * run) + 0.55 * gCrack * run * run * smoothstep(0.0, 0.3, vTip));
+          // Embers in its cracks, brightest at the broken end.
+          totalEmissiveRadiance += vBurn * uEmber * vec3(1.0, 0.16, 0.02) * (0.9 * pow(gCrack, 4.0) + 1.1 * pow(vTip, 9.0)) * (0.7 + 0.3 * sin(uTime * 7.0 + vTip * 20.0));
         #endif
         #ifdef GROWN_PLATE
           totalEmissiveRadiance += uTip * (smoothstep(0.62, 1.0, vShade.w) * (0.55 + 0.45 * sin(uTime * 1.3 + vLocal.z * 2.0)) + 0.12 * gCrack);

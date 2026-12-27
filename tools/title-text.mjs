@@ -183,7 +183,9 @@ try {
   await step(1);
   assert.equal((await state()).begun, false);
   await step(1);
-  await page.waitForFunction(() => location.search === '?voyage' && globalThis.voyage?.ready, null, { timeout: 90000 });
+  await page.waitForFunction(() => location.search === '?voyage', null, { timeout: 90000 });
+  await page.getByRole('button', { name: /^Chapter 1/ }).click({ timeout: 90000 });
+  await page.waitForFunction(() => location.search === '?voyage&chapter=1' && globalThis.voyage?.ready, null, { timeout: 90000 });
   assert.equal(await page.evaluate(() => typeof explorer), 'undefined');
   assert.equal(await page.evaluate(() => voyage.state.phase), 'husk');
   // Voyage has shaders of its own to prepare, and software graphics cannot do that in the background.

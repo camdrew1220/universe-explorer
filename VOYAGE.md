@@ -13,6 +13,7 @@ Never explain it outright.
 - Some ships kept their light, so fewer stars were born and fewer seeds woke. The universe is going dark. I am the last one awake.
 - At the end of the whole game, I choose to become one star. It doesn't save everything. It keeps the cycle going.
 - Chapter 1 asks only: what happened to them? It should look as if something hunted the ships. Nothing did.
+- Chapter 2 asks: why did they do it? Each ship had its own reason.
 
 ## The spirit
 
@@ -31,6 +32,7 @@ Tennyson's "Ulysses" (1842, public domain): a voyager who can't rest, drawn past
 | Approaching the Sinking Star | To follow knowledge like a sinking star, / Beyond the utmost bound of human thought. |
 | The end of the chapter | 'Tis not too late to seek a newer world. |
 
+- A ship has a small name, shown beside it when I meet it and again when it returns (see “Names”). A name says who, and never what the story means.
 - The only other text teaches: a few words for a control when it is needed, and what each part of the ship does while I choose one or it grows (“Leaves: hold more light”). Never a number, and never a word about the story. The pause menu lists the keys I have so far. Each time I come into an area its name shows near the top for three seconds: The Shell, The Ringed World, The Storm Giant, The Dark Moon, The Dying Star. It waits while a scene is on.
 
 ## How it plays
@@ -91,6 +93,85 @@ In D major, slow, about 60 beats a minute. For the final chapter only:
 1. **A rough but complete chapter:** simple shapes, basic light, placeholder sound. The effort goes into how flying, Give, growth and running low on light feel. Reachable at `?voyage`, not from the title. Then stop and wait for Cameron's notes.
 2. **Three threads, only after Cameron says go:** (1) the five places, each stunning and completely different; (2) the ship's growth from seedling onward, Give, the echoes and the star's last blaze; (3) music, sound, text and the title screen, which offers Explore and Voyage after Begin with one quiet line each. The music grows as I grow, with the unfinished song hidden inside it.
 3. **One thread, only after Cameron says go:** play the whole chapter repeatedly, critique pictures of every place for at least six rounds, fix the weakest, check that Explore is unchanged, and post an honest list of anything still weak.
+
+## Chapter 2
+
+It begins where Chapter 1 ends, in the far galaxy, with my ship as I grew it. It takes 30 to 40 minutes. The places are small and close together.
+
+**The little stories are the heart of it.** They were Cameron's favorite part of Chapter 1, because they gave everything a purpose. The deeper meaning can stay quiet. Who a ship is, what it chose and what happened must be clear to somebody who plays for the first time.
+
+### Making it clear
+
+- **Remembering.** When I give light to a ship I have met before, 3 to 4 seconds of that earlier scene show, from the same angle, and then melt into the ship in front of me.
+- **Names.** A small name shows beside a ship when I meet it, and the same name when it returns.
+- Every returning ship keeps its color, one unmistakable feature and its own way of humming.
+- Every scene has one clear choice, shows what the ship could have done instead, lasts about 30 to 40 seconds and ends on exactly what is in front of me.
+- **Memories**, in the pause menu, has every ship I have met, linked by lines of light where their stories connect. Any scene can be played again.
+- A **blind test** guards all this: somebody who sees only pictures from the game, in order, must be able to say who a ship is, whether they have seen it before, what it could have done, what it chose and why. The results are in `DECISIONS.md`.
+
+### Names
+
+| Name | Color | What it is known by | Where |
+| --- | --- | --- | --- |
+| The One Who Held On | gold | ice, and flowers closed around its light | the rings |
+| The One Who Turned Back | violet | the scales of its shield | the storm |
+| The Small One | pink | one root, burned black by the lightning | the storm, then the Nursery |
+| The Last to Leave, later The One Who Stayed | teal | a forked crest of two branches, with a lamp at every tip | the Dark Moon, then the dust |
+| The Two Who Slept | pale, nearly white | two closed shells side by side | the Dark Moon |
+| The Two Together | blue and green | never seen apart | the Twins |
+| The One Who Wanted to Know | silver | one great round flower on its nose, like an eye | the Slow Place |
+
+After the Dark Moon, two of my own flowers are always the color of the two sleeping seeds. The dead ships of the shore are strangers and have no names.
+
+### New ways to play, without a new key
+
+- **Sail.** Near starlight my leaves open and catch it. Turning toward or away from the light changes how it carries me. It feels like flying downwind.
+- **Pull.** Stars and the black hole tug at me, and I can swing around them for speed.
+- Give, light, shelters, growth, the wave and hidden flowers stay as they are. No enemies and no game over.
+
+### The places
+
+1. **The Dead Shore.** I arrive among countless dark, burned-out stars, and learn to sail in the light of the last one that burns, the port. If I give one of the dead stars light, it shows the ship it was for a heartbeat, then goes dark. Each is different.
+
+Then three places, in any order:
+
+2. **The Nursery.** Colossal dark pillars, lit by one small pink star and by the light I bring. Remembering: The Small One, saved in the storm. The scene: it is fully grown, with its burned root. Others gather around it and hum. The way out is open, and some fly on. It could too. But it has seen seeds asleep in the cold, small and dark as it once was. So it spreads its roots, opens the same flower-shaped shield that once saved it, and becomes the pink star, and the seeds open in its light. It must feel like a celebration, not a death. *Reason: to pass on what it was given.*
+3. **The Twins.** Two living stars of different colors, circling. I swing between them through waves of heat, flying in step with a memory of light. The scene: one ship is strong enough to become a star, the other is too small. The strong one begins alone, sees the other falling behind in the dark, and stops. It goes back, waits and shares its light until both are ready, and they become stars together. *Reason: to stay together.*
+4. **The Slow Place.** A black hole. The closer I go, the slower time runs, and I can see it: the stars outside wheel faster. The One Who Wanted to Know came here on purpose, to see how everything turns out, and is still alive in its own slow moment. The scene: the others turn away from the edge, and it goes in. It watches the stars go out one after another, alone. Then it sees me, and its flowers open: someone is still flying. When I come out, some stars in the sky are gone for good. That must be impossible to miss, but quiet. It is saved. *Reason: to know.*
+
+Then:
+
+5. **The One Who Stayed.** An enormous, withered ship, alone in the dust, full of light it never used. It is barely alive, and the only other living ship I can touch. I give it light and it slowly wakes. Remembering: it is The Last to Leave, the young ship that waited beside The Two Who Slept, and its name on the screen changes from one to the other. The scene: over ages it saves every bit of light, passes chances to become a star, and always turns back toward the Dark Moon. It was going to go back for them, and never got strong enough. Then it sees the two flowers that I carry in their color, and it knows. It hums with me. It gives me all the light it was saving, and goes out at peace. *Reason: to go back for someone.* This is the emotional peak. Give it time and quiet.
+6. **The Center.** The light it gave me makes me fully grown. Every ship I have met, from both chapters, appears as light. One by one they spread their roots and turn to face the dark, in the same pose as the wrecks of Chapter 1. Now it is clearly a choice. They hum together, and the last note is still missing. There is an empty place among them. I could fill it, but I am not ready. I turn and sail out of the galaxy, and it is dimmer behind me than when I came.
+
+### The lines
+
+Each is shown once, as in Chapter 1.
+
+| When | Line |
+| --- | --- |
+| The Dead Shore, as my leaves first catch the light | There lies the port; the vessel puffs her sail: / There gloom the dark, broad seas. |
+| The Nursery | Souls that have toil'd, and wrought, and thought with me |
+| The Twins | both with those / That loved me, and alone |
+| The Slow Place | whose margin fades / For ever and for ever when I move. |
+| The One Who Stayed | Made weak by time and fate, but strong in will |
+| The Center | that which we are, we are; |
+| Leaving | for my purpose holds / To sail beyond the sunset, and the baths / Of all the western stars, until I die. |
+
+### Rules of Chapter 2
+
+- The missing note stays missing everywhere, above all when everyone hums together at the Center.
+- Never explain the cycle in words.
+- The hollow space stays a quiet detail. Add nothing new about humans.
+- There is a choice of chapters. Whoever has not finished Chapter 1 starts Chapter 2 with a well-grown ship, after a short look back at Chapter 1 without words other than the names.
+- Beautiful and sharp on High in Safari. 60 frames a second where flying is hard; calm places may be heavier.
+- What Chapter 2 changed in Chapter 1: the names, the burned root, the crest of The Last to Leave, the pale light of the two seeds and my two flowers. Nothing else, and old saves keep working.
+
+### Phases of Chapter 2
+
+1. **One thread: the whole chapter, rough but playable.** Simple surroundings, but real effort on the stories: poses, cameras, timing, remembering and names. The feel of sailing, pull and slow time. The Chapter 1 changes. A way to start at any place. Automated play in every order, and the blind test on every scene. Then stop and wait for Cameron's notes.
+2. **Three threads, only after Cameron says go:** (1) the six places, each stunning and unlike anything in Chapter 1 or Explore; (2) the ships, the scenes, remembering, the last stage of growth and the gathering; (3) music, sound, names, the Memories page and the choice of chapters. Each returning ship brings back a trace of the music from where I first met it.
+3. **One thread, only after Cameron says go:** play it repeatedly in different orders, critique pictures of every place and scene for at least six rounds, repeat the blind test, fix the weakest, check Chapter 1 and Explore, and post an honest list of anything still weak.
 
 ## Technical rules
 

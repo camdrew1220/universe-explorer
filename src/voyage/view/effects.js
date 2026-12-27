@@ -16,10 +16,11 @@ import { createGift } from './gift.js';
 import { behindStorm } from './order.js';
 import { glowPoints, glowSprite, lightOf, NOISE, SHARED } from './materials.js';
 
-const BY_ID = new Map(THINGS.map((thing) => [thing.id, thing]));
 const v = (p) => new THREE.Vector3(p.x, p.y, p.z);
 
-export function createEffects() {
+/** @param things and `faces`: of both chapters, if there are two */
+export function createEffects({ things = THINGS, faces = FACES } = {}) {
+  const BY_ID = new Map(things.map((thing) => [thing.id, thing]));
   const group = new THREE.Group();
   const random = createRandom(99);
 
@@ -29,7 +30,7 @@ export function createEffects() {
   motes[1].points.renderOrder = 5;
   group.add(...motes.map(({ points }) => points));
 
-  const gift = createGift();
+  const gift = createGift(things);
   group.add(gift.group);
   const heart = new THREE.Vector3();
   const goal = new THREE.Vector3();
@@ -177,6 +178,7 @@ export function createEffects() {
         const wobble = mote.pulled ? 0 : 1.6;
         motes[shown].set(i, mote.position.x + wobble * Math.sin(time * 0.7 + i), mote.position.y + wobble * Math.sin(time * 0.9 + i * 2.1), mote.position.z + wobble * Math.cos(time * 0.6 + i), 1.6 * k * night, 0.98 * k * night, 0.36 * k * night, 3 + 1.4 * near);
       });
+      for (let i = state.motes.length; i < 260; i++) for (const one of motes) one.hide(i);
       for (const one of motes) one.done();
 
       shipView.heart(heart);
@@ -231,7 +233,7 @@ export function createEffects() {
       filling += ((from && from.kind === 'shelter' && !give.on && state.light < capacityOf(state) - 0.5 ? 1 : 0) - filling) * toward(dt, 4);
       back.points.visible = filling > 0.01;
       if (back.points.visible && from) {
-        const way = { x: -Math.sin(FACES[from.id]), z: -Math.cos(FACES[from.id]) };
+        const way = { x: -Math.sin(faces[from.id]), z: -Math.cos(faces[from.id]) };
         returning.forEach((grain, i) => {
           grain.t = (grain.t + dt * (0.35 + 0.25 * grain.size)) % 1;
           const e = grain.t * grain.t;
@@ -248,8 +250,8 @@ export function createEffects() {
         if (event.type === 'pulse') wave(v(state.pulse.from), BLOSSOMS.mine, state.pulse.reach, state.pulse.reach / T.pulse.speed, 1.4);
         if (event.type === 'wake') {
           const entry = BY_ID.get(event.id);
-          const rgb = entry.kind === 'lost' || entry.kind === 'blossom' ? BLOSSOMS[entry.place] ?? BLOSSOMS.mine : entry.kind === 'garden' ? BLOSSOMS.moon : [1, 0.76, 0.42];
-          if (entry.kind !== 'star' && entry.kind !== 'lost') {
+          const rgb = entry.color ? BLOSSOMS[entry.color] : entry.kind === 'lost' || entry.kind === 'blossom' ? BLOSSOMS[entry.style ?? entry.place] ?? BLOSSOMS.mine : entry.kind === 'garden' ? BLOSSOMS.moon : [1, 0.76, 0.42];
+          if (!['star', 'lost', 'dead', 'memory'].includes(entry.kind)) {
             wave(v(entry.position), rgb, entry.kind === 'garden' ? 420 : 90, entry.kind === 'garden' ? 4 : 2, 0.6);
             burst(v(entry.position), rgb, { garden: 90, seed: 14, lamp: 30 }[entry.kind] ?? 42, 5);
           }

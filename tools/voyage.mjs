@@ -1,5 +1,6 @@
 // Pictures of Voyage. The automatic player plays, and a picture is taken at each moment asked for.
-// Usage: node tools/voyage.mjs [at=husk|ring|storm|moon|star] [order=ring,storm,moon] [quality=low] [size=1280x720] [name=voyage] <seconds ...>
+// Usage: node tools/voyage.mjs [at=ring] [order=ring,storm,moon] [quality=low] [size=1280x720] [name=voyage] <seconds ...>
+//   Chapter 2: at=shore|nursery|twins|slow|stay|center, order=nursery,twins,slow.
 //   OUT=folder. Moments may also be events: `wake:ring-lost+6` is six seconds after that. `reduced=1` for reduced motion.
 //   `fine=50` draws each of the last 50 frames before a picture, so that ribbons of light are as smooth as in the game.
 import { mkdirSync, writeFileSync } from 'node:fs';

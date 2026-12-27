@@ -1,0 +1,288 @@
+// What the ships of Chapter 2 remember, and how they are remembered: the heart of the chapter. Pure
+// data, in the format of rules/echoes.js (read its top comment first), with these additions:
+//
+// `recall`   a ship I have met before. First some seconds of the scene in which I met it, from its own
+//            camera; then that picture melts into what stands in front of me, seen from the same side and
+//            as large; and only then the new story begins. `ship` is who it is there, `size` how large it was
+//            and `now` how large, and turned how far, it is today. `hold`: seconds of looking at it.
+// `ships`    may also have `grow` (times its size), `burn`, `ember`, `crest` and `eye` (its great flower).
+// `suns`     ships that become stars: how far, 0 to 1.
+// `flock`    others, whose names I never learn.
+// `mine`     where my own ship is, from the second in which it is in the picture.
+// `real`     how much is left of the things that stand there today, such as the star itself: `[[second, 0 to 1]]`.
+//
+// Seconds below 0 belong to the remembering. Every scene has one choice, shows what else the ship could
+// have done, and ends in exactly what is in front of me. No words, but for the names.
+
+import { BLOSSOMS } from '../story.js';
+import { TUNING as T } from '../tuning.js';
+import { cameraAt, ease, ECHOES, moments, shot, trackAt } from '../rules/echoes.js';
+import { mix, smooth } from '../rules/math.js';
+import { ARC, NEST, TWINS } from './map.js';
+
+const deep = (value) => { if (value && typeof value === 'object') Object.values(value).forEach(deep); return Object.freeze(value); };
+
+/** The ships of the center, in the order in which they appear, and the second in which they do. */
+export const COMES = Object.freeze([
+  ['held', 3], ['turned', 7], ['small', 10.6], ['know', 14.6], ['blue', 18.6], ['green', 19.2], ['slept', 23], ['stayed', 27],
+]);
+/** One after another they spread their roots and turn to the dark. */
+const TURNS = Object.freeze(Object.fromEntries(['held', 'turned', 'small', 'know', 'stayed', 'slept', 'blue', 'green'].map((id, i) => [id, 33.5 + 1.15 * i])));
+
+export const TALES = deep({
+  // The Small One, saved in the storm. It is fully grown, others gather, and it could fly on with them.
+  // It sees a few seeds asleep in the cold, turns back, opens over them the shield that once saved it, and shines.
+  'nursery-star': {
+    recall: { of: 'storm-lost', from: 22.95, seconds: 3.7, ship: 1, size: 4, now: 13, turn: 0, nears: 0.42 }, hold: 3.8, name: 'small',
+    seconds: 42, ends: 'nursery', tones: [[0, 'cradle'], [27, 'joy']],
+    ships: [{
+      size: 8, color: 'sheltered', seed: 34, hull: 0,
+      moments: moments(
+        { at: 0, x: 58, y: 26, z: 150, turn: 205, light: 1.25, burn: 1, ember: 0.8, spread: 0.12 },
+        { at: 6.5, x: 0, y: 0, z: 0, turn: 180, spread: 0.3 }, { at: 13.4, turn: 172 },
+        { at: 15, turn: 160, spread: 0.12 }, { at: 18.6, x: -34, y: 12, z: -78, turn: 168 }, // it sets out after them
+        { at: 20.4, x: -40, y: 8, z: -92, turn: 178, spread: 0.3 }, { at: 22.4, lean: -14, light: 1 }, // it has seen the seeds
+        { at: 25.4, x: 0, y: 0, z: 0, turn: 360, lean: 0, spread: 0.4 },
+        { at: 27.6, spread: 1, light: 2.1, open: 1 }, { at: 31, light: 3, spread: 1 }, { at: 33, light: 3.4 }, { at: 42, light: 3.4 },
+      ),
+    }],
+    suns: [{ who: 'pink', ship: 0, moments: [[0, 0], [29.6, 0], [31.2, 0.35], [33, 1], [42, 1]] }],
+    shield: [[26.4, 0], [27.8, 1], [42, 1]],
+    /** They come from all sides, hum with it, fly on, and come back for the feast. `young`: when the first of those who slept flies up to them. */
+    flock: { count: 9, size: 3.4, rgb: BLOSSOMS.others, moves: [{ at: 6.6, kind: 'gather' }, { at: 13.6, kind: 'on' }, { at: 31.4, kind: 'feast' }], young: 33.8 },
+    seeds: [[0, 0], [30.6, 0], [35, 1]], cold: [[0, 1], [27.6, 1], [31, 0]],
+    sparks: [{ from: 31, until: 42 }],
+    names: [{ id: 'small', of: 0, from: 1, until: 6.2 }],
+    camera: [
+      shot(0, [96, 22, 122], [52, 20, 148]), shot(2.4, [92, 22, 104], [44, 14, 116]), shot(6.4, [98, 30, 96], [4, 2, 0]), // its burned root, and then all of it
+      shot(6.6, [150, 46, 165], [0, 6, 0], true), shot(13.2, [120, 38, 172], [0, 6, 0]),
+      shot(13.4, [52, 30, 122], [-26, 22, -130], true), shot(18.6, [34, 34, 70], [-50, 26, -160]), // the others fly on, and it follows
+      shot(18.8, [-4, -68, -166], [-36, -16, -92], true), shot(22.6, [0, -66, -170], [-36, -20, -92]), // the seeds, and it over them
+      shot(22.8, [-150, 46, 120], [0, 0, -20], true), shot(28.8, [-140, 36, 96], [0, -4, -26]), // from where I saw the storm
+      shot(29, [-168, 10, -190], [-10, -14, -20], true), shot(33, [-186, 14, -210], [-8, -10, -20]),
+      shot(33.2, [-96, -34, -262], [-14, -30, -60], true), shot(42, [-150, 46, -330], [0, -10, -30]), // those who slept fly up into its light
+    ],
+    cues: [
+      { at: 0.6, cue: 'grown' }, { at: 7, cue: 'gather' }, { at: 8.4, cue: 'hum' }, { at: 13.8, cue: 'fliesOn' }, { at: 19.4, cue: 'falter' }, { at: 21, cue: 'seeds' },
+      { at: 26.5, cue: 'shield' }, { at: 30.2, cue: 'kindle' }, { at: 32.2, cue: 'bloom' }, ...NEST.map((_, i) => ({ at: 33 + 0.45 * i, cue: 'open', i })),
+    ],
+  },
+
+  // Two who fly together. The strong one could be a star now. It has begun when it sees the other fall back into the dark, and it stops.
+  'twins-memory': {
+    seconds: 40, ends: 'twins', turned: true, tones: [[0, 'pairDark'], [33, 'pair']],
+    ships: [{
+      size: 9.5, color: 'blue', seed: 41, hull: 0,
+      moments: moments(
+        { at: 0, x: -20, y: 40, z: -330, turn: 0, light: 1.5, spread: 0.1 }, { at: 5.8, x: -30, y: 0, z: 0, turn: 0, spread: 0.25 },
+        { at: 8, spread: 1, light: 2.3 }, { at: 11.6, light: 3 }, { at: 12.6, light: 3 },
+        { at: 14.6, light: 2.6, turn: 118 }, { at: 16.8, light: 1.5, spread: 0.4 }, { at: 17.4, spread: 0.15, turn: 118 }, // it stops
+        { at: 20.4, x: 42, y: -58, z: 42, turn: 97, spread: 0.3 }, { at: 21.4, spread: 0.5, light: 1.8 }, { at: 27.6, light: 0.5, lit: 0.55 }, // it gives, and grows dim
+       
+        { at: 30.4, x: -34, y: -8, z: 0, turn: 360, light: 1.6, lit: 1, spread: 0.3 }, { at: 32.2, spread: 1, light: 2.3 }, { at: 34.4, light: 3.2 }, { at: 40, x: -TWINS.apart, y: 0, light: 3.2 },
+      ),
+    }, {
+      size: 9, color: 'green', seed: 42, hull: 0,
+      moments: moments(
+        { at: 0, x: 44, y: 28, z: -350, turn: 0, light: 0.8, lit: 0.5, spread: 0.1, grow: 0.42 }, { at: 5.8, x: 40, y: -4, z: 0, turn: 0, spread: 0.25 },
+        { at: 7.4, spread: 0.95, light: 1.8 }, { at: 8.3, light: 0.25, lit: 0.3 }, { at: 9.2, light: 1.4 }, { at: 10.1, light: 0.15, lit: 0.12, spread: 0.6 }, { at: 12.4, x: 82, y: -30, z: 8 }, // it tries, and cannot
+        { at: 17, x: 116, y: -74, z: 40, lean: -24, light: 0.12, lit: 0.06, open: 0.3, spread: 0.3 }, { at: 21, x: 128, y: -78, z: 44, turn: 0, lean: -20 },
+        { at: 27.6, y: -70, light: 1.6, lit: 1, open: 1, lean: 0, grow: 0.94 },
+        { at: 30.4, x: 38, y: -8, z: 0, turn: 0, light: 1.6, spread: 0.3 }, { at: 32.2, spread: 1, light: 2.3 }, { at: 34.4, light: 3.2 }, { at: 40, x: TWINS.apart, y: 0, light: 3.2 },
+      ),
+    }],
+    suns: [
+      { who: 'blue', ship: 0, moments: [[0, 0], [9.9, 0], [12, 0.56], [14.4, 0.56], [16.8, 0], [32.6, 0], [34.8, 0.5], [38, 1], [40, 1]] },
+      { who: 'green', ship: 1, moments: [[0, 0], [32.6, 0], [34.8, 0.5], [38, 1], [40, 1]] },
+    ],
+    gifts: [{ from: 0, to: 1, start: 21.4, end: 28.2, reach: 1 }],
+    sparks: [{ from: 34, until: 40 }],
+    names: [{ id: 'twins', of: [0, 1], from: 1, until: 6 }, { id: 'twins', of: [0, 1], from: 35.6, until: 39.6 }],
+    camera: [
+      shot(0, [96, 34, -196], [6, 32, -330]), shot(5.6, [70, 24, 150], [4, 0, 0]),
+      shot(5.8, [16, 16, 172], [6, -2, 0], true), shot(12.2, [58, 22, 250], [22, -8, 0]), // the strong one begins, and the other falls back
+      shot(12.4, [212, -84, 132], [22, -30, 6], true), shot(17.2, [196, -80, 116], [40, -38, 14]), // from beside the small one
+      shot(17.4, [88, -36, 196], [80, -62, 40], true), shot(28.2, [84, -40, 172], [84, -64, 42]),
+      shot(28.4, [10, 18, 186], [2, -6, 0], true), shot(33.6, [6, 26, 210], [2, -4, 0]), shot(40, [0, 150, 860], [0, 0, 0]),
+    ],
+    cues: [
+      { at: 0.5, cue: 'together' }, { at: 7.6, cue: 'kindle' }, { at: 11.6, cue: 'falter' }, { at: 14.6, cue: 'stops' }, { at: 17.6, cue: 'goesBack' }, { at: 21.4, cue: 'offer' },
+      { at: 25.4, cue: 'rise' }, { at: 32.4, cue: 'both' }, { at: 34.6, cue: 'bloom' },
+    ],
+  },
+
+  // It came on purpose. The others turn away from the edge. It goes in, and holds fast where time stands almost still, to see
+  // how everything turns out. The stars go out, and it is alone. Then a small light comes: someone is still flying.
+  'slow-ship': {
+    seconds: 42, ends: 'slow', tones: [[0, 'edge'], [8, 'deep']],
+    ships: [{
+      size: 10, color: 'know', seed: 51, hull: 0, eye: true,
+      moments: moments(
+        { at: 0, x: 300, y: 130, z: 260, turn: 232, light: 1.4, spread: 0.1, eye: 0.35 }, { at: 4.4, x: 150, y: 80, z: 170, turn: 224, spread: 0.12 },
+        { at: 10.4, x: 0, y: 0, z: 0, turn: 218, spread: 0.3 }, { at: 12.8, turn: 296, spread: 1, lean: 24, eye: 1 }, // it holds fast and looks up
+        { at: 15, light: 1.3 }, { at: 26, lit: 0.05, open: 0.2, light: 0.5, eye: 0.5 }, { at: 28.6, eye: 0.4, light: 0.42 },
+        { at: 31, turn: 296, lean: 24 }, { at: 33.4, turn: 383, lean: 0, eye: 0.7 }, { at: 36.2, light: 0.5, lit: 0.05, open: 0.2 }, { at: 38.6, light: 1.6, lit: 1, open: 1, eye: 0.8 }, { at: 42, light: 1.5 },
+      ),
+    }],
+    flock: { count: 6, size: 5, rgb: BLOSSOMS.others, moves: [{ at: 0, kind: 'beside' }, { at: 3.4, kind: 'away' }] },
+    /** The crown of bright stars: how many of them have gone out, and how fast the sky turns. */
+    crown: [[14, 0], [27, 1]], wheel: [[0, 0.004], [9, 0.012], [13, 0.12], [20, 0.5], [27, 0.42], [30, 0.03], [42, 0.02]],
+    mine: { from: 28.4, moments: moments({ at: 0, x: -520, y: 176, z: 1110, turn: 0 }, { at: 28.4, x: -520, y: 176, z: 1110, turn: 0 }, { at: 31.6, x: -250, y: 88, z: 530, turn: 0 }, { at: 33.6, x: -140, y: 50, z: 300, turn: 0 }, { at: 35.6, x: -112, y: 39, z: 244, turn: 0 }, { at: 38.6, x: -78, y: 26, z: 168, turn: 0 }, { at: 42, x: -74, y: 24, z: 158, turn: 0 }) },
+    names: [{ id: 'know', of: 0, from: 1, until: 7.4 }],
+    camera: [
+      shot(0, [390, 168, 330], [230, 90, 170]), shot(4.6, [246, 150, 316], [70, 24, 40]), shot(9.8, [96, 66, 150], [10, -6, -40]),
+      shot(10, [96, 16, 142], [-10, 40, -10], true), shot(27.4, [78, 10, 122], [-20, 46, -18]), // over its shoulder, the sky
+      shot(27.6, [54, 10, 122], [-8, 4, 6], true), shot(31.4, [48, 18, 92], [-20, 14, 24]),
+      shot(31.4, [-96, 36, -112], [-60, 36, 130], true), shot(33.6, [-100, 38, -104], [-64, 34, 120]), // a small light comes
+      shot(33.62, [-130, 55, 268], [-140, 50, 298], true), shot(35.6, [-101, 43, 208], [-112, 39.5, 243]), // it is me
+      shot(35.62, [-52, 18, 128], [2, 2, 8], true), shot(38.4, [-60, 21, 142], [2, 4, 8]), shot(41.2, [-38, 43, 220], [-68, 12, 40]), shot(42, [-38, 43, 221], [-68, 12, 40]), // the two of us
+    ],
+    cues: [
+      { at: 0.5, cue: 'edge' }, { at: 3.6, cue: 'turnAway' }, { at: 5.4, cue: 'dives' }, { at: 11, cue: 'holds' },
+      ...Array.from({ length: 9 }, (_, i) => ({ at: 14.7 + 1.44 * i, cue: 'starGone', i })), { at: 27.8, cue: 'alone' }, { at: 29.6, cue: 'someone' }, { at: 36.3, cue: 'opens' },
+    ],
+  },
+
+  // Out again. The sky as it was when I went in, and then as it is.
+  'slow-after': {
+    seconds: 13, ships: [], sky: true, tones: [[0, 'open']],
+    crown: [[2.6, 0], [9.2, 1]], names: [], camera: [],
+    cues: [{ at: 0.2, cue: 'skyWas' }, ...Array.from({ length: 9 }, (_, i) => ({ at: 2.9 + 0.72 * i, cue: 'starGone', i }))],
+  },
+
+  // The Last to Leave. Over ages it saves its light to go back for the two, and never becomes the star it could be. It never has
+  // enough. Today it sees their light on me.
+  'stay-ship': {
+    recall: { of: 'moon-garden', from: 19.1, seconds: 4, ship: 'last', size: 2.3, now: 26, turn: 0 }, hold: 5, name: 'leave', becomes: 'stayed',
+    seconds: 68, dusk: 34.4, ends: 'stay', tones: [[0, 'ages'], [34.4, 'dusk']],
+    ships: [{
+      size: 26, color: 'moon', seed: 77, hull: 0.1, crest: true,
+      moments: moments(
+        { at: 0, x: 26, y: 88, z: 668, turn: 180, light: 1.2, spread: 0.1, grow: 0.16, crest: 1.6 },
+        { at: 2.2, x: 24, y: 86, z: 630, turn: 180 }, { at: 3.6, x: 22, y: 86, z: 612, turn: 350 }, { at: 4.8, x: 22, y: 86, z: 606, turn: 360, grow: 0.16 }, // it looks back at them
+        { at: 5.1, x: 8, y: 44, z: 330, turn: 190, grow: 0.28 }, { at: 9.4, x: 0, y: 30, z: 190, turn: 180, grow: 0.3 }, { at: 11, turn: 180, spread: 0.7, light: 1.7 }, // others become stars, and so could it
+        { at: 13.2, light: 2.5, spread: 1 }, { at: 14.4, light: 2.3, spread: 0.7 }, { at: 16, turn: 360, light: 1.2, spread: 0.12 }, // it turns to the moon instead
+        { at: 18.4, x: 0, y: 20, z: 120, turn: 360, grow: 0.5 }, { at: 20, turn: 250, spread: 0.7, light: 1.8 }, { at: 21.8, light: 2.7, spread: 1 }, { at: 23.6, turn: 360, light: 1.2, spread: 0.12 },
+        { at: 25, grow: 0.78, x: 0, y: 8, z: 0 }, { at: 27.6, x: 0, y: 16, z: 66, light: 1.1, crest: 1.2 }, { at: 29.4, x: 0, y: 4, z: 74, light: 0.5, lit: 0.3, open: 0.4, lean: -8, crest: 0.8 }, // it sets out, and cannot
+        { at: 32, x: 0, y: 0, z: 0, light: 0.16, lit: 0, open: 0.1, lean: 0, spread: 0.6, grow: 1, crest: 0.35 }, { at: 34.4, light: 0.1, spread: 0.7, crest: 0.22 },
+        { at: 44.6, light: 0.1, crest: 0.22 }, { at: 46.4, light: 0.2, crest: 1.1 }, { at: 48.6, light: 0.75, lit: 0.5, open: 0.5, crest: 1.7 }, { at: 52, light: 1.5, lit: 1, open: 1, crest: 2 },
+        { at: 55.4, light: 1.5 }, { at: 62, light: 0.35, lit: 0.12, open: 0.6 }, { at: 64.6, light: 0.03, lit: 0, crest: 0.8 }, { at: 67, light: 0, crest: 0 }, { at: 68, light: 0, crest: 0 },
+      ),
+    }],
+    /** The small dark moon far off toward the dark, with two pale lights on it that go on glowing longer than anything. `again`: it thinks of them once more. */
+    moon: { x: 0, y: 40, z: 800, size: 92, lights: [[0, 1], [27, 0.8], [33, 0], [41, 0], [42.4, 1]], again: [42.6, 44.5] },
+    suns: [
+      { who: 'ageOne', at: [-240, 40, 60], rgb: BLOSSOMS.ring, size: 34, ship: { size: 6, turn: 0 }, moments: [[0, 0], [9, 0], [11, 0.5], [12.4, 1], [19.4, 1], [21.4, 0]] },
+      { who: 'ageTwo', at: [230, 70, -40], rgb: BLOSSOMS.storm, size: 40, ship: { size: 7, turn: 0 }, moments: [[0, 0], [18, 0], [20, 0.5], [21.4, 1], [28.6, 1], [31.6, 0]] },
+    ],
+    motes: [[4, 0], [6, 1], [28, 1], [31, 0]], // the light it gathers
+    pair: [[40.7, 0], [41.7, 1], [55, 1], [60, 0]], // how my two pale flowers shine, and its lamps in their color with them
+    mine: { from: 34.4, moments: moments({ at: 0, x: 0, y: 22, z: 236, turn: 180 }, { at: 34.4, x: 0, y: 22, z: 236, turn: 180 }, { at: 40, z: 216 }, { at: 68, z: 212 }) },
+    gifts: [{ from: 0, to: 'mine', start: 55.6, end: 64, reach: 1 }],
+    names: [{ id: 'stayed', of: 0, from: 29.8, until: 34 }],
+    camera: [
+      shot(0, [58, 92, 590], [22, 76, 690]), shot(4.8, [52, 92, 572], [18, 78, 680]), // it, and the two it leaves behind
+      shot(5, [148, 74, 30], [-40, 34, 176], true), shot(9.4, [132, 62, 30], [-50, 34, 150]), shot(13.4, [120, 60, 20], [-56, 34, 140]), shot(16.6, [96, 58, -40], [0, 40, 260]),
+      shot(16.8, [-150, 66, 10], [60, 34, 70], true), shot(22, [-160, 66, 0], [62, 34, 60]), shot(24.4, [-120, 84, -170], [6, 34, 200]),
+      shot(24.6, [190, 70, -210], [0, 22, 130], true), shot(34.2, [230, 84, -230], [0, 6, 90]), // alone, and still turned to the moon
+      shot(34.6, [250, 62, 270], [0, 10, 80], true), shot(40.4, [214, 52, 268], [0, 14, 100]), // today: how large it is, and how small I am
+      shot(40.6, [9, 30.5, 203], [-0.6, 23.6, 217], true), shot(42.6, [7.4, 29, 205], [-0.6, 23.6, 216.4]), // two flowers in their color
+      shot(42.62, [6, 66, 612], [0, 108, 738], true), shot(44.5, [4, 70, 626], [0, 108, 738]), // and the two whose color it is
+      shot(44.52, [48, 58, 116], [0, 30, 40], true), shot(48.4, [58, 60, 142], [0, 24, 30]), // and its crest answers
+      shot(48.6, [200, 40, 190], [0, 14, 90], true), shot(55.2, [186, 44, 214], [0, 16, 100]),
+      shot(55.4, [150, 78, 250], [0, 16, 110], true), shot(63.8, [170, 84, 262], [0, 14, 100]), shot(68, [196, 88, 280], [0, 10, 80]),
+    ],
+    cues: [
+      { at: 0.4, cue: 'together' }, { at: 3.4, cue: 'lastOne' }, { at: 9.4, cue: 'kindle' }, { at: 12, cue: 'bloom' }, { at: 14.8, cue: 'turnsBack' }, { at: 18.4, cue: 'kindle' }, { at: 21, cue: 'bloom' }, { at: 22.6, cue: 'turnsBack' },
+      { at: 26, cue: 'fliesOn' }, { at: 28, cue: 'falter' }, { at: 30, cue: 'starOut' }, { at: 35.2, cue: 'today' }, { at: 40.9, cue: 'pair' }, { at: 44.6, cue: 'knows' },
+      { at: 48.8, cue: 'humTogether' }, { at: 55.6, cue: 'offer' }, { at: 60, cue: 'rise' }, { at: 64.8, cue: 'peace' },
+    ],
+  },
+
+  // Everyone, as light. One by one they spread their roots and turn to the dark, as the wrecks stand. One place is empty.
+  'center-heart': {
+    seconds: 62, ends: 'center', tones: [[0, 'heart']], arc: true, ships: [],
+    mine: { from: 0, moments: moments({ at: 0, x: 12, y: 8, z: 250, turn: 180 }, { at: 6, z: 214 }, { at: 62, z: 206 }) },
+    ring: [[49, 0], [51.5, 1], [62, 1]], // the empty place
+    names: COMES.filter(([id]) => id !== 'green').map(([id, at]) => ({ id: id === 'blue' ? 'twins' : id, of: id === 'blue' ? ['blue', 'green'] : id, from: at + 0.5, until: at + (id === 'stayed' ? 5.4 : 3.7) })),
+    camera: [
+      shot(0, [36, 40, 352], [6, 14, 20]), shot(2.8, [30, 34, 330], [-120, 12, -10]),
+      // From one to the next, along the arc.
+      ...COMES.filter(([id]) => id !== 'green').flatMap(([id, at]) => {
+        const { x, y, z } = id === 'blue' ? { x: (ARC.blue.x + ARC.green.x) / 2, y: 14, z: -56 } : ARC[id];
+        const far = id === 'blue' ? 178 : id === 'stayed' ? 186 : id === 'small' ? 104 : 136;
+        return [shot(at, [x + 62, y + 24, z + far], [x, y, z], true), shot(at + 3.5, [x + 48, y + 20, z + far * 0.94], [x, y, z])];
+      }),
+      shot(32.6, [330, 150, 420], [0, 0, -30], true), shot(42, [40, 74, 560], [0, 0, -30]), // one by one they turn
+      shot(42.2, [-560, 46, 120], [-240, 4, -34], true), shot(48.4, [-520, 40, 150], [-190, 4, -20]), // as I saw the first of them
+      shot(48.6, [52, 46, 326], [4, 4, 10], true), shot(62, [24, 34, 272], [2, 6, 0]), // and the empty place
+    ],
+    cues: [{ at: 0.4, cue: 'heart' }, ...COMES.map(([, at], i) => ({ at, cue: 'comes', i })), ...Object.values(TURNS).map((at, i) => ({ at, cue: 'turns', i })), { at: 43.4, cue: 'choir' }, { at: 51, cue: 'empty' }],
+    line: { at: 44.5, id: 'are' },
+  },
+});
+/** When a ship of the center turns to the dark. */
+export const turnsAt = (id) => TURNS[id];
+
+/** Seconds of remembering before a scene begins. */
+export const beforeOf = ({ recall = null, hold = 0 }) => (recall ? recall.seconds : 0) + hold;
+
+/**
+ * Which part of a tale is on: `{ part, seconds, melt }`. 'lead': the present goes dark. 'recall': the scene in which I met it,
+ * with `seconds` in that scene. 'present': what stands in front of me; `melt` falls from 1 to 0 as the earlier picture leaves it.
+ * 'scene', and 'after' when it is over.
+ */
+export function partOf(id, seconds) {
+  const tale = TALES[id];
+  const before = beforeOf(tale);
+  if (seconds < -before) return { part: 'lead', seconds, melt: 0 };
+  if (tale.recall && seconds < -tale.hold) return { part: 'recall', seconds: tale.recall.from + seconds + before, melt: 0 };
+  if (seconds < 0) return { part: 'present', seconds: seconds + tale.hold, melt: tale.recall ? 1 - smooth(0, T.recall.melt, seconds + tale.hold) : 0 };
+  return { part: seconds < tale.seconds ? 'scene' : 'after', seconds, melt: 0 };
+}
+/** Is the tale on, instead of my ship? */
+export const isTold = (echo) => Boolean(echo) && ['recall', 'present', 'scene'].includes(partOf(echo.id, echo.seconds).part);
+
+/** 0 to 1: how dark the picture is, going into a tale, between its parts and coming back. */
+export function curtainAt(id, seconds) {
+  const tale = TALES[id];
+  const before = beforeOf(tale);
+  const step = (from, to) => ease(Math.min(1, Math.max(0, (seconds - from) / (to - from))));
+  const { blink } = T.recall;
+  const shut = (at, open = 1.1) => (seconds < at ? step(at - blink - 0.25, at - 0.04) : 1 - step(at + 0.04, at + open));
+  if (tale.sky) return seconds < tale.seconds / 2 ? shut(-before, 1.3) : 0;
+  const cuts = [shut(-before, 0.7), before ? shut(0) : 0, shut(tale.seconds, 1)];
+  if (tale.dusk) cuts.push(shut(tale.dusk));
+  return Math.max(...cuts);
+}
+
+/** Where the picture of the present is taken from, so that the ship here stands where it stood in the earlier scene, and as large. */
+export function presentView(id, seconds, shipThen) {
+  const { recall, hold } = TALES[id];
+  const view = cameraAt(ECHOES[recall.of], recall.from + recall.seconds);
+  const k = recall.now / recall.size;
+  const back = mix(1, recall.nears ?? 1.12, smooth(T.recall.melt * 0.6, hold, seconds)); // then a slow step closer, or back, to see all of it
+  const turn = (dx, dy, dz) => { const c = Math.cos(recall.turn); const s = Math.sin(recall.turn); return [dx * c + dz * s, dy, -dx * s + dz * c]; };
+  const [ex, ey, ez] = turn((view.ex - shipThen.x) * k * back, (view.ey - shipThen.y) * k * back, (view.ez - shipThen.z) * k * back);
+  const [lx, ly, lz] = turn((view.lx - shipThen.x) * k, (view.ly - shipThen.y) * k, (view.lz - shipThen.z) * k);
+  return { ex, ey, ez, lx, ly, lz };
+}
+
+/** The names that show now: `[{ id, of, share }]`. While a ship is remembered its name stays, or changes to what I know it as today. */
+export function namesOf(id, seconds) {
+  const tale = TALES[id];
+  const now = partOf(id, seconds);
+  if (now.part === 'recall') { const since = seconds + beforeOf(tale); return [{ id: tale.name, of: 'recall', share: smooth(0.5, 1.1, since) }]; }
+  if (now.part === 'present' && tale.recall) {
+    const leave = 1 - smooth(tale.hold - 0.8, tale.hold - 0.3, now.seconds);
+    if (!tale.becomes) return [{ id: tale.name, of: 'present', share: leave }];
+    // The one goes, and the other comes in its place.
+    return [{ id: tale.name, of: 'present', share: 1 - smooth(1.3, 2, now.seconds) }, { id: tale.becomes, of: 'present', share: smooth(2.1, 2.9, now.seconds) * leave }].filter(({ share }) => share > 0);
+  }
+  if (now.part !== 'scene') return [];
+  return tale.names.map(({ id: name, of, from, until }) => ({ id: name, of, share: smooth(from, from + 0.7, seconds) * (1 - smooth(until - 0.7, until, seconds)) })).filter(({ share }) => share > 0);
+}
+/** How far `who` is a star at a moment of a tale. */
+export const sunAt = (id, who, seconds) => { const sun = TALES[id].suns?.find((one) => one.who === who); return sun ? trackAt(sun.moments, seconds) : null; };
+/** How my two pale flowers shine in a tale, for whoever plays it again. */
+export const glowAt = (id, seconds) => trackAt(TALES[id].pair, seconds);

@@ -8,6 +8,14 @@ export const LINES = Object.freeze({
   garden: ['The lights begin to twinkle from the rocks'],
   star: ['To follow knowledge like a sinking star,', 'Beyond the utmost bound of human thought.'],
   end: ['’Tis not too late to seek a newer world.'],
+  // Chapter 2
+  shore: ['There lies the port; the vessel puffs her sail:', 'There gloom the dark, broad seas.'],
+  nursery: ['Souls that have toil’d, and wrought, and thought with me'],
+  twins: ['both with those', 'That loved me, and alone'],
+  slow: ['whose margin fades', 'For ever and for ever when I move.'],
+  stay: ['Made weak by time and fate, but strong in will'],
+  are: ['that which we are, we are;'],
+  leave: ['for my purpose holds', 'To sail beyond the sunset, and the baths', 'Of all the western stars, until I die.'],
 });
 
 /** A few words that teach a control the first time it is needed: [key, what it does]. */
@@ -25,13 +33,21 @@ export const LESSONS = Object.freeze({
   seek: ['E', 'see what still sleeps'],
   found: ['✿', 'a hidden flower: wake it, and a part of you grows'],
   gift: ['S', 'stop beside the flower to grow a part'],
+  // Chapter 2
+  sail: ['☼', 'turn away from the star, and its light carries you'],
+  follow: ['✦', 'fly with the two lights, close beside them'],
+  swing: ['☼', 'fly close around a star, and it flings you on'],
+  turn: ['mouse', 'turn around, and sail away'],
 });
 
 /** Shown each time I come into an area. */
-export const AREAS = Object.freeze({ husk: 'The Shell', ring: 'The Ringed World', storm: 'The Storm Giant', moon: 'The Dark Moon', star: 'The Dying Star' });
+export const AREAS = Object.freeze({ husk: 'The Shell', ring: 'The Ringed World', storm: 'The Storm Giant', moon: 'The Dark Moon', star: 'The Dying Star',
+  shore: 'The Dead Shore', nursery: 'The Nursery', twins: 'The Twins', slow: 'The Slow Place', stay: 'The Dust', center: 'The Center' });
 
-/** Shown on black when the chapter is over. */
-export const OVER = 'End of Chapter 1';
+/** Shown on black when a chapter is over. */
+export const OVER = Object.freeze({ 1: 'End of Chapter 1', 2: 'End of Chapter 2' });
+/** The choice of a chapter: its name, and what stands under it when it is new, begun or finished. */
+export const CHAPTERS = Object.freeze({ 1: 'Chapter 1', 2: 'Chapter 2', begin: 'Begin', on: 'Go on', again: 'Play again' });
 
 /** The keys, for whoever comes back and has forgotten: [key, what it does, the part it needs]. In the pause menu. */
 export const KEYS = Object.freeze([
@@ -44,6 +60,7 @@ export const PARTS_DO = Object.freeze({
   roots: ['Roots', 'fly faster, burst farther', 'fly faster, and burst'],
   leaves: ['Leaves', 'hold more light', 'hold more light'],
   shield: ['Shield', 'lose less light to storms and heat', 'lose less light to storms and heat'],
+  whole: ['Fully grown', 'with the light it gave you', 'with the light it gave you'],
   blossoms: ['Flowers', 'your wave reaches farther', 'send out a wave that finds what sleeps'],
 });
 
@@ -53,6 +70,30 @@ export const RESTING = Object.freeze(['Resting. Light is flowing in.', 'Resting.
 /** What every lost ship hums: [MIDI note, beats]. It stops too soon, on purpose. Read VOYAGE.md before touching it. */
 export const HUM = Object.freeze([[62, 1], [69, 1], [71, 0.5], [69, 0.5], [66, 1], [67, 1], [64, 1], [73, 3]]);
 export const HUM_BEAT_SECONDS = 1;
+
+/** The names of the ships I meet, small under each when it is met and when it returns. Nothing else is ever said about them. */
+export const NAMES = Object.freeze({
+  held: 'The One Who Held On', turned: 'The One Who Turned Back', small: 'The Small One', leave: 'The Last to Leave', slept: 'The Two Who Slept',
+  twins: 'The Two Together', know: 'The One Who Wanted to Know', stayed: 'The One Who Stayed',
+});
+
+/**
+ * The Memories page. `ships`: where each stands on it (percent), and its scenes: [id, what the scene is called].
+ * `links`: whose stories connect. At the end of Chapter 2 all of them are linked to the empty place in the middle.
+ */
+export const MEMORIES = Object.freeze({
+  ships: {
+    held: { at: [16, 34], color: 'ring', scenes: [['ring-lost', 'in the ice']] },
+    turned: { at: [33, 21], color: 'storm', scenes: [['storm-lost', 'in the storm']] },
+    small: { at: [43, 41], color: 'sheltered', scenes: [['storm-lost', 'in the storm'], ['nursery-star', 'today, a star']] },
+    leave: { at: [64, 40], color: 'moon', becomes: 'stayed', scenes: [['moon-garden', 'on the Dark Moon'], ['stay-ship', 'today, in the dust']] },
+    slept: { at: [80, 24], color: 'seeds', scenes: [['moon-garden', 'on the Dark Moon']] },
+    twins: { at: [27, 66], color: 'green', scenes: [['twins-memory', 'two stars']] },
+    know: { at: [75, 67], color: 'know', scenes: [['slow-ship', 'at the black hole']] },
+  },
+  links: [['turned', 'small'], ['leave', 'slept']],
+  all: { at: [51, 72], scenes: [['center-heart', 'together']] },
+});
 
 /** The part of the sky with no stars in it. Every lost ship faces it. */
 export const DARK = Object.freeze({ x: 0, y: 0, z: 1 });
@@ -66,4 +107,10 @@ export const BLOSSOMS = Object.freeze({
   sheltered: [1, 0.5, 0.72], // the one it turned back for
   moon: [0.4, 0.95, 0.8],
   star: [1, 0.3, 0.13], // the Sinking Star was this one
+  seeds: [1, 0.88, 0.66], // the two that slept, and two of my flowers after the Dark Moon
+  // Chapter 2
+  blue: [0.3, 0.52, 1], // the strong one of the Twins
+  green: [0.55, 1, 0.3], // the small one
+  know: [0.8, 0.88, 1], // silver
+  others: [1, 0.8, 0.6], // strangers
 });

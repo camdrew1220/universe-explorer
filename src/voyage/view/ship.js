@@ -10,6 +10,8 @@ import { BLOSSOMS } from '../story.js';
 import { clamp, smooth, toward } from '../rules/math.js';
 import { capacityOf } from '../rules/growth.js';
 import { SHARED } from './materials.js';
+import { hullRadius } from './shapes.js';
+import { createFlowers } from './grown/flowers.js';
 import { rootAt } from './grown/roots.js';
 import { createTrails } from './grown/trails.js';
 import { byLevel, createTree } from './grown/tree.js';
@@ -17,6 +19,11 @@ import { createVeil } from './grown/veil.js';
 
 const PARTS = ['roots', 'leaves', 'shield', 'blossoms'];
 const FLOWERS = [0, 6, 13, 22];
+/** The two flowers that carry the light of the two seeds: side by side behind the window, a little larger than mine. */
+const PAIR = [-1, 1].map((side, i) => {
+  const point = new THREE.Vector3(side * 0.78, hullRadius(-1.35) + 0.3, -1.35);
+  return { point, axis: new THREE.Vector3(side * 0.75, 1, 0.12).normalize(), size: 0.88, born: 0, index: 0, phase: i * 0.6 };
+});
 const TRAILS = 10; // roots that leave light behind them
 
 export function createShipView() {
@@ -27,6 +34,10 @@ export function createShipView() {
   body.add(tree.group);
   const { look, level, pose, leaves, flowers } = tree;
   const petals = flowers.uniforms;
+  const paired = { value: 0 };
+  const pair = createFlowers(PAIR, paired, BLOSSOMS.seeds, { halo: 0.9 });
+  pair.uniforms.uLit.value = 1;
+  body.add(pair.group);
   // A skin of light over the scales, only when it is needed.
   const skin = createVeil({ petals: 7 });
   skin.mesh.scale.set(3.1, 2.9, 5.6);
@@ -129,6 +140,12 @@ export function createShipView() {
       petals.uPower.value = (0.8 + 1.2 * bloomed + 0.7 * picked.blossoms) * flicker + 0.6 * flow;
       petals.uFlare.value = clamp(flow + 0.5 * bloomed);
 
+      // The two never go out, not even when all my own have.
+      paired.value += ((state.done.moon || state.paired ? 1 : 0) - paired.value) * (started ? toward(dt, 0.5) : 1);
+      pair.group.visible = paired.value > 0.01;
+      pair.uniforms.uPower.value = 0.8 + 0.08 * Math.sin(time * 1.1) + 0.5 * flow + 0.8 * bloomed + 1.2 * (shown.pair = (shown.pair ?? 0) + ((state.paired?.glow ?? 0) - (shown.pair ?? 0)) * toward(dt, 3));
+      pair.uniforms.uOpen.value = 0.8;
+
       // Scales lie open in calm places, like a bud in the sun, and close when it storms.
       const { weather } = state;
       const need = Math.max(weather.storm, weather.heat);
@@ -163,6 +180,8 @@ export function createShipView() {
     },
     /** A spot on the ship in the world, for streams of light. */
     heart(target) { return target.set(0, 0.5, -2.6).applyMatrix4(root.matrixWorld); },
+    /** Between my two pale flowers. */
+    pair(target) { return target.set(0, hullRadius(-1.35) + 0.6, -1.35).applyMatrix4(body.matrixWorld); },
     /** Where one of its blossoms is in the world, for petals that come loose. */
     blossom(k, target) { return target.copy(tree.plan.blossoms[k % tree.plan.blossoms.length].point).applyMatrix4(tree.group.matrixWorld); },
   };
