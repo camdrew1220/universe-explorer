@@ -87,7 +87,8 @@ function shellParts(seeds) {
   });
 }
 
-function shellMaterial(piece, shared) {
+/** @param plain only how far away it is, for the storm's clouds */
+function shellMaterial(piece, shared, plain = false) {
   return grown({
     tint: [0.2, 0.125, 0.08], rough: 0.8, rim: [0.02, 0.008, 0.005], smooth: true, side: THREE.DoubleSide,
     uniforms: { ...shared, uPiece: { value: piece }, uTurn: { value: new THREE.Matrix3() } },
@@ -115,7 +116,7 @@ function shellMaterial(piece, shared) {
       float seam = abs(sin(0.5 * (around * 9.0 + vOwnAt.z * 0.315)));
       diffuseColor.rgb *= (0.12 + 1.2 * furrow) * mix(1.0, 0.06 + 0.94 * smoothstep(0.02, 0.5, seam), smoothstep(1.2, 4.0, length(vOwnAt.xy)));
       roughnessFactor = 0.95 - 0.35 * furrow;`,
-    light: `
+    light: plain ? 'outgoingLight = vec3(length(vViewPosition));' : `
       vec3 red = vec3(1.0, 0.2, 0.07) * uRed * 1.35;
       bool within = dot(lookOwn, ownNormal) > 0.0;
       if (wall > 0.0) outgoingLight = diffuseColor.rgb * red * (within ? 0.5 + 6.0 * wall * wall : 1.2) + red * 0.02;
@@ -173,6 +174,13 @@ export function createHusk() {
   const shell = new THREE.Group();
   const pieces = shellParts(seeds).map((geometry, s) => {
     const mesh = new THREE.Mesh(geometry, shellMaterial(s, shared));
+    const { uTurn } = mesh.material.userData.uniforms;
+    mesh.material.userData.far = () => { // cut to size in the shader, so the clouds must see the same holes
+      const material = shellMaterial(s, shared, true);
+      material.userData.uniforms.uTurn.value = uTurn.value;
+      material.allowOverride = false;
+      return material;
+    };
     shell.add(mesh);
     return { mesh, way: seeds[s].clone(), front: seeds[s].z < 0.25, spin: new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5), turn: mesh.material.userData.uniforms.uTurn.value };
   });
@@ -196,8 +204,9 @@ export function createHusk() {
   let open = 0;
   let wide = 0;
   const turned = new THREE.Matrix4();
+  const out = new THREE.Vector3();
   return {
-    object, center: HUSK.center, within: 3600,
+    object, center: HUSK.center, size: 560, within: 3600,
     /** Breaks the shell, once, as soon as there is noise to break it with. */
     paint(renderer) {
       const ball = new THREE.Mesh(new THREE.SphereGeometry(5, 48, 32), new THREE.ShaderMaterial({
@@ -212,7 +221,10 @@ export function createHusk() {
       ball.geometry.dispose();
       ball.material.dispose();
     },
-    update({ state, dt, far }) {
+    update({ state, dt, far, camera }) {
+      // From inside, its walls are so near that they need not be drawn once more for the storm's clouds.
+      const within = out.copy(camera.position).divide(FORM).length() < R * 1.02;
+      for (const { mesh } of pieces) for (const twin of mesh.children) twin.visible = !within;
       const free = state.phase !== 'husk';
       shell.visible = far < 1200;
       open = free ? Math.min(60, open + dt) : 0;
@@ -224,8 +236,8 @@ export function createHusk() {
       shafts.material.uniforms.uPower.value = (free ? Math.max(0, 1 - open * 1.4) : 0.25 + 0.75 * wake) * 0.4 * (1 + 0.5 * state.crack);
       shafts.visible = shafts.material.uniforms.uPower.value > 0.01;
       pieces.forEach(({ mesh, way, front, spin, turn }) => {
-        const out = free ? 0.4 + (front ? 62 * (1 - Math.exp(-open * 0.75)) + open * 0.6 : 2.6 * (1 - Math.exp(-open * 2))) : 0.35 * step + (front ? 0.25 * state.crack : 0);
-        mesh.position.copy(way).multiplyScalar(out);
+        const loose = free ? 0.4 + (front ? 62 * (1 - Math.exp(-open * 0.75)) + open * 0.6 : 2.6 * (1 - Math.exp(-open * 2))) : 0.35 * step + (front ? 0.25 * state.crack : 0);
+        mesh.position.copy(way).multiplyScalar(loose);
         const angle = free && front ? 1 - Math.exp(-open * 0.4) : 0;
         mesh.rotation.set(spin.x * angle * 5, spin.y * angle * 5, spin.z * angle * 5);
         turn.setFromMatrix4(turned.makeRotationFromEuler(mesh.rotation)).transpose();

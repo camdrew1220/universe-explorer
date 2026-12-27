@@ -7,7 +7,7 @@ import { BLOSSOMS } from '../story.js';
 import { TUNING as T } from '../tuning.js';
 import { STAR } from '../rules/map.js';
 import { clamp, createRandom, smooth, toward } from '../rules/math.js';
-import { glowPoints, glowSprite, NOISE, SHARED } from './materials.js';
+import { farMaterial, glowPoints, glowSprite, NOISE, SHARED } from './materials.js';
 import { createBlaze } from './blaze.js';
 import { GRAIN } from './places/grain.js';
 import { smoothTube } from './places/forms.js';
@@ -154,6 +154,7 @@ export function createStar() {
   };
   const surface = new THREE.SphereGeometry(R, 160, 110);
   const ball = new THREE.Mesh(surface, new THREE.ShaderMaterial({ uniforms, vertexShader: SURFACE_VERTEX, fragmentShader: SURFACE }));
+  ball.material.userData.far = () => farMaterial(SURFACE_VERTEX.replace('gl_Position =', 'vFar = length(at.xyz); gl_Position ='), uniforms);
   // The same fire once more, for when it opens. What is inside is view/blaze.js.
   const shell = new THREE.Mesh(surface, new THREE.ShaderMaterial({ uniforms, vertexShader: SURFACE_VERTEX, fragmentShader: SURFACE, transparent: true, depthWrite: false }));
   shell.renderOrder = -3;
@@ -209,7 +210,7 @@ export function createStar() {
   const look = { heat: 0.3, front: 0, glow: 0, blaze: 0 };
   let since = 0; // since it died
   return {
-    object, center: STAR.center, within: Infinity,
+    object, center: STAR.center, size: R * 1.5, within: Infinity,
     /** For the light in the rest of the picture: how brightly it blazes, and how dead it is. */
     look: uniforms,
     update({ state, dt, far, camera, finished }) {

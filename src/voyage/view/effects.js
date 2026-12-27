@@ -9,6 +9,7 @@ import { capacityOf } from '../rules/growth.js';
 import { createRandom, smooth, toward } from '../rules/math.js';
 import { flowerGeometry, leafGeometry, merge, tubeGeometry } from './shapes.js';
 import { createGift } from './gift.js';
+import { behindStorm } from './order.js';
 import { glowPoints, glowSprite, NOISE, petalMaterial, SHARED } from './materials.js';
 
 const BY_ID = new Map(THINGS.map((thing) => [thing.id, thing]));
@@ -19,8 +20,10 @@ export function createEffects() {
   const random = createRandom(99);
 
   // Sparks ---------------------------------------------------------------------------
-  const motes = glowPoints({ count: 260, sizeMin: 2 });
-  group.add(motes.points);
+  // One set behind the storm's clouds and one before them.
+  const motes = [0, 1].map(() => glowPoints({ count: 260, sizeMin: 2 }));
+  motes[1].points.renderOrder = 5;
+  group.add(...motes.map(({ points }) => points));
 
   const gift = createGift();
   group.add(gift.group);
@@ -33,6 +36,7 @@ export function createEffects() {
   const GUIDES = 30;
   const guides = glowPoints({ count: GUIDES, sizeMin: 2 });
   group.add(guides.points);
+  guides.points.renderOrder = 5; // these fly close to me, before any cloud
   const guide = { since: 0, t: Infinity, way: new THREE.Vector3(), far: 0 };
   // Light on its way from one thing to another: out of the lost ship to the blossoms it waits for,
   // and from each of them to the ship.
@@ -40,6 +44,7 @@ export function createEffects() {
   const EACH = 46;
   const strands = glowPoints({ count: LINES * EACH, sizeMin: 1.8 });
   group.add(strands.points);
+  strands.points.renderOrder = 5;
   const flights = Array.from({ length: LINES }, () => ({ t: 9, from: new THREE.Vector3(), to: new THREE.Vector3() }));
   let nextFlight = 0;
   const send = (from, to) => { const one = flights[nextFlight++ % LINES]; one.t = 0; one.from.copy(v(BY_ID.get(from).position)); one.to.copy(v(BY_ID.get(to).position)); };
@@ -47,6 +52,7 @@ export function createEffects() {
   const BACK = 90;
   const back = glowPoints({ count: BACK, sizeMin: 1.6 });
   group.add(back.points);
+  back.points.renderOrder = 5;
   const returning = Array.from({ length: BACK }, (_, i) => ({ t: i / BACK, a: random() * Math.PI, wide: random() - 0.5, size: 0.5 + random() }));
   let filling = 0;
 
@@ -67,6 +73,7 @@ export function createEffects() {
         }`,
     }));
     mesh.visible = false;
+    mesh.renderOrder = 5;
     group.add(mesh);
     return { mesh, age: 1, seconds: 1, reach: 1, power: 1 };
   });
@@ -84,6 +91,7 @@ export function createEffects() {
   const cloud = glowPoints({ count: BURSTS * SPARKS, sizeMin: 1.5 });
   cloud.points.visible = false;
   group.add(cloud.points);
+  cloud.points.renderOrder = 5;
   const bursts = Array.from({ length: BURSTS }, () => ({ t: Infinity, seconds: 4, reach: 30, at: new THREE.Vector3(), rgb: [1, 1, 1], list: Array.from({ length: SPARKS }, () => ({ way: new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).normalize(), far: 0.25 + 0.75 * random() ** 0.7, size: 0.4 + random() ** 2, phase: random() * 6.28 })) }));
   let nextBurst = 0;
   function burst(position, rgb, reach, seconds) { Object.assign(bursts[nextBurst++ % BURSTS], { t: 0, reach, seconds, rgb }).at.copy(position); }
@@ -128,13 +136,15 @@ export function createEffects() {
       const { ship, give } = state;
 
       state.motes.forEach((mote, i) => {
-        if (mote.gone > 0) { motes.hide(i); return; }
+        const shown = behindStorm(camera.position, mote.position) ? 0 : 1;
+        motes[1 - shown].hide(i);
+        if (mote.gone > 0) { motes[shown].hide(i); return; }
         const near = 1 - smooth(500, 900, Math.hypot(mote.position.x - ship.position.x, mote.position.y - ship.position.y, mote.position.z - ship.position.z));
         const k = (0.35 + 0.9 * near) * (0.8 + 0.2 * Math.sin(time * 2.6 + i * 1.7));
         const wobble = mote.pulled ? 0 : 1.6;
-        motes.set(i, mote.position.x + wobble * Math.sin(time * 0.7 + i), mote.position.y + wobble * Math.sin(time * 0.9 + i * 2.1), mote.position.z + wobble * Math.cos(time * 0.6 + i), 1.6 * k, 0.98 * k, 0.36 * k, 3 + 1.4 * near);
+        motes[shown].set(i, mote.position.x + wobble * Math.sin(time * 0.7 + i), mote.position.y + wobble * Math.sin(time * 0.9 + i * 2.1), mote.position.z + wobble * Math.cos(time * 0.6 + i), 1.6 * k, 0.98 * k, 0.36 * k, 3 + 1.4 * near);
       });
-      motes.done();
+      for (const one of motes) one.done();
 
       shipView.heart(heart);
       gift.update({ state, dt, shipView, budPlaces });

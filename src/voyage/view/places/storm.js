@@ -5,7 +5,7 @@
 // The volume is drawn on its own, with fewer pixels, before the rest of the picture, and laid over it
 // by one quad that stands `NEAR` meters in front of the eye. So my ship, which is always nearer, keeps
 // its sharp edge. What is solid and farther away is drawn once more as plain distances (layer
-// `SOLID_LAYER`), which tells each ray where to end.
+// `SOLID_LAYER`), which tells each ray where to end. `view/order.js` decides what belongs there.
 
 import * as THREE from 'three';
 import { TUNING as T } from '../../tuning.js';
@@ -17,7 +17,7 @@ import { GRAIN } from './grain.js';
 export const SOLID_LAYER = 1;
 const NEAR = 32;
 const R = STORM.radius;
-const HIGH = 470; // no cloud reaches higher
+export const HIGH = 470; // no cloud reaches higher
 const REACH = 420; // meters from the open way that the map can tell apart
 const MAP = 256;
 const FLASHES = 4;
@@ -84,7 +84,7 @@ const MARCH = `
     if (floor_) until = min(until, -b - sqrt(core));
     until = min(until, from + 3200.0);
     float solid = texture(uSolid, vUv).r;
-    bool blocked = solid > 0.0 && solid < until;
+    bool blocked = solid > ${NEAR.toFixed(1)} && solid < until; // what is nearer hides the quad by itself
     if (blocked) until = solid;
     if (until <= from) { outColor = vec4(0.0); return; }
 
@@ -213,6 +213,9 @@ export function createStorm() {
   const bolts = Array.from({ length: FLASHES }, (_, i) => ({ wait: 0.6 + i * 0.9, age: 9, strong: 1 }));
   let calmed = 0;
   let bright = 0;
+  const ball = new THREE.Sphere(CENTER, R + HIGH);
+  const view = new THREE.Frustum();
+  const seen = new THREE.Matrix4();
   return {
     object, over, center: STORM.center, within: 9000,
     update({ state, dt, far, events, reducedMotion, gloom, staged }) {
@@ -255,7 +258,7 @@ export function createStorm() {
     },
     /** Draws the clouds, before everything else. @param size of the whole picture, in its own pixels */
     paint({ renderer, scene, camera, width, height, quality }) {
-      over.visible = object.visible;
+      over.visible = object.visible && view.setFromProjectionMatrix(seen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)).intersectsSphere(ball);
       if (!over.visible) return;
       const { share, steps } = LEVELS[quality] ?? LEVELS.medium;
       const w = Math.max(4, Math.round(width * share));
