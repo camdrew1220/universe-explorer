@@ -8,6 +8,7 @@ import { hullPoint } from './shapes.js';
 import { lightOf, SHARED } from './materials.js';
 import { iceGeometry, iceMaterial } from './places/ice.js';
 import { rootAt } from './grown/roots.js';
+import { createCrest } from './grown/crest.js';
 import { createTrails } from './grown/trails.js';
 import { createTree } from './grown/tree.js';
 
@@ -115,12 +116,15 @@ const FACE = new THREE.Vector3();
 /**
  * A grown ship, alive: the same plant as the wreck with this seed, but with warm wood, running sap,
  * leaves and a crown of open blossoms. `pose` takes what rules/echoes.js gives.
+ * @param crest does it wear the crest of The Last to Leave?
  * @param open share of its hull that will be gone when it is a wreck @param wood the color of its bark @param glare how strongly its light shows
  */
-export function createLivingShip({ size, blossoms, seed = 9, open = 0, wood = WOOD, glare = 1, shield = 0, halo = 0.45 }) {
+export function createLivingShip({ size, blossoms, seed = 9, open = 0, wood = WOOD, glare = 1, shield = 0, halo = 0.45, crest = false }) {
   const { tree, count } = grown({ seed, blossoms, open, wood, shield, halo });
   const { group, look, flowers, leaves, pose } = tree;
   const rgb = lightOf(BLOSSOMS[blossoms]);
+  const antlers = crest ? createCrest(look, rgb) : null;
+  if (antlers) group.add(antlers.group);
   group.scale.setScalar(size);
   group.rotation.order = 'YXZ';
   const petals = flowers.uniforms;
@@ -134,7 +138,7 @@ export function createLivingShip({ size, blossoms, seed = 9, open = 0, wood = WO
   return {
     group, trails: trails.mesh, look, tree,
     /** @param cut it was not here a moment ago */
-    pose({ x = 0, y = 0, z = 0, turn = 0, lean = 0, spread, lit, open: opened, light, frost = 0 }, cut = false) {
+    pose({ x = 0, y = 0, z = 0, turn = 0, lean = 0, spread, lit, open: opened, light, frost = 0, burn = 0, ember = 0, crest: worn = light }, cut = false) {
       const time = SHARED.uTime.value;
       const dt = clamp(time - lastTime, 0, 0.2);
       lastTime = time;
@@ -170,6 +174,8 @@ export function createLivingShip({ size, blossoms, seed = 9, open = 0, wood = WO
       Object.assign(pose, { spread, clock: time * (0.7 + 1.2 * rush), sway: (0.15 + 0.3 * rush) * (1 - wither) });
       const push = 0.9 * rush * Math.min(1, light) + 0.12 * light;
       tree.tip.setRGB(...rgb).multiplyScalar(push);
+      tree.burn(burn, ember);
+      antlers?.glow(worn);
       tree.settle();
       group.updateMatrix();
       tips.forEach((tip, i) => { rootAt(tree.plan.rootSet[i], 1, pose, tip.p).applyMatrix4(group.matrix); tip.light = 0.9 * rush * Math.min(1.5, light) * glare; });

@@ -2,17 +2,21 @@
 // they happened, in the time when they happened. Pure data: who is where at each second, and where
 // the camera stands. `present` marks a moment of today, watched from the side with my ship in it.
 //
+// `names` says whose name shows from one second to another, and under what: a ship of the scene, by its
+// number, the one that stays in the garden ('last') or the two seeds ('seeds').
+//
 // Places are in meters from the lost ship, and +Z is the dark. `turn` is where a ship faces, in
 // degrees: 0 is the dark, 180 away from it. `spread` opens its roots, `lit` is the share of its
 // blossoms still burning, `open` how far they are open, `light` its sap, `frost` the ice on it.
 // Each scene ends in exactly what is in front of me. No words, ever.
 
+import { BLOSSOMS } from '../story.js';
 import { mix, smooth } from './math.js';
 import { SHELLS } from './map.js';
 
 /** A list of moments. Each says only what is new; the rest stays as it was. */
 function moments(first, ...rest) {
-  let last = { x: 0, y: 0, z: 0, turn: 0, lean: 0, spread: 0.1, lit: 1, open: 1, light: 1, frost: 0, ...first };
+  let last = { x: 0, y: 0, z: 0, turn: 0, lean: 0, spread: 0.1, lit: 1, open: 1, light: 1, frost: 0, burn: 0, ember: 0, ...first };
   return Object.freeze([last, ...rest.map((next) => (last = { ...last, ...next }))].map(Object.freeze));
 }
 const shot = (at, eye, look, cut = false) => Object.freeze({ at, ex: eye[0], ey: eye[1], ez: eye[2], lx: look[0], ly: look[1], lz: look[2], cut });
@@ -70,6 +74,7 @@ export const ECHOES = Object.freeze({
         { at: 21, lit: 1, frost: 0.08 }, { at: 27, lit: 0, frost: 1, light: 0.06, open: 0.12 }, { at: 29, light: 0, lit: 0, frost: 1 },
       ),
     }],
+    names: [{ id: 'held', of: 0, from: 1.4, until: 7 }],
     // The star far behind it: how bright, 0 to 1. It falters twice before it goes.
     star: { x: -400, y: 420, z: -1900, size: 210, moments: [[0, 1], [7, 1], [8.2, 0.55], [9.6, 0.8], [12, 0.4], [13.4, 0.55], [15.4, 0.12], [16.4, 0]] },
     // Light that sets out for the star, and is called back.
@@ -101,17 +106,19 @@ export const ECHOES = Object.freeze({
       size: 4, color: 'sheltered', seed: 34, hull: 0,
       moments: moments(
         { at: 0, x: -34, y: 238, z: 370, turn: 180, light: 1.2, lean: -26 },
-        { at: 5.6, x: -20, y: 26, z: 20, turn: 180, lean: -22 }, { at: 6.4, x: -14, y: 14, z: -20, turn: 214, lean: 50, light: 0.35, lit: 0.2, open: 0.4 },
-        { at: 10, x: 0, y: -10, z: -92, turn: 190, lean: 24, light: 0.12, lit: 0 }, { at: 18.2, light: 0.15, open: 0.3 },
-        { at: 22.4, y: 0, turn: 180, lean: 0, light: 1.7, lit: 1, open: 1 }, { at: 23.2, y: 6, z: -100 },
+        { at: 5.7, x: -20, y: 26, z: 20, turn: 180, lean: -22 }, { at: 6.4, x: -14, y: 14, z: -20, turn: 214, lean: 50, light: 0.35, lit: 0.2, open: 0.4, burn: 1, ember: 2.6 },
+        { at: 10, x: 0, y: -10, z: -92, turn: 190, lean: 24, light: 0.12, lit: 0, ember: 1.2 }, { at: 18.2, light: 0.15, open: 0.3 },
+        { at: 22.4, y: 0, turn: 180, lean: 0, light: 1.7, lit: 1, open: 1, ember: 0.7 }, { at: 23.2, y: 6, z: -100 },
         { at: 26, x: -60, y: 150, z: -520, light: 2 }, { at: 28, x: -190, y: 520, z: -1500, light: 2.4 },
       ),
     }],
+    names: [{ id: 'turned', of: 0, from: 0.7, until: 5.2 }, { id: 'small', of: 1, from: 0.7, until: 8 }, { id: 'small', of: 1, from: 22.9, until: 26.8 }],
     gifts: [{ from: 0, to: 1, start: 17.6, end: 23, reach: 1 }],
     shield: [[13.2, 0], [14.2, 1], [19, 1], [23, 0]], // held up in front of it, toward the dark
     dark: [[0, 700], [6, 330], [13, 150], [20, 120], [28, 60]], // the front of the dark: how far it still is
     camera: [
       shot(0, [112, 262, 232], [12, 258, 400]), shot(6, [126, 50, -178], [14, 26, 6]), // with them, the dark behind
+      shot(6.15, [26, 40, -34], [-14, 14, -4], true), shot(8.4, [34, 18, -72], [-6, 0, -50]), // one root burns
       shot(8.6, [-205, 62, -170], [30, 18, -90]), shot(12.6, [-190, 52, -120], [0, 4, -20]),
       shot(12.8, [-150, 46, 120], [0, 0, -20], true), shot(17.2, [-140, 36, 96], [0, 0, -22]),
       shot(17.4, [150, 38, -150], [0, 0, -42], true), shot(22.6, [128, 26, -8], [0, 4, -60]),
@@ -130,6 +137,7 @@ export const ECHOES = Object.freeze({
     seconds: 30.5, lead: 6.4, // the lights come out over the moon first
     tones: [[0, 'night'], [3, 'dawn'], [21, 'night']], music: [4, 20],
     ships: [], young: true,
+    names: [{ id: 'leave', of: 'last', from: 18.5, until: 23.5 }, { id: 'slept', of: 'seeds', from: 18.5, until: 25.5 }],
     star: {
       x: 900, y: 420, z: -1900, size: 230, sun: true,
       rise: [[0.4, -900], [8, 250], [16, 420]],
@@ -139,7 +147,7 @@ export const ECHOES = Object.freeze({
       shot(0, [-34, -4, 122], [30, -8, -40]), shot(7.4, [-24, -12, 100], [30, -8, -40]),
       shot(7.6, [-66, -16, 76], [-22, -23, 34], true), shot(13.8, [-58, -8, 82], [-14, -14, 20]),
       shot(14, [-50, -14, 106], [6, 22, -20], true), shot(17.8, [-46, -10, 112], [6, 62, -40]),
-      shot(18, [8, -20, 38], [38, -18, -24], true), shot(24.6, [16, -23, 22], [39, -21, -23]), shot(30.5, [24, -25, 6], [40, -27, -22]),
+      shot(18, [0, -20, 52], [37, -14, -24], true), shot(22.6, [6, -21, 42], [37, -14.5, -24]), shot(24.8, [16, -23, 22], [39, -21, -23]), shot(30.5, [24, -25, 6], [40, -27, -22]),
     ],
     cues: [
       { at: -1.1, cue: 'past' }, { at: 0.5, cue: 'dawn' }, ...OPENS.map((at, i) => ({ at, cue: 'open', i })).sort((a, b) => a.at - b.at),
@@ -154,7 +162,8 @@ export const ECHOES = Object.freeze({
     open: [[[0, 0.02], [5, 0.2], [5.8, 0.2], [9.2, 0]], [[0, 0.02], [5.2, 0.17], [6.4, 0.17], [11.8, 0]]],
     hope: [[0, 0], [5, 1], [6, 1], [9, 0]], // how much the open shells light up with them
     hush: [[0, 0], [6, 0], [11.8, 1], [13.6, 1], [16.6, 0]], // how far every light on the moon goes down for them
-    spark: { rgb: [1, 0.74, 0.44], from: [[0, 0, 0], [6.35, 0, 11.34]] },
+    names: [{ id: 'slept', of: 'seeds', from: 1.2, until: 5.6 }],
+    spark: { rgb: BLOSSOMS.seeds, from: [[0, 0, 0], [6.35, 0, 11.34]] },
     camera: [],
     cues: [
       { at: 0.2, cue: 'hope' }, ...[0.6, 1.7, 2.8, 3.8, 4.8, 6].map((at, i) => ({ at, cue: 'beat', i })),
@@ -190,6 +199,8 @@ export const trackAt = (track, seconds) => between(track.map(([at, value]) => ({
 
 /** The value of a list like `[[second, name], ...]` that holds now. */
 export const latest = (list, seconds) => list.findLast(([at]) => at <= seconds)?.[1] ?? list[0][1];
+/** Whose names show now: `[{ id, of, share }]`, `share` from 0 to 1. */
+export const namesAt = (script, seconds) => (script.names ?? []).map(({ id, of, from, until }) => ({ id, of, share: smooth(from, from + 0.7, seconds) * (1 - smooth(until - 0.7, until, seconds)) })).filter(({ share }) => share > 0);
 /** Seconds into the moment with the two seeds, or -1. */
 export const vigilAt = (echo) => (echo && ECHOES[echo.id].present ? Math.max(0, echo.seconds) : -1);
 

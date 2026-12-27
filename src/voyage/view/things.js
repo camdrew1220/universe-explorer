@@ -268,7 +268,7 @@ function seed(entry) {
   const way = new THREE.Vector3(other.x - entry.position.x, 0, other.z - entry.position.z).normalize();
   const axis = new THREE.Vector3(0, 1, 0).cross(way);
   // What sleeps in it, seen between the strands when they part.
-  const look = createLook({ wood: [0.4, 0.25, 0.15], sap: [1, 0.62, 0.22] });
+  const look = createLook({ wood: [0.4, 0.25, 0.15], sap: [1, 0.82, 0.52] });
   look.uAge.value = 0.2;
   const sleeper = new THREE.Mesh(growPlan(77, false).hull, grownMaterial('wood', look, { value: 0 }));
   sleeper.frustumCulled = false;
@@ -276,12 +276,12 @@ function seed(entry) {
   sleeper.scale.setScalar(SIZE * 0.72);
   sleeper.position.y = 0;
   lean.add(pod.mesh, sleeper);
-  const glow = glowSprite([1, 0.74, 0.44], 34);
+  const glow = glowSprite(BLOSSOMS.seeds, 34);
   object.add(lean, glow);
   let shine = 0;
   let parted = 0;
   return {
-    object, rgb: [1, 0.74, 0.44],
+    object, rgb: BLOSSOMS.seeds,
     get light() { return shine * 0.6; },
     lampAt: new THREE.Vector3(entry.position.x, entry.position.y + 8, entry.position.z + 14),
     update({ now, share, answer, dt, state }) {
@@ -301,11 +301,11 @@ function seed(entry) {
       const lit = shine * beat + 0.06 * answer;
       pod.pose(parted + (vigil >= 0 && vigil < 6 ? 0.012 * Math.sin(time * 9 + which) * Math.min(1, vigil) : 0));
       lean.quaternion.setFromAxisAngle(axis, 0.13 + 0.05 * smooth(8, 12, vigil) + (now.still ? 0.05 : 0) * (vigil >= 0 ? 0 : 1));
-      shell.userData.uniforms.uLift.value.setRGB(0.05, 0.024, 0.008).multiplyScalar(lit);
-      shell.userData.uniforms.uThrough.value.setRGB(1.25, 0.5, 0.13).multiplyScalar(lit);
+      shell.userData.uniforms.uLift.value.setRGB(0.045, 0.034, 0.02).multiplyScalar(lit);
+      shell.userData.uniforms.uThrough.value.setRGB(1.05, 0.72, 0.4).multiplyScalar(lit);
       look.uPower.value = 1.5 * lit;
       look.uFill.value = Math.min(1, 1.3 * lit);
-      look.uLift.value.setRGB(1.2, 0.62, 0.2).multiplyScalar(lit);
+      look.uLift.value.setRGB(1.05, 0.82, 0.5).multiplyScalar(lit);
       glow.material.uniforms.uPower.value = 0.17 * lit;
     },
   };

@@ -287,6 +287,18 @@ export function createVoyageView(canvas, settings, events) {
       const offered = state.phase === 'fly' && state.rest.at && !state.growing ? state.rest.buds ?? [] : [];
       return offered.map((part, i) => ({ part, chosen: i === state.rest.choice, side: Math.sign(i - (offered.length - 1) / 2), ...this.project(effects.budPlaces[part]) }));
     },
+    /** Which names show now, and where: `[{ id, x, y, share }]`, each under its ship. */
+    names() {
+      const list = [];
+      for (const { id, share, at, under } of memories.names) {
+        const spot = this.project(at);
+        if (!spot) continue;
+        const far = at.distanceTo(camera.position);
+        const below = (under / far) * (size.height / 2 / Math.tan((camera.fov * Math.PI) / 360));
+        list.push({ id, share, x: spot.x, y: Math.min(spot.y + below, size.height * 0.86) });
+      }
+      return list;
+    },
     /** Where a spot is on the screen, in CSS pixels, or null behind the camera. */
     project(position) {
       const p = new THREE.Vector3(position.x, position.y, position.z).project(camera);

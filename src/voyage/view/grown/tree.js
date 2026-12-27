@@ -68,6 +68,12 @@ export function createTree({ seed = 77, rich = false, rgb, wood, sap, halo = 1, 
     group, plan, look, level, pose, hull, boughs, roots, plates, leaves, flowers, window,
     bark: bark.userData.uniforms, tip: rootWood.userData.uniforms.uTip.value, seam: plateWood.userData.uniforms.uTip.value, hinge: plateWood.userData.uniforms.uOpen,
     hollow: hollow.uniforms.uGlow.value,
+    /** One root burned by lightning, black and stiff. @param burned 0 to 1 @param ember how it still glows */
+    burn(burned, ember) {
+      const u = rootWood.userData.uniforms;
+      u.uBurn.value.x = burned;
+      u.uEmber.value = ember;
+    },
     /** Hand the pose of the roots to the graphics card, and leave out what has not grown. */
     settle() {
       const u = rootWood.userData.uniforms;

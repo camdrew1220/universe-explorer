@@ -6,7 +6,7 @@
 #ui.is-voyage > * { transition: none; } /* everything here is faded by hand, frame by frame */
 #ui.is-voyage { font-family: Marcellus, Georgia, serif; color: #f6e9d2; }
 .is-voyage p { margin: 0; }
-.is-voyage.is-paused :is(.poem, .lesson, .resting, .part, .mouse, .area) { visibility: hidden; }
+.is-voyage.is-paused :is(.poem, .lesson, .resting, .part, .mouse, .area, .ship-name) { visibility: hidden; }
 .is-voyage .lesson:empty { visibility: hidden; }
 .is-voyage .poem {
   position: absolute; left: 0; right: 0; bottom: 17vh; padding: 0 24px; text-align: center;
@@ -72,3 +72,7 @@
   #ui .voyage-menu .keys { align-self: start; margin-top: 4px; padding-top: 12px; }
 }
 .is-voyage .rate { position: absolute; right: 14px; top: 10px; font: 12px/1 system-ui, sans-serif; opacity: .6; }
+.is-voyage .ship-name {
+  position: absolute; left: 0; top: 0; width: max-content; opacity: 0; pointer-events: none;
+  font-size: clamp(16px, 2.35vmin, 24px); letter-spacing: .09em; color: #fdf3df; text-shadow: 0 0 .8em #000, 0 0 .35em #000, 0 0 .15em rgb(0 0 0 / .9);
+}

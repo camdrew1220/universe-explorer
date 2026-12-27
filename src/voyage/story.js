@@ -54,6 +54,12 @@ export const RESTING = Object.freeze(['Resting. Light is flowing in.', 'Resting.
 export const HUM = Object.freeze([[62, 1], [69, 1], [71, 0.5], [69, 0.5], [66, 1], [67, 1], [64, 1], [73, 3]]);
 export const HUM_BEAT_SECONDS = 1;
 
+/** The names of the ships I meet, small under each when it is met and when it returns. Nothing else is ever said about them. */
+export const NAMES = Object.freeze({
+  held: 'The One Who Held On', turned: 'The One Who Turned Back', small: 'The Small One', leave: 'The Last to Leave', slept: 'The Two Who Slept',
+  twins: 'The Two Together', know: 'The One Who Wanted to Know', stayed: 'The One Who Stayed',
+});
+
 /** The part of the sky with no stars in it. Every lost ship faces it. */
 export const DARK = Object.freeze({ x: 0, y: 0, z: 1 });
 
@@ -66,4 +72,10 @@ export const BLOSSOMS = Object.freeze({
   sheltered: [1, 0.5, 0.72], // the one it turned back for
   moon: [0.4, 0.95, 0.8],
   star: [1, 0.3, 0.13], // the Sinking Star was this one
+  seeds: [1, 0.88, 0.66], // the two that slept, and two of my flowers after the Dark Moon
+  // Chapter 2
+  blue: [0.3, 0.52, 1], // the strong one of the Twins
+  green: [0.55, 1, 0.3], // the small one
+  know: [0.8, 0.88, 1], // silver
+  others: [1, 0.8, 0.6], // strangers
 });
