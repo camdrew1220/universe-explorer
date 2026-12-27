@@ -16,6 +16,15 @@ export function createCamera() {
     camera,
     /** Jump instead of gliding, after the ship was moved. */
     cut() { cut = true; },
+    /** For pictures: stand somewhere else. */
+    from({ eye, look: to, fov = 50 }, aspect) {
+      camera.position.copy(eye);
+      camera.up.set(0, 1, 0);
+      camera.lookAt(to.x, to.y, to.z);
+      Object.assign(camera, { fov, aspect });
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+    },
     shake(amount) { now.shake = Math.max(now.shake, amount); },
     /** @param stage where a memory is watched from, `{ on, eye, look }` */
     update({ state, dt, size, reducedMotion, aspect, stage }) {

@@ -78,8 +78,8 @@ export function glowPoints({ count, soft = 1, sizeMin = 1.3, depthTest = true })
   };
 }
 
-/** Pixels for one meter at a distance of one meter; set each frame by the view. */
-export const SHARED = { uPixels: { value: 800 }, uTime: { value: 0 } };
+/** Set each frame by the view: pixels for one meter at a distance of one meter, and seconds. `uNoise` is made once (places/grain.js). */
+export const SHARED = { uPixels: { value: 800 }, uTime: { value: 0 }, uNoise: { value: null } };
 
 /** A soft disc of light that always faces the camera. */
 export function glowSprite(rgb, size, { depthTest = true, ring = 0 } = {}) {

@@ -7,22 +7,53 @@ import { glowPoints, NOISE, SHARED } from './materials.js';
 
 const FAR = 20000;
 
+/**
+ * The sky is painted once onto the six sides of a cube, so it can be as rich as it likes. The four
+ * channels are the river of old dust, the thin threads in it, glowing gas and dark lanes; each place
+ * gives them its own colors.
+ */
+const PAINT = `${NOISE}
+  varying vec3 vAt;
+  float deep(vec3 p) { float s = 0.0, k = 0.5; for (int i = 0; i < 7; i++) { s += k * noise(p); p = p * 2.03 + vec3(7.1, 3.3, 5.7); k *= 0.5; } return s; }
+  float threads(vec3 p) { float s = 0.0, k = 0.5; for (int i = 0; i < 6; i++) { s += k * (1.0 - abs(2.0 * noise(p) - 1.0)); p = p * 2.07 + vec3(2.7, 9.1, 4.3); k *= 0.5; } return s; }
+  void main() {
+    vec3 d = normalize(vAt);
+    vec3 bend = vec3(deep(d * 1.7 + 11.0), deep(d * 1.7 + 23.0), deep(d * 1.7 + 37.0)) - 0.5;
+    vec3 q = d + bend * 0.9;
+    // A river of dust across the sky, bent and torn, that thins out toward the dark.
+    vec3 across = normalize(vec3(-0.34, 0.9, 0.28));
+    float off = dot(q, across) + 0.09;
+    float river = exp(-off * off * 11.0);
+    float body = deep(q * 2.6 + 3.0);
+    float cloud = smoothstep(0.34, 0.78, body * 0.62 + 0.42 * river);
+    float fine = threads(q * 4.2 + bend * 2.0);
+    float thread = pow(smoothstep(0.52, 0.95, fine), 2.0) * smoothstep(0.1, 0.7, cloud);
+    float gas = smoothstep(0.5, 0.82, deep(q * 1.9 + 41.0) + 0.22 * river) * (0.45 + 0.9 * deep(q * 7.0 + 5.0));
+    float lane = smoothstep(0.5, 0.72, threads(q * 2.2 + 17.0) * 0.7 + 0.25 * river) * smoothstep(0.0, 0.5, river);
+    gl_FragColor = vec4(cloud * (0.55 + 0.75 * deep(q * 9.0)), thread, gas, lane);
+  }`;
+
 export function createSky() {
   const group = new THREE.Group();
+  const painted = new THREE.WebGLCubeRenderTarget(16, { type: THREE.UnsignedByteType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
   const dome = new THREE.Mesh(new THREE.SphereGeometry(FAR, 32, 20), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthTest: false,
-    uniforms: { uTint: { value: new THREE.Color(0.02, 0.01, 0.012) }, uWarm: { value: new THREE.Color(0.05, 0.015, 0.008) }, uDim: { value: 1 } },
-    vertexShader: 'varying vec3 vAt; void main() { vAt = normalize(position); gl_Position = projectionMatrix * vec4(mat3(modelViewMatrix) * position, 1.0); }',
-    fragmentShader: `${NOISE}
-      varying vec3 vAt; uniform vec3 uTint, uWarm; uniform float uDim;
+    uniforms: {
+      uSky: { value: painted.texture }, uTint: { value: new THREE.Color(0.02, 0.01, 0.012) }, uGas: { value: new THREE.Color(0.02, 0.01, 0.012) },
+      uWarm: { value: new THREE.Color(0.05, 0.015, 0.008) }, uDim: { value: 1 },
+    },
+    vertexShader: 'varying vec3 vAt; void main() { vAt = position; gl_Position = projectionMatrix * vec4(mat3(modelViewMatrix) * position, 1.0); }',
+    fragmentShader: `
+      varying vec3 vAt; uniform samplerCube uSky; uniform vec3 uTint, uGas, uWarm; uniform float uDim;
       void main() {
         vec3 d = normalize(vAt);
-        float away = smoothstep(0.75, -0.7, d.z); // nothing at all toward the dark
-        float dust = layers(d * 2.3 + 4.0);
-        float lanes = layers(d * vec3(5.0, 9.0, 5.0) + dust * 2.0);
-        float cloud = smoothstep(0.42, 0.85, dust * 0.65 + lanes * 0.45);
-        vec3 c = uTint * (0.25 + 1.9 * cloud) * away;
-        c += uWarm * pow(max(0.0, dot(d, normalize(vec3(0.0, 0.07, -1.0)))), 5.0) * (0.35 + 1.3 * cloud);
+        float away = smoothstep(0.72, -0.55, d.z); // nothing at all toward the dark
+        vec4 sky = textureCube(uSky, vec3(-d.x, d.y, d.z));
+        vec3 c = uTint * (0.12 + 1.5 * sky.r + 2.2 * sky.g) + uGas * (1.5 * sky.b + 1.6 * sky.g * sky.b);
+        c *= away * (1.0 - 0.8 * sky.a);
+        // The star's own light on the dust around it.
+        float near = max(0.0, dot(d, normalize(vec3(0.0, 0.07, -1.0))));
+        c += uWarm * (pow(near, 5.0) * (0.25 + 1.5 * sky.r + 1.8 * sky.g) * (1.0 - 0.65 * sky.a) + 0.9 * pow(near, 40.0));
         gl_FragColor = vec4(c * uDim, 1.0);
       }`,
   }));
@@ -30,7 +61,7 @@ export function createSky() {
   dome.renderOrder = -10;
 
   const random = createRandom(4);
-  const COUNT = 1500;
+  const COUNT = 2600;
   const stars = glowPoints({ count: COUNT, sizeMin: 1.6 });
   stars.points.renderOrder = -9;
   const tints = [[1, 0.9, 0.75], [0.7, 0.82, 1], BLOSSOMS.ring, BLOSSOMS.storm, BLOSSOMS.husk, BLOSSOMS.moon, BLOSSOMS.sheltered];
@@ -89,6 +120,16 @@ export function createSky() {
   return {
     group,
     gleam,
+    /** Paint the dust, once. @param size pixels along one side of the cube */
+    paint(renderer, size) {
+      painted.setSize(size, size);
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(5, 24, 16), new THREE.ShaderMaterial({
+        side: THREE.BackSide, blending: THREE.NoBlending, vertexShader: 'varying vec3 vAt; void main() { vAt = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: PAINT,
+      }));
+      new THREE.CubeCamera(1, 10, painted).update(renderer, new THREE.Scene().add(ball));
+      ball.geometry.dispose();
+      ball.material.dispose();
+    },
     dome: dome.material.uniforms,
     /** @param dim 0 to 1 @param far 0 to 1, the distant galaxy at the end */
     update({ camera, dim, far, state }) {
