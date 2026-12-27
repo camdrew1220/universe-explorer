@@ -77,21 +77,22 @@ export const TALES = deep({
         { at: 0, x: -20, y: 40, z: -330, turn: 0, light: 1.5, spread: 0.1 }, { at: 5.8, x: -30, y: 0, z: 0, turn: 0, spread: 0.25 },
         { at: 8, spread: 1, light: 2.3 }, { at: 11.6, light: 3 }, { at: 12.6, light: 3 },
         { at: 14.6, light: 2.6, turn: 118 }, { at: 16.8, light: 1.5, spread: 0.4 }, { at: 17.4, spread: 0.15, turn: 118 }, // it stops
-        { at: 20.4, x: 42, y: -58, z: 42, turn: 97, spread: 0.3 }, { at: 21.4, spread: 0.5, light: 1.8 }, { at: 27.6, light: 0.8 },
-        { at: 30.4, x: -34, y: -8, z: 0, turn: 360, light: 1.6, spread: 0.3 }, { at: 32.2, spread: 1, light: 2.3 }, { at: 34.4, light: 3.2 }, { at: 40, x: -TWINS.apart, y: 0, light: 3.2 },
+        { at: 20.4, x: 42, y: -58, z: 42, turn: 97, spread: 0.3 }, { at: 21.4, spread: 0.5, light: 1.8 }, { at: 27.6, light: 0.5, lit: 0.55 }, // it gives, and grows dim
+       
+        { at: 30.4, x: -34, y: -8, z: 0, turn: 360, light: 1.6, lit: 1, spread: 0.3 }, { at: 32.2, spread: 1, light: 2.3 }, { at: 34.4, light: 3.2 }, { at: 40, x: -TWINS.apart, y: 0, light: 3.2 },
       ),
     }, {
       size: 9, color: 'green', seed: 42, hull: 0,
       moments: moments(
         { at: 0, x: 44, y: 28, z: -350, turn: 0, light: 0.8, lit: 0.5, spread: 0.1, grow: 0.42 }, { at: 5.8, x: 40, y: -4, z: 0, turn: 0, spread: 0.25 },
-        { at: 8.4, spread: 0.9, light: 1.3 }, { at: 9.4, light: 0.35, lit: 0.3 }, { at: 10.3, light: 0.95 }, { at: 11.6, light: 0.2, lit: 0.12, spread: 0.7 }, { at: 12.4, x: 82, y: -30, z: 8 }, // it tries, and cannot
+        { at: 7.4, spread: 0.95, light: 1.8 }, { at: 8.3, light: 0.25, lit: 0.3 }, { at: 9.2, light: 1.4 }, { at: 10.1, light: 0.15, lit: 0.12, spread: 0.6 }, { at: 12.4, x: 82, y: -30, z: 8 }, // it tries, and cannot
         { at: 17, x: 116, y: -74, z: 40, lean: -24, light: 0.12, lit: 0.06, open: 0.3, spread: 0.3 }, { at: 21, x: 128, y: -78, z: 44, turn: 0, lean: -20 },
         { at: 27.6, y: -70, light: 1.6, lit: 1, open: 1, lean: 0, grow: 0.94 },
         { at: 30.4, x: 38, y: -8, z: 0, turn: 0, light: 1.6, spread: 0.3 }, { at: 32.2, spread: 1, light: 2.3 }, { at: 34.4, light: 3.2 }, { at: 40, x: TWINS.apart, y: 0, light: 3.2 },
       ),
     }],
     suns: [
-      { who: 'blue', ship: 0, moments: [[0, 0], [8.4, 0], [11.6, 0.56], [14.4, 0.56], [16.8, 0], [32.6, 0], [34.8, 0.5], [38, 1], [40, 1]] },
+      { who: 'blue', ship: 0, moments: [[0, 0], [9.9, 0], [12, 0.56], [14.4, 0.56], [16.8, 0], [32.6, 0], [34.8, 0.5], [38, 1], [40, 1]] },
       { who: 'green', ship: 1, moments: [[0, 0], [32.6, 0], [34.8, 0.5], [38, 1], [40, 1]] },
     ],
     gifts: [{ from: 0, to: 1, start: 21.4, end: 28.2, reach: 1 }],
@@ -120,7 +121,7 @@ export const TALES = deep({
         { at: 0, x: 300, y: 130, z: 260, turn: 232, light: 1.4, spread: 0.1, eye: 0.35 }, { at: 4.4, x: 150, y: 80, z: 170, turn: 224, spread: 0.12 },
         { at: 10.4, x: 0, y: 0, z: 0, turn: 218, spread: 0.3 }, { at: 12.8, turn: 296, spread: 1, lean: 24, eye: 1 }, // it holds fast and looks up
         { at: 15, light: 1.3 }, { at: 26, lit: 0.05, open: 0.2, light: 0.5, eye: 0.5 }, { at: 28.6, eye: 0.4, light: 0.42 },
-        { at: 31, turn: 296, lean: 24 }, { at: 33.4, turn: 383, lean: 0, eye: 0.7 }, { at: 36.2, light: 0.5, lit: 0.05, open: 0.2 }, { at: 38.6, light: 1.6, lit: 1, open: 1, eye: 1 }, { at: 42, light: 1.5 },
+        { at: 31, turn: 296, lean: 24 }, { at: 33.4, turn: 383, lean: 0, eye: 0.7 }, { at: 36.2, light: 0.5, lit: 0.05, open: 0.2 }, { at: 38.6, light: 1.6, lit: 1, open: 1, eye: 0.8 }, { at: 42, light: 1.5 },
       ),
     }],
     flock: { count: 6, size: 5, rgb: BLOSSOMS.others, moves: [{ at: 0, kind: 'beside' }, { at: 3.4, kind: 'away' }] },
@@ -283,3 +284,5 @@ export function namesOf(id, seconds) {
 }
 /** How far `who` is a star at a moment of a tale. */
 export const sunAt = (id, who, seconds) => { const sun = TALES[id].suns?.find((one) => one.who === who); return sun ? trackAt(sun.moments, seconds) : null; };
+/** How my two pale flowers shine in a tale, for whoever plays it again. */
+export const glowAt = (id, seconds) => trackAt(TALES[id].pair, seconds);

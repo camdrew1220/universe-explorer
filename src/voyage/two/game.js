@@ -175,7 +175,7 @@ export function createGame({ save = null, start = null, before = null, seed = 27
       const out = 1 - smooth(REACH[id] * 0.75, REACH[id] * 1.15, length(from));
       if (out > 0) weather.wind = addScaled(weather.wind, normalize(from), out * T.star.windOut);
     }
-    if (state.done.stay && !state.done.center && !g.isHeld() && distance(p, CENTER.center) < 470) { emit('heart'); remember('center-heart'); }
+    if (state.done.stay && !state.done.center && !g.isHeld() && distance(p, CENTER.center) < 470) remember('center-heart');
   }
 
   /** The two lights, and the heat that comes out of both stars in waves. */

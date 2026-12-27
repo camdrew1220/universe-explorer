@@ -78,6 +78,7 @@ export const THINGS = Object.freeze([
 ].map((thing) => Object.freeze({ stock: thing.kind === 'shelter' ? 1 : 0, ...thing })));
 /** Where a thing is. */
 export const at = (id) => THINGS.find((thing) => thing.id === id).position;
+export const placeOf = (id) => THINGS.find((thing) => thing.id === id).place;
 
 /** Which way each arch stands, as a yaw: it frames the way on. */
 export const FACES = Object.freeze(Object.fromEntries(Object.entries({

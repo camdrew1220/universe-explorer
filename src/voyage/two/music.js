@@ -31,10 +31,10 @@ function scored(id, make) {
 }
 const SCORES = Object.fromEntries([
   scored('nursery-star', (at) => ({
-    chords: [[-1, 'E: E B'], [at('gather'), 'A: A C# E'], [at('fliesOn'), 'E: E G B'], [at('falter'), 'F#: F# C#'], [at('seeds'), 'F#: F# A C#'], [at('shield'), 'E: E A B'], [at('kindle'), 'E: E G B'], [at('bloom'), 'A: A C# E'], [38.6, 'A: A E']],
-    swell: [[-1, 0.1], [at('gather'), 0.35], [at('fliesOn'), 0.55], [at('falter'), 0.15], [at('shield'), 0.2], [at('kindle'), 0.5], [at('bloom') + 1, 1], [38, 0.75], [40.5, 0]],
+    chords: [[-1, 'E: E B'], [at('gather'), 'A: A C# E'], [at('fliesOn'), 'E: E G B'], [at('falter'), 'F#: F# C#'], [at('seeds'), 'F#: F# A C#'], [at('shield'), 'E: E A B'], [at('kindle'), 'E: E G B'], [at('bloom'), 'A: A C# E'], [41, 'A: A E']],
+    swell: [[-1, 0.1], [at('gather'), 0.35], [at('fliesOn'), 0.55], [at('falter'), 0.15], [at('shield'), 0.2], [at('kindle'), 0.5], [at('bloom') + 1, 1], [40.5, 0.75], [43, 0]],
     high: [[0, 0.3], [at('falter'), 0], [at('bloom'), 0.1], [at('bloom') + 1.5, 0.9]],
-    players: { harp: [[at('gather'), 0], [at('gather') + 1, 0.6], [at('falter') - 0.4, 0.5], [at('falter'), 0], [at('bloom'), 0], [at('bloom') + 0.8, 1], [39, 0.4]], strings: [[at('kindle'), 0], [at('bloom'), 0.8], [39, 0.3]], bass: [[at('bloom'), 0], [at('bloom') + 0.8, 0.8], [39, 0]] },
+    players: { harp: [[at('gather'), 0], [at('gather') + 1, 0.6], [at('falter') - 0.4, 0.5], [at('falter'), 0], [at('bloom'), 0], [at('bloom') + 0.8, 1], [41.5, 0.4]], strings: [[at('kindle'), 0], [at('bloom'), 0.8], [41.5, 0.3]], bass: [[at('bloom'), 0], [at('bloom') + 0.8, 0.8], [41.5, 0]] },
   })),
   scored('twins-memory', (at) => ({
     chords: [[-1, 'E: E B'], [at('kindle'), 'A: A C# E'], [at('falter'), 'F#: F# A C#'], [at('stops'), 'F#: F# C#'], [at('goesBack'), 'E: E G B'], [at('offer'), 'A: A E'], [at('rise'), 'A: A C# E'], [at('both'), 'E: E G B'], [at('bloom'), 'A: A C# E'], [39.4, 'A: A E']],
@@ -43,8 +43,8 @@ const SCORES = Object.fromEntries([
     players: { harp: [[0, 0], [1, 0.5], [at('falter') - 0.2, 0.7], [at('falter') + 0.1, 0], [at('offer'), 0], [at('rise'), 0.4], [at('bloom'), 1], [39.4, 0.3]], strings: [[at('both'), 0], [at('bloom'), 0.8], [39.4, 0.3]] },
   })),
   scored('slow-ship', (at) => ({
-    chords: [[-1, 'E: E B'], [at('dives'), 'F#: F# C#'], [at('holds'), 'F#: F# A C#'], [at('starGone', 3), 'E: E B'], [at('starGone', 6), 'E: E'], [at('alone'), null], [at('someone'), 'E: E B'], [at('opens'), 'A: A C# E'], [37.6, 'A: A E']],
-    swell: [[-1, 0.1], [2, 0.25], [at('dives') + 2, 0.45], [at('holds') + 1, 0.4], [at('starGone', 8), 0.05], [at('alone'), 0], [at('someone'), 0], [at('opens'), 0.3], [at('opens') + 1.6, 0.85], [37.5, 0.6], [39, 0]],
+    chords: [[-1, 'E: E B'], [at('dives'), 'F#: F# C#'], [at('holds'), 'F#: F# A C#'], [at('starGone', 3), 'E: E B'], [at('starGone', 6), 'E: E'], [at('alone'), null], [at('someone'), 'E: E B'], [at('opens'), 'A: A C# E'], [40, 'A: A E']],
+    swell: [[-1, 0.1], [2, 0.25], [at('dives') + 2, 0.45], [at('holds') + 1, 0.4], [at('starGone', 8), 0.05], [at('alone'), 0], [at('someone'), 0], [at('opens'), 0.3], [at('opens') + 1.6, 0.85], [40, 0.6], [42, 0]],
     high: [[at('holds'), 0.1], [at('holds') + 1, 0.7], [at('starGone', 8), 0], [at('opens'), 0.1], [at('opens') + 1.5, 0.8]],
     players: { harp: [[at('opens') - 0.2, 0], [at('opens') + 0.6, 0.7]] },
   })),

@@ -10,7 +10,7 @@ You can visit the Sun, all eight planets, Pluto, Ceres, our Moon and 21 other mo
 
 ![The whole Milky Way seen from above, with its bar and arms](docs/milky-way.jpg)
 
-After Begin you choose: **Explore**, which this page is about, or **Voyage**, a separate story about a small ship and its light. Voyage's first chapter takes about 15 minutes and is still being worked on.
+After Begin you choose: **Explore**, which this page is about, or **Voyage**, a separate story about a small ship and its light. Voyage has two chapters. The second can be played from start to end, and its pictures and sound are still being worked on.
 
 ## First trip
 
