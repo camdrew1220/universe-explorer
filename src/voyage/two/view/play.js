@@ -10,7 +10,7 @@ import { glowSprite, lightOf, NOISE, SHARED } from '../../view/materials.js';
 import { cragGeometry, smoothTube } from '../../view/places/forms.js';
 import { barkMaterial, stoneMaterial } from '../../view/places/grown.js';
 import { at, GATES, gateWay, SLOW, STAY, THINGS } from '../map.js';
-import { nearestOf, ROOTS, SEEDS } from '../play.js';
+import { nearestOf, ROOTS, SEEDS, wayIn } from '../play.js';
 import { flareAt } from '../sail.js';
 
 const vec3 = ({ x, y, z }) => new THREE.Vector3(x, y, z);
@@ -101,7 +101,10 @@ export function seedling(entry) {
   };
 }
 
-/** Where a seed that follows me knows of another: a few sparks fly that way, now and then. */
+/**
+ * A few sparks fly toward what I look for, now and then: from the seeds that follow me to the next one,
+ * and at the black hole around the ring to its opening, which may be on the far side.
+ */
 export function createHints() {
   const sparks = Array.from({ length: 6 }, () => { const one = glowSprite([1, 0.72, 0.5], 3); one.renderOrder = 6; return one; });
   const group = new THREE.Group();
@@ -114,8 +117,20 @@ export function createHints() {
     update({ state, dt, visible }) {
       const last = state.flock.at(-1);
       age += dt;
-      const next = visible && state.inPlace === 'nursery' && !state.done.nursery && last && !state.echo && state.phase === 'fly' ? nearestOf(state, SEEDS) ?? 'nursery-star' : null;
-      if (next && age > 5.2) { age = 0; const p = state.ship.position; from.set(p.x, p.y + 3, p.z); to.copy(vec3(at(next))).sub(from); if (to.length() < 130) age = 3; to.normalize(); }
+      const free = visible && !state.echo && state.phase === 'fly';
+      const seeds = free && state.inPlace === 'nursery' && !state.done.nursery && last;
+      const gate = free && state.inPlace === 'slow' && !state.done.slow && state.gates < GATES.length;
+      const next = seeds || gate;
+      if (next && age > 5.2) {
+        age = 0;
+        const p = state.ship.position;
+        from.set(p.x, p.y + 3, p.z);
+        to.copy(vec3(seeds ? at(nearestOf(state, SEEDS) ?? 'nursery-star') : wayIn(state).position)).sub(from);
+        if (to.length() < 130) age = 3;
+        to.normalize();
+        // The straight way would lead through the ring: go around it.
+        if (gate) { const up = from.clone().sub(vec3(SLOW.center)).normalize(); const sinks = -to.dot(up); if (sinks > 0.25) to.addScaledVector(up, sinks - 0.1).normalize(); }
+      }
       sparks.forEach((spark, i) => {
         const t = age - i * 0.16;
         spark.visible = Boolean(next) && t > 0 && t < 3;
