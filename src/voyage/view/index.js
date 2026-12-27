@@ -211,13 +211,13 @@ export function createVoyageView(canvas, settings, events) {
       sun.target.updateMatrixWorld();
       const close = 1 - smooth(1200, 5200, ship.root.position.distanceTo(worlds.worlds.star.object.position));
       sun.color.setRGB(1, 0.36, 0.17);
-      sun.intensity = ((0.55 + 0.9 * close) * (1 - 0.92 * state.weather.dark) + 4.5 * blazing) * (1 - out);
+      sun.intensity = ((0.55 + 0.9 * close) * (1 - 0.92 * state.weather.dark) + 3.2 * blazing) * (1 - out);
       if (stage.sun.on) { // the star of the memory
         sun.position.copy(sun.target.position).addScaledVector(stage.sun.way, 100);
         sun.color.setRGB(1, 0.78, 0.52);
         sun.intensity = 3.2 * stage.sun.power;
       }
-      air.intensity *= 1 + 2.5 * blazing;
+      air.intensity *= 1 + 0.8 * blazing; // so that my ship stays dark against it
 
       const vigor = smooth(0, T.light.low * 1.2, ship.shown.light);
       mine.position.copy(ship.root.position); // inside the hull, so it lights the world and not the ship itself

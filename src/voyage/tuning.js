@@ -175,5 +175,8 @@ export const TUNING = {
     fovBurst: 11,
     fovGive: -7, // closer while giving
     shake: 0.16,
+    starFar: 27, // behind the ship in the star's last blaze, times its size
+    starLow: 0.34, // how much lower than the star my ship is seen then
+    starBack: 7, // seconds into the dark until it is behind the ship again
   },
 };

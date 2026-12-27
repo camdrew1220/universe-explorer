@@ -88,7 +88,7 @@ function createBraid() {
 }
 
 /** One petal, a little cupped. */
-function petalGeometry() {
+export function petalGeometry() {
   const position = [];
   const index = [];
   for (let i = 0; i <= 5; i++) {

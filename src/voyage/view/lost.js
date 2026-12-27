@@ -114,8 +114,8 @@ const FACE = new THREE.Vector3();
  * leaves and a crown of open blossoms. `pose` takes what rules/echoes.js gives.
  * @param open share of its hull that will be gone when it is a wreck @param wood the color of its bark @param glare how strongly its light shows
  */
-export function createLivingShip({ size, blossoms, seed = 9, open = 0, wood = WOOD, glare = 1, shield = 0 }) {
-  const { tree, count } = grown({ seed, blossoms, open, wood, shield });
+export function createLivingShip({ size, blossoms, seed = 9, open = 0, wood = WOOD, glare = 1, shield = 0, halo = 1 }) {
+  const { tree, count } = grown({ seed, blossoms, open, wood, shield, halo });
   const { group, look, flowers, leaves, pose } = tree;
   const rgb = BLOSSOMS[blossoms];
   group.scale.setScalar(size);
