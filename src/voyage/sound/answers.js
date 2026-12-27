@@ -1,0 +1,112 @@
+// The sound of everything that happens, as plain lists, so Node can test it. Each entry of
+// ANSWERS and CUES returns what to play: struck notes, rushes of air, and recorded hits.
+// No D at all in here, of any height, and above all never D5: see VOYAGE.md.
+//
+// `strum` notes bend to the chord that sounds now, so that whatever I do belongs to the music.
+
+import { TUNING as T } from '../tuning.js';
+import { clamp } from '../rules/math.js';
+
+const FORBIDDEN = 2; // the pitch class of D
+/** Moves notes to the nearest ones of the chord, still rising (or falling) as they were written. */
+export function tuned(notes, tones = []) {
+  const allowed = tones.filter((tone) => tone !== FORBIDDEN);
+  if (allowed.length < 2) return notes;
+  const falls = notes.length > 1 && notes[1] < notes[0];
+  let last = null;
+  return notes.map((note) => {
+    const fits = (n) => allowed.includes(((n % 12) + 12) % 12) && (last === null || (falls ? n < last : n > last));
+    let found = note;
+    for (let away = 0; away < 14; away++) {
+      if (fits(note + away)) { found = note + away; break; }
+      if (fits(note - away)) { found = note - away; break; }
+    }
+    return (last = found);
+  });
+}
+
+const note = (tool, pitch, at, level, more) => ({ tool, note: pitch, at, level, ...more });
+const row = (tool, pitches, each, level, at = 0) => pitches.map((pitch, i) => note(tool, pitch, at + each * i, level));
+/** Air: noise through a filter that moves from one height to another. */
+const air = (hz, to, seconds, level, q = 0.7, at = 0) => ({ tool: 'air', hz, to, seconds, level, q, at });
+const hit = (tool, level, rate = 1, at = 0) => ({ tool, level, rate, at });
+
+/** @param details of the event, @param now `{ tones, random, state }` */
+export const ANSWERS = {
+  // Waking
+  crack: ({ step }) => [hit('crack', 0.7, 0.8 + 0.12 * step), hit('creak', 0.4, 0.9), hit('thud', 0.5, 0.8)],
+  hatch: () => [hit('crack', 1, 0.62), hit('crack', 0.7, 0.9, 0.09), hit('thud', 0.9, 0.6), air(900, 70, 2.6, 0.6), ...row('bell', [54, 59, 64, 66, 71, 76], 0.13, 0.42, 0.25), ...row('harp', [59, 66, 71, 78, 83], 0.13, 0.3, 0.3)],
+
+  // Light
+  /** Sparks caught one after another climb. */
+  mote: ({ run = 0 }, { tones }) => [note('bell', tuned([[71, 73, 76, 78, 81, 83, 85, 88][Math.min(7, run)]], tones)[0], 0, 0.26), note('chime', tuned([[83, 85, 88, 90, 93, 95, 97, 100][Math.min(7, run)]], tones)[0], 0.03, 0.12)],
+  give: ({ on }) => (on ? [air(240, 900, 0.9, 0.09, 1)] : [air(700, 180, 0.8, 0.07, 1)]),
+  passed: (_, { tones }) => [air(300, 1400, 1.8, 0.12, 1.2), ...row('chime', tuned([73, 76, 81, 85, 88], tones), 0.2, 0.26)],
+  full: () => row('bell', [69, 73, 76, 81], 0.14, 0.34),
+  dormant: () => [...row('bell', [64, 59, 57, 52], 0.62, 0.34), air(500, 60, 3.4, 0.16), hit('thud', 0.35, 0.5, 2.6)],
+  moved: () => row('bell', [57, 64], 0.9, 0.2, 0.7),
+
+  // What wakes
+  wake({ kind, id }, { tones }) {
+    if (kind === 'shelter') return [hit('bowl', 0.6), hit('thud', 0.5, 0.7), air(120, 900, 2, 0.14), ...row('harp', tuned([45, 52, 57, 61, 64, 69, 73, 76, 81], tones), 0.09, 0.5), ...row('bell', tuned([69, 76, 81], tones), 0.27, 0.3, 0.5)];
+    if (kind === 'blossom') return [hit('crack', 0.16, 2.2), ...row('chime', tuned([69, 76, 81, 85, 88], tones), 0.1, 0.4), ...row('harp', tuned([57, 64, 69], tones), 0.12, 0.42), hit('thud', 0.25, 1), ...(id?.endsWith('hidden') ? row('chime', tuned([88, 90, 93, 97], tones), 0.16, 0.24, 0.7) : [])];
+    if (kind === 'lamp') return [hit('bowl', 0.3, 1.5), ...row('bell', tuned([61, 66, 73], tones), 0.16, 0.4)];
+    if (kind === 'garden') return [hit('bowl', 0.6, 0.75), hit('thud', 0.5, 0.6), ...row('bell', [54, 61, 66, 69, 73, 78, 81, 85], 0.34, 0.34), ...row('chime', [78, 81, 85, 88, 90, 93], 0.41, 0.2, 0.9)];
+    if (kind === 'seed') return [...row('bell', id === 'moon-seed-1' ? [61, 66] : [64, 69], 0.5, 0.4), hit('thud', 0.3, 0.8)];
+    if (kind === 'lost') return [hit('creak', 0.5, 0.7), hit('bowl', 0.7, 0.5), hit('thud', 0.7, 0.5)];
+    return []; // the star's own moment is `phase`
+  },
+  revealed: (_, { tones }) => row('chime', tuned([76, 83, 88], tones), 0.17, 0.32, 0.2),
+  called: ({ run = 0 }, { tones }) => [note('chime', tuned([[73, 76, 81, 78, 85, 83, 88, 90][run % 8]], tones)[0], 0, 0.24)],
+
+  // What I can do
+  burst: () => [air(160, 1500, 1.1, 0.3), hit('thud', 0.36, 0.9), note('bass', 45, 0, 0.4), note('bass', 52, 0.05, 0.26)],
+  pulse: (_, { tones }) => [hit('bowl', 0.42, 1.25), air(500, 2600, 2.4, 0.07, 2), ...row('chime', tuned([69, 76, 81, 88], tones), 0.08, 0.34)],
+  rest: ({ first }) => (first ? [...row('harp', [57, 64, 69, 73], 0.15, 0.4), air(700, 200, 1.6, 0.05)] : []),
+  leave: () => [air(200, 700, 0.9, 0.05, 1)],
+  choose: () => [note('bell', 76, 0, 0.2), note('harp', 64, 0, 0.16)],
+  grow({ big }, { tones }) {
+    if (!big) return [hit('creak', 0.24, 1.3), ...row('harp', tuned([57, 64, 69, 73, 76, 81], tones), 0.12, 0.45), ...row('chime', tuned([81, 85, 88], tones), 0.2, 0.26, 0.7)];
+    // It climbs from the root to the last blossom while the new part unfolds.
+    return [hit('creak', 0.4, 0.8), hit('bowl', 0.5, 0.75), air(110, 900, 5, 0.16), ...row('harp', [52, 55, 59, 64, 67, 71, 69, 73, 76, 81, 85, 88].map((pitch) => pitch), 0.36, 0.5, 0.1), ...row('bell', [69, 73, 76, 81], 0.36, 0.3, 2.62), hit('thud', 0.6, 0.6, 2.5)];
+  },
+
+  // What happens to me
+  bump: ({ force }) => [hit('thud', 0.35 + 0.6 * force, 0.9), hit('creak', 0.3 * force, 1.2), hit('crack', 0.25 * force, 1.3)],
+  warning: () => [air(1800, 4200, T.storm.warning, 0.07, 5), { tool: 'air', hz: 90, to: 160, seconds: T.storm.warning, level: 0.2, q: 1.2, at: 0 }],
+  strike: ({ hit: struck }) => (struck ? [hit('thunder', 1, 1.1), hit('thud', 1, 0.6), hit('creak', 0.5, 0.8, 0.1)] : [hit('thunder', 0.62, 0.95)]),
+
+  // The story
+  echo: () => [air(1500, 180, T.echo.lead + 0.8, 0.16, 1.4), hit('bowl', 0.34, 0.5)],
+  spark: () => [...row('chime', [61, 64, 69, 73, 76, 81, 85], 0.4, 0.34, 0.3), ...row('harp', [49, 52, 57, 61, 64, 69, 73], 0.4, 0.34, 0.3)],
+  still: () => [note('bass', 33, 0, 0.5), hit('bowl', 0.25, 0.5)],
+  phase: ({ phase }) => ({
+    blaze: [hit('thunder', 0.9, 0.5), hit('bowl', 0.9, 0.5), hit('thud', 1, 0.45), air(60, 1100, 3.4, 0.8), ...row('harp', [45, 52, 57, 61, 64, 69, 73, 76, 81, 85, 88], 0.09, 0.6, 0.15)],
+    dark: [hit('thud', 0.8, 0.4), air(420, 40, 4, 0.3), note('bass', 33, 0, 0.6)],
+  }[phase] ?? []),
+};
+
+/** What is heard in a scene from the past, besides the song and the music. */
+export const CUES = {
+  arrive: () => [air(180, 1300, 5.4, 0.3), ...row('chime', [69, 73, 76, 81, 85, 88], 0.4, 0.22, 0.4)],
+  flee: () => [air(130, 800, 5.6, 0.45, 0.6), hit('thunder', 0.35, 0.6)],
+  falter: () => row('bell', [69, 64, 57], 0.55, 0.3),
+  offer: () => [air(260, 1000, 3.4, 0.1, 1), ...row('harp', [57, 61, 64, 69, 73, 76], 0.42, 0.42)],
+  starOut: () => [hit('thud', 1, 0.42), air(500, 45, 3.4, 0.36), note('bass', 33, 0, 0.7)],
+  close: () => [hit('creak', 0.6, 0.62), air(420, 120, 2.4, 0.14)],
+  freeze: () => [air(2600, 5200, 6, 0.035, 5), ...[0.2, 1.3, 2.6, 3.7, 4.9].map((at, i) => hit('crack', 0.12 + 0.02 * i, 2 + 0.2 * i, at)), ...row('chime', [85, 88, 93, 97, 90, 100], 0.9, 0.12)],
+  lampOut: ({ i = 5 }) => [note('bell', [73, 71, 69, 66, 64, 57][i] ?? 57, 0, 0.36), air(900, 200, 0.7, 0.04, 1)],
+  bolt: ({ hit: struck }) => [hit('thunder', struck ? 1 : 0.75, struck ? 1 : 1.15), hit('thud', struck ? 1 : 0.6, 0.6)],
+  shield: () => [hit('bowl', 0.8, 0.75), hit('thud', 0.8, 0.5), air(90, 460, 2, 0.4), ...row('harp', [45, 52, 57, 64, 69], 0.1, 0.5)],
+  rise: () => [air(200, 1600, 3.5, 0.24), ...row('harp', [57, 61, 64, 69, 73, 76, 81], 0.2, 0.45), ...row('chime', [81, 85, 88, 93], 0.4, 0.26, 1)],
+  // The garden, and the two seeds
+  past: () => [air(1500, 200, 1.8, 0.16, 1.4)],
+  dawn: () => [air(90, 700, 8, 0.2), ...row('bell', [52, 59, 64, 67, 71], 1.3, 0.24)],
+  open: ({ i = 0 }) => [hit('creak', 0.16, 1.5 + 0.05 * i), note('harp', [66, 69, 71, 73, 76, 78, 81, 83][i % 8], 0.3, 0.44), note('chime', [78, 81, 83, 85, 88, 90, 93, 95][i % 8], 0.5, 0.2)],
+  flyOut: () => [air(160, 1500, 4.5, 0.34), hit('bowl', 0.5, 1), ...row('harp', [59, 66, 71, 73, 78, 81, 83, 85], 0.18, 0.5), ...row('chime', [83, 85, 88, 90, 93], 0.36, 0.24, 0.8)],
+  lastOne: () => [air(200, 700, 3, 0.13), ...row('bell', [73, 69], 0.7, 0.3)],
+  alone: () => row('bell', [61, 64], 0.9, 0.34), // the notes the two seeds answer with
+  hope: () => row('bell', [57, 61, 64, 69, 73, 76], 0.78, 0.26),
+  beat: ({ i = 0 }) => { const level = i < 5 ? 0.42 + 0.09 * i : clamp(0.7 - 0.13 * (i - 4), 0.1); return [hit('heart', level), hit('heart', level * 0.6, 0.92, 0.26)]; },
+  fail: ({ i = 0 }) => [note('bell', [64, 61][i] ?? 61, 0, 0.4), air(500, 90, 1.6, 0.06)],
+};

@@ -15,7 +15,7 @@ import { createLook, grownMaterial } from './grown/wood.js';
 import { FACES, MOON, SHELLS, THINGS } from '../rules/map.js';
 import { flowersOf } from '../rules/path.js';
 import { clamp, createRandom, smooth, toward } from '../rules/math.js';
-import { flowerGeometry, hullGeometry, placeWindow, rockGeometry, tubeGeometry, windowGeometry } from './shapes.js';
+import { flowerGeometry, placeWindow, rockGeometry, tubeGeometry, windowGeometry } from './shapes.js';
 import { glowPoints, glowRay, glowSprite, petalMaterial, SHARED, solid } from './materials.js';
 import { createLostShip, createRingIce } from './lost.js';
 

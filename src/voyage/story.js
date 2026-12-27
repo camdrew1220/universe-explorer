@@ -27,6 +27,12 @@ export const LESSONS = Object.freeze({
   gift: ['S', 'stop beside the flower to grow a part'],
 });
 
+/** The keys, for whoever comes back and has forgotten: [key, what it does, the part it needs]. In the pause menu. */
+export const KEYS = Object.freeze([
+  ['Mouse', 'turn (or the arrows)'], ['W', 'fly (or the mouse button)'], ['S', 'slow down, and rest near an arch'],
+  ['Space', 'give light'], ['Shift', 'burst', 'roots'], ['E', 'send out a wave', 'blossoms'],
+]);
+
 /** What each part does: [its name, what one more level gives, what the first one gives]. Never a number. */
 export const PARTS_DO = Object.freeze({
   roots: ['Roots', 'fly faster, burst farther', 'fly faster, and burst'],

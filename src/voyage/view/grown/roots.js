@@ -12,7 +12,7 @@ const TWIGS = 2; // side roots on each
 export const ROOTS = [3, 7, 10, 13];
 export const ROOT_LENGTH = [2.3, 5.2, 6.7, 8.2];
 
-/** @returns the same roots for the same seed, as growRootSet in shapes.js has them */
+/** @returns where each root starts and how it bends: the same for the same seed */
 export function rootSet(seed = 9, count = ROOTS[3]) {
   const random = createRandom(seed);
   return Array.from({ length: count }, (_, i) => {

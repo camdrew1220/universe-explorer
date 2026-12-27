@@ -31,7 +31,7 @@ Tennyson's "Ulysses" (1842, public domain): a voyager who can't rest, drawn past
 | Approaching the Sinking Star | To follow knowledge like a sinking star, / Beyond the utmost bound of human thought. |
 | The end of the chapter | 'Tis not too late to seek a newer world. |
 
-- The only other text teaches: a few words for a control when it is needed, and what each part of the ship does while I choose one or it grows (“Leaves: hold more light”). Never a number, and never a word about the story.
+- The only other text teaches: a few words for a control when it is needed, and what each part of the ship does while I choose one or it grows (“Leaves: hold more light”). Never a number, and never a word about the story. The pause menu lists the keys I have so far.
 
 ## How it plays
 
@@ -81,9 +81,10 @@ In D major, slow, about 60 beats a minute. For the final chapter only:
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Beats | 1 | 1 | ½ | ½ | 1 | 1 | 1 | 3 | **held** |
 
+- **The music is this song.** Every place harmonizes the same eight notes, eight times slower than the ships hum them, too slow to notice at first. They are the top voice of the choir and one quiet bell. The low strings rock on the first four, and the high bells play scraps. It stops where the ships stop, waits and begins again. At the end of the chapter my own ship hums it for the first time.
 - What the lost ships hum stops on the C♯5, which leans on the note above it as hard as any note can.
 - **The missing note is D5.** It is the note the song began on, one octave higher: the seed, come back as a star.
-- Until the final chapter, nothing in Voyage may play D5 (MIDI 74) or any note named D while the song hums or in the few seconds after it, or the ear would hear the answer. `src/voyage/story.js` holds only the first eight notes, and a test keeps it so.
+- Until the final chapter, nothing in Voyage may play D5 (MIDI 74) or any note named D while the song hums or in the few seconds after it, or the ear would hear the answer. This holds for the harmony, the bells and the sounds too: from the slow song's last note until it begins again, there is no D of any height. `src/voyage/story.js` holds only the first eight notes, and a test keeps it so.
 
 ## Phases of Chapter 1
 

@@ -84,6 +84,10 @@ try {
     assert.equal(await page.evaluate(() => voyage.state.time), time, 'the game stands still');
     await page.getByRole('button', { name: 'Sound: off' }).click();
     await page.getByRole('button', { name: /^Motion/ }).click();
+    await page.getByRole('slider', { name: 'Music' }).fill('0.3');
+    assert.equal(await page.evaluate(() => voyage.settings.get('musicVolume')), 0.3);
+    assert.ok(await page.locator('.voyage-menu .keys').getByText('give light').isVisible());
+    assert.equal(await page.locator('.voyage-menu .keys').getByText('burst').count(), 0, 'only the keys that do something yet');
     assert.equal(await page.evaluate(() => voyage.settings.get('reducedMotion')), true);
     await page.keyboard.press('Escape');
     await page.waitForFunction((before) => voyage.state.time > before, time);
@@ -119,9 +123,9 @@ try {
     await page.waitForFunction(() => location.search === '?voyage' && globalThis.voyage?.ready, null, { timeout: 60000 });
     assert.equal((await state()).phase, 'husk');
 
-    // And out, to Explore.
+    // And out, to the title and Explore.
     await page.evaluate(() => { voyage.loop.stop(); voyage.pause(true); });
-    await page.getByRole('button', { name: 'Leave for Explore' }).click();
+    await page.getByRole('button', { name: 'Back to the title' }).click();
     await page.waitForFunction(() => location.search === '' && globalThis.explorer?.loop, null, { timeout: 60000 });
     assert.equal(await page.evaluate(() => typeof voyage), 'undefined');
   }

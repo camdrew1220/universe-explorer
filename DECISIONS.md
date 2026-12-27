@@ -611,3 +611,20 @@ Seven rounds of pictures, from Andromeda, the Tempest and the Cartwheel, out and
 - **The garden's shells are lined with silk,** and light from within shines through where they are thin. The two seeds glow like a hand held in front of a lamp and show the small ship in each.
 - **The last blaze has its own camera.** My ship used to stand right in front of the ship inside the star. It is now small and low, and the star stands over it. The fire opens in holes with burning edges instead of turning transparent, and the light inside streams from the ship. Its petals drift past mine when it goes out. All times are as before.
 - **Narrow windows** see the scenes with a wider lens instead of from farther away, because that put the storm world in front of the camera.
+
+## Voyage: music, sound, words and the title choice
+
+- **The music is the lost ships' song, too slow to notice.** Every place harmonizes the same eight notes eight times slower, so the tune is there from the first minute, and a player who later hears a ship hum it may feel they already knew it. A separate theme would have hidden nothing.
+- **It never resolves.** The last two chords lean toward the missing note and leave it out. The rule against D now covers the harmony, the bells and every sound effect while the song waits. A test plays the chapter and checks every note.
+- **Each part of the ship brings its own players:** roots the bass, leaves the harp, the shield bowed strings, blossoms the chimes. So growing can be heard, and no two orders sound the same. As light runs low they leave one by one.
+- **Written as numbers, played by the browser.** Nothing is a recording: the instruments are computed at the start in about a quarter of a second (10 MB), so nothing has to load and nothing needs a license.
+- **Sounds bend to the chord of the moment,** so giving light, waking a flower or striking ice always fits the music.
+- **The scenes' music follows their named cues,** not seconds, so changing a scene keeps them together. The ship in the storm starts to sing when its shield opens, because that is its choice.
+- **At the end my own ship hums the song,** once and slowly, after the star has gone dark. It is the only time, and it stops where the others stop.
+- **Sound starts by itself when Voyage is opened from the title,** if the browser allows it, and otherwise at the first key or click.
+- **The poem comes up word by word,** at about the pace of reading aloud. A whole line appearing at once read like a caption.
+- **Voyage's words are now really set in Marcellus.** A rule of Explore's had won until now, so they appeared in its display typeface.
+- **The pause menu has sliders for music and sounds and a list of keys,** only those that already do something. The words that teach a key come once, and someone who returns after a week needs them again.
+- **The choice comes after Begin, and Explore is chosen already.** Enter twice, or Begin and one click, still leads to Explore. Skip and a click anywhere also lead to the choice, so nobody misses Voyage. Esc goes back.
+- **The two lines:** “The real universe, at its true size.” and “A story about a small ship and its light.” They say what each is and leave the story alone.
+- **Explore is otherwise unchanged.** Its audio only gained `fadeOut`, which the title uses on the way to Voyage. “Back to the title” in Voyage's menu loads the page without `?voyage`.
