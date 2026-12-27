@@ -18,6 +18,7 @@ import { createSky } from './sky.js';
 import { createThings } from './things.js';
 import { createWorlds } from './worlds.js';
 import { bakeBark } from './grown/bark.js';
+import { makeGrain } from './places/grain.js';
 
 /** The air of each place: light from everywhere, light from below, dust, and the tint of the sky. */
 const TONES = {
@@ -157,11 +158,15 @@ export function createVoyageView(canvas, settings, events) {
     /** Prepare every shader ahead of time, so that nothing stutters on the way. */
     async prepare() {
       resize();
+      await makeGrain(renderer);
+      sky.paint(renderer, settings.get('quality') === 'low' ? 512 : 1024);
       const hidden = [];
       scene.traverse((object) => { if (!object.visible) { hidden.push(object); object.visible = true; } });
       try { await renderer.compileAsync(scene, camera, null); } finally { for (const object of hidden) object.visible = false; }
     },
     cut: () => rig.cut(),
+    /** For pictures: `{ eye, look, fov }` watches from anywhere, without my ship. */
+    spy: null,
     /** @param calls { ready(id), size, finished } from the rules */
     render({ state, dt, time, happened, ready, finished, shipSize, reducedMotion }) {
       if (dt > 0) pace.add(dt);
@@ -186,8 +191,9 @@ export function createVoyageView(canvas, settings, events) {
       memories.update({ state, dt, events: happened, shipView: ship, reducedMotion });
       const { stage } = memories;
       rig.update({ state, dt, size: ship.shown.size, reducedMotion, aspect: size.width / size.height, stage });
-      ship.root.visible = !stage.on;
-      if (stage.on) ship.trails.visible = false;
+      ship.root.visible = !stage.on && !this.spy;
+      if (!ship.root.visible) ship.trails.visible = false;
+      if (this.spy) rig.from(this.spy, size.width / size.height);
 
       const frame = { state, dt, events: happened, camera, shipView: ship, reducedMotion, tone, finished, gloom: stage.id === 'storm-lost' ? 1 : smooth(0.4, 1, worlds.worlds.star.look.uOut.value) };
       worlds.update(frame);
