@@ -7,13 +7,13 @@ import { TUNING as T } from '../../tuning.js';
 import { createRandom, smooth, toward } from '../../rules/math.js';
 import { createDust } from '../../view/air.js';
 import { createPod, podWood } from '../../view/garden.js';
-import { createTrails } from '../../view/grown/trails.js';
 import { createVeil } from '../../view/grown/veil.js';
 import { glowSprite, lightOf, NOISE, SHARED } from '../../view/materials.js';
 import { cragGeometry, smoothTube } from '../../view/places/forms.js';
 import { stoneMaterial } from '../../view/places/grown.js';
 import { at, CENTER, DEAD, NEST, PILLARS, PORT, SLOW, THINGS, twinAt, TWINS } from '../map.js';
 import { starsOf } from '../sail.js';
+import { createPair } from './pair.js';
 import { createHole, createSun } from './suns.js';
 
 const place = (object, { x, y, z }) => { object.position.set(x, y, z); return object; };
@@ -195,11 +195,7 @@ export function createPlaces() {
   const dead = createDead();
   const heats = Array.from({ length: 4 }, createHeat);
 
-  // The two lights that I fly with, blue and green, winding around each other.
-  const lights = ['blue', 'green'].map((who) => glowSprite(lightOf(BLOSSOMS[who]), 26));
-  for (const light of lights) light.renderOrder = 6;
-  const tails = createTrails({ count: 2, points: 46, every: 0.06, wide: 1.5, colors: ['blue', 'green'].map((who) => lightOf(BLOSSOMS[who])) });
-  const tips = lights.map(() => ({ p: new THREE.Vector3(), light: 0 }));
+  const pair = createPair();
 
   // Starlight on its way: threads that run past me, away from the star, while my leaves can catch them.
   const wind = createDust();
@@ -215,16 +211,15 @@ export function createPlaces() {
   ring.add(circle, inside);
   place(ring, CENTER.center);
 
-  group.add(port.group, pink.group, nest.group, pillars.group, ...twins.map((one) => one.group), hole.mesh, dead, ...heats, ...lights, tails.mesh, wind, ring);
+  group.add(port.group, pink.group, nest.group, pillars.group, ...twins.map((one) => one.group), hole.mesh, dead, ...heats, pair.group, wind, ring);
   const near = (p, center, far) => Math.hypot(p.x - center.x, p.y - center.y, p.z - center.z) < far;
-  let glow = 0;
   return {
     group, twins, pink, nest, port, hole, ring: { set(k) { ring.visible = k > 0.004; circle.material.opacity = k; inside.material.uniforms.uPower.value = 0.36 * k; } },
     /** @param stage what is remembered now @param mask which of the real things a scene hides, `{ pink, twins, nest }` */
     update({ state, dt, camera, stage, mask, reducedMotion }) {
       const eye = camera.position;
       const time = SHARED.uTime.value;
-      const { ship, sail, dance } = state;
+      const { ship, sail } = state;
       const only = stage.on && stage.id !== 'slow-after' ? placeOf[stage.id] : null; // a scene shows nothing of the other places
       const shown = (id) => !only || only === id;
       if (shown('shore')) port.set(1, camera); else port.group.visible = false;
@@ -254,19 +249,7 @@ export function createPlaces() {
         mesh.material.uniforms.uPower.value = 0.75 * (1 - smooth(T.twins.dies * 0.55, T.twins.dies, wave.radius)) * smooth(TWINS.radii[0], TWINS.radii[0] * 1.5, wave.radius);
       });
 
-      const flying = dance && !dance.over && !state.done.twins && !stage.on;
-      glow += ((flying ? 1 : 0) - glow) * toward(dt, 3);
-      lights.forEach((light, i) => {
-        const a = time * 1.7 + i * Math.PI;
-        const from = dance?.position ?? at('twins-memory');
-        light.position.set(from.x + Math.cos(a) * 9, from.y + Math.sin(a * 1.3) * 5, from.z + Math.sin(a) * 9);
-        light.visible = glow > 0.01;
-        light.material.uniforms.uPower.value = glow * (i ? 1.25 : 1.7);
-        light.material.uniforms.uSize.value = Math.max(15, 0.05 * light.position.distanceTo(eye));
-        tips[i].p.copy(light.position);
-        tips[i].light = glow * 1.4;
-      });
-      if (glow > 0.01) tails.update(tips, dt); else { tails.cut(); tails.mesh.visible = false; }
+      pair.update({ state, dt, camera, visible: !stage.on && near(eye, TWINS.center, 2600) });
 
       // Which star the light comes from gives it its color.
       let best = null;

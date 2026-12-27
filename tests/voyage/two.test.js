@@ -218,6 +218,30 @@ test('the shore says how to sail, and does not take the words back unread', () =
   assert.deepEqual(said.slice(3, 6), ['learned into', 'lesson sail', 'learned sail']);
 });
 
+/** Which words come and go on the way through one place, played by the automatic player. */
+function wordsOf(place) {
+  const game = createGame({ start: place });
+  const player = createAutoplay(game, { course: COURSE, order: [place, ...COURSE.places.filter((id) => id !== place)] });
+  const said = [];
+  for (let i = 0; i < 260 * 30 && !(game.state.done[place] && !game.state.growing && !game.state.echo && game.state.toSay === null && (place !== 'slow' || game.state.sawGone) && said.length > 8); i++) {
+    game.step(1 / 30, player(1 / 30));
+    for (const { type, id } of game.events.splice(0)) if (type === 'lesson' || type === 'learned') said.push(`${type} ${id}`);
+  }
+  return said;
+}
+
+test('at the Twins the words say one thing after the other: find the two, follow them, then swing', () => {
+  const said = wordsOf('twins');
+  const order = ['lesson lights', 'learned lights', 'lesson follow', 'learned follow', 'lesson swing'].map((one) => said.indexOf(one));
+  assert.ok(order.every((at, i) => at >= 0 && (!i || at > order[i - 1])), said.join(', '));
+});
+
+test('at the black hole the words say what it does to time, who is there, and what became of the stars', () => {
+  const said = wordsOf('slow');
+  const order = ['lesson slowly', 'learned slowly', 'lesson ages', 'learned ages'].map((one) => said.indexOf(one));
+  assert.ok(order.every((at, i) => at >= 0 && (!i || at > order[i - 1])), said.join(', '));
+});
+
 test('going around a star wins speed, which stays a while and then fades', () => {
   const game = createGame({ start: 'twins' });
   const { state } = game;

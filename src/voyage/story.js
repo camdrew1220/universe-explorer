@@ -36,10 +36,18 @@ export const LESSONS = Object.freeze({
   // Chapter 2
   sail: ['☼', 'the star behind you fills your leaves: keep it at your back, and its light carries you'],
   into: ['☼', 'you fly into its light, and it slows you: turn away from the star'],
-  follow: ['✦', 'fly with the two lights, close beside them'],
+  lights: ['✦', 'two small ships of light wait before the stars: fly to them, and give them light'],
+  follow: ['✦', 'they lead the way: follow them, and stay close'],
+  behind: ['✦', 'they wait for you: follow the beads of light'],
+  slowly: ['◌', 'near the black hole your time runs slower: outside, whole ages fly by'],
+  edge: ['✦', 'a ship has stayed here all that time: fly to it, and give it light'],
+  ages: ['✧', 'moments for you were ages out here: those stars have burned out'],
   swing: ['☼', 'fly close around a star, and it flings you on'],
   turn: ['mouse', 'turn around, and sail away'],
 });
+
+/** These belong to the place I am in, so they don't wait for words that are still there. Those come back after them. */
+export const PRESSING = Object.freeze(['into', 'lights', 'follow', 'behind', 'slowly', 'edge', 'ages']);
 
 /** Shown each time I come into an area. */
 export const AREAS = Object.freeze({ husk: 'The Shell', ring: 'The Ringed World', storm: 'The Storm Giant', moon: 'The Dark Moon', star: 'The Dying Star',

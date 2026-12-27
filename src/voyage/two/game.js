@@ -51,7 +51,7 @@ export function createGame({ save = null, start = null, before = null, seed = 27
     },
     woke(_, entry) {
       if (entry.kind === 'soul' || entry.kind === 'elder') remember(entry.id);
-      if (entry.kind === 'memory') { lesson('follow'); state.dance = { u: 0, position: lightsAt(0, state.turned), far: 0 }; emit('dance', { id: entry.id }); }
+      if (entry.kind === 'memory') { learned('lights'); lesson('follow'); state.dance = { u: 0, position: lightsAt(0, state.turned), far: 0 }; emit('dance', { id: entry.id }); }
       if (entry.kind === 'dead') emit('glimpse', { id: entry.id, position: entry.position });
       if (entry.id === 'shore-shelter' && !before && !save) lesson('burst');
     },
@@ -124,6 +124,7 @@ export function createGame({ save = null, start = null, before = null, seed = 27
       if (now >= -beforeOf(tale) && last < -tale.hold) for (const cue of ECHOES[tale.recall.of].cues) if (cue.at > last + shift && cue.at <= Math.min(now, -tale.hold) + shift) emit('cue', { ...cue, id: tale.recall.of });
       if (last < -tale.hold && now >= -tale.hold) emit('cue', { id: echo.id, cue: 'melts' });
     }
+    if (tale.sky && now > tale.crown[0][0]) lesson('ages');
     if (tale.line && last < tale.line.at && now >= tale.line.at) line(tale.line.id);
     if (tale.crown && now > 0 && now < tale.seconds && tale.sky) state.gone = 1;
     if (tale.pair) state.paired.glow = now > 0 ? trackAt(tale.pair, now) : 0;
@@ -132,7 +133,7 @@ export function createGame({ save = null, start = null, before = null, seed = 27
     state.echo = null;
     state.paired.glow = 0;
     emit('echoed', { id: echo.id });
-    if (tale.sky) { state.sawGone = true; state.gone = 1; line('slow'); emit('save'); return; }
+    if (tale.sky) { state.sawGone = true; state.gone = 1; learned('ages'); line('slow'); emit('save'); return; }
     if (tale.ends) {
       const fresh = !state.done[tale.ends];
       finish(tale.ends);
@@ -250,7 +251,7 @@ export function createGame({ save = null, start = null, before = null, seed = 27
     if (input.burst && !held && g.startBurst()) learned('burst');
     if (input.pulse && !held && g.startPulse()) learned('pulse');
     if (!held && !resting) state.light = Math.min(capacity(), state.light + T.sail.fills * state.sail.power * dt);
-    teach();
+    teach(dt);
     g.giveLight(dt, input);
     g.gatherMotes(dt);
     if (!state.echo) bump();
@@ -267,17 +268,45 @@ export function createGame({ save = null, start = null, before = null, seed = 27
     if (state.done.center && !g.isHeld() && state.phase === 'fly' && distance(ship.position, CENTER.center) > T.leaving.from) leave();
   }
 
-  function teach() {
+  function teach(dt) {
     const { lessons } = state.seen;
     if (state.inPlace === 'shore' && !state.echo && state.sail.light > 0.4 && state.time > T.arriving.words && lessons.steer !== 'shown' && lessons.fly !== 'shown' && lessons.into !== 'shown' && state.sail.turn > 0) { if (!lessons.sail) state.sail.good = 0; lesson('sail'); }
     if (lessons.sail === 'shown' && state.sail.good > T.sail.learned) learned('sail'); // never before the words were there
     if (state.inPlace === 'shore' && state.sail.wrong > T.sail.wrong && lessons.sail && !lessons.into) { takeBack('sail'); lesson('into'); }
     if (lessons.into === 'shown' && state.sail.turn > 0.2) learned('into');
-    if (state.inPlace === 'twins' && state.dance && lessons.follow === 'learned') lesson('swing');
-    if (state.swing.charge > 0.75 || state.done.twins) learned('swing');
+    twinWords(dt);
+    slowWords(dt);
+    if (state.swing.charge > 0.75 && lessons.swing) learned('swing');
     if (state.give.target && state.light > 12) lesson('give');
     if (lessons.burst === 'learned' && !before && !lessons.pulse && state.things['shore-shelter'].awake) lesson('pulse');
     if (state.done.center && Math.abs(turnTo(ship.yaw, Math.PI)) < 0.7) learned('turn');
+  }
+
+  /** At the Twins one thing after the other: find the two, follow them, and only then the swing around a star. */
+  let behind = 0; // seconds that they have waited for me
+  function twinWords(dt) {
+    const { lessons } = state.seen;
+    const { dance } = state;
+    const here = state.inPlace === 'twins';
+    if (here && !dance && !state.done.twins && !state.rest.at && distance(ship.position, byId.get('twins-memory').position) < T.twins.beads.seen) lesson('lights');
+    if (!here && !dance) takeBack('lights');
+    const lost = here && dance && !dance.over && dance.far > T.twins.waits * 0.8;
+    behind = lost ? behind + dt : 0;
+    if (lost && behind > T.twins.lost && lessons.follow === 'learned') lesson('behind');
+    if (!dance || dance.over || dance.far < T.twins.step) takeBack('behind');
+    if (here && state.done.twins && !state.growing && !state.toSay) lesson('swing');
+    if (!here) takeBack('swing');
+  }
+
+  /** At the black hole: first what it does to time, and then who has been there all along. */
+  let read = 0; // seconds that the words about time have been there
+  function slowWords(dt) {
+    const { lessons } = state.seen;
+    const here = state.inPlace === 'slow' && !state.done.slow && !thing('slow-ship').awake;
+    if (here && state.slow.depth > T.slow.words.from) lesson('slowly');
+    if (lessons.slowly === 'shown') { read += dt; if (read > T.slow.words.seconds || !here) learned('slowly'); }
+    if (here && lessons.slowly === 'learned') lesson('edge');
+    if (!here) takeBack('edge');
   }
 
   /** Steering while the ship is held: it turns to look at the one that remembers, or back at the sky. */
