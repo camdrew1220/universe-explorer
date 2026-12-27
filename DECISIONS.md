@@ -668,3 +668,4 @@ The chapter was played again and again, in four orders, over six rounds with pic
 - **A bright or dark line flickered in the stream of light I give,** strongest at the star. Where a ribbon is seen as a thin sliver, the edge smoothing asks for values far outside the ribbon. Ribbons now ignore those.
 - **Resting ends for a moment when I leave,** so that letting go of W on the way out doesn't bring the rest back.
 - **Left as it is:** the sky toward the dark stays black (a clue), and the young ships in the garden's memory differ only by their light.
+- **At the very end my ship waits 5 seconds before the galaxy, not 10.** Cameron found the wait too long. The galaxy also comes out over 15 seconds, not 18, because it looks finished some seconds before it is. My ship's song starts 2 seconds sooner and is three times slower than the lost ships', not four, so that it still flies off as the last note sounds.

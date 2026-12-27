@@ -7,7 +7,7 @@ import { ECHOES } from '../../src/voyage/rules/echoes.js';
 import { ANSWERS, CUES, tuned } from '../../src/voyage/sound/answers.js';
 import { SONG_SECONDS, createConductor, panOf } from '../../src/voyage/sound/conductor.js';
 import { makeSamples } from '../../src/voyage/sound/samples.js';
-import { CYCLE, HARMONY, SINGS, SLOW_SONG, STEPS, cueAt, endMoment, levelsOf, memoryMoment } from '../../src/voyage/sound/score.js';
+import { CYCLE, END_FROM, END_SONG, HARMONY, SINGS, SLOW_SONG, STEPS, cueAt, endMoment, levelsOf, memoryMoment } from '../../src/voyage/sound/score.js';
 import { HUM } from '../../src/voyage/story.js';
 import { TUNING as T } from '../../src/voyage/tuning.js';
 
@@ -144,6 +144,13 @@ test('in its memory each lost ship sings the song to its end, and the garden nev
     const { at } = songs.find(({ manner }) => manner === 'star');
     assert.ok(Math.abs(at - blaze - T.star.song) < 0.1 && T.star.song + SONG_SECONDS < T.star.blaze);
   }
+});
+
+test('at the very end my ship flies off just after its last note begins, and does not wait long', () => {
+  const flies = T.star.dark + T.star.end;
+  const last = END_FROM + END_SONG.slice(0, -1).reduce((sum, [, seconds]) => sum + seconds, 0);
+  assert.ok(flies - last >= 0 && flies - last < 2, `${flies - last} s after it`);
+  assert.ok(Math.abs(flies - T.star.eyes[1] - 5) < 1, 'the galaxy is wholly out for about 5 seconds');
 });
 
 test('scenes are scored by their cues, and levels never jump or run over', () => {

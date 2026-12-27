@@ -282,9 +282,9 @@ export function blazeMoment(seconds) {
   };
 }
 
-/** The far galaxy rises, and my own ship sings what it has heard: four times slower, with everything it has grown. */
-export const END_FROM = T.star.dark + 1;
-export const END_SONG = Object.freeze(HUM.map(([note, beats], i) => [note, i === HUM.length - 1 ? 8 : beats * 4]));
+/** The far galaxy rises, and my own ship sings what it has heard: three times slower, with everything it has grown. */
+export const END_FROM = T.star.dark - 1;
+export const END_SONG = Object.freeze(HUM.map(([note, beats], i) => [note, i === HUM.length - 1 ? 8 : beats * 3]));
 const END_CHORDS = voiced(['B: B D F#', 'F#: D F# A', 'G: G B D', 'F#: D F# A', 'B: B D F#', 'E: E G B', 'A: A E B', 'A: A C# E', 'A: A E'], SLOW_SONG);
 export const END_STEPS = Object.freeze([...END_SONG.map(([, seconds]) => seconds), Infinity]);
 const ends = END_SONG.reduce((sum, [, seconds]) => sum + seconds, END_FROM);
