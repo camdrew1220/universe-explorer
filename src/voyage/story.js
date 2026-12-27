@@ -46,6 +46,9 @@ export const LESSONS = Object.freeze({
   turn: ['mouse', 'turn around, and sail away'],
 });
 
+/** These belong to the place I am in, so they don't wait for words that are still there. Those come back after them. */
+export const PRESSING = Object.freeze(['into', 'lights', 'follow', 'behind', 'slowly', 'edge', 'ages']);
+
 /** Shown each time I come into an area. */
 export const AREAS = Object.freeze({ husk: 'The Shell', ring: 'The Ringed World', storm: 'The Storm Giant', moon: 'The Dark Moon', star: 'The Dying Star',
   shore: 'The Dead Shore', nursery: 'The Nursery', twins: 'The Twins', slow: 'The Slow Place', stay: 'The Dust', center: 'The Center' });

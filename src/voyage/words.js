@@ -2,7 +2,7 @@
 // a small sign while the ship rests, what each part does while one is chosen or grows, the name of
 // an area on coming in, and the words at the end of the chapter.
 
-import { AREAS, LESSONS, LINES, NAMES, PARTS_DO, RESTING } from './story.js';
+import { AREAS, LESSONS, LINES, NAMES, PARTS_DO, PRESSING, RESTING } from './story.js';
 import { TUNING as T } from './tuning.js';
 
 // Seconds: a word takes `word` to come up and starts `each` after the one before it, as if somebody
@@ -83,13 +83,20 @@ export function createWords(root, { over: ending }) {
   const ease = (x) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
   return {
     line(id) { lines.push(id); },
-    lesson(id) { lessons.push(id); },
+    lesson(id) {
+      if (!PRESSING.includes(id)) { lessons.push(id); return; }
+      const after = lessons.findLastIndex((one) => PRESSING.includes(one)) + 1;
+      lessons.splice(after, 0, id);
+      if (!teaching || teaching.done !== null || PRESSING.includes(teaching.id)) return;
+      lessons.splice(after + 1, 0, teaching.id);
+      teaching.done = 0;
+    },
     entered(id) { entered = id; },
     /** The names of ships that show now, `[{ id, x, y, share }]`, once the picture is drawn. */
     names: showNames,
     learned(id) {
       if (teaching?.id === id) teaching.done ??= 0;
-      else if (lessons.includes(id)) lessons.splice(lessons.indexOf(id), 1);
+      if (lessons.includes(id)) lessons.splice(lessons.indexOf(id), 1);
     },
     /**
      * @param quiet nothing should be shown now @param rest null, 'filling' or 'full'
