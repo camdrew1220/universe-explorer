@@ -31,7 +31,7 @@ function half(front, uniforms) {
       }`,
     fragmentShader: `${GRAIN}
       varying vec3 vRay, vEye; uniform float uTime, uLight, uRays, uGather; uniform vec3 uColor;
-      const int STEPS = ${front ? 7 : 15};
+      const int STEPS = ${front ? 5 : 12};
       void main() {
         vec3 rd = normalize(vRay);
         float middle = -dot(vEye, rd);
@@ -39,7 +39,7 @@ function half(front, uniforms) {
         float reach = sqrt(max(0.0, 0.97 - miss2));
         ${front ? 'float from = middle - reach, to = middle;' : 'float from = middle, to = middle + reach;'}
         float step_ = (to - from) / float(STEPS);
-        float t = from + step_ * (0.25 + 0.5 * weave(gl_FragCoord.xy));
+        float t = from + step_ * (0.35 + 0.3 * weave(gl_FragCoord.xy));
         vec3 light = vec3(0.0);
         for (int i = 0; i < STEPS; i++, t += step_) {
           vec3 p = vEye + rd * t;
@@ -50,7 +50,7 @@ function half(front, uniforms) {
           float fine = grain(TURN_B * way * 1.35 + vec3(uTime * 0.008, 0.0, 0.0)).r;
           vec4 fire = grain(TURN_A * (p * 0.95 - way * uTime * 0.03) + wide * 0.14);
           float beam = pow(smoothstep(0.38, 0.7, wide), 1.6) * (0.25 + 1.9 * pow(smoothstep(0.3, 0.8, fine), 1.5));
-          float near = 1.0 / (0.1 + 4.2 * r * r);
+          float near = 1.0 / (${front ? 0.55 : 0.1} + 4.2 * r * r);
           float smoke = smoothstep(0.42, 0.85, fire.b) + 0.55 * smoothstep(0.72, 1.0, fire.a);
           float edge = smoothstep(0.55, 1.0, r);
           float k = near * (0.16 + 1.5 * beam * uRays + 0.22 * smoke) + edge * (0.03 + 0.75 * smoke) + 0.1 * smoke;

@@ -5,7 +5,7 @@ import test from 'node:test';
 import { addScaled, distance, dot, length, normalize, sub } from '../../src/core/vec3.js';
 import { createGame } from '../../src/voyage/rules/game.js';
 import { cameraAt, ECHOES, isStaged, shellAt, shipAt, trackAt, vigilAt, youngAt } from '../../src/voyage/rules/echoes.js';
-import { FACES, ICE, SHELLS, STAR, THINGS } from '../../src/voyage/rules/map.js';
+import { FACES, ICE, SHELLS, STAR, STORM, THINGS } from '../../src/voyage/rules/map.js';
 import { pitchOf, turnTo, yawOf } from '../../src/voyage/rules/math.js';
 import { createSaves } from '../../src/voyage/saves.js';
 import { CHORDS, levelsOf } from '../../src/voyage/sound/score.js';
@@ -464,4 +464,15 @@ test('the far galaxy begins behind the dead star and comes out from behind its e
   assert.ok(outside() < -0.1);
   run(game, T.star.dark + T.star.rise);
   assert.ok(outside() > 0.15);
+});
+
+test('the storm remembers nothing from under its ground: ships and camera stay above it', () => {
+  const scene = ECHOES['storm-lost'];
+  const { position } = THINGS.find(({ id }) => id === 'storm-lost');
+  const above = (x, y, z) => Math.hypot(position.x + x - STORM.center.x, position.y + y - STORM.center.y, position.z + z - STORM.center.z) - STORM.radius;
+  for (let t = 0; t <= scene.seconds; t += 0.1) {
+    for (const ship of scene.ships) { const { x, y, z } = shipAt(ship, t); assert.ok(above(x, y, z) > 35, `a ship is ${above(x, y, z).toFixed(0)} m high at ${t.toFixed(1)} s`); }
+    const { ex, ey, ez } = cameraAt(scene, t);
+    assert.ok(above(ex, ey, ez) > 15, `the camera is ${above(ex, ey, ez).toFixed(0)} m high at ${t.toFixed(1)} s`);
+  }
 });

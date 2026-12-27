@@ -91,10 +91,11 @@ export function createCamera() {
         look.lerp(star.set(x, y, z), watching);
       }
 
-      // While a lost ship remembers, the scene has its own camera. Narrow windows stand farther back.
+      const narrow = Math.max(1, 1.5 / aspect);
+      // While a lost ship remembers, the scene has its own camera. Narrow windows stand a little farther back and see wider.
       if (stage.on) {
         look.copy(stage.look);
-        camera.position.copy(stage.eye).sub(look).multiplyScalar(aspect < 1.5 ? 1.5 / aspect : 1).add(look);
+        camera.position.copy(stage.eye).sub(look).multiplyScalar(Math.min(1.25, narrow)).add(look);
       }
       if (stage.watch > 0) {
         look.lerp(stage.look, stage.watch);
@@ -112,7 +113,8 @@ export function createCamera() {
       }
       // The blaze pushes everything back a little.
       if (state.phase === 'blaze' && !reducedMotion) now.fov += 4 * Math.min(dt, 0.1);
-      camera.fov = stage.on ? 50 : now.fov;
+      const wide = (fov, share) => (360 / Math.PI) * Math.atan(Math.tan((fov * Math.PI) / 360) * share);
+      camera.fov = stage.on ? Math.min(95, wide(50, narrow / Math.min(1.25, narrow))) : mix(now.fov, Math.min(92, Math.max(now.fov, wide(56, 1 / aspect))), watching); // all of the star, in narrow windows too
       camera.aspect = aspect;
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
