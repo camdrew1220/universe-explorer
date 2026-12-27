@@ -125,6 +125,7 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     if (state.done[place]) return;
     state.done[place] = true;
     grow(GROWS[place], T.growth.seconds);
+    state.light = Math.max(state.light, capacity()); // what I am given there is enough for the way to the next world
     emit('finished', { place });
     emit('save');
   }

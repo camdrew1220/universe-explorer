@@ -651,3 +651,20 @@ Seven rounds of pictures, from Andromeda, the Tempest and the Cartwheel, out and
 - **My sparks fade after the star has gone out,** because in front of the dark ball they looked like stars shining through it.
 - **Names of areas** show on every entry. An area counts as left only 12% outside its edge, so drifting along the edge doesn't repeat the name. Where the storm's and the star's areas overlap, the clearly nearer one wins.
 - **The chapter has an ending.** It used to rest on the galaxy for 45 seconds and then open the pause menu, which looked like a game that had stopped. Now my ship flies off to the galaxy as the last note of its song sounds, the picture goes dark, “End of Chapter 1” shows for a few seconds, and the title returns. A key or a click on the last words goes on at once.
+
+## Voyage: the final review of Chapter 1 (Phase 3, 2026-12-27)
+
+The whole chapter was played six times in four orders, with pictures every few seconds. What was weakest was fixed first.
+
+- **Running out of light on the way to another world is no longer the normal case.** The automatic player, which follows the gleam and never wastes light, went dark in 10 of 12 runs, mostly in front of the next arch, and was thrown back a minute of flight. Now what a lost ship or the seeds give me also fills my light, so there is enough for the way. Light can still run out inside a place, where the next arch is near. A test plays all six orders for this.
+- **The first arch of a place stands between the ways that lead to it.** From some worlds it was seen exactly from its side and looked like a pile of stones. The first arch in the rings also moved nearer to the flowers, where it frames the ringed world.
+- **What a shelter offers is a small piece of the real thing:** a sprig, a knot of roots, petals of light, a flower. They had still been a flat diamond, a cone and a dome from Phase 1.
+- **The star's dark plates broke up into many small ones,** because the large ones looked like continents on a globe. The gold it turns while I give has deep orange in it now. Before, it filled the view with one pale yellow.
+- **The storm's way is kept in fine steps in a map of the whole globe.** The old one was coarse and squeezed near the horizon, which showed as stripes and folds in the clouds. Inside the clouds there are now hollows and banks.
+- **The dark in the storm's memory is a wall.** Colored edges remain only on the arms that reach ahead: behind them they made a net of smoke.
+- **Stones drift between the worlds,** or half a minute of flight had nothing to show how fast I go. They are not solid and move out of my way, and none stand between the Husk and the star, or in the last look back.
+- **Flowers seen large have folds, veins and shade.** Those that wake in the rings had been flat paper stars. The garden's flower no longer turns my ship green.
+- **The glow of an arch thins out as I fly into it.** From inside it turned the whole sky brown.
+- **A bright or dark line flickered in the stream of light I give,** strongest at the star. Where a ribbon is seen as a thin sliver, the edge smoothing asks for values far outside the ribbon. Ribbons now ignore those.
+- **Resting ends for a moment when I leave,** so that letting go of W on the way out doesn't bring the rest back.
+- **Left as it is:** the sky toward the dark stays black (a clue), and the young ships in the garden's memory differ only by their light.
