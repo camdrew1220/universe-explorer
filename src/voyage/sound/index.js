@@ -1,250 +1,256 @@
-// Placeholder sound for Voyage. The title's instruments play slow chords (score.js), and a
-// handful of simple sounds answer what the ship does. The mixer is Explore's.
+// Plays Voyage. conductor.js says what sounds and when; here are the instruments: the title's
+// organ, choir and deep notes under everything, plucked and struck sounds from samples.js, bowed
+// strings, the voice of the ships (singer.js), and the air, fire and warmth around my own ship.
+// The mixer is Explore's.
 
 import { createMixer } from '../../audio/mixer.js';
 import { createTitleMusic } from '../../audio/title-music.js';
 import { frequency } from '../../audio/score.js';
-import { HUM, HUM_BEAT_SECONDS } from '../story.js';
 import { TUNING as T } from '../tuning.js';
-import { THINGS } from '../rules/map.js';
 import { capacityOf } from '../rules/growth.js';
 import { clamp, smooth } from '../rules/math.js';
-import { CHORDS, CHORD_SECONDS, levelsOf, moodOf } from './score.js';
+import { createConductor } from './conductor.js';
+import { RATE, makeSamples } from './samples.js';
+import { mayPlay } from './score.js';
+import { createSinger } from './singer.js';
 
-const LOST = THINGS.filter(({ kind }) => kind === 'lost');
-const HUM_REST = 7; // seconds of silence where the last note should be
+/** How loud each instrument is, in the music and as an answer to something. */
+const LOUD = {
+  harp: [0.15, 0.3], bass: [0.3, 0.42], bell: [0.3, 0.32], chime: [0.1, 0.2], drum: [0.42, 0.5], bowl: [0.3, 0.42],
+  heart: [0.6, 0.6], thud: [0.6, 0.62], crack: [0.5, 0.42], creak: [0.5, 0.34], thunder: [0.9, 0.95],
+};
+const STRINGS = 0.05;
+const AIR = 0.95;
+const LATE = 0.06; // seconds; whatever is later than this is left out, so a slow frame never ends in a clatter
 
-export function createSound(settings) {
-  let context = null;
-  let mixer = null;
-  let music = null;
-  let parts = null;
-  let mood = null;
-  let moodSince = 0;
-  let nextHum = 0;
-  let humming = null; // the gain of the song now heard
-  let pausedByUs = false;
+/** Everything that sounds, for one AudioContext. tools/voyage-sound.mjs uses it to record. */
+export function createPlayer(context, mixer, samples) {
+  const conductor = createConductor();
+  const music = createTitleMusic(context, mixer.music);
+  const bufferOf = (data) => {
+    const buffer = new AudioBuffer({ length: data.length, sampleRate: RATE });
+    buffer.copyToChannel(data, 0);
+    return buffer;
+  };
+  const tools = Object.fromEntries(Object.entries(samples.tools).map(([name, list]) => [name, list.map(({ data, note }) => ({ note, buffer: bufferOf(data) }))]));
+  const noise = bufferOf(samples.loops.noise);
+  const sing = createSinger(context, noise);
+  let song = null; // what is being sung
 
-  function build() {
-    context = new AudioContext({ latencyHint: 'interactive' });
-    mixer = createMixer(context);
-    mixer.setVolumes(settings.all(), 1.5);
-    music = createTitleMusic(context, mixer.music);
-    const noise = context.createBuffer(1, context.sampleRate * 3, context.sampleRate);
-    const data = noise.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-    const loop = (type, hz, q) => {
-      const source = new AudioBufferSourceNode(context, { buffer: noise, loop: true });
-      const filter = new BiquadFilterNode(context, { type, frequency: hz, Q: q });
-      const gain = new GainNode(context, { gain: 0 });
-      source.connect(filter).connect(gain).connect(mixer.effects);
-      source.start();
-      return { filter, gain };
-    };
-    const tone = (type, hz) => {
-      const source = new OscillatorNode(context, { type, frequency: hz });
-      const gain = new GainNode(context, { gain: 0 });
-      source.connect(gain);
-      source.start();
-      return { source, gain };
-    };
-    // Give: a warm fifth that opens as it flows, over a deep swell.
-    const warmth = new BiquadFilterNode(context, { type: 'lowpass', frequency: 300, Q: 0.8 });
-    warmth.connect(mixer.effects);
-    const give = [[110, 'sawtooth'], [110.6, 'sawtooth'], [164.8, 'triangle'], [220.4, 'triangle'], [55, 'sine']].map(([hz, type]) => {
-      const one = tone(type, hz);
-      one.gain.connect(warmth);
-      return one;
-    });
-    const heart = tone('sine', 52);
-    heart.gain.connect(mixer.effects);
-    parts = { noise, wind: loop('bandpass', 420, 0.6), push: loop('lowpass', 160, 0.5), air: loop('bandpass', 1900, 1.2), give, warmth, heart };
+  // Struck, plucked and blown -------------------------------------------------
+  function strike({ tool, note, at, level, pan = 0, rate = 1, music: inMusic = false }) {
+    if (note !== undefined && !mayPlay(note)) return;
+    const list = tools[tool];
+    const { note: tuned, buffer } = note === undefined ? list[0] : list.reduce((a, b) => (Math.abs(b.note - note) < Math.abs(a.note - note) ? b : a));
+    const source = new AudioBufferSourceNode(context, { buffer, playbackRate: note === undefined || tuned === undefined ? rate : 2 ** ((note - tuned) / 12) });
+    // High notes carry farther, so they are played more softly.
+    const balance = note === undefined ? 1 : Math.min(1.25, 2 ** ((66 - note) / 36));
+    const gain = new GainNode(context, { gain: level * balance * LOUD[tool][inMusic ? 0 : 1] });
+    const out = inMusic ? mixer.music : mixer.effects;
+    if (pan) source.connect(gain).connect(new StereoPannerNode(context, { pan })).connect(out);
+    else source.connect(gain).connect(out);
+    source.start(at);
+    source.onended = () => gain.disconnect();
   }
-
-  const glide = (param, value, seconds = 0.12) => param.setTargetAtTime(value, context.currentTime, seconds);
-
-  /** One soft struck note. */
-  function chime(note, { at = 0, level = 0.12, seconds = 3, type = 'sine', bus = mixer.effects } = {}) {
-    const start = context.currentTime + 0.01 + at;
+  function blow({ hz, to, seconds, level, q, at, pan = 0 }) {
+    const source = new AudioBufferSourceNode(context, { buffer: noise, loop: true });
+    const filter = new BiquadFilterNode(context, { type: 'bandpass', frequency: hz, Q: q });
+    filter.frequency.setValueAtTime(hz, at);
+    filter.frequency.exponentialRampToValueAtTime(to, at + seconds);
     const gain = new GainNode(context, { gain: 0 });
-    gain.gain.setValueAtTime(0, start);
-    gain.gain.linearRampToValueAtTime(level, start + 0.02);
-    gain.gain.exponentialRampToValueAtTime(1e-4, start + seconds);
-    gain.connect(bus);
-    [[1, 1], [2.004, 0.25], [3.01, 0.08]].forEach(([times, share], i) => {
-      const source = new OscillatorNode(context, { type, frequency: frequency(note) * times });
-      source.connect(new GainNode(context, { gain: share })).connect(gain);
-      source.start(start);
-      source.stop(start + seconds);
+    gain.gain.setValueAtTime(0, at);
+    gain.gain.linearRampToValueAtTime(level * AIR, at + seconds * 0.3);
+    gain.gain.linearRampToValueAtTime(0, at + seconds);
+    source.connect(filter).connect(gain).connect(new StereoPannerNode(context, { pan })).connect(mixer.effects);
+    source.start(at, (at * 7.3) % 2.5);
+    source.stop(at + seconds + 0.02);
+    source.onended = () => gain.disconnect();
+  }
+  /** Bowed: it swells, leans back and overlaps the next chord. */
+  function bow({ note, at, level, seconds }) {
+    const filter = new BiquadFilterNode(context, { type: 'lowpass', frequency: 420, Q: -1 });
+    filter.frequency.setTargetAtTime(700 + 900 * level, at, seconds * 0.22);
+    filter.frequency.setTargetAtTime(420, at + seconds * 0.7, 1);
+    const gain = new GainNode(context, { gain: 0 });
+    gain.gain.setValueAtTime(0, at);
+    gain.gain.setTargetAtTime(level * STRINGS, at, Math.min(1.1, seconds * 0.2));
+    gain.gain.setTargetAtTime(level * STRINGS * 0.7, at + seconds * 0.55, 1.2);
+    gain.gain.setTargetAtTime(0, at + seconds, 0.6);
+    filter.connect(gain).connect(mixer.music);
+    [[-8, -0.55], [7, 0.55], [1, 0]].forEach(([detune, pan], i) => {
+      const source = new OscillatorNode(context, { type: 'sawtooth', frequency: frequency(note), detune });
+      source.connect(new StereoPannerNode(context, { pan })).connect(filter);
+      source.start(at);
+      source.stop(at + seconds + 3.4);
       if (i === 0) source.onended = () => gain.disconnect();
     });
   }
-  function rush({ hz, to, seconds, level, q = 0.7 }) {
-    const start = context.currentTime + 0.01;
-    const source = new AudioBufferSourceNode(context, { buffer: parts.noise, loop: true });
-    const filter = new BiquadFilterNode(context, { type: 'bandpass', frequency: hz, Q: q });
-    filter.frequency.setValueAtTime(hz, start);
-    filter.frequency.exponentialRampToValueAtTime(to, start + seconds);
-    const gain = new GainNode(context, { gain: 0 });
-    gain.gain.setValueAtTime(0, start);
-    gain.gain.linearRampToValueAtTime(level, start + Math.min(0.06, seconds * 0.2));
-    gain.gain.exponentialRampToValueAtTime(1e-4, start + seconds);
-    source.connect(filter).connect(gain).connect(mixer.effects);
-    source.start(start);
-    source.stop(start + seconds + 0.05);
-    source.onended = () => gain.disconnect();
-  }
-
-  /** The unfinished song, as if through wood and a long way off. */
-  function hum(level) {
-    let at = context.currentTime + 0.1;
-    const out = new GainNode(context, { gain: level });
-    const throat = new BiquadFilterNode(context, { type: 'lowpass', frequency: 900, Q: 0.6 });
-    throat.connect(out).connect(mixer.music);
-    humming = out;
-    let last = null;
-    for (const [note, beats] of HUM) {
-      const long = beats * HUM_BEAT_SECONDS;
-      const gain = new GainNode(context, { gain: 0 });
-      gain.gain.setValueAtTime(0, at);
-      gain.gain.linearRampToValueAtTime(0.13, at + 0.18);
-      gain.gain.setValueAtTime(0.13, at + long * 0.75);
-      gain.gain.linearRampToValueAtTime(0, at + long + 0.35);
-      gain.connect(throat);
-      for (const detune of [-5, 6]) {
-        const voice = new OscillatorNode(context, { type: 'triangle', frequency: frequency(note), detune });
-        voice.connect(gain);
-        voice.start(at);
-        voice.stop(at + long + 0.4);
-        last = voice;
-      }
-      at += long;
+  function play(one) {
+    if (one.tool === 'hush') { song?.output.gain.setTargetAtTime(0, one.at, 0.25); song = null; return; }
+    if (one.at < context.currentTime - LATE && one.tool !== 'song') return;
+    const at = Math.max(one.at, context.currentTime);
+    if (one.tool === 'song') {
+      song = sing({ ...one, at });
+      song.output.connect(mixer.music);
+      song.shown = null;
+      // The ship in the ice: a thin ring of glass on each note.
+      if (one.glassy) { let when = at; for (const [note, seconds] of one.song) { strike({ tool: 'chime', note: note + 12 === 74 ? note : note + 12, at: when + 0.04, level: 0.22 * one.level, music: true }); when += seconds; } }
+      return;
     }
-    last.onended = () => out.disconnect();
-    return at - context.currentTime;
+    if (one.tool === 'own') { sing({ song: [[one.note, one.seconds]], manner: 'own', at, level: one.level }).output.connect(mixer.music); return; }
+    if (one.tool === 'air') blow({ ...one, at });
+    else if (one.tool === 'strings') bow({ ...one, at });
+    else strike({ ...one, at });
   }
 
-  // What is heard in a memory, besides the song. Never a D: see VOYAGE.md.
-  const CUES = {
-    arrive: () => { rush({ hz: 180, to: 1300, seconds: 5.4, level: 0.4 }); [57, 64, 69, 73, 76, 81].forEach((note, i) => chime(note, { at: 0.5 + 0.45 * i, level: 0.09, seconds: 6 })); },
-    flee: () => rush({ hz: 130, to: 700, seconds: 5.6, level: 0.6 }),
-    falter: () => [69, 64, 57].forEach((note, i) => chime(note, { at: 0.55 * i, level: 0.08, seconds: 5 })),
-    offer: () => [57, 61, 64, 69, 73].forEach((note, i) => chime(note, { at: 0.35 * i, level: 0.07, seconds: 4 })),
-    starOut: () => { chime(33, { level: 0.24, seconds: 6 }); rush({ hz: 500, to: 50, seconds: 3, level: 0.35 }); },
-    close: () => rush({ hz: 420, to: 120, seconds: 2.4, level: 0.18 }),
-    freeze: () => { rush({ hz: 2600, to: 5200, seconds: 6, level: 0.05, q: 5 }); [85, 88, 93, 97, 90, 100].forEach((note, i) => chime(note, { at: 0.9 * i, level: 0.025, seconds: 2 })); },
-    lampOut: ({ i }) => chime([69, 66, 64, 61, 57, 52][i] ?? 52, { level: 0.09, seconds: 2.6 }),
-    bolt: () => rush({ hz: 1500, to: 45, seconds: 2.8, level: 1 }),
-    shield: () => { rush({ hz: 90, to: 420, seconds: 2, level: 0.5 }); [45, 52, 57, 64].forEach((note, i) => chime(note, { at: 0.12 * i, level: 0.12, seconds: 6 })); },
-    // The garden, and the two seeds.
-    past: () => rush({ hz: 1500, to: 200, seconds: 1.8, level: 0.2, q: 1.4 }),
-    dawn: () => { rush({ hz: 90, to: 700, seconds: 8, level: 0.28 }); [45, 52, 57, 61, 64, 69].forEach((note, i) => chime(note, { at: 1.1 * i, level: 0.08, seconds: 7 })); },
-    open: ({ i }) => { rush({ hz: 700, to: 300, seconds: 0.5, level: 0.14 }); chime([69, 73, 76, 78, 81, 85, 88, 90][i % 8], { at: 0.5, level: 0.05, seconds: 3 }); },
-    flyOut: () => { rush({ hz: 160, to: 1500, seconds: 4.5, level: 0.45 }); [57, 64, 69, 73, 76, 81, 85].forEach((note, i) => chime(note, { at: 0.22 * i, level: 0.08, seconds: 6 })); },
-    lastOne: () => { rush({ hz: 200, to: 700, seconds: 3, level: 0.18 }); [73, 69].forEach((note, i) => chime(note, { at: 0.5 * i, level: 0.07, seconds: 4 })); },
-    alone: () => [61, 64].forEach((note, i) => chime(note, { at: 0.8 * i, level: 0.08, seconds: 5 })), // the notes the two seeds answer with
-    hope: () => [49, 57, 61, 64, 69, 73].forEach((note, i) => chime(note, { at: 0.75 * i, level: 0.075, seconds: 6 })),
-    beat: ({ i }) => { const level = i < 5 ? 0.16 + 0.03 * i : 0.26 - 0.05 * (i - 4); chime(33, { level, seconds: 0.9 }); chime(33, { at: 0.24, level: level * 0.6, seconds: 0.8 }); },
-    fail: ({ i }) => chime([64, 61][i], { level: 0.1, seconds: 5 }),
-    rise: () => { rush({ hz: 200, to: 1600, seconds: 3.5, level: 0.3 }); [64, 69, 73, 76, 81, 88].forEach((note, i) => chime(note, { at: 0.3 * i, level: 0.08, seconds: 5 })); },
+  // What never stops ----------------------------------------------------------------
+  const loop = (buffer, type, hz, Q) => {
+    const source = new AudioBufferSourceNode(context, { buffer, loop: true });
+    const filter = new BiquadFilterNode(context, { type, frequency: hz, Q });
+    const gain = new GainNode(context, { gain: 0 });
+    source.connect(filter).connect(gain).connect(mixer.effects);
+    source.start();
+    return { filter, gain };
   };
+  const tone = (type, note, output) => {
+    const source = new OscillatorNode(context, { type, frequency: frequency(note) });
+    const gain = new GainNode(context, { gain: 0 });
+    source.connect(gain).connect(output);
+    source.start();
+    return { source, gain, note };
+  };
+  const around = {
+    push: loop(noise, 'lowpass', 160, 0.5), air: loop(noise, 'bandpass', 1500, 0.9), leaves: loop(noise, 'bandpass', 3400, 1.4),
+    wind: loop(noise, 'bandpass', 420, 0.9), whistle: loop(noise, 'bandpass', 900, 9), fire: loop(bufferOf(samples.loops.fire), 'lowpass', 1800, 0),
+  };
+  const wood = [tone('triangle', 33, mixer.effects), tone('triangle', 40.05, mixer.effects)];
+  // Give: a warm chord that opens as it flows, over a deep swell. It follows the harmony.
+  const warmth = new BiquadFilterNode(context, { type: 'lowpass', frequency: 300, Q: 0.4 });
+  warmth.connect(mixer.effects);
+  const gift = [['sine', 33], ['sawtooth', 45], ['sawtooth', 45.08], ['triangle', 52], ['triangle', 57], ['sine', 64], ['sine', 69]].map(([type, note]) => tone(type, note, warmth));
+  // Light that flows into my ship from something awake.
+  const filling = new GainNode(context, { gain: 0 });
+  filling.connect(mixer.effects);
+  const flows = [57, 64, 69, 76].map((note, i) => {
+    const one = tone('sine', note, filling);
+    const wave = new OscillatorNode(context, { frequency: 0.31 + 0.23 * i });
+    wave.connect(new GainNode(context, { gain: 0.35 })).connect(one.gain.gain);
+    one.gain.gain.value = 0.5;
+    wave.start();
+    return one;
+  });
+  const last = new Map();
+  function glide(param, value, seconds = 0.12) {
+    if (Math.abs((last.get(param) ?? Infinity) - value) < 1e-4 * Math.max(1, Math.abs(value))) return;
+    last.set(param, value);
+    param.setTargetAtTime(value, context.currentTime, seconds);
+  }
+  let tuned = null;
+  /** The gift and the inflowing light take their notes from the chord that sounds. */
+  function tune(chord) {
+    if (chord === tuned || chord.tones.length < 2) return;
+    tuned = chord;
+    const near = (note) => { for (let away = 0; away < 12; away++) for (const n of [note + away, note - away]) if (chord.tones.includes(((n % 12) + 12) % 12) && mayPlay(n, true)) return n; return note; };
+    const root = chord.pedal[0] % 12 === 2 ? 45 : chord.pedal[0] + 12; // never a D
+    const notes = [root - 12, root, root + 0.08, near(root + 7), near(root + 12), near(root + 19), near(root + 24)];
+    gift.forEach(({ source }, i) => glide(source.frequency, frequency(notes[i]), 0.18));
+    flows.forEach(({ source }, i) => glide(source.frequency, frequency(near([57, 64, 69, 76][i])), 0.4));
+  }
 
-  const ANSWERS = {
-    crack: () => { rush({ hz: 500, to: 90, seconds: 0.5, level: 0.5 }); chime(42, { level: 0.2, seconds: 1.2 }); },
-    hatch: () => { rush({ hz: 900, to: 60, seconds: 2.2, level: 0.8 }); [54, 59, 66, 71].forEach((note, i) => chime(note, { at: 0.1 * i, level: 0.13, seconds: 5 })); },
-    mote: () => chime([78, 81, 83, 85, 88][Math.floor(Math.random() * 5)], { level: 0.05, seconds: 1.6 }),
-    burst: () => rush({ hz: 180, to: 1100, seconds: 1.1, level: 0.6 }),
-    pulse: () => [66, 73, 78].forEach((note, i) => chime(note, { at: 0.09 * i, level: 0.09, seconds: 4 })),
-    bump: ({ force }) => { rush({ hz: 260, to: 60, seconds: 0.35, level: 0.35 * force + 0.1 }); chime(33, { level: 0.16 * force + 0.05, seconds: 0.7 }); },
-    warning: () => rush({ hz: 2200, to: 3800, seconds: T.storm.warning, level: 0.06, q: 6 }),
-    strike: ({ hit }) => { rush({ hz: 1400, to: 45, seconds: hit ? 2.6 : 2, level: hit ? 1.1 : 0.6 }); },
-    wake: ({ kind }) => {
-      const notes = { shelter: [45, 57, 64, 69, 73], blossom: [57, 66, 69, 76], lamp: [54, 61, 66], garden: [42, 54, 61, 66, 69, 78, 85], seed: [61, 64], lost: [43, 55, 59] }[kind] ?? [];
-      notes.forEach((note, i) => chime(note, { at: 0.11 * i, level: 0.11, seconds: 5 }));
-      chime(33, { level: 0.22, seconds: 1.4 });
+  return {
+    get mood() { return conductor.mood; },
+    /** @param ready can this be given light now? */
+    update({ state, happened, ready }) {
+      const now = conductor.step(context.currentTime, { state, happened, ready });
+      music.follow({ chord: now.chord, levels: now.pads }, 0.8);
+      now.play.forEach(play);
+      if (song) glide(song.output.gain, now.voice.level, 0.4);
+
+      const { ship, weather } = state;
+      const light = clamp(state.light / capacityOf(state));
+      const speed = clamp((ship.speed ?? 0) / 130);
+      const awake = state.phase === 'dormant' ? 0 : 1;
+      const burst = clamp(ship.burst * 3);
+      const turn = clamp(Math.hypot(ship.yawRate, ship.pitchRate) / 1.4);
+      const fade = state.echo ? 0.25 : 1; // the past has the stage
+      glide(around.push.gain.gain, awake * fade * (0.1 * ship.thrust + 0.2 * burst));
+      glide(around.push.filter.frequency, 110 + 240 * speed + 320 * burst);
+      glide(around.air.gain.gain, awake * fade * (0.03 * speed ** 1.4 + 0.03 * ship.brake * Math.min(1, 3 * speed)));
+      glide(around.air.filter.frequency, 900 + 1100 * speed);
+      glide(around.leaves.gain.gain, awake * fade * (0.5 + 0.5 * Math.sin(state.time * 23) * Math.sin(state.time * 14.2)) * (0.018 * turn * (0.3 + speed) + 0.05 * ship.brake * Math.min(1, 3 * speed)), 0.03);
+      wood.forEach(({ source, gain }, i) => {
+        glide(source.detune, 100 * (7 * speed + 5 * burst) + 6 * i, 0.3);
+        glide(gain.gain, awake * fade * (0.02 + 0.05 * ship.thrust * (0.4 + 0.6 * speed)) * [1, 0.5][i] * (0.4 + 0.6 * light), 0.2);
+      });
+      const gust = 0.5 + 0.5 * Math.sin(state.time * 0.7) * Math.sin(state.time * 0.43 + 1);
+      glide(around.wind.gain.gain, 0.2 * weather.storm * (0.55 + 0.45 * gust) * fade, 0.4);
+      glide(around.wind.filter.frequency, 280 + 420 * gust, 0.4);
+      glide(around.whistle.gain.gain, 0.1 * weather.storm * gust ** 2 * fade, 0.3);
+      glide(around.whistle.filter.frequency, 640 + 520 * gust, 0.5);
+      glide(around.fire.gain.gain, state.phase === 'dark' || state.phase === 'end' ? 0 : state.phase === 'blaze' ? 0.8 * smooth(T.star.blaze, T.star.song - 1, state.since) + 0.12 : 0.26 * weather.heat, state.phase === 'dark' ? 1.2 : 0.4);
+      glide(around.fire.filter.frequency, state.phase === 'blaze' ? 2600 : 900 + 900 * weather.heat, 0.5);
+
+      // The gift. It rises as the sleeper fills, so the last of it feels like an arrival, and a
+      // ship with little left gives with a thinner voice.
+      tune(now.chord);
+      const { flow, share } = now;
+      const weight = state.give.target === 'star' ? 1.35 : state.give.target || state.give.bud ? 1 : 0.45;
+      const level = flow * weight * (0.65 + 0.35 * light);
+      [0.3, 0.04, 0.04, 0.09, 0.07 * share + 0.03, 0.075 * share ** 1.5, 0.05 * share ** 3].forEach((part, i) => glide(gift[i].gain.gain, level * part, flow ? 0.1 : 0.22));
+      glide(warmth.frequency, 240 + 760 * flow + 1500 * share * flow, 0.12);
+      gift.forEach(({ source }, i) => glide(source.detune, i > 3 ? 5 * Math.sin(state.time * (3 + i)) * flow : 0, 0.05));
+
+      const room = 1 - light;
+      glide(filling.gain, state.phase === 'fly' && state.shine > 0 && room > 0.005 && !state.echo ? 0.045 * Math.min(1, state.shine / 20) * (0.5 + 0.5 * smooth(0, 0.3, room)) : 0, 0.4);
+      flows.forEach(({ source }) => glide(source.detune, 30 * light, 0.3));
     },
-    rest: ({ first }) => first && [57, 64, 69].forEach((note, i) => chime(note, { at: 0.16 * i, level: 0.09, seconds: 4 })),
-    choose: () => chime(76, { level: 0.05, seconds: 1.2 }),
-    full: () => [69, 73, 81].forEach((note, i) => chime(note, { at: 0.12 * i, level: 0.08, seconds: 4 })),
-    // The song starts over, alone, as the ship comes in out of the past.
-    echo: ({ id }) => {
-      if (!LOST.some((one) => one.id === id)) return; // the garden never learned the song
-      rush({ hz: 1500, to: 200, seconds: T.echo.lead + 0.6, level: 0.2, q: 1.4 });
-      humming?.gain.setTargetAtTime(0, context.currentTime, 0.25);
-      nextHum = context.currentTime + T.echo.lead + 1.4;
-    },
-    cue: ({ cue, ...details }) => CUES[cue]?.(details),
-    // Its last spark crosses over, and arrives as the new part begins to grow.
-    spark: () => [61, 64, 69, 73, 76, 81].forEach((note, i) => chime(note, { at: 0.5 + 0.4 * i, level: 0.08, seconds: 3.5 })),
-    echoed: () => { nextHum = context.currentTime + HUM_REST; },
-    phase: ({ phase }) => { if (phase === 'blaze') { rush({ hz: 60, to: 900, seconds: 3.4, level: 0.9 }); humming?.gain.setTargetAtTime(0, context.currentTime, 0.4); nextHum = context.currentTime + T.star.song; } },
-    passed: () => [61, 64, 69, 76, 81].forEach((note, i) => chime(note, { at: 0.22 * i, level: 0.09, seconds: 4 })),
-    still: () => chime(33, { level: 0.14, seconds: 6 }),
-    grow: ({ big }) => (big ? [47, 54, 59, 66, 71, 78] : [57, 64, 69]).forEach((note, i) => chime(note, { at: (big ? 0.42 : 0.15) * i, level: 0.11, seconds: 5 })),
-    dormant: () => [57, 52, 45, 40].forEach((note, i) => chime(note, { at: 0.5 * i, level: 0.1, seconds: 4 })),
-    called: () => chime([73, 76, 78, 81, 85, 88][Math.floor(Math.random() * 6)], { level: 0.045, seconds: 2.4 }),
-    revealed: () => [71, 78].forEach((note, i) => chime(note, { at: 0.3 + 0.2 * i, level: 0.07, seconds: 4 })),
   };
+}
+
+export function createSound(settings) {
+  let samples = null;
+  let context = null;
+  let mixer = null;
+  let player = null;
+  let held = false; // the game is paused
+  let sleeping = 0;
 
   return {
     get running() { return context?.state === 'running'; },
+    get mood() { return player?.mood ?? null; },
+    /** Works out the instruments. Call it while loading, so the first key press doesn't have to wait. */
+    prepare() { samples ??= makeSamples(); },
     /** Only works inside a click or a key press. */
     start() {
-      if (pausedByUs) return;
+      if (held) return;
       try {
-        if (!context) build();
+        if (!context) {
+          this.prepare();
+          context = new AudioContext({ latencyHint: 'interactive' });
+          mixer = createMixer(context);
+          mixer.setVolumes(settings.all(), 1.5);
+          player = createPlayer(context, mixer, samples);
+          samples = null; // the instruments have their own copies
+        }
         if (context.state !== 'running') context.resume().catch(() => {});
       } catch (error) {
         console.error('Sound is not available.', error);
       }
     },
+    /** Fades out and stops, or comes back. */
     pause(on) {
-      pausedByUs = on;
+      held = on;
       if (!context) return;
-      (on ? context.suspend() : context.resume()).catch(() => {});
-    },
-    setVolumes() { mixer?.setVolumes(settings.all()); },
-    get mood() { return mood; },
-    update({ state, dt, happened }) {
-      if (context?.state !== 'running') return;
-      for (const { type, ...details } of happened) ANSWERS[type]?.(details);
-      const now = moodOf(state);
-      moodSince += dt;
-      if (now !== mood) { mood = now; moodSince = 0; }
-      const chords = CHORDS[mood];
-      const quiet = state.rest.at ? smooth(T.rest.quietAfter, T.rest.quietAfter + T.rest.quietOver, state.rest.seconds) : 0;
-      const light = state.light / capacityOf(state);
-      const flow = state.give.on ? state.give.flow : 0;
-      music.follow({
-        chord: chords[Math.floor(moodSince / CHORD_SECONDS) % chords.length],
-        levels: levelsOf({ grown: state.grown, phase: state.phase, mood, light, flow, quiet, since: state.since }),
-      }, 0.8);
-
-      const { ship, weather } = state;
-      const speed = clamp((ship.speed ?? 0) / 130);
-      const awake = state.phase === 'dormant' ? 0 : 1;
-      glide(parts.push.gain.gain, awake * (0.16 * ship.thrust + 0.3 * clamp(ship.burst * 3)));
-      glide(parts.push.filter.frequency, 120 + 260 * speed + 300 * clamp(ship.burst * 3));
-      glide(parts.air.gain.gain, awake * (0.028 * speed ** 1.4 + 0.05 * ship.brake * Math.min(1, 3 * speed)));
-      glide(parts.wind.gain.gain, 0.24 * weather.storm + 0.1 * weather.heat, 0.4);
-      glide(parts.wind.filter.frequency, 330 + 260 * Math.sin(state.time * 0.7) * weather.storm, 0.4);
-      // The gift: it rises as the sleeper fills, so the last of it feels like an arrival.
-      const target = state.give.target;
-      const share = target ? state.things[target].given / T.things[THINGS.find(({ id }) => id === target).kind].needs : state.give.bud ? state.buds[state.give.bud] / T.growth.cost : 0;
-      parts.give.forEach(({ gain }, i) => glide(gain.gain, flow * [0.05, 0.05, 0.075, 0.05 * share + 0.01, 0.17][i], flow ? 0.1 : 0.16));
-      glide(parts.warmth.frequency, 220 + 700 * flow + 1100 * share * flow);
-      parts.give.forEach(({ source }, i) => glide(source.detune, 40 * share + (i === 1 ? 6 : 0), 0.3));
-      // The heartbeat comes up as the light runs low.
-      const low = state.phase === 'fly' ? 1 - smooth(0.05, T.light.low, light) : 0;
-      const beat = Math.max(0, Math.sin(state.time * 5.2)) ** 14 + 0.6 * Math.max(0, Math.sin(state.time * 5.2 - 1.05)) ** 14;
-      glide(parts.heart.gain.gain, 0.5 * low * beat, 0.02);
-
-      if (context.currentTime > nextHum && state.phase === 'blaze' && state.since > T.star.song - 0.5 && state.since < T.star.song + 3) nextHum = context.currentTime + hum(1.7) + HUM_REST;
-      if (context.currentTime > nextHum && ['fly'].includes(state.phase) && !state.growing) {
-        const near = Math.min(...LOST.map(({ position }) => Math.hypot(position.x - ship.position.x, position.y - ship.position.y, position.z - ship.position.z)));
-        const sings = LOST.some(({ id }) => id === state.echo?.id);
-        if (sings || (near < 330 && !state.echo)) nextHum = context.currentTime + hum(sings ? 1 : 0.75 * (1 - smooth(120, 330, near)) + 0.05) + HUM_REST;
+      clearTimeout(sleeping);
+      if (on) {
+        mixer.setVolumes({ ...settings.all(), muted: true }, 0.09);
+        sleeping = setTimeout(() => context.suspend().catch(() => {}), document.hidden ? 0 : 450);
+      } else {
+        context.resume().catch(() => {});
+        mixer.setVolumes(settings.all(), 0.25);
       }
     },
+    setVolumes() { if (!held) mixer?.setVolumes(settings.all()); },
+    update(frame) { if (context?.state === 'running' && !held) player.update(frame); },
   };
 }

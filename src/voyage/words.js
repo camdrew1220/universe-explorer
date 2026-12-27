@@ -3,7 +3,9 @@
 
 import { LESSONS, LINES, PARTS_DO, RESTING } from './story.js';
 
-const LINE_SECONDS = { fadeIn: 2.6, hold: 5.2, more: 2.2, fadeOut: 3.4 };
+// Seconds: a word takes `word` to come up and starts `each` after the one before it, as if somebody
+// spoke it. Then the whole line stays, and goes the way it came.
+const LINE_SECONDS = { word: 1.7, each: 0.24, breath: 0.7, hold: 4.6, leave: 1.9, leaveEach: 0.1 };
 
 export function createWords(root) {
   const poem = document.createElement('p');
@@ -77,16 +79,30 @@ export function createWords(root) {
       if (!line && lines.length && !quiet) {
         const id = lines.shift();
         const text = LINES[id];
-        poem.replaceChildren(...text.map((part) => { const span = document.createElement('span'); span.textContent = part; return span; }));
-        line = { id, age: 0, seconds: LINE_SECONDS.hold + LINE_SECONDS.more * (text.length - 1) };
+        const words = [];
+        let from = 0;
+        poem.replaceChildren(...text.map((part, i) => {
+          const row = document.createElement('span');
+          if (i) from += LINE_SECONDS.breath;
+          part.split(' ').forEach((word, k) => {
+            const node = document.createElement('i');
+            node.textContent = word;
+            row.append(...(k ? [' ', node] : [node]));
+            words.push({ node, from });
+            from += LINE_SECONDS.each;
+          });
+          return row;
+        }));
+        line = { id, age: 0, words, leaves: from + LINE_SECONDS.word + LINE_SECONDS.hold };
       }
       if (line) {
         line.age += dt;
-        const { fadeIn, fadeOut } = LINE_SECONDS;
-        const parts = [...poem.children];
-        const out = ease((line.age - fadeIn - line.seconds) / fadeOut);
-        parts.forEach((part, i) => { part.style.opacity = (ease((line.age - i * 1.6) / fadeIn) * (1 - out)).toFixed(3); });
-        if (out >= 1) { line = null; poem.replaceChildren(); }
+        let gone = 0;
+        line.words.forEach(({ node, from }, i) => {
+          gone = ease((line.age - line.leaves - i * LINE_SECONDS.leaveEach) / LINE_SECONDS.leave);
+          node.style.opacity = (ease((line.age - from) / LINE_SECONDS.word) * (1 - gone)).toFixed(3);
+        });
+        if (gone >= 1) { line = null; poem.replaceChildren(); }
       }
       // A lesson waits for the poem, and stays until the key has been used.
       if (!teaching && lessons.length && !line && !lines.length && !quiet) {
