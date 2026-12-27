@@ -72,7 +72,10 @@ try {
     // Sound begins with the first key, M mutes, and Esc opens a menu that stops everything.
     await page.evaluate(() => voyage.loop.start());
     await page.keyboard.down('KeyW');
-    await page.waitForFunction(() => voyage.state.phase === 'fly', null, { timeout: 60000 });
+    await page.waitForFunction(() => voyage.state.time > 0.3, null, { timeout: 30000 });
+    // Without a graphics card the shell is slow to draw, so most of the push is not drawn.
+    await page.evaluate(() => { for (let i = 0; i < 600 && voyage.state.phase !== 'fly'; i++) voyage.step(1 / 30, false); });
+    assert.equal(await page.evaluate(() => voyage.state.phase), 'fly');
     await page.keyboard.up('KeyW');
     assert.ok(await page.evaluate(() => voyage.sound.running));
     await page.keyboard.press('m');

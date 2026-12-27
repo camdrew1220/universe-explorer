@@ -135,7 +135,7 @@ function arches(uniforms) {
         gl_FragColor = vec4(c * uPower * (0.35 + 0.65 * flow), 1.0);
       }`,
   }));
-  mesh.renderOrder = 5;
+  mesh.renderOrder = -4;
   return mesh;
 }
 
@@ -150,7 +150,7 @@ export function createStar() {
   const ball = new THREE.Mesh(surface, new THREE.ShaderMaterial({ uniforms, vertexShader: SURFACE_VERTEX, fragmentShader: SURFACE }));
   // The same fire once more, thin enough to look into, over a bright inside and the ship.
   const shell = new THREE.Mesh(surface, new THREE.ShaderMaterial({ uniforms, vertexShader: SURFACE_VERTEX, fragmentShader: SURFACE, transparent: true, depthWrite: false }));
-  shell.renderOrder = 6;
+  shell.renderOrder = -3;
   const bright = { value: 0 };
   const inside = new THREE.Mesh(new THREE.SphereGeometry(R * 0.96, 64, 44), new THREE.ShaderMaterial({
     side: THREE.BackSide, uniforms: { uTime: SHARED.uTime, uBright: bright, uColor: uniforms.uColor },
@@ -203,13 +203,13 @@ export function createStar() {
       }`,
   }));
   crown.frustumCulled = false;
-  crown.renderOrder = 5;
+  crown.renderOrder = -4;
   const halo = glowSprite(BLOSSOMS.star, R * 2.6);
 
   // Embers that come loose and drift away.
   const COUNT = 260;
   const embers = glowPoints({ count: COUNT, sizeMin: 1.5 });
-  embers.points.renderOrder = 7;
+  embers.points.renderOrder = -2;
   const random = createRandom(66);
   const list = Array.from({ length: COUNT }, () => {
     const d = new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).normalize();

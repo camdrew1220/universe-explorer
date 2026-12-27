@@ -15,15 +15,12 @@ import { clamp, createRandom, smooth, toward } from '../rules/math.js';
 import { flowerGeometry, hullGeometry, placeWindow, rockGeometry, tubeGeometry, windowGeometry } from './shapes.js';
 import { glowPoints, glowRay, glowSprite, petalMaterial, SHARED, solid } from './materials.js';
 import { createLostShip, createRingIce } from './lost.js';
+import { createArch, WIDE } from './places/arches.js';
+import { glassMaterial } from './places/glass.js';
+import { iceGeometry, iceMaterial } from './places/ice.js';
 
-/** What each place's arches are made of, and the light in them. */
-const ARCHES = {
-  husk: { tint: [0.24, 0.17, 0.12], rim: [0.3, 0.16, 0.08], rough: 0.9, light: [1, 0.62, 0.28], lumps: 0.35 },
-  ring: { tint: [0.62, 0.74, 0.86], rim: [0.28, 0.4, 0.55], rough: 0.25, light: [1, 0.76, 0.42], lumps: 0.6 },
-  storm: { tint: [0.42, 0.36, 0.46], rim: [0.3, 0.2, 0.5], rough: 0.8, light: [1, 0.66, 0.44], lumps: 0.8 },
-  moon: { tint: [0.03, 0.035, 0.045], rim: [0.14, 0.24, 0.26], rough: 0.12, light: [1, 0.7, 0.4], lumps: 0.7 },
-  star: { tint: [0.2, 0.09, 0.06], rim: [0.6, 0.18, 0.07], rough: 0.7, light: [1, 0.6, 0.3], lumps: 0.5 },
-};
+/** The light in the arch of each place. */
+const ARCH_LIGHT = { husk: [1, 0.62, 0.28], ring: [1, 0.76, 0.42], storm: [1, 0.66, 0.44], moon: [1, 0.7, 0.4], star: [1, 0.6, 0.3] };
 
 function flower(rgb, size, layers = 2) {
   const material = petalMaterial();
@@ -38,26 +35,12 @@ function flower(rgb, size, layers = 2) {
 }
 
 function shelter(entry, i) {
-  const look = ARCHES[entry.place];
+  const rgb = ARCH_LIGHT[entry.place];
   const random = createRandom(200 + i);
   const object = new THREE.Group();
   const arch = new THREE.Group();
-  const stone = solid({ tint: look.tint, rough: look.rough, rim: look.rim, flat: true });
-  // An arch of piled pieces, thicker at its feet, that never quite touches itself.
-  const WIDE = 33;
-  const pieces = 44;
-  const rocks = new THREE.InstancedMesh(rockGeometry(3 + i, 1, look.lumps), stone, pieces);
-  const matrix = new THREE.Matrix4();
-  for (let k = 0; k < pieces; k++) {
-    const a = -0.42 + ((Math.PI + 0.84) * (k + 0.5)) / pieces;
-    const foot = 1 - Math.sin(clamp(a, 0, Math.PI));
-    const wide = 2.6 + 4.2 * foot ** 1.5 + 1.4 * random();
-    const r = WIDE + (random() - 0.5) * 3;
-    matrix.compose(new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r * 1.08 - 4, (random() - 0.5) * 4),
-      new THREE.Quaternion().setFromEuler(new THREE.Euler(random() * 6, random() * 6, random() * 6)), new THREE.Vector3(wide, wide * (0.8 + 0.6 * random()), wide));
-    rocks.setMatrixAt(k, matrix);
-  }
-  arch.add(rocks);
+  const built = createArch(entry.place, i);
+  arch.add(built.object);
   // Lamps along the inside of the arch, and one great blossom at the top.
   const LAMPS = 26;
   const lamps = glowPoints({ count: LAMPS, sizeMin: 1.5 });
@@ -65,10 +48,10 @@ function shelter(entry, i) {
     const a = 0.06 + ((Math.PI - 0.12) * k) / (LAMPS - 1);
     return { x: Math.cos(a) * (WIDE - 5), y: Math.sin(a) * (WIDE - 5) * 1.08 - 4, z: (random() - 0.5) * 7, phase: random() * 6, order: Math.abs(a - Math.PI / 2) / (Math.PI / 2) };
   });
-  const key = flower(look.light, 6.5);
+  const key = flower(rgb, 6.5);
   key.mesh.position.set(0, WIDE * 1.08 - 9, 0);
   key.mesh.rotation.x = Math.PI / 2;
-  const glow = glowSprite(look.light, 62);
+  const glow = glowSprite(rgb, 62);
   glow.position.set(0, 12, 0);
   arch.add(lamps.points, key.mesh);
   arch.rotation.y = FACES[entry.id];
@@ -78,7 +61,7 @@ function shelter(entry, i) {
     object,
     beatIn: arch,
     beatAt: key.mesh.position,
-    rgb: look.light,
+    rgb,
     get light() { return shine; },
     lampAt: new THREE.Vector3(entry.position.x, entry.position.y + 20, entry.position.z),
     update({ now, share, answer, dt, state }) {
@@ -89,9 +72,10 @@ function shelter(entry, i) {
       const lit = shine + 0.14 * answer * (0.6 + 0.4 * Math.sin(time * 2.4));
       spots.forEach((spot, k) => {
         const on = smooth(spot.order - 0.25, spot.order + 0.1, shine * 1.3) * (0.8 + 0.2 * Math.sin(time * 1.3 + spot.phase)) + 0.05 * lit;
-        lamps.set(k, spot.x, spot.y, spot.z, look.light[0] * on * 2.2, look.light[1] * on * 2.2, look.light[2] * on * 2.2, 3.2);
+        lamps.set(k, spot.x, spot.y, spot.z, rgb[0] * on * 2.2, rgb[1] * on * 2.2, rgb[2] * on * 2.2, 3.2);
       });
       lamps.done();
+      built.glow(shine);
       key.set(0.03 + 1.5 * lit, 0.1 + 0.9 * clamp(shine));
       glow.material.uniforms.uPower.value = 0.1 * lit;
     },
@@ -103,14 +87,16 @@ function blossom(entry, i) {
   const object = new THREE.Group();
   const bloom = flower(rgb, 15, 3);
   bloom.mesh.rotation.set(-1.1, i, 0);
-  const ice = new THREE.Mesh(rockGeometry(i + 5, 2, 0.35), new THREE.MeshStandardMaterial({
-    color: 0x6fb4ff, emissive: new THREE.Color(...rgb).multiplyScalar(0.16), roughness: 0.12, transparent: true, opacity: 0.34, depthWrite: false, flatShading: true,
-  }));
-  ice.scale.set(16, 17, 16);
-  const shards = new THREE.InstancedMesh(rockGeometry(i + 40, 0, 0.5), solid({ tint: [0.6, 0.74, 0.9], rough: 0.2, rim: [0.2, 0.3, 0.45], flat: true }), 22);
+  // Clear ice, so that what is frozen in it can be seen from every side, and light in the ice itself.
+  const casing = iceMaterial({ transparent: true, clear: 0.68, scale: 0.075, glow: rgb });
+  const ice = new THREE.Mesh(iceGeometry(i + 5, 5, 15), casing);
+  ice.scale.set(18, 21, 18);
+  ice.rotation.set(i, i * 2, 0.4);
+  ice.renderOrder = 2;
+  const shards = new THREE.InstancedMesh(iceGeometry(i + 40, 1, 9), iceMaterial({ scale: 0.2, glow: rgb.map((c) => c * 0.25) }), 34);
   shards.frustumCulled = false;
   const random = createRandom(i + 900);
-  const pieces = Array.from({ length: 22 }, () => ({
+  const pieces = Array.from({ length: 34 }, () => ({
     way: new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).normalize(), size: 0.7 + 2.2 * random(), spin: random() * 4, speed: 5 + 12 * random(),
   }));
   const glow = glowSprite(rgb, 42);
@@ -132,7 +118,8 @@ function blossom(entry, i) {
       const asleep = now.awake ? 0 : 0.45 + 0.35 * Math.sin(time * 2.4 + entry.position.x);
       bloom.set(0.03 + 1.25 * lit + asleep, 0.3 + 0.7 * shine);
       ice.visible = !now.awake;
-      ice.material.opacity = 0.36 * (1 - 0.5 * share);
+      casing.userData.uniforms.uInner.value.setRGB(...rgb).multiplyScalar(0.1 + 0.3 * asleep + 0.5 * share + 0.3 * lit);
+      casing.userData.uniforms.uThick.value = 1 - 0.45 * share;
       shards.visible = now.awake && now.since < 14;
       if (shards.visible) {
         const t = now.since;
@@ -154,9 +141,9 @@ function lamp(entry, i) {
   const random = createRandom(i + 70);
   const rgb = [1, 0.74, 0.42];
   const object = new THREE.Group();
-  const stone = solid({ tint: [0.07, 0.08, 0.1], rough: 0.2, rim: [0.1, 0.17, 0.19], flat: true });
+  const stone = glassMaterial({ scale: 0.05, waves: 0.06, rim: [0.07, 0.13, 0.15], flat: true });
   for (let k = 0; k < 4; k++) {
-    const rock = new THREE.Mesh(rockGeometry(i * 4 + k, 1, 0.5), stone);
+    const rock = new THREE.Mesh(iceGeometry(i * 4 + k + 20, 4, 15), stone);
     rock.position.set((random() - 0.5) * 22, -9 + random() * 8, (random() - 0.5) * 22);
     rock.scale.set(7 + 6 * random(), 9 + 11 * random(), 7 + 6 * random());
     object.add(rock);
@@ -179,7 +166,7 @@ function lamp(entry, i) {
       const time = SHARED.uTime.value;
       spots.forEach((spot, k) => {
         const on = smooth(spot.at * 0.9, spot.at * 0.9 + 0.12, shine) * (0.75 + 0.25 * Math.sin(time * 1.9 + spot.phase)) + (spot.at < 0.06 ? 0.12 * answer : 0);
-        lights.set(k, spot.x, spot.y, spot.z, rgb[0] * on * 2, rgb[1] * on * 2, rgb[2] * on * 2, 1.7);
+        lights.set(k, spot.x, spot.y, spot.z, rgb[0] * on * 3.4, rgb[1] * on * 3.4, rgb[2] * on * 3.4, 2.5);
       });
       lights.done();
     },
