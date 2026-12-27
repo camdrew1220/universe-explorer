@@ -46,7 +46,7 @@ export function createDrift() {
   const stones = scatter();
   const material = stoneMaterial({ tint: [0.12, 0.105, 0.13], pale: [0.3, 0.26, 0.3], rim: [0.05, 0.018, 0.02], scale: 0.16, smooth: true });
   const most = Math.ceil(stones.length / SHAPES);
-  const meshes = Array.from({ length: SHAPES }, (_, i) => new THREE.InstancedMesh(cragGeometry(i + 21, 72), material, most));
+  const meshes = Array.from({ length: SHAPES }, (_, i) => new THREE.InstancedMesh(cragGeometry(i + 21, 48), material, most));
   const object = new THREE.Group();
   object.add(...meshes);
   for (const mesh of meshes) mesh.frustumCulled = false;
@@ -55,14 +55,18 @@ export function createDrift() {
   const away = new THREE.Vector3();
   const turn = new THREE.Quaternion();
   const size = new THREE.Vector3();
-  let left = 1; // the last look back is at the worlds alone
+  let left = 1; // how much of them is left
   return {
     object,
     update({ state, camera, reducedMotion, dt }, time) {
-      left = Math.max(0, Math.min(1, left + (state.phase === 'dark' || state.phase === 'end' ? -dt / 6 : dt)));
       const ship = state.ship.position;
+      // None in the last look back, which is at the worlds alone. And none while I am down among the storm's
+      // clouds: they are hardly seen from there, where every millisecond counts.
+      const inStorm = Math.hypot(ship.x - STORM.center.x, ship.y - STORM.center.y, ship.z - STORM.center.z) < STORM.radius + 230;
+      const ended = state.phase === 'dark' || state.phase === 'end';
+      left = Math.max(0, Math.min(1, left + (ended ? -dt / 6 : inStorm ? -dt / 2 : dt / 2)));
       const counts = meshes.map(() => 0);
-      stones.forEach((stone, i) => {
+      if (left > 0) stones.forEach((stone, i) => {
         const far = stone.base.distanceTo(camera.position);
         if (far > DRAWN_WITHIN) return;
         at.copy(stone.base);

@@ -31,7 +31,7 @@ function half(front, uniforms) {
       }`,
     fragmentShader: `${GRAIN}
       varying vec3 vRay, vEye; uniform float uTime, uLight, uRays, uGather; uniform vec3 uColor;
-      const int STEPS = ${front ? 6 : 26};
+      const int STEPS = ${front ? 6 : 20};
       void main() {
         vec3 rd = normalize(vRay);
         float middle = -dot(vEye, rd);
