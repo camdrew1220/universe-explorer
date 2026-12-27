@@ -139,7 +139,7 @@ export const HOMES = Object.freeze([-64, -32, 0, 32, 64].map((degrees, i) => sub
 
 /** Around the black hole: rings of torn light, each with one opening that goes around. `wide`: half its angle. */
 export const GATES = Object.freeze([
-  { radius: 880, wide: 0.3, seconds: 104, from: 0.5, tilt: 0.16 }, { radius: 670, wide: 0.33, seconds: 76, from: 2.4, tilt: -0.2 }, { radius: 485, wide: 0.37, seconds: 54, from: 4.2, tilt: 0.24 },
+  { radius: 880, wide: 0.3, seconds: 150, from: 0.5, tilt: 0.16 }, { radius: 670, wide: 0.33, seconds: 125, from: 2.4, tilt: -0.2 }, { radius: 485, wide: 0.37, seconds: 95, from: 4.2, tilt: 0.24 },
 ].map(Object.freeze));
 /** The way from the black hole to the middle of an opening. */
 export function gateWay(k, time) {
