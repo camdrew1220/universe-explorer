@@ -18,6 +18,7 @@ import { createShipView } from './ship.js';
 import { createSky } from './sky.js';
 import { createThings } from './things.js';
 import { createWorlds } from './worlds.js';
+import { bakeBark } from './grown/bark.js';
 import { makeGrain } from './places/grain.js';
 import { SOLID_LAYER } from './places/storm.js';
 
@@ -58,6 +59,7 @@ export function createVoyageView(canvas, settings, events) {
   const size = { width: 0, height: 0, pixelRatio: 0 };
   let target = null;
 
+  bakeBark(renderer);
   const scene = new THREE.Scene();
   const rig = createCamera();
   const { camera } = rig;
@@ -68,9 +70,22 @@ export function createVoyageView(canvas, settings, events) {
   const effects = createEffects();
   const dustAndBolts = createAir();
   const memories = createMemories();
-  scene.add(sky.group, sky.gleam, worlds.group, things.group, ship.root, effects.group, dustAndBolts.group, memories.group, worlds.worlds.storm.over);
+  scene.add(sky.group, sky.gleam, worlds.group, things.group, ship.root, ship.trails, effects.group, dustAndBolts.group, memories.group, worlds.worlds.storm.over);
   // What stands in the storm must be able to hide its clouds.
-  for (const group of [things.group, memories.group]) group.traverse((one) => { if (one.isMesh && one.material.isMeshStandardMaterial && !one.material.transparent) one.layers.enable(SOLID_LAYER); });
+  for (const group of [things.group, memories.group]) {
+    const solids = [];
+    group.traverse((one) => { if (one.isMesh && (one.material.userData.far || (one.material.isMeshStandardMaterial && !one.material.transparent))) solids.push(one); });
+    for (const one of solids) {
+      const { far } = one.material.userData;
+      if (!far) one.layers.enable(SOLID_LAYER);
+      else if (!one.isInstancedMesh) { // it takes its shape on the graphics card, so it needs a twin that does too
+        const twin = new THREE.Mesh(one.geometry, far());
+        twin.frustumCulled = false;
+        twin.layers.set(SOLID_LAYER);
+        one.add(twin);
+      }
+    }
+  }
 
   const air = new THREE.HemisphereLight(0xffffff, 0x222222, 1);
   const sun = new THREE.DirectionalLight(0xff6a3a, 0.5);
@@ -198,12 +213,13 @@ export function createVoyageView(canvas, settings, events) {
         if (event.type === 'burst') rig.shake(0.3);
       }
       const chosen = state.rest.at && !state.growing && state.phase === 'fly' ? state.rest.buds?.[state.rest.choice] ?? null : state.growing?.part ?? null;
-      ship.update({ state, dt, reducedMotion, size: shipSize, chosen, full: happened.some(({ type }) => type === 'full') });
+      ship.update({ state, dt, reducedMotion, size: shipSize, chosen, full: happened.some(({ type }) => type === 'full'), events: happened, tone });
       ship.root.updateMatrixWorld();
       memories.update({ state, dt, events: happened, shipView: ship, reducedMotion });
       const { stage } = memories;
       rig.update({ state, dt, size: ship.shown.size, reducedMotion, aspect: size.width / size.height, stage });
       ship.root.visible = !stage.on && !this.spy;
+      if (!ship.root.visible) ship.trails.visible = false;
       if (this.spy) rig.from(this.spy, size.width / size.height);
 
       const frame = { state, dt, events: happened, camera, shipView: ship, reducedMotion, tone, finished, staged: stage.id === 'storm-lost', gloom: stage.id === 'storm-lost' ? 1 : smooth(0.4, 1, worlds.worlds.star.look.uOut.value) };
@@ -229,11 +245,11 @@ export function createVoyageView(canvas, settings, events) {
         sun.color.setRGB(1, 0.78, 0.52);
         sun.intensity = 3.2 * stage.sun.power;
       }
-      air.intensity *= 1 + 2.5 * blazing;
+      air.intensity *= 1 + 0.8 * blazing; // so that my ship stays dark against it
 
       const vigor = smooth(0, T.light.low * 1.2, ship.shown.light);
       mine.position.copy(ship.root.position); // inside the hull, so it lights the world and not the ship itself
-      mine.intensity = (14 + 95 * state.light / 100) * (0.2 + 0.8 * vigor) * (1 + 1.6 * effects.flow) * (state.phase === 'husk' ? 0.22 : 1) * (1 + 5 * state.weather.dark);
+      mine.intensity = (14 + 95 * state.light / 100) * (0.2 + 0.8 * vigor) * (1 + 1.1 * effects.flow + 1.3 * ship.shown.beat) * (state.phase === 'husk' ? 0.22 : 1) * (1 + 5 * state.weather.dark);
       const place = worlds.worlds[stage.on ? stage.id.split('-')[0] : state.inPlace];
       if (place) shine.position.copy(place.center).sub(ship.root.position).normalize().multiplyScalar(100).add(ship.root.position);
       shine.target.position.copy(ship.root.position);
@@ -248,7 +264,7 @@ export function createVoyageView(canvas, settings, events) {
         mine.color.set(0xffc079);
         mine.intensity *= 1 - 0.8 * stage.hush;
       }
-      air.intensity *= 1 - 0.6 * stage.hush;
+      air.intensity *= (1 - 0.6 * stage.hush) * (1 - 0.3 * effects.flow); // while I give, the rest of the world steps back
       setLamps(state, dt);
 
       const { fade, drift, wake } = T.dormant;

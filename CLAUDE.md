@@ -37,7 +37,8 @@ A true-to-scale 3D space explorer: the solar system, the Milky Way and the galax
 - `node tools/imagined/tear-galaxies.mjs` — rebuilds `assets/imagined/tempest.bin`, the collision of the Tempest (10 s; rarely needed)
 - `python3 tools/galaxies/bake-maps.py <folder> andromeda|cigar|...` — rebuilds `assets/galaxies/` from WISE, GALEX, Gaia, Hubble, Webb and Pan-STARRS (rarely needed)
 - `node tools/galaxies/portraits.mjs [id ...]` — takes the small pictures of the galaxies as seen from Earth again
-- `node tools/voyage.mjs [at=ring] [order=ring,storm,moon] [quality=low] <seconds or event ...>` — pictures of Voyage while it plays itself: `12`, `wake:ring-lost+6`, `phase:blaze+3` (`OUT=folder`)
+- `node tools/voyage.mjs [at=ring] [order=ring,storm,moon] [quality=low] <seconds or event ...>` — pictures of Voyage while it plays itself: `12`, `wake:ring-lost+6`, `phase:blaze+3`; `fine=50` for smooth ribbons of light (`OUT=folder`)
+- `node tools/voyage-ship.mjs [at=star] ['3,2,1,0@150,20,2+give' ...]` — my ship in Voyage from any side at any growth: roots, leaves, shield, blossoms @ degrees around, above, ship lengths away; `+light=0.2`, `+give`, `+thrust`, `+storm`
 - `node tools/voyage-play.mjs [ring,storm,moon | star]` — real browser: Voyage's menu, saving and leaving, or the whole chapter played with real keys (about 10 s)
 - `node tools/voyage-sound.mjs [file.wav] [at=ring] [order=ring,storm,moon] [from=0] [to=600] [only=music|effects]` — records Voyage while it plays itself, and says how loud each kind of moment is (whole chapter 80 s; give a stretch to be quicker)
 - `node tools/shots.mjs [body ...]` — screenshots into `screenshots/` (not committed)
@@ -215,6 +216,10 @@ A separate story game. **Read `VOYAGE.md` first**: story, rules, and clues that 
 **Files.** `tuning.js` has every number that decides how it feels, and nothing else may hold one. `story.js` has the poem's lines, the words that teach keys, the hum and the blossom colors. `rules/` is the game itself (pure, no Three.js or page): `map.js` where everything is, `game.js` the moments, `flight.js`, `weather.js`, `growth.js`, `echoes.js` (the scenes the lost ships remember: who is where, the camera and the sounds; `view/memories.js` draws them) and `path.js` (what comes next: the gleam and `autoplay.js` both follow it). `view/` draws the state, `sound/score.js` has the music as plain numbers (harmony, levels, who plays what in every moment), `sound/conductor.js` turns the state into notes in time, and `sound/answers.js` has the sound of every event and scene cue (all three pure). `sound/index.js` plays them, with instruments made by `samples.js` and the ships' voice in `singer.js`. `index.js` puts them together.
 
 **Adding a sound.** Name the event in `ANSWERS` or the scene's cue in `CUES`, both in `sound/answers.js`; a cue without an entry is silent. Notes there bend to the chord of the moment. Never write a D (see “The song” in `VOYAGE.md`); `tests/voyage/sound.test.js` listens to the whole chapter for one.
+
+**Everything grown** is in `view/grown/`: `tree.js` makes a whole ship from a seed, and the same seed is the same plant, so a wreck and the living ship in its memory match. Growth happens on the graphics card: each part has the level at which it is born and compares it with `uLevel`. `ship.js` is mine, `lost.js` the wrecks and living ships, `gift.js` the braid of light that Give sends, `memories.js` and `garden.js` the scenes from the past, `blaze.js` the inside of the star in its last blaze.
+
+**The storm's clouds** end at what stands in them. A material that makes its shape on the graphics card tells them where it stands with `userData.far` (`farMaterial` in `view/materials.js`).
 
 **How it connects.** `createGame({ save, start })` gives `{ state, step(dt, input), events }`; its top comment has the input. View, sound and words only read `state` and the events of the frame. One unit is one meter, +Y is up, the star lies toward -Z and the dark toward +Z.
 

@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { TUNING as T } from '../tuning.js';
+import { STAR } from '../rules/map.js';
 import { clamp, facing, mix, smooth, toward, turnTo } from '../rules/math.js';
 
 export function createCamera() {
@@ -10,6 +11,9 @@ export function createCamera() {
   const now = { yaw: 0, pitch: 0, back: T.camera.back, up: T.camera.up, fov: T.camera.fov, roll: 0, orbit: 0, shake: 0, near: 0 };
   const look = new THREE.Vector3();
   const place = new THREE.Vector3();
+  const star = new THREE.Vector3();
+  const over = new THREE.Vector3();
+  const from = new THREE.Vector3();
   let cut = true;
 
   return {
@@ -74,10 +78,24 @@ export function createCamera() {
       look.y += ahead.y * past + 1.6 * size;
       look.z += ahead.z * past;
 
-      // While a lost ship remembers, the scene has its own camera. Narrow windows stand farther back.
+      // In the last blaze my ship is small and low, and the star stands over it.
+      const watching = state.phase === 'blaze' ? smooth(0.3, 4.5, state.since) : state.phase === 'dark' ? 1 - smooth(1, C.starBack, state.since) : 0;
+      if (watching > 0) {
+        const { x, y, z } = STAR.center;
+        star.set(x, y, z).sub(from.copy(ship.position));
+        const far = star.length();
+        star.divideScalar(far);
+        over.set(0, 1, 0).addScaledVector(star, -star.y).normalize();
+        from.addScaledVector(star, -C.starFar * size).addScaledVector(over, C.starFar * size * C.starLow);
+        camera.position.lerp(from, watching);
+        look.lerp(star.set(x, y, z), watching);
+      }
+
+      const narrow = Math.max(1, 1.5 / aspect);
+      // While a lost ship remembers, the scene has its own camera. Narrow windows stand a little farther back and see wider.
       if (stage.on) {
         look.copy(stage.look);
-        camera.position.copy(stage.eye).sub(look).multiplyScalar(aspect < 1.5 ? 1.5 / aspect : 1).add(look);
+        camera.position.copy(stage.eye).sub(look).multiplyScalar(Math.min(1.25, narrow)).add(look);
       }
       if (stage.watch > 0) {
         look.lerp(stage.look, stage.watch);
@@ -94,8 +112,9 @@ export function createCamera() {
         camera.rotateY(now.shake * C.shake * 0.12 * Math.sin(time * 1.31 + 2));
       }
       // The blaze pushes everything back a little.
-      if (state.phase === 'blaze' && !reducedMotion) now.fov += 4 * dt;
-      camera.fov = stage.on ? 50 : now.fov;
+      if (state.phase === 'blaze' && !reducedMotion) now.fov += 4 * Math.min(dt, 0.1);
+      const wide = (fov, share) => (360 / Math.PI) * Math.atan(Math.tan((fov * Math.PI) / 360) * share);
+      camera.fov = stage.on ? Math.min(95, wide(50, narrow / Math.min(1.25, narrow))) : mix(now.fov, Math.min(92, Math.max(now.fov, wide(56, 1 / aspect))), watching); // all of the star, in narrow windows too
       camera.aspect = aspect;
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();

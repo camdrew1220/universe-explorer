@@ -54,6 +54,7 @@ export async function startVoyage({ canvas, root, boot, params }) {
   let paused = false;
   let time = 0;
   let unsaved = 0;
+  let undrawn = 0; // seconds since the last picture
   let endedAt = null;
   let canStore = true;
   const unseen = []; // events since the last frame drawn
@@ -121,7 +122,9 @@ export async function startVoyage({ canvas, root, boot, params }) {
     bar.update(moving, state, happened.some(({ type }) => type === 'full'));
     sound.update({ state, happened, ready: game.isReady });
     unseen.push(...happened);
-    if (draw) view.render({ state, dt, time, happened: unseen.splice(0), ready: game.isReady, finished: game.isFinished(), shipSize: game.size(), reducedMotion: settings.get('reducedMotion') });
+    undrawn += dt;
+    if (draw) view.render({ state, dt: undrawn, time, happened: unseen.splice(0), ready: game.isReady, finished: game.isFinished(), shipSize: game.size(), reducedMotion: settings.get('reducedMotion') });
+    if (draw) undrawn = 0;
     // The chapter is over: a moment to look, and then the menu.
     if (endedAt !== null && time - endedAt > 14) { endedAt = null; pause(true); }
     voyage.frame?.(dt);
