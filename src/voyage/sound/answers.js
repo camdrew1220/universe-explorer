@@ -82,6 +82,11 @@ export const ANSWERS = {
   glimpse: (_, { tones }) => [hit('bowl', 0.5, 0.75), hit('heart', 0.7), hit('heart', 0.45, 0.92, 0.26), ...row('chime', tuned([69, 73, 81, 85], tones), 0.14, 0.32, 0.1), air(90, 900, T.flare.after, 0.16, 1)],
   flares: ({ near = 1 }) => [air(1900, 160, 4.5, 0.5 * near, 0.7), hit('bowl', 0.6 * near, 0.6), hit('thud', 0.6 * near, 0.6)],
   // Chapter 2: what there is to do before each scene
+  caught: (_, { tones }) => [air(180, 1900, 1.5, 0.26, 0.9), ...row('harp', tuned([57, 64, 69, 73, 76], tones), 0.07, 0.36), ...row('chime', tuned([81, 88], tones), 0.12, 0.18, 0.2)],
+  fell: () => [air(1300, 140, 1.8, 0.17, 0.9), note('bass', 45, 0, 0.3)],
+  leaps: ({ i = 0 }, { tones }) => [hit('creak', 0.2, 1.7), ...row('bell', tuned([[69, 76, 73, 81], [71, 78, 76, 83], [73, 81, 78, 85], [76, 83, 81, 88], [78, 85, 81, 90]][i % 5], tones), 0.11, 0.36)],
+  inTime: ({ i = 0 }, { tones }) => [hit('heart', 0.8, 0.9), hit('bowl', 0.3, 0.75), ...row('harp', tuned([[57, 64], [61, 69], [64, 73]][i % 3], tones), 0.07, 0.42)],
+  offBeat: () => [hit('thud', 0.2, 0.6), air(300, 120, 0.5, 0.05)],
   follows: ({ i = 0 }, { tones }) => [hit('creak', 0.16, 1.5), ...row('bell', tuned([[61, 66], [64, 69], [66, 71], [69, 73], [71, 76]][i % 5], tones), 0.24, 0.4), ...row('chime', tuned([81, 85, 88], tones), 0.14, 0.2, 0.3)],
   home: ({ i = 0 }, { tones }) => [note('harp', tuned([[57, 61, 64, 69, 73][i % 5]], tones)[0], 0, 0.5), note('chime', tuned([[81, 85, 88, 93, 97][i % 5]], tones)[0], 0.1, 0.3)],
   gate: ({ i = 1 }, { tones }) => [air(140, 1900, 1.6, 0.34), hit('bowl', 0.4, 1 / i), ...row('harp', tuned([57, 64, 69, 76, 81], tones), 0.08, 0.42)],

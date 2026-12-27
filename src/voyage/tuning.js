@@ -179,10 +179,12 @@ export const TUNING = {
   gleam: { ahead: 950, near: 230, turn: 0.8 },
 
   /** Everything that sleeps and can be woken has the same slow warm heartbeat. From how far away it is seen. */
-  heartbeat: { blossom: 1500, shelter: 1300, lamp: 460, garden: 600, seed: 170, lost: 330, dead: 420, memory: 1000, soul: 460, elder: 620, seedling: 330, root: 260, ring: 900 },
+  heartbeat: { blossom: 1500, shelter: 1300, lamp: 460, garden: 600, seed: 170, lost: 330, dead: 1500, memory: 1000, soul: 460, elder: 620, seedling: 330, root: 260, ring: 2200 },
 
-  /** When nothing has been woken for a while, a few sparks fly ahead to show the way. */
-  guide: { after: 14, every: 8, seconds: 3.6, speed: 85 },
+  /** How much brighter what comes next glows. */
+  next: 0.6,
+  /** The light on the edge of the picture while the next thing is out of view: how far I am turned away from it (radians), seconds until it comes, how quickly, and how near a thing needs no sign. */
+  cue: { from: 0.6, to: 1, after: 2.2, quick: 1.8, near: 45 },
 
   // Chapter 2 ------------------------------------------------------------------------------------
 
@@ -260,7 +262,7 @@ export const TUNING = {
     ahead: 46, // meters they keep in front of me
     waits: 210, // and farther than this they wait
     size: 3.1, apart: 8, above: 9, // how large they are, how far each flies from the middle, and how high above the way, to be seen over my leaves
-    beads: { from: 75, seen: 1000 }, // beads of light lead to them: once they are so far ahead, and from so far while they still wait
+    seen: 1000, // from so far the words about them come
     lost: 2.5, // seconds behind until words say that they wait
     step: 125, // so near I fly in step with them: heat does no harm, and light comes back
     fills: 3,

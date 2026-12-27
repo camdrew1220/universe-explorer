@@ -1,6 +1,5 @@
 // The two lights that I fly with at the Twins: a memory of two ships, one blue and one green. They wait
 // before the stars in a small pocket of night, because against a star's own light nobody would find them.
-// Beads of light run from me to them, so that I know where they are even when they are out of sight.
 
 import * as THREE from 'three';
 import { BLOSSOMS } from '../../story.js';
@@ -12,7 +11,6 @@ import { glowSprite, lightOf, SHARED } from '../../view/materials.js';
 import { at } from '../map.js';
 
 const WHO = [['blue', 41], ['green', 42]]; // the same two plants as in their scene
-const BEADS = 16;
 
 /** Darkness around them, so that their light shows. */
 function createNight() {
@@ -33,11 +31,10 @@ export function createPair() {
   const ships = WHO.map(([who, seed]) => createLivingShip({ size: T.twins.size, blossoms: who, seed }));
   const halos = rgbs.map((rgb) => glowSprite(rgb, 20));
   const calls = rgbs.map((rgb) => glowSprite(rgb, 20, { ring: 1 }));
-  const beads = Array.from({ length: BEADS }, (_, i) => glowSprite(rgbs[i % 2], 2));
   const tails = createTrails({ count: 2, points: 15, every: 0.05, wide: 0.6, colors: rgbs });
   const tips = ships.map(() => ({ p: new THREE.Vector3(), light: 0 }));
-  for (const one of [...halos, ...calls, ...beads]) one.renderOrder = 6;
-  group.add(night, ...ships.map((ship) => ship.group), ...halos, ...calls, ...beads, tails.mesh);
+  for (const one of [...halos, ...calls]) one.renderOrder = 6;
+  group.add(night, ...ships.map((ship) => ship.group), ...halos, ...calls, tails.mesh);
 
   const middle = new THREE.Vector3();
   const last = new THREE.Vector3();
@@ -47,7 +44,6 @@ export function createPair() {
   const me = new THREE.Vector3();
   let shown = 0;
   let awake = 0;
-  let thread = 0;
   return {
     group,
     /** @param visible false while a scene is on, or somewhere else */
@@ -98,18 +94,6 @@ export function createPair() {
         tips[i].light = 1.4 * shown * awake;
       });
       if (awake > 0.05) tails.update(tips, dt); else tails.cut();
-
-      const B = T.twins.beads;
-      const leads = state.phase === 'fly' && !state.growing && (flies ? smooth(B.from, B.from + 40, far) : state.rest.at ? 0 : smooth(60, 110, far) * (1 - smooth(B.seen * 0.85, B.seen, far)));
-      thread += ((leads || 0) - thread) * toward(dt, 3);
-      beads.forEach((bead, i) => {
-        const t = (i + ((time * 1.1) % 2)) / BEADS % 1; // two at a time, so that the colors stay in turn
-        bead.visible = thread > 0.01;
-        bead.position.copy(me).lerp(middle, t * 0.94 + 0.03);
-        const near = bead.position.distanceTo(eye);
-        bead.material.uniforms.uSize.value = Math.max(2.2, 0.03 * near);
-        bead.material.uniforms.uPower.value = 2.6 * shown * thread * smooth(0.02, 0.16, t) * (1 - smooth(0.88, 1, t)) * smooth(6, 16, near);
-      });
     },
   };
 }

@@ -39,7 +39,7 @@ export function nextStep(state, place) {
   const first = (...ids) => ids.find((id) => !awake(id));
   const near = (id, far) => distance(state.ship.position, BY_ID.get(id).position) < far;
   if (place === 'shore') return awake('shore-shelter') ? null : { ...BY_ID.get(nextOf(state, 'shore') ?? 'shore-shelter'), by: rideAim(state) };
-  if (place === 'center') return state.done.center ? AWAY : { ...BY_ID.get(isPrepared(state, 'center-heart') ? 'center-heart' : nextOf(state, 'center')), by: rideAim(state) };
+  if (place === 'center') return state.done.center ? AWAY : { ...BY_ID.get(isPrepared(state, 'center-heart') ? 'center-heart' : nextOf(state, 'center') ?? 'center-heart'), by: rideAim(state) };
   if (state.done[place]) return null;
   if (place === 'twins') {
     if (awake('twins-memory')) return { ...BY_ID.get('twins-memory'), position: state.dance.position };

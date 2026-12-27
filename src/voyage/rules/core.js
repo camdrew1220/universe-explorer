@@ -7,6 +7,7 @@
 //   first, firstPlace                      where the ship wakes when there is no shelter yet
 //   finished(state), size(state)           is everything done that the last place needs? how large is the ship?
 //   goal(g)                                what the gleam leads to
+//   isBusy(g)                              in the middle of what there is to do in a place, so that no sign shows the way (optional)
 //   isReady(g, entry, now)                 can this be given light? undefined leaves it to the usual rule
 //   woke(g, entry), again(g, entry)        something woke, or was given light once more
 //   waitsFor(g, entry), passOn(g, from, to)  what cannot keep my light yet, and where it goes instead
@@ -16,6 +17,7 @@
 
 import { add, addScaled, distance, dot, length, normalize, scale, sub, vec } from '../../core/vec3.js';
 import { TUNING as T } from '../tuning.js';
+import { freshCue, moveCue } from './cue.js';
 import { canStrengthen, capacityOf } from './growth.js';
 import { PARTS } from './map.js';
 import { clamp, createRandom, facing, mix, pitchOf, smooth, toward, turnTo, yawOf } from './math.js';
@@ -53,6 +55,7 @@ export function freshState({ things, motes, first, firstPlace }) {
     visit: { id: null, low: false, rested: false }, // the shelter whose light I am in, and how I came there
     growing: null, // { part, seconds, length, level }
     gleam: { direction: vec(0, 0, -1), strength: 0, goal: null },
+    cue: freshCue(),
     place: firstPlace,
     area: null, // where I am, for the name on the screen; null between the places
     weather: { storm: 0, heat: 0, dark: 0, wind: vec() },
@@ -396,6 +399,10 @@ export function createCore(chapter, { seed = 1842 } = {}) {
     }
     if (state.echo || state.growing || state.phase !== 'fly') wanted = 0;
     gleam.strength += (wanted - gleam.strength) * toward(dt, 0.9);
+    moveCue(state, goal, chapter.isBusy?.(g) ?? false, dt);
+    // The first time, a few words say what that light is.
+    if (state.cue.share > 0.7) lesson('aside');
+    if (state.seen.lessons.aside === 'shown' && (state.cue.share < 0.1 || state.cue.seconds > 12)) learned('aside');
   }
 
   function startBurst() {

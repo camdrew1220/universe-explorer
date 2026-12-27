@@ -47,6 +47,11 @@ export function createGame({ save = null, start = null, before = null, seed = 27
     finished: ({ done }) => Boolean(done.stay), // nothing sleeps after that
     size: ({ done }) => (done.stay ? T.grownSize.whole : T.grownSize.open[OPEN.filter((place) => done[place]).length]),
     goal: () => goalOf(state),
+    isBusy() { // the beam itself shows the way, or in the dust the heartbeat
+      if (rideOf(state) && (state.ride.inside > 0.2 || state.calm > 0.3)) return true;
+      const root = state.murk > 0.1 ? nearestOf(state, ROOTS) : null;
+      return Boolean(root) && distance(byId.get(root).position, ship.position) > 170;
+    },
     isReady(_, entry, now) {
       if (entry.kind === 'dead') return !g.isHeld() && isNext(state, entry);
       if (entry.kind === 'gather' && !state.done.stay) return false;
@@ -317,7 +322,7 @@ export function createGame({ save = null, start = null, before = null, seed = 27
     const { lessons } = state.seen;
     const { dance } = state;
     const here = state.inPlace === 'twins';
-    if (here && !dance && !state.done.twins && !state.rest.at && distance(ship.position, byId.get('twins-memory').position) < T.twins.beads.seen) lesson('lights');
+    if (here && !dance && !state.done.twins && !state.rest.at && distance(ship.position, byId.get('twins-memory').position) < T.twins.seen) lesson('lights');
     if (!here && !dance) takeBack('lights');
     const lost = here && dance && !dance.over && dance.far > T.twins.waits * 0.8;
     behind = lost ? behind + dt : 0;
@@ -338,7 +343,7 @@ export function createGame({ save = null, start = null, before = null, seed = 27
     if (place === 'shore') {
       const first = thing(CHAINS.shore[0]).awake;
       if (!first && distance(ship.position, at(CHAINS.shore[0])) < 330) lesson('dead');
-      if (first) { learned('dead'); lesson('ride'); }
+      if (first) { for (const id of ['dead', 'sail', 'into']) learned(id); lesson('ride'); }
       if (ridden > 9) learned('ride');
       const crosses = thing('shore-5').awake && thing('shore-4').awake;
       if (crosses) { learned('ride'); lesson('cross'); }

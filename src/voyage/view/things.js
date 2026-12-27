@@ -377,7 +377,7 @@ export function createThings({ things: list = THINGS, faces = FACES, more = {} }
     call.visible = false;
     call.position.set(entry.position.x, entry.position.y + up, entry.position.z);
     group.add(call);
-    return { entry, made, beat, ray, call, sleeping: 1, called: 0, answer: 0, shown: entry.hidden ? 0 : 1, far: 0 };
+    return { entry, made, beat, ray, call, sleeping: 1, called: 0, answer: 0, next: 0, shown: entry.hidden ? 0 : 1, far: 0 };
   });
   return {
     group,
@@ -405,8 +405,10 @@ export function createThings({ things: list = THINGS, faces = FACES, more = {} }
         // It fades in from far off, and is never smaller on the screen than a bright star.
         one.called = Math.max(0, one.called - dt / T.ring.called);
         one.sleeping += ((!now.awake && ready(entry.id) ? 1 : 0) - one.sleeping) * toward(dt, 1.5);
+        // What comes next is seen from anywhere, and a little brighter: that is how I know where to go.
+        one.next += ((entry.id === state.gleam.goal ? 1 : 0) - one.next) * toward(dt, 1.2);
         const seen = T.heartbeat[entry.kind];
-        const power = isStaged(state.echo) ? 0 : one.sleeping * (1 - smooth(seen * 0.7, seen, one.far)) * (0.9 + 0.35 * one.answer + 1.2 * one.called);
+        const power = isStaged(state.echo) ? 0 : one.sleeping * Math.max(one.next, 1 - smooth(seen * 0.7, seen, one.far)) * (0.9 + 0.35 * one.answer + 1.2 * one.called + T.next * one.next);
         const time = SHARED.uTime.value * 2.4 + entry.position.x;
         one.beat.visible = power > 0.01;
         one.beat.material.uniforms.uPower.value = power * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time)) ** 2);

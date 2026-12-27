@@ -13,7 +13,7 @@
 import { add, addScaled, cross, distance, dot, length, normalize, scale, sub, vec } from '../../core/vec3.js';
 import { TUNING as T } from '../tuning.js';
 import { clamp, facing, mix, smooth, toward } from '../rules/math.js';
-import { CHAINS, freshRide, nextOf } from './beams.js';
+import { CHAINS, freshRide, nextOf, partnerOf } from './beams.js';
 import { at, GATES, gateWay, HOMES, RUNS, SLOW, STAY, THINGS } from './map.js';
 
 const of = (kind) => THINGS.filter((thing) => thing.kind === kind).map(({ id }) => id);
@@ -65,6 +65,8 @@ export function catchUp(state) {
   if (state.done.slow) state.gates = GATES.length;
   if (state.done.stay) ROOTS.forEach(wake);
   if (state.done.center) RINGS.forEach(wake);
+  // What lights up beside another does so a moment later. Left in that moment, it would never.
+  for (const { id } of THINGS) if (awake(state, id) && partnerOf(id)) wake(partnerOf(id));
   // Those that followed me still do. None can be awake and lost.
   for (const id of SEEDS) if (awake(state, id) && !state.flock.some((one) => one.id === id)) state.flock.push({ id, home: null, position: { ...state.ship.position }, offset: vec() });
   state.flock.forEach((one, i) => { delete one.run; one.offset = vec(); one.position = { ...(one.home === null ? state.ship.position : HOMES[i]) }; });

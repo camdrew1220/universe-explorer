@@ -6,8 +6,13 @@
 #ui.is-voyage > * { transition: none; } /* everything here is faded by hand, frame by frame */
 #ui.is-voyage { font-family: Marcellus, Georgia, serif; color: #f6e9d2; }
 .is-voyage p { margin: 0; }
-.is-voyage.is-paused :is(.poem, .lesson, .resting, .part, .mouse, .area, .ship-name, .tally) { visibility: hidden; }
+.is-voyage.is-paused :is(.poem, .lesson, .resting, .part, .mouse, .area, .ship-name, .tally, .edge) { visibility: hidden; }
 .is-voyage .lesson:empty { visibility: hidden; }
+/* What comes next is over there: see src/voyage/edge.js. */
+#ui.is-voyage .edge {
+  position: absolute; left: 0; top: 0; width: 74vmin; height: 74vmin; border-radius: 50%; opacity: 0; visibility: hidden;
+  background: radial-gradient(closest-side, rgb(255 206 120 / .8), rgb(255 176 80 / .42) 22%, rgb(255 150 60 / .16) 52%, transparent);
+}
 .is-voyage .poem {
   position: absolute; left: 0; right: 0; bottom: 17vh; padding: 0 24px; text-align: center;
   font-size: clamp(16px, 2.5vmin, 25px); line-height: 1.65; letter-spacing: .045em; text-shadow: 0 0 .9em #000, 0 0 .3em rgb(0 0 0 / .8);
