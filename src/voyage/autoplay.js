@@ -6,6 +6,7 @@ import { addScaled, cross, distance, dot, length, normalize, sub } from '../core
 import { TUNING as T } from './tuning.js';
 import { ICE, PLACES, SOLID, THINGS } from './rules/map.js';
 import { clamp, createRandom, pitchOf, turnTo, yawOf } from './rules/math.js';
+import { AWAKE } from './rules/waking.js';
 
 const NOTHING = { steerX: 0, steerY: 0, thrust: false, brake: false, give: false, burst: false, pulse: false };
 
@@ -56,7 +57,7 @@ export function createAutoplay(game, { course = FIRST_CHAPTER, order = course.pl
     const { state } = game;
     const input = { ...NOTHING };
     const { ship } = state;
-    if (state.phase === 'husk') { input.thrust = state.since > T.husk.wakeSeconds + 1; return input; }
+    if (state.phase === 'husk') { input.thrust = state.since > AWAKE + 1; return input; }
     if (state.phase !== 'fly') return input;
 
     const place = course.place(state, order);

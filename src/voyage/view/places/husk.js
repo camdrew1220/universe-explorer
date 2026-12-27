@@ -7,6 +7,8 @@ import * as THREE from 'three';
 import { TUNING as T } from '../../tuning.js';
 import { HUSK, STAR } from '../../rules/map.js';
 import { createRandom, smooth, toward } from '../../rules/math.js';
+import { createPod, podWood, POD_HEIGHT } from '../garden.js';
+import { hullRadius, TAIL } from '../shapes.js';
 import { createLostShip } from '../lost.js';
 import { SHARED } from '../materials.js';
 import { smoothTube } from './forms.js';
@@ -162,6 +164,31 @@ function createShafts(shared) {
   return mesh;
 }
 
+const FOOT = 21;
+const TALL = 46 / POD_HEIGHT;
+const FAT = 1.2;
+/** Roots of the great ship that come down to the foot of my pod and wind around it, as a hand holds an egg. */
+function cradle() {
+  const wood = barkMaterial({ tint: [0.13, 0.095, 0.08], rim: [0.34, 0.12, 0.07] });
+  return [-2.7, -1.7, -0.7, 0.3, 1.3, 2.3].map((side, k) => {
+    const long = 0.62 + 0.13 * ((k * 5) % 3); // share of the pod that this one reaches along
+    const thick = 1.9 + 0.35 * (k % 3);
+    const points = Array.from({ length: 65 }, (_, i) => {
+      const t = i / 64;
+      const on = Math.max(0, t - 0.36) / 0.64; // how far along the pod
+      const a = side + 1.5 * on + 0.18 * Math.sin(on * 9 + k);
+      const r = hullRadius(TAIL - POD_HEIGHT * on * long) * TALL * FAT + thick * 0.55 * (1 - on);
+      const held = new THREE.Vector3(Math.sin(a) * r, Math.cos(a) * r, FOOT - 46 * on * long);
+      const from = new THREE.Vector3(Math.sin(side) * 5, 44 + Math.cos(side) * 4, 47);
+      const down = new THREE.Vector3(Math.sin(side) * 7, 14 + Math.cos(side) * 7, 38);
+      const u = Math.min(1, t / 0.42);
+      const fall = from.multiplyScalar((1 - u) ** 2).addScaledVector(down, 2 * u * (1 - u)).addScaledVector(held, u * u);
+      return fall;
+    });
+    return new THREE.Mesh(smoothTube(points, (t) => thick * (1 - t) ** 0.6 + 0.2, 10), wood);
+  });
+}
+
 /** The Husk: my shell, cradled between the roots of a far larger ship. */
 export function createHusk() {
   const object = new THREE.Group();
@@ -201,6 +228,15 @@ export function createHusk() {
   const great = createLostShip({ size: 62, blossoms: 'husk', tint: [0.13, 0.095, 0.08], rim: [0.34, 0.12, 0.07], open: 0.2, seed: 44 });
   great.group.position.set(HUSK.ship.center.x, HUSK.ship.center.y, HUSK.ship.center.z);
   object.add(great.group);
+
+  // From outside it is a pod like those of the garden, foot to the great ship and tip to the star.
+  // From inside only the shell shows, or its strands would stand before the window.
+  const skin = podWood();
+  const pod = createPod(skin);
+  pod.mesh.scale.set(TALL * FAT, TALL, TALL * FAT);
+  pod.mesh.rotation.x = -Math.PI / 2;
+  pod.mesh.position.z = FOOT;
+  object.add(pod.mesh, ...cradle());
   let open = 0;
   let wide = 0;
   const turned = new THREE.Matrix4();
@@ -221,13 +257,19 @@ export function createHusk() {
       ball.geometry.dispose();
       ball.material.dispose();
     },
-    update({ state, dt, far, camera }) {
+    update({ state, dt, far, camera, outside }) {
       // From inside, its walls are so near that they need not be drawn once more for the storm's clouds.
       const within = out.copy(camera.position).divide(FORM).length() < R * 1.02;
       for (const { mesh } of pieces) for (const twin of mesh.children) twin.visible = !within;
       const free = state.phase !== 'husk';
-      shell.visible = far < 1200;
+      shell.visible = far < 1200 && !outside;
       open = free ? Math.min(60, open + dt) : 0;
+      pod.mesh.visible = free || outside;
+      pod.pose(free ? smooth(0, 2.2, open) : 0);
+      // My heart shines through it, and beats.
+      const beat = free ? 0 : 0.3 + 0.55 * Math.sin(SHARED.uTime.value * 2.4) ** 8;
+      skin.userData.uniforms.uThrough.value.setRGB(1, 0.55, 0.16).multiplyScalar(beat);
+      skin.userData.uniforms.uLift.value.setRGB(0.06, 0.028, 0.018);
       const step = Math.floor(state.crack * T.husk.cracks) / T.husk.cracks;
       wide += ((free ? 0.012 : 0.013 + 0.05 * step + 0.008 * state.crack) - wide) * (free ? 1 : toward(dt, 14));
       shared.uWide.value = wide;

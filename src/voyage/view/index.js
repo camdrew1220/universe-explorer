@@ -14,6 +14,7 @@ import { createEffects } from './effects.js';
 import { createMemories } from './memories.js';
 import { SHARED } from './materials.js';
 import { ECHOES, isStaged, latest } from '../rules/echoes.js';
+import { wakingAt } from '../rules/waking.js';
 import { createPast } from '../rules/past.js';
 import { createShipView } from './ship.js';
 import { createSky } from './sky.js';
@@ -276,9 +277,11 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
       rig.update({ state, dt, size: ship.shown.size, reducedMotion, aspect: size.width / size.height, stage });
       ship.root.visible = (!stage.on || Boolean(stage.mine)) && !this.spy;
       if (!ship.root.visible) ship.trails.visible = false;
-      if (this.spy) rig.from(this.spy, size.width / size.height);
+      const waking = state.phase === 'husk' && !stage.on ? wakingAt(state.since, reducedMotion) : null; // Chapter 1 begins with a look from outside
+      const spy = this.spy ?? waking?.outside;
+      if (spy) rig.from(spy, size.width / size.height);
 
-      const frame = { state, dt, events: happened, camera, shipView: ship, reducedMotion, tone, finished, staged: stage.id === 'storm-lost', gloom: stage.id === 'storm-lost' ? 1 : smooth(0.4, 1, worlds.worlds.star.look.uOut.value) };
+      const frame = { state, dt, events: happened, camera, outside: Boolean(waking?.outside), shipView: ship, reducedMotion, tone, finished, staged: stage.id === 'storm-lost', gloom: stage.id === 'storm-lost' ? 1 : smooth(0.4, 1, worlds.worlds.star.look.uOut.value) };
       if (chapter) chapter.draw({ ...frame, size, dim: tone.dim, ready });
       else {
         worlds.update(frame);
@@ -336,10 +339,10 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
       const { fade, drift, wake } = T.dormant;
       let dark = 0;
       if (state.phase === 'dormant') dark = smooth(fade * 0.45, fade, state.since) * (1 - smooth(fade + drift, fade + drift + wake * 0.8, state.since));
-      if (state.phase === 'husk') dark = 1 - smooth(0.3, 4.5, state.time);
+      if (state.phase === 'husk') dark = Math.max(1 - smooth(0.3, 3.6, state.time), waking?.closed ?? 0);
       if (state.phase === 'end') dark = smooth(T.finale.flies, T.finale.flies + T.finale.fade, state.since);
       dark = Math.max(dark, stage.curtain);
-      black = Math.max(dark, black - dt / 1.6);
+      black = Math.max(dark, black - dt / (waking ? 0.4 : 1.6));
       veil.material.uniforms.uBlack.value = black;
       const low = 1 - smooth(0.03, T.light.low, state.light / capacityOf(state));
       veil.material.uniforms.uEdge.value += ((['fly', 'dormant'].includes(state.phase) && !stage.on ? low : 0) - veil.material.uniforms.uEdge.value) * toward(dt, 1.8);

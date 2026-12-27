@@ -17,6 +17,7 @@ import { fly } from './flight.js';
 import { CENTERS, FACES, GROWS, HUSK, ICE, MOON, MOTES, PLACES, REACH, SOLID, SPIRES, STAR, STARTS, THINGS } from './map.js';
 import { clamp, facing, mix, nearestOn, pitchOf, smooth, toward, turnTo, yawOf } from './math.js';
 import { flowersOf, goalOf, isOver, nextStep } from './path.js';
+import { AWAKE } from './waking.js';
 import { stormAt, windAt } from './weather.js';
 
 const SEEDS = ['moon-seed-1', 'moon-seed-2'];
@@ -251,7 +252,7 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     ship.pitchRate += (input.steerY * 0.3 - ship.pitchRate) * toward(dt, 4);
     ship.yaw = clamp(ship.yaw + ship.yawRate * dt, -0.5, 0.5);
     ship.pitch = clamp(ship.pitch + ship.pitchRate * dt, -0.35, 0.35);
-    if (state.since < T.husk.wakeSeconds) return;
+    if (state.since < AWAKE) return;
     lesson('fly');
     const pushing = input.thrust;
     ship.thrust += ((pushing ? 1 : 0) - ship.thrust) * toward(dt, 5);

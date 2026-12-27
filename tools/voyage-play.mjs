@@ -73,7 +73,7 @@ try {
     await page.evaluate(() => voyage.loop.stop());
     assert.equal(await page.evaluate(() => location.search), '?voyage&chapter=2');
     assert.ok(await page.evaluate(() => Boolean(voyage.replay)), 'the look back');
-    const names = await page.evaluate(() => { const seen = new Set(); for (let i = 0; i < 1200 && voyage.replay; i++) { voyage.step(1 / 30, i % 60 === 0); if (i % 60 === 0) for (const one of document.querySelectorAll('.ship-name')) if (Number(one.style.opacity) > 0.1) seen.add(one.textContent); } return { over: !voyage.replay, seen: [...seen], grown: voyage.state.grown }; });
+    const names = await page.evaluate(() => { const seen = new Set(); for (let i = 0; i < 1200 && voyage.replay; i++) { voyage.step(1 / 30, i % 60 === 0); if (i % 60 === 0) for (const one of document.querySelectorAll('.ship-name')) if (Number(one.style.opacity) > 0.1) seen.add(one.firstChild.textContent); } return { over: !voyage.replay, seen: [...seen], grown: voyage.state.grown }; });
     assert.ok(names.over);
     assert.deepEqual(names.seen.sort(), ['The One Who Held On', 'The One Who Turned Back', 'The Small One', 'The Last to Leave', 'The Two Who Slept'].sort());
     assert.ok(Object.values(names.grown).every((level) => level >= 2), 'a well-grown ship');

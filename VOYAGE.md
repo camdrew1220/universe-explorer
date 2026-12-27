@@ -12,7 +12,7 @@ Never explain it outright.
 - The cycle: starlight wakes a sleeping seed. It becomes a ship, travels and grows. When it is ready, it gives everything it has and becomes a star. The star shines for billions of years, wakes new seeds, then fades.
 - Some ships kept their light, so fewer stars were born and fewer seeds woke. The universe is going dark. I am the last one awake.
 - At the end of the whole game, I choose to become one star. It doesn't save everything. It keeps the cycle going.
-- Chapter 1 asks only: what happened to them? It should look as if something hunted the ships. Nothing did.
+- Chapter 1 asks only: what happened to them? Only questions, never a culprit: nothing hunted the ships.
 - Chapter 2 asks: why did they do it? Each ship had its own reason.
 
 ## The spirit
@@ -33,6 +33,7 @@ Tennyson's "Ulysses" (1842, public domain): a voyager who can't rest, drawn past
 | The end of the chapter | 'Tis not too late to seek a newer world. |
 
 - A ship has a small name, shown beside it when I meet it and again when it returns (see “Names”). A name says who, and never what the story means.
+- Every ship says one short line in its own voice at the end of its scene, and once more at the Center. It says why this ship did what it did, and never what the cycle is. The lines are `VOICES` in `src/voyage/story.js`; the Memories page keeps them. The Two Who Slept say nothing.
 - The only other text teaches: a few words for a control when it is needed, and what each part of the ship does while I choose one or it grows (“Leaves: hold more light”). Never a number, and never a word about the story. The pause menu lists the keys I have so far. Each time I come into an area its name shows near the top for three seconds: The Shell, The Ringed World, The Storm Giant, The Dark Moon, The Dying Star. It waits while a scene is on.
 
 ## How it plays
@@ -52,7 +53,7 @@ Tennyson's "Ulysses" (1842, public domain): a voyager who can't rest, drawn past
 
 ## Chapter 1
 
-1. **The Husk.** A dead shell drifting in the dark. I wake inside it as a weak red light touches it, break free, learn to fly and gather my first light. The shell is part of a much larger ship.
+1. **The Husk.** A dead shell drifting in the dark. I wake inside it as a weak red light touches it. Once, as I wake, the picture shows it from outside: a small pod like those of the Dark Moon's garden, held in the roots of a huge dead ship that carried me. Then I break free, learn to fly and gather my first light. The shell is part of a much larger ship.
 
 Then three places, in any order:
 
@@ -127,6 +128,8 @@ After the Dark Moon, two of my own flowers are always the color of the two sleep
 
 - **Sail.** Near starlight my leaves open and catch it. Turning toward or away from the light changes how it carries me. It feels like flying downwind.
 - **Pull.** Stars and the black hole tug at me, and I can swing around them for speed.
+- **Growing.** I stay small through Chapter 1. In Chapter 2 I grow visibly with every place, and the camera stands farther back and I fly faster by as much, so flying feels the same. Only The One Who Saved Its Light stays enormous, because it is ancient.
+- An arch that has nothing to offer says so: every part is fully grown, or a part has grown here already.
 - Give, light, shelters, growth, the wave and hidden flowers stay as they are. No enemies and no game over.
 
 ### The places
@@ -142,7 +145,7 @@ Then three places, in any order:
 Then:
 
 5. **The One Who Saved Its Light.** An enormous, withered ship, alone in the dust, full of light it never used. It is barely alive, and the only other living ship I can touch. I give it light and it slowly wakes. Remembering: it is The Last to Leave, the young ship that waited beside The Two Who Slept, and its name on the screen changes from one to the other. The scene: over ages it saves every bit of light, passes chances to become a star, and always turns back toward the Dark Moon. It was going to go back for them, and never got strong enough. Then it sees the two flowers that I carry in their color, and it knows. It hums with me. It gives me all the light it was saving, and goes out at peace. *Reason: to go back for someone.* This is the emotional peak. Give it time and quiet.
-6. **The Center.** The light it gave me makes me fully grown. Every ship I have met, from both chapters, appears as light. One by one they spread their roots and turn to face the dark, in the same pose as the wrecks of Chapter 1. Now it is clearly a choice. They hum together, and the last note is still missing. There is an empty place among them. I could fill it, but I am not ready. I turn and sail out of the galaxy, and it is dimmer behind me than when I came.
+6. **The Center.** The light it gave me makes me fully grown, as large as the others. One empty ring waits there in my own color, and I give it light. Then every ship I have met rises out of mine, one at a time, with its name, its line, its hum and a two second glimpse of its choice. They stand around the ring and look at me. One after another they turn to face the dark, in the same pose as the wrecks of Chapter 1. Now it is clearly a choice. They hum together, and the last note is still missing. They look at me. I drift to the empty place and my light begins to pour out. Then I pull back: I could fill it, but I am not ready. I turn and sail out of the galaxy, they fade behind me, and it is dimmer than when I came.
 
 ### The lines
 

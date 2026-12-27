@@ -9,7 +9,7 @@ import { cameraAt, ECHOES, shipAt } from '../../src/voyage/rules/echoes.js';
 import { createRandom } from '../../src/voyage/rules/math.js';
 import { createReplay } from '../../src/voyage/replay.js';
 import { createSaves } from '../../src/voyage/saves.js';
-import { LESSONS, LINES, NAMES } from '../../src/voyage/story.js';
+import { LESSONS, LINES, NAMES, VOICES } from '../../src/voyage/story.js';
 import { TUNING as T } from '../../src/voyage/tuning.js';
 import { COURSE } from '../../src/voyage/two/course.js';
 import { createGame, placeMine } from '../../src/voyage/two/game.js';
@@ -338,6 +338,32 @@ test('at the center everybody comes, one after another they turn to the dark, an
   const turns = COMES.map(([id]) => turnsAt(id)).sort((a, b) => a - b);
   assert.ok(turns[0] > COMES.at(-1)[1] + 3 && turns.every((at, i) => !i || at - turns[i - 1] > 0.8));
   assert.ok(Object.values(ARC).every(({ x, z }) => Math.hypot(x, z) > 40), 'nobody stands in the middle');
+});
+
+test('at the center each brings a glimpse of its choice, and my light begins to fill the empty place', () => {
+  const tale = TALES['center-heart'];
+  const shown = new Set();
+  for (let t = 0; t < tale.seconds; t += 0.05) { const one = glimpseAt('center-heart', t); if (one) { shown.add(one.of); assert.ok(t < 44); } }
+  assert.deepEqual([...shown].sort(), ['moon-garden', 'nursery-star', 'ring-lost', 'slow-ship', 'stay-ship', 'storm-lost', 'twins-memory']);
+  const poured = Array.from({ length: Math.ceil(tale.seconds * 10) }, (_, i) => pouredAt('center-heart', i / 10));
+  assert.ok(Math.max(...poured) > 0.5 && Math.max(...poured) < 1, 'I begin, and do not finish');
+  assert.equal(poured[0], 0);
+  assert.ok(poured.at(-1) < 0.1);
+});
+
+test('everybody says one thing, at the end of its scene and again at the center', () => {
+  const said = (tale) => new Set(tale.names.filter(({ says }) => says !== undefined).map(({ id }) => id));
+  const scenes = new Set(Object.entries({ ...ECHOES, ...TALES }).filter(([id]) => id !== 'center-heart').flatMap(([, tale]) => [...said(tale)]));
+  assert.deepEqual([...scenes].filter((id) => id !== 'leave').sort(), [...said(TALES['center-heart'])].sort());
+  for (const id of scenes) assert.ok(VOICES[id] && VOICES[id].length < 60, id);
+});
+
+test('I grow with every place, up to the size of the others', () => {
+  const game = createGame({ start: 'nursery' });
+  const sizes = [game.size()];
+  for (const place of PLACES.slice(0, 4)) { game.state.done[place] = true; sizes.push(game.size()); }
+  assert.ok(sizes.every((size, i) => !i || size > sizes[i - 1]), sizes.join(' '));
+  assert.ok(sizes.at(-1) >= 8 && sizes.at(-1) <= 10);
 });
 
 test('any scene can be played again, and that changes nothing in the game', () => {
