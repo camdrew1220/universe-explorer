@@ -16,6 +16,7 @@ import { flowerGeometry, hullGeometry, placeWindow, rockGeometry, tubeGeometry, 
 import { glowPoints, glowRay, glowSprite, petalMaterial, SHARED, solid } from './materials.js';
 import { createLostShip, createRingIce } from './lost.js';
 import { createArch, WIDE } from './places/arches.js';
+import { glassMaterial } from './places/glass.js';
 import { iceGeometry, iceMaterial } from './places/ice.js';
 
 /** The light in the arch of each place. */
@@ -140,9 +141,9 @@ function lamp(entry, i) {
   const random = createRandom(i + 70);
   const rgb = [1, 0.74, 0.42];
   const object = new THREE.Group();
-  const stone = solid({ tint: [0.07, 0.08, 0.1], rough: 0.2, rim: [0.1, 0.17, 0.19], flat: true });
+  const stone = glassMaterial({ scale: 0.05, waves: 0.06, rim: [0.07, 0.13, 0.15], flat: true });
   for (let k = 0; k < 4; k++) {
-    const rock = new THREE.Mesh(rockGeometry(i * 4 + k, 1, 0.5), stone);
+    const rock = new THREE.Mesh(iceGeometry(i * 4 + k + 20, 4, 15), stone);
     rock.position.set((random() - 0.5) * 22, -9 + random() * 8, (random() - 0.5) * 22);
     rock.scale.set(7 + 6 * random(), 9 + 11 * random(), 7 + 6 * random());
     object.add(rock);
@@ -165,7 +166,7 @@ function lamp(entry, i) {
       const time = SHARED.uTime.value;
       spots.forEach((spot, k) => {
         const on = smooth(spot.at * 0.9, spot.at * 0.9 + 0.12, shine) * (0.75 + 0.25 * Math.sin(time * 1.9 + spot.phase)) + (spot.at < 0.06 ? 0.12 * answer : 0);
-        lights.set(k, spot.x, spot.y, spot.z, rgb[0] * on * 2, rgb[1] * on * 2, rgb[2] * on * 2, 1.7);
+        lights.set(k, spot.x, spot.y, spot.z, rgb[0] * on * 3.4, rgb[1] * on * 3.4, rgb[2] * on * 3.4, 2.5);
       });
       lights.done();
     },

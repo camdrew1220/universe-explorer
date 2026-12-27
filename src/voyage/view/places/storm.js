@@ -71,7 +71,7 @@ const MARCH = `
   in vec2 vUv; out vec4 outColor;
   ${GRAIN}${CLOUD}
   uniform mat4 uBack; uniform vec3 uEye, uStarWay, uDeep, uBody, uLit; uniform sampler2D uSolid;
-  uniform vec4 uFlash[${FLASHES + 1}]; uniform vec4 uShip; uniform float uCalm, uGloom, uShare; uniform int uSteps;
+  uniform vec4 uFlash[${FLASHES + 1}]; uniform vec4 uShip; uniform float uCalm, uGloom; uniform int uSteps;
   void main() {
     vec4 a = uBack * vec4(vUv * 2.0 - 1.0, 1.0, 1.0);
     vec3 way = normalize(a.xyz / a.w);
@@ -104,7 +104,7 @@ const MARCH = `
       float stride;
       float mist = 0.00034 * exp(-max(h, 0.0) / 150.0) * (1.0 - 0.5 * uCalm);
       if (deep < -34.0) {
-        stride = max(11.0 + t * 0.028, -deep * 0.66 - 10.0);
+        stride = max(11.0 + (t - from) * 0.028 + from * 0.005, -deep * 0.66 - 10.0);
         stride = min(stride * uneven, until - t + 1.0);
         float k = 1.0 - exp(-mist * stride);
         sum += light * k * mix(uBody, uLit, 0.25 + 0.3 * max(0.0, dot(way, uStarWay))) * 0.9;
@@ -116,7 +116,7 @@ const MARCH = `
       deep += (mid.r - 0.42) * 46.0;
       if (t < 900.0) deep -= (1.0 - textureLod(uNoise, TURN_B * p * 0.027 - vec3(0.0, uTime * 0.003, 0.0), clamp(t * 0.005 - 0.7, 0.0, 4.0)).g) * 30.0 * smoothstep(900.0, 300.0, t) * smoothstep(60.0, 0.0, deep);
       if (t < 260.0) deep -= (1.0 - textureLod(uNoise, TURN_A * p * 0.083 + vec3(0.0, uTime * 0.006, 0.0), clamp(t * 0.012 - 0.7, 0.0, 3.0)).g) * 11.0 * smoothstep(260.0, 90.0, t) * smoothstep(40.0, 0.0, deep);
-      stride = (7.0 + t * 0.021) * uneven;
+      stride = (7.0 + (t - from) * 0.021 + from * 0.005) * uneven;
       float thick = smoothstep(-2.0, 30.0, deep) * 0.03;
       if (thick > 0.0003) {
         float k = 1.0 - exp(-(thick + mist) * stride);
@@ -143,8 +143,7 @@ const MARCH = `
     // Below the clouds there is no light at all.
     if (floor_ && !blocked && t > until) { sum += light * uDeep * 0.6; light = 0.0; }
     sum *= 1.0 - 0.78 * uGloom;
-    float show = uShare;
-    outColor = vec4(sum * show, (1.0 - light) * show);
+    outColor = vec4(sum, 1.0 - light);
   }`;
 
 export function createStorm() {
@@ -155,30 +154,9 @@ export function createStorm() {
     uBack: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, uStarWay: { value: TO_STAR }, uSolid: { value: null },
     uDeep: { value: new THREE.Color(0.03, 0.013, 0.085) }, uBody: { value: new THREE.Color(0.15, 0.075, 0.33) }, uLit: { value: new THREE.Color(0.95, 0.42, 0.62) },
     uFlash: { value: Array.from({ length: FLASHES + 1 }, () => new THREE.Vector4()) }, uShip: { value: new THREE.Vector4() },
-    uCalm: { value: 0 }, uGloom: { value: 0 }, uShare: { value: 1 }, uSteps: { value: 48 },
+    uCalm: { value: 0 }, uGloom: { value: 0 }, uSteps: { value: 48 },
   };
 
-  // From far away: the same clouds, painted on a ball.
-  const globe = new THREE.Mesh(new THREE.SphereGeometry(R + 40, 96, 64), new THREE.ShaderMaterial({
-    uniforms, vertexShader: 'varying vec3 vAt, vWorldAt; void main() { vAt = position; vec4 at = modelMatrix * vec4(position, 1.0); vWorldAt = at.xyz; gl_Position = projectionMatrix * viewMatrix * at; }',
-    fragmentShader: `${GRAIN}${CLOUD} varying vec3 vAt, vWorldAt;
-      uniform vec3 uStarWay, uDeep, uBody, uLit; uniform vec4 uFlash[${FLASHES + 1}]; uniform float uGloom;
-      float high(vec3 d) {
-        float tower, open, top = topOf(d, tower, open);
-        vec3 p = d * R;
-        return top + (grain(p * 0.0021).r - 0.42) * (28.0 + 130.0 * tower) + (grain(TURN_A * p * 0.0076).r - 0.42) * 46.0;
-      }
-      void main() {
-        vec3 d = normalize(vAt), eye = normalize(cameraPosition - vWorldAt);
-        float here = high(d), ahead = high(normalize(d + uStarWay * 0.05));
-        float sun = smoothstep(-0.2, 0.75, dot(d, uStarWay)) * exp(-max(0.0, ahead - here) * 0.016);
-        float facing = max(0.0, dot(d, eye));
-        vec3 c = mix(uDeep, uBody, clamp(0.1 + here / 330.0, 0.0, 1.0)) * (0.5 + 0.5 * facing) + uLit * sun * (0.25 + 0.75 * clamp(here / 330.0, 0.0, 1.0));
-        c += uBody * 1.4 * pow(1.0 - facing, 3.0);
-        for (int f = 0; f <= ${FLASHES}; f++) c += vec3(0.62, 0.5, 1.0) * uFlash[f].w * 0.5 * exp(-length(vAt - uFlash[f].xyz) / 90.0) * (0.4 + here / 300.0);
-        gl_FragColor = vec4(c * (1.0 - 0.78 * uGloom), 1.0);
-      }`,
-  }));
   // A thin breath of violet around its edge.
   const air = new THREE.Mesh(new THREE.SphereGeometry(R + 430, 64, 40), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.BackSide, blending: THREE.AdditiveBlending, uniforms: { uPower: { value: 1 }, uStarWay: uniforms.uStarWay },
@@ -190,7 +168,7 @@ export function createStorm() {
         gl_FragColor = vec4(mix(vec3(0.16, 0.08, 0.36), vec3(0.7, 0.28, 0.42), smoothstep(-0.3, 0.7, dot(vN, uStarWay))) * k * uPower * 0.55, 1.0);
       }`,
   }));
-  object.add(globe, air);
+  object.add(air);
 
   // The volume, on its own picture.
   const march = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.RawShaderMaterial({
@@ -224,7 +202,6 @@ export function createStorm() {
   const bolts = Array.from({ length: FLASHES }, (_, i) => ({ wait: 0.6 + i * 0.9, age: 9, strong: 1 }));
   let calmed = 0;
   let bright = 0;
-  let shown = false;
   return {
     object, over, center: STORM.center, within: 9000,
     update({ state, dt, far, events, reducedMotion, gloom, staged }) {
@@ -262,14 +239,11 @@ export function createStorm() {
         flashes[i].w = t > 4 ? 0 : bolt.strong * beat * 1.5 * (1 - 0.85 * calmed);
       });
       uniforms.uShip.value.set(p.x - CENTER.x, p.y - CENTER.y, p.z - CENTER.z, staged ? 0 : 0.22 * Math.min(1, state.light / 60) + 0.5 * state.give.flow);
-      uniforms.uShare.value = 1 - smooth(3500, 4300, far);
-      shown = uniforms.uShare.value > 0.002;
-      globe.visible = uniforms.uShare.value < 0.998;
       air.material.uniforms.uPower.value = (1 - 0.7 * gloom) * smooth(R + 300, R + 1500, far);
     },
     /** Draws the clouds, before everything else. @param size of the whole picture, in its own pixels */
     paint({ renderer, scene, camera, width, height, quality }) {
-      over.visible = shown && object.visible;
+      over.visible = object.visible;
       if (!over.visible) return;
       const { share, steps } = LEVELS[quality] ?? LEVELS.medium;
       const w = Math.max(4, Math.round(width * share));

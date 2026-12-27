@@ -11,17 +11,10 @@ import { glowPoints, glowSprite, NOISE, SHARED, solid } from './materials.js';
 import { createLostShip } from './lost.js';
 import { createStar } from './star.js';
 import { createRing } from './places/ring.js';
+import { createMoon } from './places/moon.js';
 import { createStorm } from './places/storm.js';
 
 const three = ({ x, y, z }) => new THREE.Vector3(x, y, z);
-const VARYINGS = 'varying vec3 vAt, vNormalAt, vViewAt;';
-const BALL_VERTEX = `${VARYINGS}
-  void main() {
-    vAt = position; vNormalAt = normalize(normalMatrix * normal);
-    vec4 at = modelViewMatrix * vec4(position, 1.0); vViewAt = normalize(-at.xyz);
-    gl_Position = projectionMatrix * at;
-  }`;
-
 /** The Husk: my shell in cracked pieces, cradled between the roots of a far larger ship. */
 function husk() {
   const object = new THREE.Group();
@@ -95,44 +88,9 @@ function husk() {
   };
 }
 
-function moon() {
-  const object = new THREE.Group();
-  object.position.copy(three(MOON.center));
-  const glass = solid({ tint: [0.1, 0.12, 0.15], rough: 0.3, rim: [0.02, 0.035, 0.04] });
-  const ball = new THREE.Mesh(rockGeometry(4, 22, 0.012), glass);
-  ball.scale.setScalar(MOON.radius);
-  const spires = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 5, 1), solid({ tint: [0.12, 0.14, 0.18], rough: 0.22, rim: [0.03, 0.05, 0.06], flat: true }), SPIRES.length);
-  spires.frustumCulled = false;
-  const matrix = new THREE.Matrix4();
-  SPIRES.forEach(({ foot, tip, radius }, i) => {
-    const a = three(foot);
-    const b = three(tip);
-    const along = b.clone().sub(a);
-    matrix.compose(a.add(b).multiplyScalar(0.5).sub(object.position), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), along.clone().normalize()),
-      new THREE.Vector3(radius * 1.25, along.length() * 1.1, radius * 1.25));
-    spires.setMatrixAt(i, matrix);
-  });
-  // A thin ring of light around its edge, so that a hole in the stars can be found.
-  const edge = new THREE.Mesh(new THREE.SphereGeometry(MOON.radius * 1.012, 64, 40), new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uPower: { value: 1 } },
-    vertexShader: BALL_VERTEX,
-    fragmentShader: `${VARYINGS} uniform float uPower;
-      void main() { float f = 1.0 - max(0.0, dot(normalize(vNormalAt), normalize(vViewAt))); gl_FragColor = vec4(vec3(0.16, 0.3, 0.34) * pow(f, 5.0) * uPower, 1.0); }`,
-  }));
-  object.add(ball, spires, edge);
-  return {
-    object, center: MOON.center, within: 9000,
-    update({ state, far }) {
-      edge.material.uniforms.uPower.value = (1 - 0.75 * state.weather.dark) * smooth(MOON.radius * 1.3, MOON.radius * 2.2, far);
-      edge.visible = edge.material.uniforms.uPower.value > 0.01;
-      spires.visible = far < 1800;
-    },
-  };
-}
-
 export function createWorlds() {
   const group = new THREE.Group();
-  const worlds = { husk: husk(), ring: createRing(), storm: createStorm(), moon: moon(), star: createStar() };
+  const worlds = { husk: husk(), ring: createRing(), storm: createStorm(), moon: createMoon(), star: createStar() };
   for (const world of Object.values(worlds)) group.add(world.object);
   return {
     group, worlds,

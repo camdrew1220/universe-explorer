@@ -23,21 +23,25 @@ function createDust() {
     uniforms: { uEye: { value: new THREE.Vector3() }, uDrift: { value: new THREE.Vector3() }, uStreak: { value: new THREE.Vector3() }, uColor: { value: new THREE.Color() } },
     vertexShader: `
       attribute vec4 place;
-      uniform vec3 uEye, uDrift, uStreak; varying vec2 vAt; varying float vShow;
+      uniform vec3 uEye, uDrift, uStreak; varying vec2 vAt; varying float vShow, vLong;
       void main() {
         const float box = ${BOX.toFixed(1)};
         vec3 p = mod(place.xyz + uDrift - uEye, box) - box * 0.5;
-        float far = length(p), wide = (0.07 + 0.16 * place.w * place.w) + far * 0.0011;
+        float far = length(p), wide = 0.045 + 0.09 * place.w * place.w + far * 0.0011;
         vAt = position.xy;
         // The longer the thread, the thinner its light.
         vShow = smoothstep(box * 0.5, box * 0.28, far) * smoothstep(4.0, 16.0, far) * (0.35 + 0.65 * place.w) * wide / (wide + 0.22 * length(uStreak)) * 2.4;
+        vLong = 0.5 * length(uStreak) / wide;
         vec3 way = uStreak + vec3(0.0, 0.0001, 0.0);
         vec3 across = normalize(cross(way, p) + vec3(1e-5));
         p += normalize(way) * (position.x * 0.5 * (length(way) + 2.0 * wide)) + across * position.y * wide;
         gl_Position = projectionMatrix * viewMatrix * vec4(p + uEye, 1.0);
       }`,
-    fragmentShader: `uniform vec3 uColor; varying vec2 vAt; varying float vShow;
-      void main() { float k = 1.0 - vAt.y * vAt.y, end = 1.0 - vAt.x * vAt.x; gl_FragColor = vec4(uColor * vShow * k * k * end, 1.0); }`,
+    fragmentShader: `uniform vec3 uColor; varying vec2 vAt; varying float vShow, vLong;
+      void main() { // a thread with round ends
+        float k = max(0.0, 1.0 - length(vec2(max(0.0, abs(vAt.x) * (vLong + 1.0) - vLong), vAt.y)));
+        gl_FragColor = vec4(uColor * vShow * k * k * 1.6 * mix(1.0, 1.0 - vAt.x * vAt.x, min(1.0, vLong * 0.2)), 1.0);
+      }`,
   }));
   mesh.frustumCulled = false;
   return mesh;
@@ -92,6 +96,7 @@ function createBolt(random) {
       push *= 0.52;
     }
     if (points + line.length > BOLT_POINTS) return;
+    const branches = [];
     line.forEach((p, i) => {
       const t = i / (line.length - 1);
       way.copy(line[Math.min(line.length - 1, i + 1)]).sub(line[Math.max(0, i - 1)]).normalize();
@@ -107,9 +112,10 @@ function createBolt(random) {
       if (deep < 2 && i && i < line.length - 2 && random() < (deep === 0 ? 0.17 : 0.12)) {
         const reach = from.distanceTo(to) * (0.12 + 0.22 * random());
         const end = p.clone().addScaledVector(way, reach).add(new THREE.Vector3(random() - 0.5, (random() - 0.5) * 0.6, random() - 0.5).multiplyScalar(reach * 1.5));
-        path(p.clone(), end, width * 0.5, strong * 0.5, rough * 1.1, deep + 1);
+        branches.push([p.clone(), end]);
       }
     });
+    for (const [start, end] of branches) path(start, end, width * 0.5, strong * 0.5, rough * 1.1, deep + 1);
   }
   return {
     mesh,
@@ -153,7 +159,7 @@ export function createAir() {
       uEye.value.copy(camera.position);
       const streak = reducedMotion ? 0.004 : 0.045 + 0.03 * storm;
       uStreak.value.set(-(ship.velocity.x - wind.x * 2) * streak, -(ship.velocity.y - wind.y * 2) * streak, -(ship.velocity.z - wind.z * 2) * streak);
-      uColor.value.copy(tone.dust).multiplyScalar(0.8 + 0.9 * smooth(8, 60, ship.speed ?? 0) + 0.9 * clamp(ship.burst * 2));
+      uColor.value.copy(tone.dust).multiplyScalar(0.55 + 0.6 * smooth(8, 60, ship.speed ?? 0) + 0.9 * clamp(ship.burst * 2));
 
       for (const event of events) {
         if (event.type === 'cue' && event.cue === 'bolt') { // in a memory
