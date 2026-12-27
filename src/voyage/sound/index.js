@@ -213,6 +213,7 @@ export function createSound(settings) {
   let mixer = null;
   let player = null;
   let held = false; // the game is paused
+  let ending = false; // the chapter is over
   let sleeping = 0;
 
   return {
@@ -247,10 +248,12 @@ export function createSound(settings) {
         sleeping = setTimeout(() => context.suspend().catch(() => {}), document.hidden ? 0 : 450);
       } else {
         context.resume().catch(() => {});
-        mixer.setVolumes(settings.all(), 0.25);
+        mixer.setVolumes({ ...settings.all(), ...(ending && { muted: true }) }, 0.25);
       }
     },
-    setVolumes() { if (!held) mixer?.setVolumes(settings.all()); },
+    /** Everything goes quiet for good, in about so many seconds. */
+    fadeOut(seconds) { ending = true; mixer?.setVolumes({ ...settings.all(), muted: true }, seconds / 2.5); },
+    setVolumes() { if (!held && !ending) mixer?.setVolumes(settings.all()); },
     update(frame) { if (context?.state === 'running' && !held) player.update(frame); },
   };
 }

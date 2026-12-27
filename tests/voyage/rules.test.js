@@ -2,13 +2,13 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
-import { addScaled, distance, dot, length, normalize, sub } from '../../src/core/vec3.js';
+import { addScaled, distance, dot, length, normalize, sub, vec } from '../../src/core/vec3.js';
 import { createGame } from '../../src/voyage/rules/game.js';
 import { cameraAt, ECHOES, isStaged, shellAt, shipAt, trackAt, vigilAt, youngAt } from '../../src/voyage/rules/echoes.js';
-import { FACES, ICE, SHELLS, STAR, STORM, THINGS } from '../../src/voyage/rules/map.js';
+import { CENTERS, FACES, ICE, REACH, SHELLS, STAR, STORM, THINGS } from '../../src/voyage/rules/map.js';
 import { pitchOf, turnTo, yawOf } from '../../src/voyage/rules/math.js';
 import { createSaves } from '../../src/voyage/saves.js';
-import { KEYS, LESSONS, LINES, PARTS_DO } from '../../src/voyage/story.js';
+import { AREAS, KEYS, LESSONS, LINES, PARTS_DO } from '../../src/voyage/story.js';
 import { TUNING as T } from '../../src/voyage/tuning.js';
 
 const NONE = { steerX: 0, steerY: 0, thrust: false, brake: false, give: false, burst: false, pulse: false };
@@ -428,7 +428,7 @@ test('every part says what it does, in words and never in numbers', () => {
   for (const text of [...Object.values(PARTS_DO).flat(), ...Object.values(LESSONS).flat(), ...KEYS.flat()]) assert.ok(text && !/\d/.test(text), text);
 });
 
-test('the far galaxy begins behind the dead star and comes out from behind its edge', () => {
+test('the far galaxy stands still beside the dead star, comes out slowly, and my ship flies off toward it', () => {
   const game = createGame({ start: 'star' });
   const { state } = game;
   const { position } = game.things.get('star');
@@ -436,14 +436,49 @@ test('the far galaxy begins behind the dead star and comes out from behind its e
   state.light = 100;
   for (let i = 0; i < 60 && state.phase !== 'dark'; i++) run(game, 1, { give: true, brake: true });
   assert.equal(state.phase, 'dark');
+  assert.ok(length(sub(position, state.ship.position)) > 1900, 'all of the star is seen');
   const outside = () => {
     const away = sub(position, state.ship.position);
     return Math.acos(dot(normalize(away), state.far)) - Math.asin(STAR.radius / length(away));
   };
-  assert.ok(length(sub(position, state.ship.position)) > 1900, 'all of the star is seen');
-  assert.ok(outside() < -0.1);
-  run(game, T.star.dark + T.star.rise);
-  assert.ok(outside() > 0.15);
+  run(game, 0.1);
+  const first = { ...state.far };
+  let dawn = 0;
+  assert.equal(state.dawn, 0, 'hidden while the star still shines in my eyes');
+  while (state.phase === 'dark') {
+    run(game, 1);
+    assert.deepEqual(state.far, first);
+    assert.ok(outside() > 0.15);
+    assert.ok(state.dawn >= dawn && state.dawn - dawn < 0.1);
+    dawn = state.dawn;
+  }
+  assert.equal(dawn, 1);
+  const from = { ...state.ship.position };
+  game.events.length = 0;
+  run(game, T.finale.flies + T.finale.fade);
+  assert.equal(game.events.filter(({ type }) => type === 'over').length, 1);
+  const way = sub(state.ship.position, from);
+  assert.ok(length(way) > 900 && dot(normalize(way), first) > 0.98, 'it flies to the galaxy');
+  assert.ok(length(sub(position, state.ship.position)) > STAR.radius + 200, 'and past the star');
+});
+
+test('an area tells its name every time I come in, and not again and again at its edge', () => {
+  assert.deepEqual(Object.keys(AREAS).sort(), Object.keys(CENTERS).sort());
+  const game = createGame({ start: 'ring' });
+  const { state } = game;
+  const names = () => game.events.splice(0).filter(({ type }) => type === 'entered').map(({ place }) => place);
+  const stand = (share) => { state.ship.position = addScaled(CENTERS.ring, vec(1, 0, 0), REACH.ring * share); state.ship.velocity = vec(); run(game, 0.05); };
+  run(game, 0.1);
+  assert.deepEqual(names(), ['ring']);
+  for (const share of [1.03, 0.98, 1.05, 0.99, 1.02, 0.97]) stand(share);
+  assert.deepEqual(names(), []);
+  stand(1.3);
+  assert.equal(state.area, null);
+  stand(0.9);
+  assert.deepEqual(names(), ['ring']);
+  const shell = createGame();
+  run(shell, 0.1);
+  assert.deepEqual(shell.events.filter(({ type }) => type === 'entered'), [{ type: 'entered', place: 'husk' }]);
 });
 
 test('the storm remembers nothing from under its ground: ships and camera stay above it', () => {

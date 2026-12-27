@@ -260,7 +260,7 @@ export function createVoyageView(canvas, settings, events) {
       let dark = 0;
       if (state.phase === 'dormant') dark = smooth(fade * 0.45, fade, state.since) * (1 - smooth(fade + drift, fade + drift + wake * 0.8, state.since));
       if (state.phase === 'husk') dark = 1 - smooth(0.3, 4.5, state.time);
-      if (state.phase === 'end') dark = 0.6 * smooth(0, 5, state.since);
+      if (state.phase === 'end') dark = smooth(T.finale.flies, T.finale.flies + T.finale.fade, state.since);
       dark = Math.max(dark, stage.curtain);
       black = Math.max(dark, black - dt / 1.6);
       veil.material.uniforms.uBlack.value = black;
@@ -268,8 +268,7 @@ export function createVoyageView(canvas, settings, events) {
       veil.material.uniforms.uEdge.value += ((['fly', 'dormant'].includes(state.phase) && !stage.on ? low : 0) - veil.material.uniforms.uEdge.value) * toward(dt, 1.8);
       veil.material.uniforms.uAspect.value = size.width / size.height;
 
-      const far = state.phase === 'dark' ? smooth(T.star.dark - 1, T.star.dark + 4, state.since) : state.phase === 'end' ? 1 : 0;
-      sky.update({ camera, dim: tone.dim * (1 - 0.6 * blazing), far, state });
+      sky.update({ camera, dim: tone.dim * (1 - 0.6 * blazing), state });
 
       order.update(camera);
       worlds.worlds.storm.paint({ renderer, scene, camera, width: target.width, height: target.height, quality: settings.get('quality') });

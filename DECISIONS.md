@@ -643,3 +643,11 @@ Seven rounds of pictures, from Andromeda, the Tempest and the Cartwheel, out and
 - **Measured on Cameron's MacBook (M2 Pro, High, 3024 by 1720, Chromium, 2026-12-27):** half of all frames take less than 6.5 to 12 ms and 99 of 100 less than 15 ms, in every place. The storm is the slowest at 12, then the rings at 10. So 60 fps holds at full sharpness and nothing had to be cut.
 - **Shaders are prepared for the picture they are drawn into.** They had been prepared for the screen, which needs other ones, so each was made again when first seen: a quarter of a second as the last arch appeared.
 - **Pictures had been darker than the game.** The tools stepped the game without drawing it, so the eased light lagged behind. Skipped time is now handed to the next drawn frame, and all brightness was tuned again after that.
+
+## Voyage: after Cameron's fifth play (2026-12-27)
+
+- **The Storm Giant shone through whatever stood in front of it.** Its clouds are a picture laid over the scene, and that picture only knew the arches and lost ships. Now every world and my own ship tell it where they are, and things that only shine (halos, the ring's haze, sparks) are drawn after the clouds when they are nearer. The picture itself stands where the storm begins, so the edges of nearer worlds are as sharp as ever.
+- **The far galaxy no longer rises.** It drifted out from behind the star, which nothing in a sky does. It now stands still a little beside the star. Only the star's light hid it, and it comes out over about 20 seconds, the bright middle first and its colors last.
+- **My sparks fade after the star has gone out,** because in front of the dark ball they looked like stars shining through it.
+- **Names of areas** show on every entry. An area counts as left only 12% outside its edge, so drifting along the edge doesn't repeat the name. Where the storm's and the star's areas overlap, the clearly nearer one wins.
+- **The chapter has an ending.** It used to rest on the galaxy for 45 seconds and then open the pause menu, which looked like a game that had stopped. Now my ship flies off to the galaxy as the last note of its song sounds, the picture goes dark, “End of Chapter 1” shows for a few seconds, and the title returns. A key or a click on the last words goes on at once.

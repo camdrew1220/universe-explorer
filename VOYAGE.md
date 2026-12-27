@@ -31,7 +31,7 @@ Tennyson's "Ulysses" (1842, public domain): a voyager who can't rest, drawn past
 | Approaching the Sinking Star | To follow knowledge like a sinking star, / Beyond the utmost bound of human thought. |
 | The end of the chapter | 'Tis not too late to seek a newer world. |
 
-- The only other text teaches: a few words for a control when it is needed, and what each part of the ship does while I choose one or it grows (“Leaves: hold more light”). Never a number, and never a word about the story. The pause menu lists the keys I have so far.
+- The only other text teaches: a few words for a control when it is needed, and what each part of the ship does while I choose one or it grows (“Leaves: hold more light”). Never a number, and never a word about the story. The pause menu lists the keys I have so far. Each time I come into an area its name shows near the top for three seconds: The Shell, The Ringed World, The Storm Giant, The Dark Moon, The Dying Star. It waits while a scene is on.
 
 ## How it plays
 
@@ -60,7 +60,7 @@ Then three places, in any order:
 
 Then:
 
-5. **The Sinking Star.** A huge fire that is going out: it sputters under dark, spreading patches and beats like the sleeping flowers. I give it all I can spare. Where my light touches it, it turns gold, and the gold spreads. Then it blazes, its fire thins, and for several seconds I see the tree-ship it was, opening inside it and humming the lost ships' song. Then it goes out for good: a dark, solid ball. From behind its edge a distant galaxy rises.
+5. **The Sinking Star.** A huge fire that is going out: it sputters under dark, spreading patches and beats like the sleeping flowers. I give it all I can spare. Where my light touches it, it turns gold, and the gold spreads. Then it blazes, its fire thins, and for several seconds I see the tree-ship it was, opening inside it and humming the lost ships' song. Then it goes out for good: a dark, solid ball. Beside it a distant galaxy comes out, as stars do when eyes get used to the night: it was always there, and never moves. My ship turns to it and flies off, until it is a spark in front of it. The picture goes dark, “End of Chapter 1” shows, and the title comes back.
 
 **Echoes** are what the lost ships remember, shown as they were, alive, in the place where it happened. Each tells a whole story in about half a minute, and ends as the wreck I found. The garden on the Dark Moon remembers in the same way. No words.
 

@@ -14,6 +14,8 @@ export function createCamera() {
   const star = new THREE.Vector3();
   const over = new THREE.Vector3();
   const from = new THREE.Vector3();
+  const stand = new THREE.Vector3(); // where it stays behind when my ship flies off at the end
+  const drift = new THREE.Vector3();
   let cut = true;
 
   return {
@@ -38,7 +40,8 @@ export function createCamera() {
       now.yaw += turnTo(now.yaw, ship.yaw) * k;
       now.pitch += (ship.pitch - now.pitch) * k;
       const ease = (rate) => (cut ? 1 : toward(dt, rate));
-      const speed = clamp((ship.speed ?? 0) / T.flight.topSpeed[0], 0, 1.5);
+      const parting = state.phase === 'end';
+      const speed = parting ? 0 : clamp((ship.speed ?? 0) / T.flight.topSpeed[0], 0, 1.5);
       const inside = state.phase === 'husk' ? 1 : 0;
       const resting = state.rest.at ? 1 : 0;
       const showing = state.growing && state.growing.length >= T.growth.seconds ? 1 : 0;
@@ -64,7 +67,9 @@ export function createCamera() {
       const yaw = now.yaw + now.orbit;
       const pitch = now.pitch * (1 - 0.25 * showing);
       const ahead = facing(yaw, pitch);
-      look.set(ship.position.x, ship.position.y, ship.position.z);
+      if (parting) stand.addScaledVector(drift, dt * Math.exp(-state.since * 0.5));
+      else { stand.copy(ship.position); drift.copy(ship.velocity); }
+      look.copy(stand);
       place.set(-ahead.x, -ahead.y, -ahead.z).multiplyScalar(now.back);
       const lift = Math.cos(pitch);
       place.y += now.up * lift;

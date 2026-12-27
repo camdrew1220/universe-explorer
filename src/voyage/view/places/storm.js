@@ -3,8 +3,8 @@
 // next arch can always be seen.
 //
 // The volume is drawn on its own, with fewer pixels, before the rest of the picture, and laid over it
-// by one quad that stands `NEAR` meters in front of the eye. So my ship, which is always nearer, keeps
-// its sharp edge. What is solid and farther away is drawn once more as plain distances (layer
+// by one quad that stands where the storm begins, or `NEAR` meters in front of the eye once I am in it.
+// So all that is nearer than that, above all my ship, keeps its sharp edge. What is solid and farther away is drawn once more as plain distances (layer
 // `SOLID_LAYER`), which tells each ray where to end. `view/order.js` decides what belongs there.
 
 import * as THREE from 'three';
@@ -70,7 +70,7 @@ const MARCH = `
   precision highp float;
   in vec2 vUv; out vec4 outColor;
   ${GRAIN}${CLOUD}
-  uniform mat4 uBack; uniform vec3 uEye, uStarWay, uDeep, uBody, uLit; uniform sampler2D uSolid;
+  uniform mat4 uBack; uniform float uNear; uniform vec3 uEye, uAhead, uStarWay, uDeep, uBody, uLit; uniform sampler2D uSolid;
   uniform vec4 uFlash[${FLASHES + 1}]; uniform vec4 uShip; uniform float uCalm, uGloom; uniform int uSteps;
   void main() {
     vec4 a = uBack * vec4(vUv * 2.0 - 1.0, 1.0, 1.0);
@@ -84,7 +84,7 @@ const MARCH = `
     if (floor_) until = min(until, -b - sqrt(core));
     until = min(until, from + 3200.0);
     float solid = texture(uSolid, vUv).r;
-    bool blocked = solid > ${NEAR.toFixed(1)} && solid < until; // what is nearer hides the quad by itself
+    bool blocked = solid * dot(way, uAhead) > uNear && solid < until; // what is nearer hides the quad by itself
     if (blocked) until = solid;
     if (until <= from) { outColor = vec4(0.0); return; }
 
@@ -154,7 +154,7 @@ export function createStorm() {
   object.position.copy(CENTER);
   const uniforms = {
     uNoise: SHARED.uNoise, uTime: SHARED.uTime, uWay: { value: paintWay() }, uWide: { value: 0 }, uTall: { value: 1 },
-    uBack: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, uStarWay: { value: TO_STAR }, uSolid: { value: null },
+    uBack: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, uAhead: { value: new THREE.Vector3() }, uNear: { value: NEAR }, uStarWay: { value: TO_STAR }, uSolid: { value: null },
     uDeep: { value: new THREE.Color(0.016, 0.007, 0.05) }, uBody: { value: new THREE.Color(0.15, 0.075, 0.33) }, uLit: { value: new THREE.Color(0.95, 0.42, 0.62) },
     uFlash: { value: Array.from({ length: FLASHES + 1 }, () => new THREE.Vector4()) }, uShip: { value: new THREE.Vector4() },
     uCalm: { value: 0 }, uGloom: { value: 0 }, uSteps: { value: 48 },
@@ -279,11 +279,14 @@ export function createStorm() {
       // Directions only, so that the eye's own place cannot take away their sharpness.
       uniforms.uBack.value.copy(camera.matrixWorld).setPosition(0, 0, 0).multiply(camera.projectionMatrixInverse);
       uniforms.uEye.value.copy(camera.position).sub(CENTER);
+      camera.getWorldDirection(uniforms.uAhead.value);
+      const near = Math.max(NEAR, -uniforms.uAhead.value.dot(uniforms.uEye.value) - R - HIGH);
+      uniforms.uNear.value = near;
       renderer.setRenderTarget(picture);
       renderer.render(stage, flat);
       over.material.uniforms.uTexel.value.set(1 / w, 1 / h);
       const p = camera.projectionMatrix.elements;
-      over.material.uniforms.uDepth.value = (p[10] * -NEAR + p[14]) / NEAR;
+      over.material.uniforms.uDepth.value = (p[10] * -near + p[14]) / near;
     },
   };
 }

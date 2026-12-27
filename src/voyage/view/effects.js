@@ -120,6 +120,10 @@ export function createEffects() {
     blossoms: flowerBud,
   };
   const budSize = { roots: 1.35, leaves: 1.8, shield: 1.35, blossoms: 1.2 };
+  // My light, still seen when my ship is too far off to be more than that.
+  const parting = glowSprite([1, 0.66, 0.3], 1);
+  parting.renderOrder = 5;
+  group.add(parting);
   const budGlow = glowSprite([1, 0.8, 0.5], 3.4);
   const budShown = { roots: 0, leaves: 0, shield: 0, blossoms: 0 };
   const budPicked = { roots: 0, leaves: 0, shield: 0, blossoms: 0 };
@@ -135,6 +139,16 @@ export function createEffects() {
       const time = SHARED.uTime.value;
       const { ship, give } = state;
 
+      const off = state.phase === 'end' ? camera.position.distanceTo(ship.position) : 0;
+      const shines = 0.9 * smooth(60, 420, off);
+      parting.visible = shines > 0;
+      if (parting.visible) {
+        parting.position.copy(ship.position);
+        parting.material.uniforms.uSize.value = 5 + off * 0.02;
+        parting.material.uniforms.uPower.value = shines;
+      }
+      // After the star has gone out they fade, or they would look like stars that shine through it.
+      const night = state.phase === 'dark' ? 1 - smooth(0, 6, state.since) : state.phase === 'end' ? 0 : 1;
       state.motes.forEach((mote, i) => {
         const shown = behindStorm(camera.position, mote.position) ? 0 : 1;
         motes[1 - shown].hide(i);
@@ -142,7 +156,7 @@ export function createEffects() {
         const near = 1 - smooth(500, 900, Math.hypot(mote.position.x - ship.position.x, mote.position.y - ship.position.y, mote.position.z - ship.position.z));
         const k = (0.35 + 0.9 * near) * (0.8 + 0.2 * Math.sin(time * 2.6 + i * 1.7));
         const wobble = mote.pulled ? 0 : 1.6;
-        motes[shown].set(i, mote.position.x + wobble * Math.sin(time * 0.7 + i), mote.position.y + wobble * Math.sin(time * 0.9 + i * 2.1), mote.position.z + wobble * Math.cos(time * 0.6 + i), 1.6 * k, 0.98 * k, 0.36 * k, 3 + 1.4 * near);
+        motes[shown].set(i, mote.position.x + wobble * Math.sin(time * 0.7 + i), mote.position.y + wobble * Math.sin(time * 0.9 + i * 2.1), mote.position.z + wobble * Math.cos(time * 0.6 + i), 1.6 * k * night, 0.98 * k * night, 0.36 * k * night, 3 + 1.4 * near);
       });
       for (const one of motes) one.done();
 

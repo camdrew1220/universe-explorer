@@ -9,6 +9,7 @@ import { HIGH, SOLID_LAYER } from './places/storm.js';
 const { center: C, radius: R } = STORM;
 const CLOUDS = 4; // when the clouds are drawn; see storm.js
 const OUTER = R + HIGH;
+const OPEN = 260; // meters one sees among the clouds
 
 /** Is the storm between the eye and this spot? */
 export function behindStorm(eye, { x, y, z }) {
@@ -16,8 +17,8 @@ export function behindStorm(eye, { x, y, z }) {
   const wx = x - eye.x, wy = y - eye.y, wz = z - eye.z;
   const inside = Math.min(Math.hypot(ex, ey, ez), Math.hypot(x - C.x, y - C.y, z - C.z)) < OUTER;
   const t = Math.min(1, Math.max(0, -(ex * wx + ey * wy + ez * wz) / Math.max(1e-6, wx * wx + wy * wy + wz * wz)));
-  // Among the clouds only its ground counts: the ways there are open. From outside it is all of it.
-  return Math.hypot(ex + wx * t, ey + wy * t, ez + wz * t) < (inside ? R - 5 : OUTER);
+  // Among the clouds the ways are open, but only so far, and nothing shines through its ground.
+  return Math.hypot(ex + wx * t, ey + wy * t, ez + wz * t) < (inside ? R - 5 : OUTER) || (inside && Math.hypot(wx, wy, wz) > OPEN);
 }
 /** For something as large as a world: the nearer of two balls that do not touch is the one with less of this. */
 const ahead = (eye, { x, y, z }, radius) => (eye.x - x) ** 2 + (eye.y - y) ** 2 + (eye.z - z) ** 2 - radius * radius;
@@ -71,8 +72,8 @@ export function createOrder({ worlds, things, ship, always }) {
       const eye = camera.position;
       const storm = ahead(eye, C, OUTER);
       for (const { world, part } of balls) part.set(ahead(eye, world.center, world.size) < storm);
-      // A thing in the storm always ends its clouds: they are before it and behind it.
-      for (const { one, part } of spots) part.set(!behindStorm(eye, one.entry.position), true);
+      // A thing in the storm always ends its clouds: they are before it and behind it. Its glow is one with them.
+      for (const { one, part } of spots) part.set(one.entry.place !== 'storm' && !behindStorm(eye, one.entry.position), true);
       mine.set(true);
       for (const part of rest) part.set(false, true);
     },

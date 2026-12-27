@@ -160,7 +160,7 @@ test('scenes are scored by their cues, and levels never jump or run over', () =>
 });
 
 test('every event of a chapter that can be heard is heard, and all numbers are sound', () => {
-  const silent = ['line', 'lesson', 'learned', 'save', 'finished', 'place', 'echoed', 'cue', 'grown', 'phase', 'rest', 'leave'];
+  const silent = ['line', 'lesson', 'learned', 'save', 'finished', 'place', 'entered', 'over', 'echoed', 'cue', 'grown', 'phase', 'rest', 'leave'];
   for (const { struck, events, moods } of chapters) {
     const kinds = new Set(events.map(({ type }) => type));
     for (const type of kinds) assert.ok(type in ANSWERS || silent.includes(type), type);

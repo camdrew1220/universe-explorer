@@ -98,19 +98,23 @@ export function createSky() {
   const galaxy = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide, // worlds in front hide it
     blending: THREE.AdditiveBlending,
-    uniforms: { uPower: { value: 0 }, uTime: SHARED.uTime },
+    uniforms: { uDawn: { value: 0 } },
     vertexShader: 'varying vec2 vAt; void main() { vAt = position.xy * 2.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `${NOISE}
-      varying vec2 vAt; uniform float uPower;
+      varying vec2 vAt; uniform float uDawn;
       void main() {
         float d = length(vAt); if (d > 1.0) discard;
         float a = atan(vAt.y, vAt.x);
         float arms = 0.5 + 0.5 * cos(2.0 * a + 9.0 * log(d + 0.05));
         float dust = layers(vec3(vAt * 9.0, 3.0));
         float disk = exp(-d * 4.2) * (0.35 + 1.3 * arms * arms * dust) * (1.0 - d);
-        vec3 c = mix(vec3(0.55, 0.72, 1.0), vec3(1.0, 0.8, 0.5), exp(-d * 6.0)) * disk * 1.5 + vec3(1.0, 0.85, 0.62) * exp(-d * d * 260.0) * 3.0;
+        vec3 c = mix(vec3(0.42, 0.62, 1.0), vec3(1.0, 0.7, 0.36), exp(-d * d * 14.0)) * disk * 1.5 + vec3(1.0, 0.78, 0.48) * exp(-d * d * 260.0) * 2.6;
         c += vec3(1.0, 0.7, 0.85) * smoothstep(0.86, 0.97, noise(vec3(vAt * 60.0, 1.0))) * disk * 3.0;
-        gl_FragColor = vec4(c * uPower, 1.0);
+        // As for eyes in the night: the bright middle first, then ever fainter parts, gray before they have color.
+        float light = max(c.r, max(c.g, c.b));
+        float seen = uDawn * light / (light + 0.6 * (1.0 - uDawn) * (1.0 - uDawn) + 1e-4);
+        c = mix(vec3(light) * vec3(0.8, 0.88, 1.0), c, smoothstep(0.2, 0.9, uDawn)) * seen;
+        gl_FragColor = vec4(c, 1.0);
       }`,
   }));
   galaxy.scale.setScalar(5200);
@@ -131,20 +135,20 @@ export function createSky() {
       ball.material.dispose();
     },
     dome: dome.material.uniforms,
-    /** @param dim 0 to 1 @param far 0 to 1, the distant galaxy at the end */
-    update({ camera, dim, far, state }) {
+    /** @param dim 0 to 1 */
+    update({ camera, dim, state }) {
       group.position.copy(camera.position);
       dome.material.uniforms.uDim.value = dim;
       stars.material.uniforms.uFade.value = dim;
       stars.points.visible = dim > 0.01;
-      galaxy.visible = far > 0.002 && Boolean(state.far);
+      galaxy.visible = state.dawn > 0;
       if (galaxy.visible) {
         galaxy.position.set(state.far.x, state.far.y, state.far.z).multiplyScalar(FAR * 0.8);
         galaxy.lookAt(group.position);
         galaxy.rotateX(1.02);
         galaxy.rotateY(0.35);
       }
-      galaxy.material.uniforms.uPower.value = far;
+      galaxy.material.uniforms.uDawn.value = state.dawn;
       const { direction, strength } = state.gleam;
       gleam.position.set(direction.x, direction.y, direction.z).multiplyScalar(120).add(camera.position);
       gleam.visible = strength > 0.01;

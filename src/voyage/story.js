@@ -27,6 +27,12 @@ export const LESSONS = Object.freeze({
   gift: ['S', 'stop beside the flower to grow a part'],
 });
 
+/** Shown each time I come into an area. */
+export const AREAS = Object.freeze({ husk: 'The Shell', ring: 'The Ringed World', storm: 'The Storm Giant', moon: 'The Dark Moon', star: 'The Dying Star' });
+
+/** Shown on black when the chapter is over. */
+export const OVER = 'End of Chapter 1';
+
 /** The keys, for whoever comes back and has forgotten: [key, what it does, the part it needs]. In the pause menu. */
 export const KEYS = Object.freeze([
   ['Mouse', 'turn (or the arrows)'], ['W', 'fly (or the mouse button)'], ['S', 'slow down, and rest near an arch'],

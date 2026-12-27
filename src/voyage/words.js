@@ -1,7 +1,9 @@
 // The only text in the game: lines of the poem, one at a time, a few words that teach a key,
-// a small sign while the ship rests, and what each part does while one is chosen or grows.
+// a small sign while the ship rests, what each part does while one is chosen or grows, the name of
+// an area on coming in, and the words at the end of the chapter.
 
-import { LESSONS, LINES, PARTS_DO, RESTING } from './story.js';
+import { AREAS, LESSONS, LINES, OVER, PARTS_DO, RESTING } from './story.js';
+import { TUNING as T } from './tuning.js';
 
 // Seconds: a word takes `word` to come up and starts `each` after the one before it, as if somebody
 // spoke it. Then the whole line stays, and goes the way it came.
@@ -39,7 +41,16 @@ export function createWords(root) {
   grew.setAttribute('role', 'status');
   let grown = 0; // how clearly it shows
   let telling = null;
-  root.append(poem, lesson, resting, ...Object.values(parts).map(({ shown }) => shown), grew, mouse);
+  const area = document.createElement('p');
+  area.className = 'area';
+  area.setAttribute('role', 'status');
+  let entered = null; // the area whose name waits to be shown
+  let named = null; // { id, age }
+  let hushed = 0; // the name steps back when a scene begins
+  const card = document.createElement('p');
+  card.className = 'area over';
+  card.setAttribute('role', 'status');
+  root.append(area, card, poem, lesson, resting, ...Object.values(parts).map(({ shown }) => shown), grew, mouse);
   let rested = 0; // how clearly the sign shows
   const lines = []; // waiting
   let line = null; // { id, age, seconds }
@@ -50,15 +61,33 @@ export function createWords(root) {
   return {
     line(id) { lines.push(id); },
     lesson(id) { lessons.push(id); },
+    entered(id) { entered = id; },
     learned(id) {
       if (teaching?.id === id) teaching.done ??= 0;
       else if (lessons.includes(id)) lessons.splice(lessons.indexOf(id), 1);
     },
     /**
      * @param quiet nothing should be shown now @param rest null, 'filling' or 'full'
+     * @param area where I am now, null between the places @param busy a scene is on, so no name may show
+     * @param over seconds since the picture began to go dark at the end of the chapter, or null
      * @param choices the parts on offer, `[{ part, x, y, side, chosen }]` @param growing the part that grows now, `{ part, first }`
      */
-    update(dt, { mouse: at = null, quiet = false, rest = null, choices = [], growing = null }) {
+    update(dt, { mouse: at = null, quiet = false, rest = null, choices = [], growing = null, area: here = null, busy = false, over = null }) {
+      if (entered && entered !== here) entered = null; // gone again before it could be shown
+      if (entered && !busy && !quiet) { named = { id: entered, age: 0 }; entered = null; area.textContent = AREAS[named.id]; }
+      if (named) {
+        const { wait, comes, holds, goes } = T.area;
+        named.age += dt;
+        hushed = Math.min(1, Math.max(0, hushed + (busy || quiet ? dt / 0.5 : -dt / 0.5)));
+        const left = named.age - wait - comes - holds;
+        area.style.opacity = (ease((named.age - wait) / comes) * (1 - ease(left / goes)) * (1 - hushed)).toFixed(3);
+        if (left > goes) { named = null; area.textContent = ''; }
+      }
+      if (over !== null) {
+        const { fade, wait, card: stays, leaves } = T.finale;
+        if (over > fade && !card.textContent) card.textContent = OVER;
+        card.style.opacity = (ease((over - fade - wait) / 1.8) * (1 - ease((over - fade - wait - stays) / leaves))).toFixed(3);
+      }
       for (const [id, one] of Object.entries(parts)) {
         const now = quiet ? null : choices.find(({ part }) => part === id);
         one.share = Math.min(1, Math.max(0, one.share + (now ? dt / 0.4 : -dt / 0.25)));
@@ -124,6 +153,6 @@ export function createWords(root) {
       mouse.style.opacity = at && !quiet ? 0.55 : 0;
       if (at) mouse.style.transform = `translate(${(at.x * Math.min(innerWidth, innerHeight) + innerWidth / 2).toFixed(1)}px, ${(innerHeight / 2 - at.y * Math.min(innerWidth, innerHeight)).toFixed(1)}px)`;
     },
-    get showing() { return { line: line?.id ?? null, lesson: teaching?.id ?? null }; },
+    get showing() { return { line: line?.id ?? null, lesson: teaching?.id ?? null, area: named?.id ?? null, over: Number(card.style.opacity) > 0 }; },
   };
 }
