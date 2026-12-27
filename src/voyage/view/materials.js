@@ -194,3 +194,15 @@ export function glowRay(rgb, height, width) {
   mesh.frustumCulled = false;
   return mesh;
 }
+
+/**
+ * How far away something is, for a shape that is made on the graphics card: the storm's clouds end where it stands.
+ * Put it into the `userData.far` of its material. @param vertexShader sets `vFar`, the distance to the eye in meters
+ */
+export function farMaterial(vertexShader, uniforms) {
+  const material = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide, uniforms, vertexShader: `varying float vFar;\n${vertexShader}`, fragmentShader: 'varying float vFar; void main() { gl_FragColor = vec4(vFar); }',
+  });
+  material.allowOverride = false;
+  return material;
+}

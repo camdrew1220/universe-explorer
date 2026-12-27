@@ -8,6 +8,7 @@ import { createSkyPost } from '../../sky/post.js';
 import { STAR } from '../rules/map.js';
 import { smooth, toward } from '../rules/math.js';
 import { capacityOf } from '../rules/growth.js';
+import { createAir } from './air.js';
 import { createCamera } from './camera.js';
 import { createEffects } from './effects.js';
 import { createMemories } from './memories.js';
@@ -19,25 +20,31 @@ import { createThings } from './things.js';
 import { createWorlds } from './worlds.js';
 import { bakeBark } from './grown/bark.js';
 import { makeGrain } from './places/grain.js';
+import { SOLID_LAYER } from './places/storm.js';
 
-/** The air of each place: light from everywhere, light from below, dust, and the tint of the sky. */
+/**
+ * The air of each place: light from everywhere, light from below, dust, and the tint of the sky and its glowing gas.
+ * `key` is the light of the star here, and `shine` the light that the nearest world throws back.
+ */
 const TONES = {
-  husk: { above: [0.2, 0.085, 0.06], below: [0.05, 0.03, 0.045], power: 0.95, dust: [0.42, 0.2, 0.12], sky: [0.03, 0.012, 0.014], dim: 0.9 },
-  open: { above: [0.12, 0.1, 0.15], below: [0.05, 0.035, 0.04], power: 0.95, dust: [0.26, 0.24, 0.32], sky: [0.02, 0.014, 0.026], dim: 1 },
-  ring: { above: [0.5, 0.62, 0.8], below: [0.42, 0.28, 0.13], power: 1.15, dust: [0.6, 0.46, 0.22], sky: [0.018, 0.026, 0.045], dim: 0.8 },
-  storm: { above: [0.36, 0.25, 0.62], below: [0.14, 0.07, 0.26], power: 1.1, dust: [0.52, 0.42, 0.85], sky: [0.035, 0.016, 0.06], dim: 0.55 },
-  moon: { above: [0.012, 0.018, 0.022], below: [0.004, 0.006, 0.008], power: 1, dust: [0.05, 0.09, 0.1], sky: [0.002, 0.003, 0.004], dim: 0.14 },
+  husk: { above: [0.2, 0.085, 0.06], below: [0.05, 0.03, 0.045], power: 0.95, dust: [0.42, 0.2, 0.12], sky: [0.024, 0.01, 0.012], gas: [0.05, 0.012, 0.014], dim: 0.9, key: [0.62, 0.2, 0.09] },
+  open: { above: [0.12, 0.1, 0.15], below: [0.05, 0.035, 0.04], power: 0.95, dust: [0.26, 0.24, 0.32], sky: [0.02, 0.013, 0.024], gas: [0.05, 0.016, 0.03], dim: 1, key: [0.6, 0.21, 0.1] },
+  ring: { above: [0.09, 0.14, 0.23], below: [0.1, 0.07, 0.045], power: 1.1, dust: [0.62, 0.43, 0.17], sky: [0.013, 0.02, 0.035], gas: [0.05, 0.034, 0.016], dim: 0.9, key: [2.6, 1.6, 0.8], shine: [0.42, 0.66, 1] },
+  storm: { above: [0.36, 0.25, 0.62], below: [0.14, 0.07, 0.26], power: 1.1, dust: [0.52, 0.42, 0.85], sky: [0.026, 0.012, 0.05], gas: [0.05, 0.02, 0.05], dim: 0.55, key: [1.1, 0.46, 0.4], shine: [0.34, 0.2, 0.75] },
+  moon: { above: [0.012, 0.018, 0.022], below: [0.004, 0.006, 0.008], power: 1, dust: [0.05, 0.09, 0.1], sky: [0.002, 0.003, 0.004], gas: [0.001, 0.003, 0.003], dim: 0.14 },
   // In a memory: while there was still light, and after.
-  past: { above: [0.62, 0.46, 0.3], below: [0.34, 0.2, 0.1], power: 1.1, dust: [0.7, 0.5, 0.24], sky: [0.05, 0.035, 0.03], dim: 1 },
-  fled: { above: [0.2, 0.15, 0.36], below: [0.09, 0.05, 0.16], power: 1.1, dust: [0.52, 0.42, 0.85], sky: [0.04, 0.02, 0.07], dim: 0.9 },
-  cold: { above: [0.12, 0.17, 0.27], below: [0.04, 0.05, 0.09], power: 1, dust: [0.2, 0.28, 0.42], sky: [0.008, 0.012, 0.024], dim: 0.6 },
-  night: { above: [0.05, 0.075, 0.12], below: [0.012, 0.018, 0.03], power: 1, dust: [0.1, 0.14, 0.2], sky: [0.006, 0.01, 0.02], dim: 0.75 },
-  dawn: { above: [0.4, 0.27, 0.2], below: [0.14, 0.08, 0.05], power: 1, dust: [0.8, 0.55, 0.3], sky: [0.05, 0.03, 0.028], dim: 0.7 },
+  past: { above: [0.62, 0.46, 0.3], below: [0.34, 0.2, 0.1], power: 1.1, dust: [0.7, 0.5, 0.24], sky: [0.04, 0.03, 0.026], gas: [0.09, 0.05, 0.03], dim: 1, key: [2.6, 1.7, 0.95], shine: [0.5, 0.66, 0.9] },
+  fled: { above: [0.2, 0.15, 0.36], below: [0.09, 0.05, 0.16], power: 1.1, dust: [0.52, 0.42, 0.85], sky: [0.03, 0.014, 0.06], gas: [0.05, 0.02, 0.05], dim: 0.9 },
+  cold: { above: [0.12, 0.17, 0.27], below: [0.04, 0.05, 0.09], power: 1, dust: [0.2, 0.28, 0.42], sky: [0.008, 0.012, 0.024], gas: [0.006, 0.012, 0.024], dim: 0.6, key: [0.3, 0.3, 0.4], shine: [0.24, 0.4, 0.66] },
+  night: { above: [0.05, 0.075, 0.12], below: [0.012, 0.018, 0.03], power: 1, dust: [0.1, 0.14, 0.2], sky: [0.006, 0.01, 0.02], gas: [0.004, 0.01, 0.018], dim: 0.75 },
+  dawn: { above: [0.4, 0.27, 0.2], below: [0.14, 0.08, 0.05], power: 1, dust: [0.8, 0.55, 0.3], sky: [0.05, 0.03, 0.028], gas: [0.09, 0.04, 0.03], dim: 0.7 },
   // The moon once its lights are awake.
-  garden: { above: [0.05, 0.1, 0.095], below: [0.016, 0.028, 0.03], power: 1, dust: [0.14, 0.24, 0.22], sky: [0.004, 0.008, 0.009], dim: 0.3 },
-  star: { above: [0.3, 0.1, 0.06], below: [0.1, 0.03, 0.025], power: 1.05, dust: [0.7, 0.25, 0.12], sky: [0.035, 0.008, 0.006], dim: 0.55 },
-  dark: { above: [0.02, 0.022, 0.034], below: [0.008, 0.008, 0.012], power: 1, dust: [0.05, 0.05, 0.07], sky: [0.006, 0.007, 0.012], dim: 0.4 },
+  garden: { above: [0.05, 0.1, 0.095], below: [0.016, 0.028, 0.03], power: 1, dust: [0.14, 0.24, 0.22], sky: [0.004, 0.008, 0.009], gas: [0.003, 0.012, 0.011], dim: 0.3 },
+  star: { above: [0.3, 0.1, 0.06], below: [0.1, 0.03, 0.025], power: 1.05, dust: [0.7, 0.25, 0.12], sky: [0.03, 0.007, 0.006], gas: [0.07, 0.014, 0.008], dim: 0.55, key: [0.62, 0.2, 0.09] },
+  dark: { above: [0.02, 0.022, 0.034], below: [0.008, 0.008, 0.012], power: 1, dust: [0.05, 0.05, 0.07], sky: [0.006, 0.007, 0.012], gas: [0.004, 0.006, 0.012], dim: 0.4 },
 };
+const PLAIN = { key: [0.55, 0.2, 0.094], shine: [0, 0, 0] };
+const TINTS = ['above', 'below', 'dust', 'sky', 'gas', 'key', 'shine'];
 const LAMPS = 4; // real lights besides the ship's own and the star's
 
 export function createVoyageView(canvas, settings, events) {
@@ -61,14 +68,31 @@ export function createVoyageView(canvas, settings, events) {
   const things = createThings();
   const ship = createShipView();
   const effects = createEffects();
+  const dustAndBolts = createAir();
   const memories = createMemories();
-  scene.add(sky.group, sky.gleam, worlds.group, things.group, ship.root, ship.trails, effects.group, memories.group);
+  scene.add(sky.group, sky.gleam, worlds.group, things.group, ship.root, ship.trails, effects.group, dustAndBolts.group, memories.group, worlds.worlds.storm.over);
+  // What stands in the storm must be able to hide its clouds.
+  for (const group of [things.group, memories.group]) {
+    const solids = [];
+    group.traverse((one) => { if (one.isMesh && (one.material.userData.far || (one.material.isMeshStandardMaterial && !one.material.transparent))) solids.push(one); });
+    for (const one of solids) {
+      const { far } = one.material.userData;
+      if (!far) one.layers.enable(SOLID_LAYER);
+      else if (!one.isInstancedMesh) { // it takes its shape on the graphics card, so it needs a twin that does too
+        const twin = new THREE.Mesh(one.geometry, far());
+        twin.frustumCulled = false;
+        twin.layers.set(SOLID_LAYER);
+        one.add(twin);
+      }
+    }
+  }
 
   const air = new THREE.HemisphereLight(0xffffff, 0x222222, 1);
   const sun = new THREE.DirectionalLight(0xff6a3a, 0.5);
   const mine = new THREE.PointLight(0xffc079, 0, 330, 1.35);
   const lamps = Array.from({ length: LAMPS }, () => ({ light: new THREE.PointLight(0xffffff, 0, 420, 1.35), one: null, power: 0 }));
-  scene.add(air, sun, sun.target, mine, ...lamps.map(({ light }) => light));
+  const shine = new THREE.DirectionalLight(0xffffff, 0); // thrown back by the world nearby
+  scene.add(air, sun, sun.target, shine, shine.target, mine, ...lamps.map(({ light }) => light));
 
   // Fading, and the dark that closes in from the edges as the light runs low.
   const veil = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
@@ -88,7 +112,8 @@ export function createVoyageView(canvas, settings, events) {
   veil.renderOrder = 100;
   scene.add(veil);
 
-  const tone = { above: new THREE.Color(), below: new THREE.Color(), dust: new THREE.Color(), sky: new THREE.Color(), power: 1, dim: 1 };
+  const tone = { power: 1, dim: 1 };
+  for (const key of TINTS) tone[key] = new THREE.Color();
   const wanted = new THREE.Color();
   let toned = false;
   let steadyNeeded = false;
@@ -121,7 +146,7 @@ export function createVoyageView(canvas, settings, events) {
     const name = remembers ? latest(ECHOES[echo.id].tones, echo.seconds) : ended ? 'dark' : state.inPlace === 'moon' && state.things['moon-garden'].awake ? 'garden' : state.weather.dark > 0.5 ? 'moon' : state.inPlace === 'moon' ? 'open' : state.inPlace ?? (state.phase === 'husk' ? 'husk' : 'open');
     const next = TONES[name];
     const k = toned ? toward(dt, echo ? 1.4 : ended ? 2 : 0.7) : 1;
-    for (const key of ['above', 'below', 'dust', 'sky']) tone[key].lerp(wanted.setRGB(...next[key]), k);
+    for (const key of TINTS) tone[key].lerp(wanted.setRGB(...next[key] ?? PLAIN[key]), k);
     tone.power += (next.power - tone.power) * k;
     tone.dim += (next.dim - tone.dim) * k;
     toned = true;
@@ -129,6 +154,7 @@ export function createVoyageView(canvas, settings, events) {
     air.groundColor.copy(tone.below);
     air.intensity = tone.power * 2.4;
     sky.dome.uTint.value.copy(tone.sky);
+    sky.dome.uGas.value.copy(tone.gas);
   }
 
   /** The few brightest things nearby get the real lamps. A lamp only moves while it is dark. */
@@ -160,6 +186,7 @@ export function createVoyageView(canvas, settings, events) {
       resize();
       await makeGrain(renderer);
       sky.paint(renderer, settings.get('quality') === 'low' ? 512 : 1024);
+      worlds.worlds.husk.paint(renderer);
       const hidden = [];
       scene.traverse((object) => { if (!object.visible) { hidden.push(object); object.visible = true; } });
       try { await renderer.compileAsync(scene, camera, null); } finally { for (const object of hidden) object.visible = false; }
@@ -195,7 +222,7 @@ export function createVoyageView(canvas, settings, events) {
       if (!ship.root.visible) ship.trails.visible = false;
       if (this.spy) rig.from(this.spy, size.width / size.height);
 
-      const frame = { state, dt, events: happened, camera, shipView: ship, reducedMotion, tone, finished, gloom: stage.id === 'storm-lost' ? 1 : smooth(0.4, 1, worlds.worlds.star.look.uOut.value) };
+      const frame = { state, dt, events: happened, camera, shipView: ship, reducedMotion, tone, finished, staged: stage.id === 'storm-lost', gloom: stage.id === 'storm-lost' ? 1 : smooth(0.4, 1, worlds.worlds.star.look.uOut.value) };
       worlds.update(frame);
       if (stage.on) { // nothing may draw the eye from what is remembered
         worlds.worlds.star.object.visible = false;
@@ -203,6 +230,7 @@ export function createVoyageView(canvas, settings, events) {
       }
       things.update({ state, dt, ready, events: happened });
       effects.update(frame);
+      dustAndBolts.update(frame);
 
       const blazing = worlds.worlds.star.look.uBlaze.value;
       const out = worlds.worlds.star.look.uOut.value;
@@ -210,8 +238,8 @@ export function createVoyageView(canvas, settings, events) {
       sun.target.position.copy(ship.root.position);
       sun.target.updateMatrixWorld();
       const close = 1 - smooth(1200, 5200, ship.root.position.distanceTo(worlds.worlds.star.object.position));
-      sun.color.setRGB(1, 0.36, 0.17);
-      sun.intensity = ((0.55 + 0.9 * close) * (1 - 0.92 * state.weather.dark) + 3.2 * blazing) * (1 - out);
+      sun.color.copy(tone.key);
+      sun.intensity = ((1 + 1.6 * close) * (1 - 0.92 * state.weather.dark) + 8 * blazing) * (1 - out);
       if (stage.sun.on) { // the star of the memory
         sun.position.copy(sun.target.position).addScaledVector(stage.sun.way, 100);
         sun.color.setRGB(1, 0.78, 0.52);
@@ -222,6 +250,12 @@ export function createVoyageView(canvas, settings, events) {
       const vigor = smooth(0, T.light.low * 1.2, ship.shown.light);
       mine.position.copy(ship.root.position); // inside the hull, so it lights the world and not the ship itself
       mine.intensity = (14 + 95 * state.light / 100) * (0.2 + 0.8 * vigor) * (1 + 1.1 * effects.flow + 1.3 * ship.shown.beat) * (state.phase === 'husk' ? 0.22 : 1) * (1 + 5 * state.weather.dark);
+      const place = worlds.worlds[stage.on ? stage.id.split('-')[0] : state.inPlace];
+      if (place) shine.position.copy(place.center).sub(ship.root.position).normalize().multiplyScalar(100).add(ship.root.position);
+      shine.target.position.copy(ship.root.position);
+      shine.target.updateMatrixWorld();
+      shine.color.copy(tone.shine);
+      shine.intensity = 1.5 * (1 - out);
       if (stage.on) { // the ship that remembers lights its own past
         mine.position.copy(stage.light);
         mine.color.setRGB(...stage.rgb);
@@ -248,6 +282,7 @@ export function createVoyageView(canvas, settings, events) {
       const far = state.phase === 'dark' ? smooth(T.star.dark - 1, T.star.dark + 4, state.since) : state.phase === 'end' ? 1 : 0;
       sky.update({ camera, dim: tone.dim * (1 - 0.6 * blazing), far, state });
 
+      worlds.worlds.storm.paint({ renderer, scene, camera, width: target.width, height: target.height, quality: settings.get('quality') });
       renderer.setRenderTarget(target);
       renderer.setClearColor(0x000000, 1);
       renderer.clear(true, true, false);

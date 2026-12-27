@@ -219,6 +219,8 @@ A separate story game. **Read `VOYAGE.md` first**: story, rules, and clues that 
 
 **Everything grown** is in `view/grown/`: `tree.js` makes a whole ship from a seed, and the same seed is the same plant, so a wreck and the living ship in its memory match. Growth happens on the graphics card: each part has the level at which it is born and compares it with `uLevel`. `ship.js` is mine, `lost.js` the wrecks and living ships, `gift.js` the braid of light that Give sends, `memories.js` and `garden.js` the scenes from the past, `blaze.js` the inside of the star in its last blaze.
 
+**The storm's clouds** end at what stands in them. A material that makes its shape on the graphics card tells them where it stands with `userData.far` (`farMaterial` in `view/materials.js`).
+
 **How it connects.** `createGame({ save, start })` gives `{ state, step(dt, input), events }`; its top comment has the input. View, sound and words only read `state` and the events of the frame. One unit is one meter, +Y is up, the star lies toward -Z and the dark toward +Z.
 
 **Adding a step or a place.** Put it in `map.js`, its costs in `tuning.js` and its turn in `path.js`; then `tests/voyage/play.test.js` proves that the chapter can still be finished in every order.

@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { NOSE, TAIL } from '../shapes.js';
-import { NOISE, SHARED } from '../materials.js';
+import { farMaterial, NOISE, SHARED } from '../materials.js';
 import { BARK } from './bark.js';
 
 /** The uniforms that all wood of one ship shares. */
@@ -124,17 +124,25 @@ export function grownMaterial(part, look, level, { rough = 0.82, side = THREE.Fr
     ...(part === 'plate' ? { uOpen: { value: 0 } } : {}), ...extra,
   };
   material.userData.uniforms = uniforms;
-  const { head, shape } = PARTS[part];
+  const { shape } = PARTS[part];
+  const head = `
+    ${part === 'root' ? '' : 'attribute vec3 along; attribute vec4 shade, grow;'}
+    uniform float uLevel;
+    varying vec4 vShade; varying vec2 vBarkUv; varying vec3 vAlongAt, vLocal; varying float vFresh, vTip, vRootPhase;
+    ${PARTS[part].head}`;
+  material.userData.far = () => farMaterial(`#include <common>${head}
+    void main() {
+      ${shape}
+      vec3 transformed = grownAt;
+      #include <project_vertex>
+      vFar = length(mvPosition.xyz);
+    }`, uniforms);
   material.defines = { [`GROWN_${part.toUpperCase()}`]: 1 };
   material.customProgramCacheKey = () => `voyage-grown-${part}`;
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>
-        ${part === 'root' ? '' : 'attribute vec3 along; attribute vec4 shade, grow;'}
-        uniform float uLevel;
-        varying vec4 vShade; varying vec2 vBarkUv; varying vec3 vAlongAt, vLocal; varying float vFresh, vTip, vRootPhase;
-        ${head}`)
+      .replace('#include <common>', `#include <common>${head}`)
       .replace('#include <beginnormal_vertex>', `
         vTip = 0.0; vRootPhase = 0.0;
         ${shape}

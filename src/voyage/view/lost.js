@@ -4,8 +4,9 @@
 import * as THREE from 'three';
 import { BLOSSOMS } from '../story.js';
 import { clamp, createRandom, smooth } from '../rules/math.js';
-import { hullPoint, rockGeometry } from './shapes.js';
-import { lightOf, SHARED, solid } from './materials.js';
+import { hullPoint } from './shapes.js';
+import { lightOf, SHARED } from './materials.js';
+import { iceGeometry, iceMaterial } from './places/ice.js';
 import { rootAt } from './grown/roots.js';
 import { createTrails } from './grown/trails.js';
 import { createTree } from './grown/tree.js';
@@ -67,13 +68,13 @@ export function createLostShip({ size, blossoms, tint = WOOD, rim = [0.1, 0.09, 
 /** The ice around the wreck in the rings: a berg about its roots, and crystals over its wood. `grow` 0 to 1. */
 export function createRingIce() {
   const group = new THREE.Group();
-  const ice = solid({ tint: [0.52, 0.66, 0.82], rough: 0.2, rim: [0.18, 0.28, 0.42], flat: true });
+  const ice = iceMaterial({ scale: 0.05 });
   const random = createRandom(61);
   const matrix = new THREE.Matrix4();
   const turn = new THREE.Quaternion();
   const size = new THREE.Vector3();
   const berg = Array.from({ length: 11 }, (_, k) => {
-    const rock = new THREE.Mesh(rockGeometry(k + 80, 1, 0.55), ice);
+    const rock = new THREE.Mesh(iceGeometry(k + 80, 4, 11), ice);
     const a = random() * 6.28;
     const r = 24 + 40 * random();
     rock.position.set(Math.cos(a) * r, Math.sin(a) * r * 0.75 - 8, -52 - 34 * random());
@@ -82,7 +83,7 @@ export function createRingIce() {
   });
   // The crystals creep forward from the roots to the nose.
   const COUNT = 150;
-  const crystals = new THREE.InstancedMesh(rockGeometry(5, 0, 0.6), ice, COUNT);
+  const crystals = new THREE.InstancedMesh(iceGeometry(5, 1, 7), iceMaterial({ scale: 0.24, clear: 0.6 }), COUNT);
   crystals.frustumCulled = false;
   const spots = Array.from({ length: COUNT }, (_, k) => {
     const z = 3.2 - 7.2 * (k / COUNT);

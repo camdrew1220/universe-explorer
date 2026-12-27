@@ -141,7 +141,7 @@ function arches(uniforms) {
         gl_FragColor = vec4(c * uPower * (0.35 + 0.65 * flow), 1.0);
       }`,
   }));
-  mesh.renderOrder = 5;
+  mesh.renderOrder = -4;
   return mesh;
 }
 
@@ -156,7 +156,7 @@ export function createStar() {
   const ball = new THREE.Mesh(surface, new THREE.ShaderMaterial({ uniforms, vertexShader: SURFACE_VERTEX, fragmentShader: SURFACE }));
   // The same fire once more, for when it opens. What is inside is view/blaze.js.
   const shell = new THREE.Mesh(surface, new THREE.ShaderMaterial({ uniforms, vertexShader: SURFACE_VERTEX, fragmentShader: SURFACE, transparent: true, depthWrite: false }));
-  shell.renderOrder = 6;
+  shell.renderOrder = -3;
   const blaze = createBlaze();
 
   // Tongues of fire around its edge, longer the hotter it is.
@@ -191,13 +191,13 @@ export function createStar() {
       }`,
   }));
   crown.frustumCulled = false;
-  crown.renderOrder = 5;
+  crown.renderOrder = -4;
   const halo = glowSprite(BLOSSOMS.star, R * 2.6);
 
   // Embers that come loose and drift away.
   const COUNT = 260;
   const embers = glowPoints({ count: COUNT, sizeMin: 1.5 });
-  embers.points.renderOrder = 7;
+  embers.points.renderOrder = -2;
   const random = createRandom(66);
   const list = Array.from({ length: COUNT }, () => {
     const d = new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).normalize();
@@ -245,6 +245,10 @@ export function createStar() {
       uniforms.uOut.value = out;
       ball.visible = thin < 0.002;
       shell.visible = !ball.visible;
+      // The clouds of the storm hide the star, but its own opened fire goes over the ship inside.
+      shell.renderOrder = shell.visible ? 6 : -3;
+      crown.renderOrder = shell.visible ? 5 : -4;
+      embers.points.renderOrder = shell.visible ? 7 : -2;
 
       const near = clamp(R / Math.max(R * 1.02, camera.position.distanceTo(object.position)));
       const limb = 1 / Math.sqrt(1 - near * near);

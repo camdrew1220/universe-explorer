@@ -157,21 +157,6 @@ export function merge(list) {
   return out;
 }
 
-/** A lumpy rock or lump of ice. */
-export function rockGeometry(seed = 1, detail = 1, rough = 0.32) {
-  const geometry = new THREE.IcosahedronGeometry(1, detail);
-  const { position } = geometry.attributes;
-  const v = new THREE.Vector3();
-  for (let i = 0; i < position.count; i++) {
-    v.fromBufferAttribute(position, i);
-    const n = Math.sin(v.x * 3.1 + seed) * Math.sin(v.y * 2.7 + seed * 2.3) * Math.sin(v.z * 3.7 + seed * 0.7);
-    v.multiplyScalar(1 + rough * n + rough * 0.4 * Math.sin(v.x * 9 + v.y * 7 + seed));
-    position.setXYZ(i, v.x, v.y, v.z);
-  }
-  geometry.computeVertexNormals();
-  return geometry;
-}
-
 /** The empty hollow every ship has: a round window in the hull's upper front, big enough for one person. */
 export function windowGeometry() {
   const frame = new THREE.TorusGeometry(0.36, 0.05, 6, 26);

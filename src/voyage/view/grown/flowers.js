@@ -2,7 +2,7 @@
 // each. They open, close, light up and go out on the graphics card.
 
 import * as THREE from 'three';
-import { SHARED } from '../materials.js';
+import { farMaterial, SHARED } from '../materials.js';
 
 /** Petals, in two rings, and stamens. `position` is across (-1 to 1), along (0 to 1) and which: 0 outer, 1 inner, 2 stamen. */
 function shape({ outer = 7, inner = 5, stamens = 9, rows = 8 } = {}) {
@@ -134,6 +134,7 @@ export function createFlowers(list, level, rgb, { halo = 1, order = null, detail
         gl_FragColor = vec4(c, 1.0);
       }`,
   });
+  flower.userData.far = () => farMaterial(flower.vertexShader.replace('gl_Position =', 'vFar = length(at.xyz); gl_Position ='), uniforms);
   const group = new THREE.Group();
   const mesh = new THREE.Mesh(geometry, flower);
   mesh.frustumCulled = false;
