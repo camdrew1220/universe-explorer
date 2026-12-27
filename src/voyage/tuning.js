@@ -192,7 +192,8 @@ export const TUNING = {
     slows: 0.3, // top speed lost flying straight into full light
     fills: 2.4, // light a second that full leaves gather
     eases: 2.2, // how quickly the leaves open and close
-    learned: 2.5, // seconds of good sailing until the words about it go away
+    learned: 8, // seconds of good sailing until the words about it go away
+    wrong: 1.5, // seconds into the light until other words say so
   },
   /** Every star and the black hole tug, and swinging around one gives speed. */
   pull: {
@@ -231,7 +232,8 @@ export const TUNING = {
   glimpse: { seconds: 3.4 },
   /** A ship returns: seconds of the earlier scene, of melting into the one here, and of looking at it. */
   recall: { lead: 1.1, melt: 1.7, blink: 0.45 },
-  arriving: { seconds: 9, line: 2.5 },
+  /** I drift past the last star, my leaves open in its light, and the camera swings from the two of us to the way ahead. */
+  arriving: { from: 400, speed: [12, 58], seconds: 12.5, line: 1.2, opens: 2.2, turns: [4.6, 10], galaxy: [9, 13.8], words: 10 },
   leaving: { from: 640, seconds: 27, line: 5, turns: [1, 9], push: 26, most: 85 },
   /** The short look back for whoever has not played Chapter 1: seconds each scene melts into the next. */
   back: { melt: 1.1 },

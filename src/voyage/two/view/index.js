@@ -63,6 +63,24 @@ export function createChapterView() {
     stage.eye.set(parted.x + Math.sin(around) * away, parted.y + size * (6 - 2.5 * t), parted.z - Math.cos(around) * away);
     stage.look.copy(parted).lerp(from.set(parted.x - 60 * t, parted.y + 260 * t, parted.z + (t < 0.5 ? 1 : -1) * 900 * Math.abs(2 * t - 1)), 0.05);
   }
+  /** As I arrive the camera sees me in front of the last star, with my leaves opening in its light, and then swings around to look where I fly. */
+  let welcomed = null; // seconds of it
+  function welcome({ phase, since, ship }, dt, reducedMotion, size = T.grownSize.first) {
+    if (phase === 'arriving') welcomed = since;
+    else if (welcomed === null) return;
+    else welcomed += dt * 2; // whoever flies on early need not wait for it
+    const [first, last] = T.arriving.turns;
+    const t = reducedMotion ? (welcomed > last - 2 ? 1 : 0) : smooth(first, last, welcomed);
+    if (t >= 1) { if (phase !== 'arriving') welcomed = null; return; }
+    const around = 2.75 * (1 - t);
+    const away = size * (16 + 6 * Math.sin(Math.PI * t));
+    const { x, y, z } = ship.position;
+    stage.watch = 1 - smooth(0.72, 1, t);
+    stage.eye.set(x + Math.sin(around) * away, y + size * (1.5 + 3.5 * t), z + Math.cos(around) * away);
+    // First between the star and me, and at last ahead.
+    const seen = 0.075 * (1 - smooth(0.05, 0.6, t));
+    stage.look.set(x, y + size * (1.6 - 5 * (1 - smooth(0.05, 0.6, t))), z - 26 * size * smooth(0.4, 1, t)).lerp(from.set(PORT.center.x, PORT.center.y, PORT.center.z), seen);
+  }
   return {
     group, heavens: heavens.group, things: things.things, stage, names: tales.names, source,
     recalled: tales.recalled,
@@ -70,7 +88,7 @@ export function createChapterView() {
     /** The far galaxy: whole and bright as I come, and dimmer when I leave. */
     galaxy(state) {
       const { phase, since } = state;
-      if (phase === 'arriving') return { share: 1 - smooth(5.5, 10, since), size: 1.7 + 0.12 * since, power: 1.5, way: { x: 0.1, y: 0.16, z: -1 } };
+      if (phase === 'arriving') return { share: 1 - smooth(...T.arriving.galaxy, since), size: 1.7 + 0.12 * since, power: 1.5, way: { x: 0.1, y: 0.16, z: -1 } };
       if (phase === 'leaving' || phase === 'end') { const t = since + (phase === 'end' ? 100 : 0); return { share: smooth(1.5, 9, t), size: 3.6 - 2.5 * smooth(2, 27, t), power: 0.42, way: { x: -0.06, y: 0.1, z: -1 } }; }
       return null;
     },
@@ -82,6 +100,7 @@ export function createChapterView() {
     update({ state, dt, camera, shipView, reducedMotion }) {
       const { echo } = state;
       tales.update({ state, dt, camera, shipView, reducedMotion, curtain: echo ? curtainAt(echo.id, echo.seconds) : 0 });
+      welcome(state, dt, reducedMotion);
       if (state.phase === 'leaving' || state.phase === 'end') lookBack(state, dt, shipView.size);
     },
     /** Once the camera stands. */

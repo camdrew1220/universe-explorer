@@ -34,7 +34,7 @@ export function shadeAt(position, star) {
   return shade;
 }
 
-export const freshSail = () => ({ light: 0, open: 0, power: 0, turn: 0, flutter: 0, way: vec(0, 0, -1), good: 0 });
+export const freshSail = () => ({ light: 0, open: 0, power: 0, turn: 0, flutter: 0, way: vec(0, 0, -1), good: 0, wrong: 0 });
 export const freshSwing = () => ({ charge: 0, around: null, turned: 0, last: null });
 
 /** The light here, and what my leaves make of it. @returns `carry` for `fly` */
@@ -61,6 +61,7 @@ export function sail(state, dt, stars, { held = false } = {}) {
   now.open += (free * now.light - now.open) * toward(dt, S.eases);
   now.power += (free * now.light * caught - now.power) * toward(dt, S.eases);
   now.good = now.power > 0.45 && now.turn > 0.45 ? now.good + dt : now.good;
+  now.wrong = !held && now.light > 0.3 && now.turn < -S.against ? now.wrong + dt : 0;
   const top = 1 + S.speed * now.power - S.slows * now.light * Math.max(0, -now.turn) + T.pull.speed * swing.charge;
   const own = T.flight.topSpeed[state.grown.roots];
   return { top, speed: own * (S.push * (1 + S.speed) * now.power + 0.8 * swing.charge) };

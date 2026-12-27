@@ -22,7 +22,7 @@ const instanced = (array, size) => new THREE.InstancedBufferAttribute(new Float3
 
 const HEAD = `
   attribute vec4 spot, axis, face; attribute vec2 more;
-  uniform float uLevel, uClock, uGust, uFold, uWither;
+  uniform float uLevel, uClock, uGust, uFold, uWither, uSail;
   varying vec3 vLeaf; varying float vFresh, vNearSap;`;
 const SHAPE = `
   float phase = axis.w;
@@ -32,12 +32,13 @@ const SHAPE = `
   float sway = sin(uClock * 1.1 + spot.z * 0.55 + spot.x * 0.4);
   float flutter = sin(uClock * (3.6 + 1.5 * sin(phase * 7.0)) + phase * 5.0);
   vec3 a = normalize(axis.xyz + vec3(0.13 * sway + 0.08 * flutter, 0.08 * flutter, 0.0) + vec3(0.0, -0.12, 0.55) * uGust
-    + vec3(0.0, -0.35, 1.0) * max(uFold, 0.0) - vec3(0.0, 0.0, 0.7) * max(-uFold, 0.0));
+    + vec3(0.0, -0.35, 1.0) * max(uFold, 0.0) - vec3(0.0, 0.0, 0.7) * max(-uFold, 0.0)
+    + vec3(normalize(spot.xy + vec2(0.0, 0.001)) * 1.1, -0.35) * uSail);
   vec3 across = normalize(cross(a, face.xyz + vec3(0.16 * flutter, 0.0, 0.0)));
   vec3 up = cross(across, a);
   // Unfolding from the middle: narrow at first, then broad.
   float broad = smoothstep(0.35, 1.0, g) * (1.0 - 0.55 * max(uFold, 0.0));
-  float size = spot.w * g * (1.0 - falls);
+  float size = spot.w * g * (1.0 - falls) * (1.0 + 1.1 * uSail);
   vec3 grownAt = spot.xyz + vec3(sway * 0.04, 0.02 * flutter, 0.0)
     + (across * position.x * (0.25 + 0.75 * broad) * 1.12 + a * position.y + up * position.z * (2.0 - broad)) * size;
   vLeaf = vec3(position.x * 4.2, position.y, face.w);
@@ -63,6 +64,7 @@ export function createLeaves(list, level) {
     uClock: { value: 0 }, // for swaying
     uGust: { value: 0 }, // 0 still air, 1 full speed
     uFold: { value: 0 }, // 1 folded shut, below 0 spread to catch the air
+    uSail: { value: 0 }, // 1 wide open in the light of a star
     uWither: { value: 0 }, // they fall one after another
     uGlow: { value: new THREE.Color(0, 0, 0) }, // light of their own
     uVein: { value: new THREE.Color(0, 0, 0) },
