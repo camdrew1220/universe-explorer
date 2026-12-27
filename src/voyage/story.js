@@ -44,21 +44,25 @@ export const LESSONS = Object.freeze({
   edge: ['✦', 'a ship has stayed here all that time: fly to it, and give it light'],
   ages: ['✧', 'moments for you were ages out here: those stars have burned out'],
   swing: ['☼', 'fly close around a star, and it flings you on'],
-  calm: ['☼', 'no light reaches your leaves here: fly to a burned-out star, and give it light'],
-  flare: ['☼', 'it is about to flare: fly past it, put it at your back, and sail'],
-  seeds: ['✦', 'seeds sleep in the cold behind the pillars: find them, and give them light'],
+  dead: ['✦', 'this star has burned out: fly close, and give it light'],
+  ride: ['☼', 'its light swings through the dark: fly into it, and keep turning to stay inside'],
+  calm: ['☼', 'out of the light the dark holds you, and brings you back: wait for the beam, and try again'],
+  cross: ['☼', 'another star has caught its light: where the two beams cross, change to the other'],
+  seeds: ['✦', 'seeds sleep in the cold behind the pillars: find one, and give it light'],
+  catch: ['✦', 'it is awake, and wants to play: chase it around the pillars, and catch it'],
   bring: ['✦', 'they all follow you: bring them to the pink star'],
   gates: ['◌', 'each ring of torn light has one opening: fly to it, and dive through'],
   climb: ['☼', 'the black hole holds you: fly around it, faster and faster, until it flings you out'],
   heartbeat: ['♥', 'something still lives in this dust: follow its heartbeat'],
-  roots: ['✦', 'it is too weak to feel you: give light to the tips of its great roots'],
-  circle: ['✦', 'dark rings wait here: give each of them light'],
+  roots: ['Space', 'stay still beside the tip of a great root, and press with each heartbeat'],
+  circle: ['✦', 'dark rings wait around the center: fly to the first, and give it light'],
+  carry: ['☼', 'each of them carries you on: ride its light to the next ring'],
   place: ['✦', 'a place is waiting: fly to the ring, and give it light'],
   turn: ['W', 'sail on, past them, into the dark'],
 });
 
 /** These belong to the place I am in, so they don't wait for words that are still there. Those come back after them. */
-export const PRESSING = Object.freeze(['stop', 'into', 'lights', 'follow', 'behind', 'slowly', 'edge', 'ages', 'calm', 'flare', 'seeds', 'bring', 'gates', 'climb', 'heartbeat', 'roots', 'circle', 'place']);
+export const PRESSING = Object.freeze(['stop', 'into', 'lights', 'follow', 'behind', 'slowly', 'edge', 'ages', 'dead', 'ride', 'calm', 'cross', 'seeds', 'catch', 'bring', 'gates', 'climb', 'heartbeat', 'roots', 'circle', 'carry', 'place']);
 
 /** Shown each time I come into an area. */
 export const AREAS = Object.freeze({ husk: 'The Shell', ring: 'The Ringed World', storm: 'The Storm Giant', moon: 'The Dark Moon', star: 'The Dying Star',

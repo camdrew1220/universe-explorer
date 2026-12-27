@@ -10,6 +10,8 @@
 //   isReady(g, entry, now)                 can this be given light? undefined leaves it to the usual rule
 //   woke(g, entry), again(g, entry)        something woke, or was given light once more
 //   waitsFor(g, entry), passOn(g, from, to)  what cannot keep my light yet, and where it goes instead
+//   takes(g, entry)                        light a second that it takes at most just now (optional)
+//   goesBackTo()                           where I wake again while there is no shelter: `{ position, yaw }` (optional)
 //   drain(g, drain, lamps), isFarOut(position)  adds the light lost to the weather of a place; is this beyond all of them?
 
 import { add, addScaled, distance, dot, length, normalize, scale, sub, vec } from '../../core/vec3.js';
@@ -246,6 +248,7 @@ export function createCore(chapter, { seed = 1842 } = {}) {
         if (now.given >= T.ring.passesOn) chapter.passOn(g, entry.id, waitsFor);
         return;
       }
+      if (chapter.takes) { const most = chapter.takes(g, entry); if (most !== Infinity) { give.rate = most; amount = Math.min(most * dt, state.light); } }
       amount = Math.min(amount, needs - now.given);
       now.given += amount;
       spend(amount);
@@ -430,9 +433,11 @@ export function createCore(chapter, { seed = 1842 } = {}) {
       state.moved = true;
       if (state.safe) settle(state.safe);
       else { // before the first shelter: back beside the shell
-        ship.position = { ...chapter.first };
+        const { position, yaw } = chapter.goesBackTo?.() ?? { position: chapter.first, yaw: 0 };
+        ship.position = { ...position };
         ship.velocity = vec();
-        ship.yaw = ship.pitch = ship.roll = 0;
+        ship.yaw = yaw;
+        ship.pitch = ship.roll = 0;
         state.place = chapter.firstPlace;
       }
       state.motes.forEach((mote, i) => { mote.gone = 0; mote.pulled = false; mote.position = { ...motes[i] }; });

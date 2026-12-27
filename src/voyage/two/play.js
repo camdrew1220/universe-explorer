@@ -1,16 +1,20 @@
 // What there is to do in each place of Chapter 2 before its scene. Pure. Cameron's rule: no place is
 // only “fly there, give light, watch”. Nothing here takes back what I have done, and nothing hurries me.
 //
-// Shore: a burned-out star that I give light flares, and carries me on through the dark (sail.js has its light).
-// Nursery: seeds sleep in the shadow of the pillars. Awake they follow me, and settle around the pink star.
+// Shore: burned-out stars that I give light send out beams that swing through the dark, and I ride them (beams.js).
+// Nursery: seeds sleep in the shadow of the pillars. A seed that wakes plays tag: once caught it follows me for good.
 // Slow Place: rings of torn light with one opening each. Afterward only a swing gets me out again.
-// The One Who Saved Its Light: dust hides it, its heartbeat leads to it, and its great roots wake first.
-// Center: the places of the others light up before mine.
+// The One Who Saved Its Light: dust hides it, its heartbeat leads to it, and I wake its great roots in time with that.
+// Center: the rings of the others stand far apart, and the light of each carries me to the next (beams.js).
+//
+// A lazy player who only holds W, presses Shift and flies straight must get through none of this
+// (tests/voyage/lazy.js).
 
 import { add, addScaled, cross, distance, dot, length, normalize, scale, sub, vec } from '../../core/vec3.js';
 import { TUNING as T } from '../tuning.js';
 import { clamp, facing, mix, smooth, toward } from '../rules/math.js';
-import { at, GATES, gateWay, HOMES, SLOW, STAY, THINGS } from './map.js';
+import { CHAINS, freshRide, nextOf } from './beams.js';
+import { at, GATES, gateWay, HOMES, RUNS, SLOW, STAY, THINGS } from './map.js';
 
 const of = (kind) => THINGS.filter((thing) => thing.kind === kind).map(({ id }) => id);
 export const SEEDS = Object.freeze(of('seedling'));
@@ -18,22 +22,25 @@ export const ROOTS = Object.freeze(of('root'));
 export const RINGS = Object.freeze(of('ring'));
 
 export const freshPlay = () => ({
-  calm: 0, // 0 to 1: no light carries me, and the dark is thick
-  flock: [], // the seeds that are awake, in the order in which I found them: { id, home: seconds or null, position }
+  calm: 0, // 0 to 1: I am out of the light, and the dark holds me
+  ride: freshRide(), // the beam I am in: beams.js
+  flock: [], // the seeds that are awake, in the order in which I found them: { id, home: seconds or null, position }, and `run` while it plays and is not caught yet: { u, seconds }
   homing: 0, // seconds since the last one left me for the star
   gates: 0, // how many rings of torn light are behind me
   torn: -9, // when a ring last threw me back
   murk: 0, // 0 to 1: dust around me
-  heart: { wait: 1, since: 9, near: 0 }, // the old ship's: seconds until and since a beat, and how near it is
+  heart: { wait: 1, since: 9, near: 0, pours: 0, held: false }, // the old ship's: seconds until and since a beat, how near it is, and seconds that a root still drinks from a press in time
 });
 /** What of it is saved. */
 export const PLAYED = Object.freeze(['flock', 'gates']);
 
 const awake = (state, id) => state.things[id].awake;
+/** The seeds that follow me, or have. */
+export const caughtOf = ({ flock }) => flock.filter(({ run }) => !run).length;
 const count = (state, ids) => ids.filter((id) => awake(state, id)).length;
 /** Can its scene begin? */
 export const isPrepared = (state, id) => ({
-  'nursery-star': () => state.flock.filter(({ home }) => home !== null).length === SEEDS.length,
+  'nursery-star': () => caughtOf(state) === SEEDS.length && state.flock.every(({ home }) => home !== null),
   'slow-ship': () => state.gates >= GATES.length,
   'stay-ship': () => ROOTS.every((root) => awake(state, root)),
   'center-heart': () => RINGS.every((ring) => awake(state, ring)),
@@ -43,7 +50,8 @@ export const isPrepared = (state, id) => ({
 export function tallyOf(state) {
   const { inPlace, done } = state;
   if (state.echo || state.phase !== 'fly' || done[inPlace]) return null;
-  if (inPlace === 'nursery') return { done: state.flock.length, of: SEEDS.length };
+  if (inPlace === 'shore' && !awake(state, 'shore-shelter') && awake(state, CHAINS.shore[0])) return { done: count(state, CHAINS.shore), of: CHAINS.shore.length };
+  if (inPlace === 'nursery') return { done: caughtOf(state), of: SEEDS.length };
   if (inPlace === 'slow') return { done: state.gates, of: GATES.length };
   if (inPlace === 'stay' && ['nursery', 'twins', 'slow'].every((place) => done[place])) return { done: count(state, ROOTS), of: ROOTS.length };
   if (inPlace === 'center' && done.stay) return { done: count(state, RINGS), of: RINGS.length };
@@ -59,38 +67,7 @@ export function catchUp(state) {
   if (state.done.center) RINGS.forEach(wake);
   // Those that followed me still do. None can be awake and lost.
   for (const id of SEEDS) if (awake(state, id) && !state.flock.some((one) => one.id === id)) state.flock.push({ id, home: null, position: { ...state.ship.position }, offset: vec() });
-  state.flock.forEach((one, i) => { one.offset = vec(); one.position = { ...(one.home === null ? state.ship.position : HOMES[i]) }; });
-}
-
-/** The dark of the shore, until its arch is lit. */
-export function feelCalm(state, dt) {
-  const { ship, sail } = state;
-  const out = state.inPlace === 'shore' && !awake(state, 'shore-shelter') ? 1 - smooth(T.calm.to, T.calm.from, ship.position.z) : 0;
-  const near = 1 - smooth(250, 420, distance(ship.position, at('shore-shelter'))); // its arch is a haven
-  state.calm += (out * (1 - near) * (1 - smooth(0.06, 0.3, sail.light)) - state.calm) * toward(dt, 0.9);
-}
-
-/** As a star flares, its first gust throws me away from it. @returns an acceleration */
-export function gust(state) {
-  const { after, gust: [strong, seconds, reach] } = T.flare;
-  let push = vec();
-  for (const { id, kind, position } of THINGS) {
-    const { awake: burns, since } = state.things[id];
-    if (kind !== 'dead' || !burns || since < after || since > after + seconds) continue;
-    const away = sub(state.ship.position, position);
-    const far = Math.max(1, length(away));
-    push = addScaled(push, away, (strong * (1 - smooth(reach * 0.35, reach, far))) / far);
-  }
-  return push;
-}
-
-/** Burned-out stars go dark again, and can be given light once more. */
-export function burnOut(state) {
-  const { after, rises, holds, fades } = T.flare;
-  for (const { id, kind } of THINGS) {
-    const now = state.things[id];
-    if (kind === 'dead' && now.awake && now.since > after + rises + holds + fades + 0.5) Object.assign(now, { awake: false, given: 0, since: 0 });
-  }
+  state.flock.forEach((one, i) => { delete one.run; one.offset = vec(); one.position = { ...(one.home === null ? state.ship.position : HOMES[i]) }; });
 }
 
 /** The seeds fly with me. Near the pink star they go to it. */
@@ -99,7 +76,7 @@ export function follow(state, dt, size, emit) {
   const F = T.flock;
   const star = at('nursery-star');
   state.homing += dt;
-  const next = flock.find(({ home }) => home === null);
+  const next = flock.find(({ home, run }) => home === null && !run);
   if (next && state.homing > F.each && !state.echo && distance(ship.position, star) < F.home) { state.homing = 0; next.home = 0; emit('home', { id: next.id, i: flock.indexOf(next) }); }
   // Around my nose, where I can see them, going slowly round. They swing out a little when I turn.
   const ahead = facing(ship.yaw, ship.pitch);
@@ -107,6 +84,7 @@ export function follow(state, dt, size, emit) {
   const above = cross(right, ahead);
   const wide = F.apart * (0.55 + 0.45 * size);
   flock.forEach((one, i) => {
+    if (one.run) { play(state, one, dt, size, emit); return; }
     if (one.home !== null) {
       one.home += dt;
       one.position = addScaled(one.position, sub(HOMES[i], one.position), toward(dt, 3 * smooth(0, F.settles, one.home)));
@@ -120,8 +98,60 @@ export function follow(state, dt, size, emit) {
   });
 }
 
+/** Where a seed runs: a figure of eight around two pillars. `u` from 0 to 1 is once around it all. */
+export function runAt(id, u) {
+  const { points } = RUNS[id];
+  const n = points.length;
+  const t = ((u % 1) + 1) % 1 * n;
+  const i = Math.floor(t);
+  const f = t - i;
+  const [a, b, c, d] = [-1, 0, 1, 2].map((k) => points[(i + k + n) % n]);
+  const bend = (axis) => 0.5 * (2 * b[axis] + (c[axis] - a[axis]) * f + (2 * a[axis] - 5 * b[axis] + 4 * c[axis] - d[axis]) * f * f + (3 * b[axis] - a[axis] - 3 * c[axis] + d[axis]) * f ** 3);
+  return vec(bend('x'), bend('y'), bend('z'));
+}
+/** It leaps off, and runs while I am near. It waits for me when I fall behind, it tires, and it never gets lost. */
+function play(state, one, dt, size, emit) {
+  const { ship } = state;
+  const G = T.tag;
+  const { run } = one;
+  const far = distance(one.position, ship.position);
+  const near = 1 - smooth(G.waits[0], G.waits[1], far);
+  run.seconds += dt * near;
+  const speed = T.flight.topSpeed[state.grown.roots] * size ** T.grownSize.faster * G.speed * (1 - G.tires * smooth(G.after[0], G.after[1], run.seconds)) * near;
+  run.u += (speed * dt) / RUNS[one.id].long;
+  one.position = addScaled(one.position, sub(runAt(one.id, run.u), one.position), toward(dt, G.quick));
+  if (state.time - run.from < G.free || distance(one.position, ship.position) > G.reach + 2.4 * size) return;
+  delete one.run;
+  one.offset = sub(one.position, ship.position);
+  state.idle = 0;
+  emit('follows', { i: caughtOf(state) - 1 });
+}
+/** A seed wakes, and begins to run from the point of its way that is nearest to it. */
+export function leap(state, id) {
+  const { points } = RUNS[id];
+  const steps = Array.from({ length: points.length * 4 }, (_, i) => i / (points.length * 4));
+  const u = steps.reduce((best, now) => (distance(runAt(id, now), at(id)) < distance(runAt(id, best), at(id)) ? now : best));
+  state.flock.push({ id, home: null, position: { ...at(id) }, run: { u: u + 0.02, seconds: 0, from: state.time } });
+}
+
+/** Does a root take light now? Only for a moment, after a press in time with the heart. In light a second. */
+export function drinks(state, entry) {
+  return state.heart.pours > 0 ? T.things[entry.kind].needs / T.beat.each / T.beat.pours : 0;
+}
+/** The key goes down beside a root: is it in time? */
+export function keepTime(state, dt, giving, emit) {
+  const { heart, give } = state;
+  const pressed = giving && !heart.held;
+  heart.held = giving;
+  heart.pours = Math.max(0, heart.pours - dt);
+  if (!pressed || !give.target || !ROOTS.includes(give.target) || awake(state, give.target)) return;
+  const off = Math.min(heart.since, heart.wait);
+  if (off < T.beat.close && state.ship.speed < T.beat.still) { heart.pours = T.beat.pours + 1e-3; emit('inTime', { i: Math.round((state.things[give.target].given / T.things.root.needs) * T.beat.each) }); }
+  else emit('offBeat', {});
+}
+
 /** The rings of torn light: through an opening, or back. And later the hold of the black hole. */
-export function crossRings(state, size, emit) {
+export function crossRings(state, dt, size, emit) {
   const { ship } = state;
   const away = sub(ship.position, SLOW.center);
   const far = length(away);
@@ -135,8 +165,11 @@ export function crossRings(state, size, emit) {
       if (far < radius - 12) { state.gates += 1; emit('gate', { i: state.gates }); emit('save'); }
       return;
     }
+    // Close above it the torn light sweeps me along as fast as it turns: whoever only presses against it stays as far from the opening as before.
+    const swept = ((Math.PI * 2 * dt) / GATES[state.gates].seconds) * (1 - smooth(least + 15, least + 60, far));
+    ship.position = add(SLOW.center, vec(away.x * Math.cos(swept) - away.z * Math.sin(swept), away.y, away.x * Math.sin(swept) + away.z * Math.cos(swept)));
     if (far > least) return;
-    ship.position = addScaled(SLOW.center, out, least);
+    ship.position = addScaled(SLOW.center, normalize(sub(ship.position, SLOW.center)), least);
     const down = -dot(ship.velocity, out);
     if (down <= 0) return;
     ship.velocity = addScaled(scale(addScaled(ship.velocity, out, down), T.gates.keeps), out, T.gates.back);
@@ -178,6 +211,8 @@ export function feelMurk(state, dt, emit) {
   const M = T.murk;
   const far = distance(state.ship.position, STAY.center);
   const lit = count(state, ROOTS);
+  const beside = nearestOf(state, ROOTS);
+  const steady = beside && distance(at(beside), state.ship.position) < T.things.root.range * 1.3; // beside a root it keeps one pace, so that I can follow it
   const thick = state.inPlace === 'stay' && !state.done.stay ? (1 - smooth(M.to, M.from, far)) * (1 - M.each * lit) : 0;
   state.murk += (thick - state.murk) * toward(dt, 1.4);
   const { heart } = state;
@@ -185,10 +220,12 @@ export function feelMurk(state, dt, emit) {
   heart.since += dt;
   heart.wait -= dt;
   if (heart.wait <= 0 && state.murk > 0.1 && !state.echo) {
-    heart.wait = mix(M.beats[0], M.beats[1], Math.max(heart.near, lit / ROOTS.length));
+    heart.wait = steady ? T.beat.every : mix(M.beats[0], M.beats[1], Math.max(heart.near, lit / ROOTS.length));
     heart.since = 0;
     emit('heartbeat', { near: heart.near });
   }
 }
 /** What stands before the great ship: the nearest sleeping root. */
+/** The next ring at the center. */
+export const nextRing = (state) => nextOf(state, 'center');
 export const nearestOf = (state, ids) => ids.filter((id) => !awake(state, id)).sort((a, b) => distance(at(a), state.ship.position) - distance(at(b), state.ship.position))[0] ?? null;

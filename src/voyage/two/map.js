@@ -2,7 +2,7 @@
 // dark. I arrive out of the dark at the shore and go on toward -Z, to the center.
 
 import { add, addScaled, cross, distance, normalize, sub, vec } from '../../core/vec3.js';
-import { createRandom } from '../rules/math.js';
+import { createRandom, nearestOn } from '../rules/math.js';
 
 export const SHORE = Object.freeze({ center: vec(0, 0, -900), reach: 1750 });
 /** The last star that burns there: at my back when I begin to fly, so that its light carries me on. */
@@ -39,6 +39,12 @@ export const ARC = Object.freeze({
   held: vec(-400, 26, -70), turned: vec(-288, 12, -34), small: vec(-182, 4, -10), know: vec(-88, 0, 0),
   stayed: vec(112, 2, -4), slept: vec(216, 0, -16), blue: vec(306, 10, -40), green: vec(392, 22, -72),
 });
+/** Where their rings wait at first: seven points of a star, each three steps on from the one before. The Two Together share one. */
+const POINTS = Object.freeze(Object.fromEntries(['held', 'turned', 'small', 'slept', 'know', 'blue', 'stayed'].flatMap((who, i) => {
+  const way = Math.PI / 2 + (i * 3 * Math.PI * 2) / 7;
+  const point = vec(Math.cos(way) * 780, [0, 90, -70, 110, -50, 80, 20][i], Math.sin(way) * 780);
+  return who === 'blue' ? [[who, add(point, vec(-34, 0, 0))], ['green', add(point, vec(34, 8, 0))]] : [[who, point]];
+})));
 /** From a place toward the shelter from which all three can be seen. */
 const back = (center, far, up = 0) => { const way = sub(HUB, center); return add(addScaled(center, normalize({ x: way.x, y: 0, z: way.z }), far), vec(0, up, 0)); };
 /** Beside the way in: `far` from the middle, `side` to the right of somebody who comes in. */
@@ -56,14 +62,13 @@ const THE_SLOW = add(SLOW.center, vec(-150, 60, 300)); // on the side I come fro
  * star with a story, 'elder' the great old ship, 'memory' the two lights to fly with, 'gather' the last place.
  */
 export const THINGS = Object.freeze([
-  { id: 'shore-1', kind: 'dead', place: 'shore', position: vec(70, 0, -250), radius: 34 },
-  { id: 'shore-2', kind: 'dead', place: 'shore', position: vec(-150, 45, -620), radius: 42 },
-  { id: 'shore-3', kind: 'dead', place: 'shore', position: vec(185, -30, -900), radius: 30 },
-  { id: 'shore-4', kind: 'dead', place: 'shore', position: vec(-70, 80, -1260), radius: 38 },
-  { id: 'shore-5', kind: 'dead', place: 'shore', position: vec(230, 60, -1520), radius: 46 },
-  { id: 'shore-6', kind: 'dead', place: 'shore', position: vec(-240, -20, -1760), radius: 36 },
+  { id: 'shore-1', kind: 'dead', place: 'shore', position: vec(90, 0, -260), radius: 34 },
+  { id: 'shore-2', kind: 'dead', place: 'shore', position: vec(-560, 90, -640), radius: 42 },
+  { id: 'shore-3', kind: 'dead', place: 'shore', position: vec(250, -90, -930), radius: 32 },
+  { id: 'shore-4', kind: 'dead', place: 'shore', position: vec(-470, 60, -1330), radius: 44 },
+  { id: 'shore-5', kind: 'dead', place: 'shore', position: vec(640, 60, -1000), radius: 38 }, // it wakes in the light of the fourth
   { id: 'shore-shelter', kind: 'shelter', place: 'shore', style: 'husk', position: HUB },
-  { id: 'shore-hidden', kind: 'blossom', place: 'shore', style: 'mine', position: vec(620, 150, -1250), hidden: true },
+  { id: 'shore-hidden', kind: 'blossom', place: 'shore', style: 'mine', position: vec(560, 150, -1620), hidden: true },
 
   { id: 'nursery-shelter', kind: 'shelter', place: 'nursery', style: 'storm', position: back(NURSERY.center, 1010, 40) },
   { id: 'nursery-1', kind: 'lamp', place: 'nursery', position: beside(NURSERY.center, 610, 130, -10) },
@@ -86,12 +91,44 @@ export const THINGS = Object.freeze([
   ...[[235, -60, 150], [-250, 40, 40], [120, 150, -250], [-140, -120, -270], [285, 20, -110]].map(([x, y, z], i) => ({ id: `stay-root-${i + 1}`, kind: 'root', place: 'stay', position: add(STAY.center, vec(x, y, z)) })),
   { id: 'stay-ship', kind: 'elder', place: 'stay', color: 'moon', position: STAY.center },
 
-  ...Object.entries(ARC).map(([who, where]) => ({ id: `center-${who}`, kind: 'ring', place: 'center', who, position: add(CENTER.center, where) })),
+  // Until all are lit they stand far apart, at the seven points of a star around the middle. Then each goes to its place in the arc.
+  ...Object.keys(ARC).map((who) => ({ id: `center-${who}`, kind: 'ring', place: 'center', who, position: add(CENTER.center, POINTS[who]) })),
   { id: 'center-heart', kind: 'gather', place: 'center', position: CENTER.center },
 ].map((thing) => Object.freeze({ stock: thing.kind === 'shelter' ? 1 : 0, ...thing })));
 /** Where a thing is. */
 export const at = (id) => THINGS.find((thing) => thing.id === id).position;
 export const placeOf = (id) => THINGS.find((thing) => thing.id === id).place;
+
+/**
+ * The beams to ride, one after the other (beams.js): each goes `from` a light `to` the next. `swing`: radians to each side of
+ * the straight way, in so many `seconds` there and back, and `turn` is the side it begins on. `lean` tilts that, `bow` bends the
+ * beam so many meters to the side at its middle, `wide` is half its width. The last on the shore are two that cross.
+ */
+const CROSSES = (() => { // where the last two meet: 500 m along the second, which bends 330 m to the side
+  const way = sub(HUB, at('shore-5'));
+  return addScaled(addScaled(at('shore-5'), normalize(way), 500), normalize(cross(way, vec(0, 1, 0))), -330 * Math.sin((Math.PI * 500) / distance(HUB, at('shore-5'))));
+})();
+const ahead = (from, to, beam) => ({ from, to, beams: [beam] });
+export const RIDES = Object.freeze({
+  shore: [
+    ahead('shore-1', 'shore-2', { swing: 0.5, seconds: 40, turn: 1, wide: 50, bow: -230 }),
+    ahead('shore-2', 'shore-3', { swing: 0.42, seconds: 38, turn: -1, wide: 46, bow: 270, lean: 0.35 }),
+    ahead('shore-3', 'shore-4', { swing: 0.46, seconds: 34, turn: 1, wide: 44, bow: -260, lean: -0.5 }),
+    { from: 'shore-4', to: 'shore-shelter', partner: 'shore-5', beams: [
+      { swing: 0.3, seconds: 34, turn: -1, wide: 48, bow: 190, end: CROSSES },
+      { swing: 0.24, seconds: 42, turn: 1, wide: 48, bow: -330, start: at('shore-5') },
+    ] },
+  ],
+  center: [
+    ahead('center-held', 'center-turned', { swing: 0.34, seconds: 36, turn: 1, wide: 100, bow: -440 }),
+    ahead('center-turned', 'center-small', { swing: 0.4, seconds: 34, turn: -1, wide: 100, bow: 440, lean: 0.3 }),
+    ahead('center-small', 'center-slept', { swing: 0.36, seconds: 34, turn: 1, wide: 95, bow: -440, lean: -0.3 }),
+    ahead('center-slept', 'center-know', { swing: 0.3, seconds: 44, turn: -1, wide: 100, bow: 450 }),
+    ahead('center-know', 'center-blue', { swing: 0.34, seconds: 32, turn: 1, wide: 95, bow: -450, lean: 0.4 }),
+    { ...ahead('center-blue', 'center-stayed', { swing: 0.36, seconds: 32, turn: -1, wide: 95, bow: 450, lean: -0.4 }), partner: 'center-green' },
+    { from: 'center-stayed', to: 'center-heart', beams: [] },
+  ],
+});
 
 /** Which way each arch stands, as a yaw: it frames the way on. */
 export const FACES = Object.freeze(Object.fromEntries(Object.entries({
@@ -106,11 +143,21 @@ export const DEAD = Object.freeze((() => {
   const random = createRandom(63);
   const list = [];
   const keepClear = THINGS.filter(({ place }) => place === 'shore');
+  // None in the way of a beam, wherever it swings.
+  const swept = RIDES.shore.flatMap(({ from, to, beams }) => beams.flatMap(({ start = at(from), end = at(to), swing, bow = 0, lean = 0 }) => {
+    const way = sub(end, start);
+    const flat = normalize(cross(way, vec(0, 1, 0)));
+    return [-0.75, -0.4, 0, 0.4, 0.75, 1].flatMap((share) => [0.12, 0.25, 0.38, 0.5, 0.62, 0.75, 0.88, 1].map((t) => {
+      const aside = Math.tan(swing * share) * distance(start, end) * t + bow * Math.sin(Math.PI * t);
+      return addScaled(addScaled(addScaled(start, way, t), flat, aside * Math.cos(lean)), vec(0, 1, 0), aside * Math.sin(lean));
+    }));
+  }));
   while (list.length < 110) {
     const position = vec((random() - 0.5) * 2600, (random() - 0.5) * 900, 420 - 2700 * random());
     const radius = 16 + 105 * random() ** 2.6;
     const lane = Math.hypot(position.x - 60 * Math.sin(position.z / 260), position.y - 10);
     if (lane < radius + 75 || distance(position, PORT.center) < radius + 330 || distance(position, FIRST) < radius + 120) continue;
+    if (swept.some((p) => distance(p, position) < radius + 85)) continue;
     if (keepClear.some((one) => distance(one.position, position) < radius + 120)) continue;
     if (list.some((one) => distance(one.position, position) < one.radius + radius + 24)) continue;
     list.push(Object.freeze({ position, radius, turn: random() * 6.28 }));
@@ -130,6 +177,30 @@ export const PILLARS = Object.freeze((() => {
       return Object.freeze({ foot, tip: add(foot, vec(60 * Math.sin(i * 2.1), tall, 60 * Math.cos(i * 1.7))), radius });
     });
 })());
+
+/** Where each seed runs when it plays: a figure of eight around two pillars, as points for a smooth line, and how long it is. */
+export const RUNS = Object.freeze(Object.fromEntries([['nursery-seed-1', 1, 3], ['nursery-seed-2', 2, 0], ['nursery-seed-3', 4, 6], ['nursery-seed-4', 8, 6], ['nursery-seed-5', 5, 3]].map(([id, a, b], i) => {
+  const height = at(id).y;
+  // The middle of a pillar at a height, and how far around it is free.
+  const middle = (k, y) => nearestOn(PILLARS[k].foot, PILLARS[k].tip, { ...PILLARS[k].foot, y });
+  const wide = (k) => PILLARS[k].radius * 1.1 + 34;
+  const from = middle(a, height);
+  const to = middle(b, height);
+  const way = Math.atan2(to.z - from.z, to.x - from.x);
+  const points = [];
+  const step = (k, start, sense) => {
+    for (let n = 0; n <= 6; n++) {
+      const turn = start + sense * (n / 6) * Math.PI * 1.35;
+      const y = height + 48 * Math.sin((points.length / 14) * Math.PI * 4 + i);
+      const { x, z } = middle(k, y);
+      points.push(vec(x + Math.cos(turn) * wide(k), y, z + Math.sin(turn) * wide(k)));
+    }
+  };
+  step(a, way + Math.PI * 0.325, 1);
+  step(b, way + Math.PI - Math.PI * 0.325, -1);
+  const long = points.reduce((sum, p, n) => sum + distance(p, points[(n + 1) % points.length]), 0);
+  return [id, Object.freeze({ points: Object.freeze(points), long })];
+})));
 
 /** The sleeping seeds that the pink star woke, measured from it: they lie behind it, away from the dark, as The Small One once did. */
 export const NEST = Object.freeze([[-46, -58, -104, 5.4], [-12, -62, -122, 4.6], [-78, -61, -128, 4.8], [-38, -64, -150, 4.2], [8, -65, -156, 3.8]].map(([x, y, z, size], i) => Object.freeze({ x, y, z, size, turn: i * 1.7, lean: 0.12 })));
@@ -177,7 +248,7 @@ export const MOTES = Object.freeze((() => {
       motes.push(addScaled(addScaled(addScaled(from, along, distance(from, to) * t), side, Math.sin(t * 9 + random()) * wander), up, Math.cos(t * 7) * wander * 0.6));
     }
   };
-  trail(FIRST, HUB, 26, 46, 0.05);
+  trail(FIRST, at('shore-1'), 9, 30, 0.1);
   for (const id of ['nursery-shelter', 'twins-shelter', 'slow-shelter']) trail(HUB, at(id), 12, 34);
   for (const id of ['nursery-star', 'slow-ship']) trail(at(id), at('twins-shelter'), 16, 40, 0.16);
   trail(at('nursery-shelter'), at('nursery-star'), 9, 40);

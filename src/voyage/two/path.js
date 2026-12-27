@@ -4,7 +4,8 @@ import { addScaled, distance, dot, normalize, sub, vec } from '../../core/vec3.j
 import { TUNING as T } from '../tuning.js';
 import { clamp, facing, smooth } from '../rules/math.js';
 import { CENTER, CENTERS, danceAt, GATES, OPEN, REACH, THINGS } from './map.js';
-import { holdsMe, isPrepared, nearestOf, RINGS, ROOTS, SEEDS, wayIn, wayOut } from './play.js';
+import { nextOf, rideAim } from './beams.js';
+import { holdsMe, isPrepared, nearestOf, ROOTS, runAt, SEEDS, wayIn, wayOut } from './play.js';
 
 const BY_ID = new Map(THINGS.map((thing) => [thing.id, thing]));
 /** Out of the galaxy: the way I came, and past it. */
@@ -32,16 +33,13 @@ export function leadOn(state, dt) {
   dance.far = far;
 }
 
-/** The burned-out star that comes next on the way in. One that flares now has done its part. */
-const nextBurned = ({ ship, things }) => THINGS.find(({ id, kind, position }) => kind === 'dead' && !things[id].awake && position.z < ship.position.z - 20);
-
-/** The next thing to do in a place, or null when it is finished. */
+/** The next thing to do in a place, or null when it is finished. `by`: on the way there, fly through this point first (for the automatic player). */
 export function nextStep(state, place) {
   const awake = (id) => state.things[id].awake;
   const first = (...ids) => ids.find((id) => !awake(id));
   const near = (id, far) => distance(state.ship.position, BY_ID.get(id).position) < far;
-  if (place === 'shore') return awake('shore-shelter') ? null : nextBurned(state) ?? BY_ID.get('shore-shelter');
-  if (place === 'center') return state.done.center ? AWAY : BY_ID.get(isPrepared(state, 'center-heart') ? 'center-heart' : nearestOf(state, RINGS));
+  if (place === 'shore') return awake('shore-shelter') ? null : { ...BY_ID.get(nextOf(state, 'shore') ?? 'shore-shelter'), by: rideAim(state) };
+  if (place === 'center') return state.done.center ? AWAY : { ...BY_ID.get(isPrepared(state, 'center-heart') ? 'center-heart' : nextOf(state, 'center')), by: rideAim(state) };
   if (state.done[place]) return null;
   if (place === 'twins') {
     if (awake('twins-memory')) return { ...BY_ID.get('twins-memory'), position: state.dance.position };
@@ -51,6 +49,8 @@ export function nextStep(state, place) {
   const begun = { nursery: state.flock.length, slow: state.gates, stay: ROOTS.some(awake) }[place];
   const shelter = first(`${place}-shelter`);
   if (shelter && !begun && !near(goal, 620)) return BY_ID.get(shelter);
+  const runs = place === 'nursery' && state.flock.find(({ run }) => run);
+  if (runs) return { ...BY_ID.get(runs.id), id: 'run', kind: 'gate', position: distance(runs.position, state.ship.position) > 60 ? runAt(runs.id, runs.run.u + 0.015) : runs.position };
   if (place === 'slow' && state.gates < GATES.length) return wayIn(state);
   return BY_ID.get(isPrepared(state, goal) ? goal : nearestOf(state, place === 'nursery' ? SEEDS : ROOTS) ?? goal);
 }
