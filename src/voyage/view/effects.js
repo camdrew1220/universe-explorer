@@ -286,7 +286,7 @@ export function createEffects() {
             const k = smooth(0, 0.04, t) * (1 - t) ** 1.4 * (0.65 + 0.35 * Math.sin(time * 5 + grain.phase)) * 1.7;
             const drift = one.reach * 0.05 * t;
             cloud.set(n * SPARKS + i, one.at.x + grain.way.x * r + drift * Math.sin(time * 0.9 + grain.phase), one.at.y + grain.way.y * r + drift * 2, one.at.z + grain.way.z * r + drift * Math.cos(time * 0.7 + grain.phase),
-              (one.rgb[0] + 0.2) * k, (one.rgb[1] * one.rgb[1] + 0.12) * k, (one.rgb[2] * one.rgb[2] + 0.04) * k, (0.35 + 0.022 * one.reach) * (0.5 + grain.size));
+              (one.rgb[0] + 0.2) * k, (one.rgb[1] * one.rgb[1] + 0.12) * k, (one.rgb[2] * one.rgb[2] + 0.04) * k, (0.16 + 0.018 * one.reach) * (0.5 + grain.size));
           });
         });
         cloud.done();

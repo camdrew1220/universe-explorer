@@ -63,7 +63,7 @@ export function createFlowers(list, level, rgb, { halo = 1, order = null, detail
     uColor: { value: new THREE.Color(...rgb) },
     // Deeper than the color itself, because the finished picture pales what is bright and turns gold to lime.
     uDeep: { value: new THREE.Color(...rgb.map((c, i) => (c * c * (i === 1 && rgb[0] > c && c > rgb[2] ? 0.78 : 1)) / Math.max(...rgb))) },
-    uAmbient: { value: new THREE.Color(0.02, 0.02, 0.025) }, // the light of the place on a dead flower
+    uAmbient: { value: new THREE.Color(0.085, 0.07, 0.07) }, // the light of the place on a dead flower
   };
   const flower = new THREE.ShaderMaterial({
     side: THREE.DoubleSide, uniforms,

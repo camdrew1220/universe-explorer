@@ -77,6 +77,7 @@ const SURFACE = `${GRAIN}${VARYINGS}
     c = mix(c, mix(vec3(0.3, 0.075, 0.012), vec3(1.55, 0.86, 0.27), smoothstep(0.0, 1.05, lit)) * (0.55 + 0.45 * facing), gold);
     c += vec3(1.0, 0.62, 0.24) * edge * (0.35 + 0.55 * uGlow) * (0.6 + 0.8 * small.r);
     c += vec3(1.0, 0.66, 0.3) * uGlow * exp(-pow(acos(clamp(dot(d, uTouch), -1.0, 1.0)) / 0.1, 2.0)) * 0.9;
+    c *= 1.0 - vec3(0.4, 0.62, 0.7) * uGlow * gold; // it holds its breath while I give, so that my light can be seen
     // The blaze is the color of the blossoms it once had, gold in the threads of its fire.
     vec3 bright = mix(uColor * vec3(0.4, 0.2, 0.3), uColor * vec3(1.05, 0.85, 0.5), smoothstep(0.1, 0.65, lit)) + vec3(1.0, 0.46, 0.1) * pow(smoothstep(0.4, 1.4, lit), 1.5) * (0.4 + 0.7 * facing);
     c = mix(c, bright * (0.7 + 0.45 * facing), uBlaze);

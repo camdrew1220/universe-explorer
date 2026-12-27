@@ -39,8 +39,8 @@ export function createLeaves(list, level) {
     uWither: { value: 0 }, // they fall one after another
     uGlow: { value: new THREE.Color(0, 0, 0) }, // light of their own
     uVein: { value: new THREE.Color(0, 0, 0) },
-    uYoung: { value: new THREE.Color(0.26, 0.42, 0.075) },
-    uOld: { value: new THREE.Color(0.055, 0.19, 0.05) },
+    uYoung: { value: new THREE.Color(0.19, 0.32, 0.07) },
+    uOld: { value: new THREE.Color(0.04, 0.135, 0.042) },
   };
   const material = new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0, side: THREE.DoubleSide });
   material.customProgramCacheKey = () => 'voyage-leaves';

@@ -45,7 +45,8 @@ export function rootGeometry(roots) {
   };
   roots.forEach((one, k) => {
     add(one, STEPS, SIDES, [one.born, -1, 0]);
-    for (let n = 0; n < TWIGS; n++) add(one, 9, 4, [Math.max(1.05, one.born + 0.25) + 0.3 * n, 0.34 + 0.24 * n + 0.08 * Math.sin(k * 5), (n ? -1 : 1) * (1.1 + 0.5 * Math.sin(k * 3))]);
+    for (let n = 0; n < TWIGS; n++) add(one, 9, 4, [Math.max(1, Math.floor(one.born)) + 0.05 + 0.1 * n, // grown by the next whole level, or it would stay full of light
+      0.34 + 0.24 * n + 0.08 * Math.sin(k * 5), (n ? -1 : 1) * (1.1 + 0.5 * Math.sin(k * 3))]);
   });
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));

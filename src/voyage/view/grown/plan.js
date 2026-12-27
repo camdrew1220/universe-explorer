@@ -165,6 +165,14 @@ function growBlossoms(random, tips, rich) {
   return list;
 }
 
+/** What begins to grow at a level is done by the next whole one, or it would stay half grown and full of light. */
+const settled = (born) => { const low = Math.min(2, Math.floor(born)); return born <= 0 ? born : low + 0.64 * Math.min(1, born - low); };
+function settle(geometry) {
+  const { grow } = geometry.attributes;
+  for (let i = 0; i < grow.count; i++) grow.setW(i, settled(grow.getW(i)));
+  return geometry;
+}
+
 const plans = new Map();
 /**
  * @param seed 77 is my own ship @param rich more blossoms, at the ends of the boughs, as grown ships have
@@ -223,7 +231,8 @@ export function growPlan(seed, rich = false) {
     if (foot) stalks.tube([foot.clone().lerp(point, -0.2), foot.clone().lerp(point, 0.3), foot.clone().lerp(point, 0.65), point.clone()], (t) => 0.05 - 0.02 * t, { sides: 5, born: (t) => born - 0.3 + 0.25 * t, fill: () => fillAt(point.z) });
   }
   const set = rootSet(seed);
-  const plan = { hull: hull.geometry(), boughs: boughs.geometry(), plates: plateGeometry, stalks: stalks.geometry(), roots: rootGeometry(set), rootSet: set, leaves, blossoms };
+  for (const one of [...leaves, ...blossoms]) one.born = settled(one.born);
+  const plan = { hull: hull.geometry(), boughs: settle(boughs.geometry()), plates: plateGeometry, stalks: settle(stalks.geometry()), roots: rootGeometry(set), rootSet: set, leaves, blossoms };
   plans.set(key, plan);
   return plan;
 }
