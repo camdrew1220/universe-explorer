@@ -38,6 +38,7 @@ A true-to-scale 3D space explorer: the solar system, the Milky Way and the galax
 - `python3 tools/galaxies/bake-maps.py <folder> andromeda|cigar|...` — rebuilds `assets/galaxies/` from WISE, GALEX, Gaia, Hubble, Webb and Pan-STARRS (rarely needed)
 - `node tools/galaxies/portraits.mjs [id ...]` — takes the small pictures of the galaxies as seen from Earth again
 - `node tools/voyage.mjs [at=ring] [order=ring,storm,moon] [quality=low] <seconds or event ...>` — pictures of Voyage while it plays itself: `12`, `wake:ring-lost+6`, `phase:blaze+3` (`OUT=folder`)
+- `node tools/voyage-view.mjs [at=ring] [quality=low] [awake=ring-1] [strike=0.05] "eye>look@fov" ...` — Voyage from anywhere, one place at a time: `"ring-1+0,20,60>ring-2"`, or with a final `!` the game's own view (`OUT=folder`)
 - `node tools/voyage-play.mjs [ring,storm,moon | star]` — real browser: Voyage's menu, saving and leaving, or the whole chapter played with real keys (about 10 s)
 - `node tools/voyage-sound.mjs [file.wav] [at=ring] [order=ring,storm,moon] [from=0] [to=600] [only=music|effects]` — records Voyage while it plays itself, and says how loud each kind of moment is (whole chapter 80 s; give a stretch to be quicker)
 - `node tools/shots.mjs [body ...]` — screenshots into `screenshots/` (not committed)
@@ -215,6 +216,13 @@ A separate story game. **Read `VOYAGE.md` first**: story, rules, and clues that 
 **Files.** `tuning.js` has every number that decides how it feels, and nothing else may hold one. `story.js` has the poem's lines, the words that teach keys, the hum and the blossom colors. `rules/` is the game itself (pure, no Three.js or page): `map.js` where everything is, `game.js` the moments, `flight.js`, `weather.js`, `growth.js`, `echoes.js` (the scenes the lost ships remember: who is where, the camera and the sounds; `view/memories.js` draws them) and `path.js` (what comes next: the gleam and `autoplay.js` both follow it). `view/` draws the state, `sound/score.js` has the music as plain numbers (harmony, levels, who plays what in every moment), `sound/conductor.js` turns the state into notes in time, and `sound/answers.js` has the sound of every event and scene cue (all three pure). `sound/index.js` plays them, with instruments made by `samples.js` and the ships' voice in `singer.js`. `index.js` puts them together.
 
 **Adding a sound.** Name the event in `ANSWERS` or the scene's cue in `CUES`, both in `sound/answers.js`; a cue without an entry is silent. Notes there bend to the chord of the moment. Never write a D (see “The song” in `VOYAGE.md`); `tests/voyage/sound.test.js` listens to the whole chapter for one.
+
+**The places.** `view/worlds.js` puts the five together, one file each in `view/places/` (`husk`, `ring`, `storm`, `moon`; the star is `view/star.js`), with `arches.js` for the shelters. `forms.js` makes shapes, and `grown.js`, `ice.js` and `glass.js` the materials: stone and bark, clear ice, black glass. Every place has its own light in `TONES` (`view/index.js`), so tune brightness there first. `air.js` has the dust, lightning and warnings.
+
+- `glass.js` shows only the mirror image of lamps, so an unlit moon is black on purpose. Never add a fill light.
+- `storm.js` marches its clouds into a small picture of its own (`paint`), and the rest of the scene is drawn over it. Solid things that clouds must hide go in `SOLID_LAYER`.
+- `husk.js` bakes its cracks into two cube maps once (`paint`). The holes are cut in the shader.
+- Draw order: star -4 to -2, ring haze 1, storm clouds 4, beacons and bolts 5 to 6, scenes from the past 7 to 8, shafts of light in the shell 9, the black veil 100.
 
 **How it connects.** `createGame({ save, start })` gives `{ state, step(dt, input), events }`; its top comment has the input. View, sound and words only read `state` and the events of the frame. One unit is one meter, +Y is up, the star lies toward -Z and the dark toward +Z.
 
