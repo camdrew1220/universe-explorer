@@ -654,11 +654,11 @@ Seven rounds of pictures, from Andromeda, the Tempest and the Cartwheel, out and
 
 ## Voyage: the final review of Chapter 1 (Phase 3, 2026-12-27)
 
-The whole chapter was played six times in four orders, with pictures every few seconds. What was weakest was fixed first.
+The chapter was played again and again, in four orders, over six rounds with pictures of every place. What was weakest was fixed first.
 
 - **Running out of light on the way to another world is no longer the normal case.** The automatic player, which follows the gleam and never wastes light, went dark in 10 of 12 runs, mostly in front of the next arch, and was thrown back a minute of flight. Now what a lost ship or the seeds give me also fills my light, so there is enough for the way. Light can still run out inside a place, where the next arch is near. A test plays all six orders for this.
 - **The first arch of a place stands between the ways that lead to it.** From some worlds it was seen exactly from its side and looked like a pile of stones. The first arch in the rings also moved nearer to the flowers, where it frames the ringed world.
-- **What a shelter offers is a small piece of the real thing:** a sprig, a knot of roots, petals of light, a flower. They had still been a flat diamond, a cone and a dome from Phase 1.
+- **What a shelter offers is a small piece of the real thing:** a sprig, a knot of roots, petals of light, a flower. The leaf had still been a flat green diamond and the shield a plain dome, from Phase 1.
 - **The star's dark plates broke up into many small ones,** because the large ones looked like continents on a globe. The gold it turns while I give has deep orange in it now. Before, it filled the view with one pale yellow.
 - **The storm's way is kept in fine steps in a map of the whole globe.** The old one was coarse and squeezed near the horizon, which showed as stripes and folds in the clouds. Inside the clouds there are now hollows and banks.
 - **The dark in the storm's memory is a wall.** Colored edges remain only on the arms that reach ahead: behind them they made a net of smoke.
