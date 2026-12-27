@@ -1,0 +1,342 @@
+// The pictures of what there is to do in each place of Chapter 2 (../play.js has its rules): stars that
+// flare, seeds that follow, rings of torn light, the dust and the great roots, and the rings at the center.
+
+import * as THREE from 'three';
+import { BLOSSOMS } from '../../story.js';
+import { TUNING as T } from '../../tuning.js';
+import { smooth, toward } from '../../rules/math.js';
+import { createPod, podWood } from '../../view/garden.js';
+import { glowSprite, lightOf, NOISE, SHARED } from '../../view/materials.js';
+import { cragGeometry, smoothTube } from '../../view/places/forms.js';
+import { barkMaterial, stoneMaterial } from '../../view/places/grown.js';
+import { at, GATES, gateWay, SLOW, STAY, THINGS } from '../map.js';
+import { nearestOf, ROOTS, SEEDS } from '../play.js';
+import { flareAt } from '../sail.js';
+
+const vec3 = ({ x, y, z }) => new THREE.Vector3(x, y, z);
+const UP = new THREE.Vector3(0, 1, 0);
+
+/** The light of a burned-out star that I woke: it draws in, and then bursts out. @returns `{ objects, set(now) }` */
+export function createFlare(rgb, radius) {
+  const heart = glowSprite(rgb, radius * 5, { depthTest: false });
+  const wide = glowSprite(rgb, radius * 16);
+  const waves = [0, 1, 2].map(() => glowSprite(rgb, radius, { ring: 1, depthTest: false }));
+  for (const one of [heart, wide, ...waves]) one.renderOrder = 6;
+  return {
+    objects: [heart, wide, ...waves],
+    set({ awake, since }) {
+      const F = T.flare;
+      const power = awake ? flareAt(since) : 0;
+      const draws = awake ? smooth(0.2, F.after, since) * (1 - smooth(F.after, F.after + 0.4, since)) : 0;
+      const shakes = 0.92 + 0.08 * Math.sin(since * 23) * Math.sin(since * 9);
+      heart.material.uniforms.uSize.value = radius * (2.4 + 3.4 * power + 1.2 * (1 - draws) * (power > 0 ? 0 : 1));
+      heart.material.uniforms.uPower.value = (3.4 * power + 1.1 * draws) * shakes;
+      wide.material.uniforms.uPower.value = 1.1 * power * shakes;
+      waves.forEach((wave, i) => {
+        // Before: rings close in on it. After: rings run out from it, the way the light will carry me.
+        const inward = since < F.after;
+        const t = inward ? 1 - ((since / F.after) * 1.5 + i / 3) % 1 : ((since - F.after) * 0.62 + i / 3) % 1;
+        wave.visible = awake && since < F.after + F.rises + F.holds + 1;
+        wave.material.uniforms.uSize.value = radius * (inward ? 1.2 + 3.4 * t : 1.5 + 11 * t);
+        wave.material.uniforms.uPower.value = inward ? 0.9 * draws * (1 - t) : 1.1 * power * (1 - t) ** 1.5;
+      });
+      for (const one of [heart, wide]) one.visible = power + draws > 0.01;
+      return power;
+    },
+  };
+}
+
+/** A seed: asleep on a ledge in the cold, then behind me, then around the pink star, where it opens. */
+export function seedling(entry) {
+  const which = SEEDS.indexOf(entry.id);
+  const warm = [1, 0.62 - 0.05 * which, 0.42 + 0.07 * which];
+  const object = new THREE.Group();
+  const SIZE = 1.05;
+  const wood = podWood();
+  const pod = createPod(wood);
+  pod.mesh.scale.setScalar(SIZE);
+  const lean = new THREE.Group();
+  pod.mesh.position.y = -4 * SIZE; // it turns around its middle
+  lean.add(pod.mesh);
+  const glow = glowSprite(warm, 20);
+  const flying = new THREE.Group();
+  flying.add(lean, glow);
+  const ledge = new THREE.Mesh(cragGeometry(7 + which), stoneMaterial({ tint: [0.035, 0.02, 0.03], pale: [0.08, 0.045, 0.06], rim: [0.1, 0.03, 0.06], scale: 0.12, smooth: true }));
+  ledge.position.y = -7.5;
+  ledge.scale.set(9, 4, 8);
+  object.add(ledge, flying);
+  const last = vec3(entry.position);
+  const here = vec3(entry.position);
+  const way = new THREE.Vector3(0, 1, 0);
+  const wanted = new THREE.Vector3();
+  const turn = new THREE.Quaternion();
+  let shine = 0;
+  let open = 0;
+  return {
+    object, rgb: warm, lampAt: here,
+    get light() { return 0.85 * shine; },
+    update({ now, share, answer, dt, state }) {
+      const one = state.flock.find(({ id }) => id === entry.id);
+      const time = SHARED.uTime.value;
+      const p = one?.position ?? entry.position;
+      here.set(p.x, p.y, p.z);
+      flying.position.copy(here).sub(object.position);
+      if (one && one.home === null) flying.position.y += 0.8 * Math.sin(time * 1.7 + which * 2);
+      // It points where it flies, and stands upright at rest.
+      wanted.copy(here).sub(last).divideScalar(Math.max(1e-3, dt));
+      last.copy(here);
+      const fast = smooth(6, 40, wanted.length());
+      wanted.normalize().multiplyScalar(fast).addScaledVector(UP, 1.02 - fast).normalize();
+      way.lerp(wanted, toward(dt, 2.4)).normalize();
+      lean.quaternion.copy(turn.setFromUnitVectors(UP, way));
+      const beat = 0.8 + 0.2 * Math.sin(time * 2.6 + which);
+      shine += ((now.awake ? 1 : 0.55 * share + 0.12 * answer) - shine) * toward(dt, 3);
+      open += ((state.done.nursery ? 0.72 : now.awake ? 0.05 : 0) - open) * toward(dt, 0.7);
+      pod.pose(open);
+      wood.userData.uniforms.uLift.value.setRGB(0.05 + 0.05 * shine, 0.075, 0.12 - 0.05 * shine);
+      wood.userData.uniforms.uThrough.value.setRGB(...warm).multiplyScalar(1.15 * shine * beat);
+      glow.material.uniforms.uPower.value = (0.06 + (one && one.home === null ? 0.34 : 0.5) * shine) * beat;
+      ledge.visible = !(one?.home > 1);
+    },
+  };
+}
+
+/** Where a seed that follows me knows of another: a few sparks fly that way, now and then. */
+export function createHints() {
+  const sparks = Array.from({ length: 6 }, () => { const one = glowSprite([1, 0.72, 0.5], 3); one.renderOrder = 6; return one; });
+  const group = new THREE.Group();
+  group.add(...sparks);
+  const from = new THREE.Vector3();
+  const to = new THREE.Vector3();
+  let age = 9;
+  return {
+    group,
+    update({ state, dt, visible }) {
+      const last = state.flock.at(-1);
+      age += dt;
+      const next = visible && state.inPlace === 'nursery' && !state.done.nursery && last && !state.echo && state.phase === 'fly' ? nearestOf(state, SEEDS) ?? 'nursery-star' : null;
+      if (next && age > 5.2) { age = 0; const p = state.ship.position; from.set(p.x, p.y + 3, p.z); to.copy(vec3(at(next))).sub(from); if (to.length() < 130) age = 3; to.normalize(); }
+      sparks.forEach((spark, i) => {
+        const t = age - i * 0.16;
+        spark.visible = Boolean(next) && t > 0 && t < 3;
+        if (!spark.visible) return;
+        spark.position.copy(from).addScaledVector(to, 12 + 125 * t);
+        spark.position.y += 3 * Math.sin(t * 4 + i);
+        spark.material.uniforms.uSize.value = 3.4 + 2.4 * t;
+        spark.material.uniforms.uPower.value = 2.4 * smooth(0, 0.3, t) * (1 - smooth(1.8, 3, t));
+      });
+    },
+  };
+}
+
+/** The rings of torn light around the black hole: streaks of light that race around it, and one round opening in each. */
+export function createGates() {
+  const group = new THREE.Group();
+  const shells = GATES.map(({ radius, wide }, k) => {
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 96, 64), new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      uniforms: { uTime: SHARED.uTime, uNoise: SHARED.uNoise, uGate: { value: new THREE.Vector3() }, uWide: { value: wide }, uPower: { value: 0 }, uHit: { value: 0 }, uNow: { value: 0 }, uTint: { value: new THREE.Color(...[[1, 0.4, 0.13], [1, 0.52, 0.22], [1, 0.66, 0.36]][k]) } },
+      vertexShader: 'varying vec3 vAt, vP; varying vec3 vN; void main() { vAt = normalize(position); vec4 p = modelViewMatrix * vec4(position, 1.0); vP = p.xyz; vN = normalMatrix * vAt; gl_Position = projectionMatrix * p; }',
+      fragmentShader: `${NOISE}
+        varying vec3 vAt, vP, vN; uniform vec3 uGate, uTint; uniform float uTime, uWide, uPower, uHit, uNow;
+        void main() {
+          vec3 d = normalize(vAt);
+          float turn = atan(d.z, d.x), far = length(vP);
+          // Torn streaks, long around it and thin up and down. The turned circle keeps the seam away.
+          float spin = uTime * ${(0.1 + 0.04 * k).toFixed(3)};
+          vec2 ring = vec2(cos(turn - spin), sin(turn - spin));
+          float a = noise(vec3(ring * 2.2, d.y * 34.0)), b = noise(vec3(ring * 5.0 + 4.0, d.y * 95.0));
+          float streak = pow(a * 0.62 + b * 0.38, 3.0) * 3.4;
+          float angle = acos(clamp(dot(d, uGate), -1.0, 1.0));
+          float hole = smoothstep(uWide * 0.93, uWide * 1.12, angle);
+          float frayed = angle + 0.025 * (a - 0.5);
+          float rim = exp(-pow((frayed - uWide) / 0.018, 2.0)) * 1.7 + 0.35 * exp(-pow((frayed - uWide) / 0.075, 2.0));
+          float edge = pow(1.0 - abs(dot(normalize(vN), normalize(vP))), 2.0);
+          float away = smoothstep(4.0, 110.0, far);
+          float close = 1.0 + 1.6 * exp(-far / 130.0); // a wall, when I am near it
+          vec3 c = uTint * streak * hole * (0.045 + 0.3 * edge) * close + vec3(1.0, 0.86, 0.55) * 1.4 * uNow * rim * (0.75 + 0.25 * sin(uTime * 2.4));
+          gl_FragColor = vec4(c * uPower * away * (1.0 + uHit), 1.0);
+        }`,
+    }));
+    mesh.position.copy(vec3(SLOW.center));
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 5;
+    group.add(mesh);
+    return { mesh, power: 0 };
+  });
+  return {
+    group,
+    update({ state, dt, visible, events = [] }) {
+      const far = Math.hypot(state.ship.position.x - SLOW.center.x, state.ship.position.y - SLOW.center.y, state.ship.position.z - SLOW.center.z);
+      const there = visible && !state.done.slow;
+      shells.forEach((shell, k) => {
+        const { uniforms } = shell.mesh.material;
+        const wanted = there && state.gates <= k ? (state.gates === k ? 1 : 0.22) * (1 - smooth(2000, 2700, far)) : 0;
+        shell.power += (wanted - shell.power) * toward(dt, wanted ? 1.6 : 2.4);
+        shell.mesh.visible = visible && shell.power > 0.004;
+        uniforms.uPower.value = shell.power;
+        if (state.gates === k && events.some(({ type }) => type === 'torn')) uniforms.uHit.value = 1;
+        uniforms.uHit.value *= Math.exp(-dt * 3);
+        uniforms.uNow.value += ((state.gates === k ? 1 : 0) - uniforms.uNow.value) * toward(dt, 2); // only the opening that comes next is marked
+        const { x, y, z } = gateWay(k, state.time);
+        uniforms.uGate.value.set(x, y, z);
+      });
+    },
+  };
+}
+
+/** The great roots, from the tail of the old ship to their tips. Light that I give a tip runs along it into the ship. */
+function createRoots() {
+  const group = new THREE.Group();
+  const bark = barkMaterial({ tint: [0.21, 0.155, 0.12], rim: [0.07, 0.085, 0.09] });
+  const roots = ROOTS.map((id, k) => {
+    const tip = vec3(at(id)).sub(vec3(STAY.center));
+    const tail = new THREE.Vector3(8 * Math.sin(k * 1.26), 8 * Math.cos(k * 1.26), -74);
+    const out = new THREE.Vector3(tip.x * 0.42, tip.y * 0.42, -150 - 22 * (k % 2));
+    const side = new THREE.Vector3(tip.z, 0, -tip.x).normalize();
+    const curve = new THREE.CatmullRomCurve3([tail, tail.clone().lerp(out, 0.45).add(new THREE.Vector3(0, 0, -16)), out, out.clone().lerp(tip, 0.5).addScaledVector(side, 26 * (k % 2 ? 1 : -1)).add(new THREE.Vector3(0, 14, 0)), tip]);
+    const points = curve.getPoints(110);
+    points.forEach((p, i) => { const t = i / 110; p.x += 4 * t * Math.sin(i * 0.17 + k); p.y += 4 * t * Math.cos(i * 0.21 + k * 2); });
+    const thick = (t) => 9.5 * (1 - t) ** 0.8 + 1.3 * Math.min(1, (1 - t) * 14);
+    const wood = new THREE.Mesh(smoothTube(points, thick, 12), bark);
+    const light = new THREE.Mesh(smoothTube(points, (t) => thick(t) * 1.05 + 0.3, 12), new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: { uTime: SHARED.uTime, uNoise: SHARED.uNoise, uLit: { value: 0 }, uBeat: { value: 0 }, uRgb: { value: new THREE.Color(...lightOf(BLOSSOMS.moon)) } },
+      vertexShader: 'attribute float along; attribute vec3 fiber; varying float vT; varying vec3 vF, vN, vV; void main() { vT = along; vF = fiber; vec4 p = modelViewMatrix * vec4(position, 1.0); vN = normalMatrix * normal; vV = -p.xyz; gl_Position = projectionMatrix * p; }',
+      fragmentShader: `${NOISE} varying float vT; varying vec3 vF, vN, vV; uniform float uLit, uBeat, uTime; uniform vec3 uRgb;
+        void main() {
+          float back = 1.0 - vT; // from the tip to the ship
+          float come = smoothstep(uLit * 1.15, uLit * 1.15 - 0.12, back) * step(0.001, uLit);
+          float veins = smoothstep(0.52, 0.8, noise(vF * vec3(1.1, 0.06, 1.1))) + 0.4 * smoothstep(0.5, 0.8, noise(vF * vec3(3.1, 0.12, 3.1) + 3.0));
+          float front = exp(-pow((back - uLit * 1.15) / 0.05, 2.0)) * step(uLit, 0.98) * step(0.001, uLit);
+          float pulse = uBeat * exp(-pow((fract(back * 0.5 + uTime * 0.0) - 0.25) / 0.4, 2.0));
+          float face = abs(dot(normalize(vN), normalize(vV)));
+          float k = come * veins * (0.42 + 0.5 * uBeat) + front * 1.6 + 0.12 * pulse * veins;
+          gl_FragColor = vec4(uRgb * k * (0.35 + 0.65 * face), 1.0);
+        }`,
+    }));
+    light.renderOrder = 5;
+    group.add(wood, light);
+    return { id, light, lit: 0 };
+  });
+  group.position.copy(vec3(STAY.center));
+  return {
+    group,
+    update(state, dt, beat) {
+      for (const root of roots) {
+        const awake = state.things[root.id].awake;
+        const over = state.things['stay-ship'].awake;
+        root.lit = awake && !over ? Math.min(1, root.lit + dt / 3) : over ? Math.max(0, root.lit - dt) : 0;
+        root.light.material.uniforms.uLit.value = root.lit;
+        root.light.material.uniforms.uBeat.value = over ? 0 : beat;
+      }
+    },
+  };
+}
+
+/** The tip of a great root, faintly alive. */
+export function rootTip(entry) {
+  const rgb = lightOf(BLOSSOMS.moon);
+  const glow = glowSprite(rgb, 34);
+  const object = new THREE.Group();
+  object.add(glow);
+  let shine = 0;
+  return {
+    object, rgb, lampAt: new THREE.Vector3(entry.position.x, entry.position.y + 9, entry.position.z + 6),
+    get light() { return 0.7 * shine; },
+    update({ now, share, answer, dt, state }) {
+      const over = state.things['stay-ship'].awake;
+      shine += ((over ? 0 : now.awake ? 1 : 0.5 * share + 0.2 * answer) - shine) * toward(dt, 2.5);
+      const beat = Math.exp(-3 * state.heart.since) * 0.5;
+      glow.material.uniforms.uPower.value = shine * 0.9 + (over || now.awake ? 0 : beat);
+    },
+  };
+}
+
+/** Where one of the others will stand at the center: a dark ring, until I light it in its color. */
+export function placeRing(entry) {
+  const { who } = entry;
+  const color = { held: 'ring', turned: 'storm', small: 'sheltered', know: 'know', stayed: 'moon', slept: 'seeds', blue: 'blue', green: 'green' }[who];
+  const rgb = lightOf(BLOSSOMS[color]);
+  const object = new THREE.Group();
+  const wide = who === 'stayed' ? 40 : who === 'slept' ? 30 : 26;
+  const circle = new THREE.Mesh(new THREE.TorusGeometry(wide, 0.7, 8, 90), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  circle.rotation.x = Math.PI / 2;
+  const glow = glowSprite(rgb, wide * 1.7);
+  object.add(circle, glow);
+  circle.position.y = glow.position.y = -(who === 'stayed' ? 16 : who === 'slept' ? 24 : 9);
+  let shine = 0;
+  return {
+    object, rgb, lampAt: new THREE.Vector3(entry.position.x, entry.position.y + 6, entry.position.z),
+    get light() { return 0.7 * shine; },
+    update({ now, share, answer, dt, state }) {
+      const there = state.done.stay && !state.done.center;
+      shine += ((there ? (now.awake ? 1 : 0.6 * share) : 0) - shine) * toward(dt, 3);
+      const asleep = there ? 0.16 + 0.12 * answer : 0;
+      circle.material.color.setRGB(...rgb).multiplyScalar(1.5 * shine + asleep);
+      glow.material.uniforms.uPower.value = 0.45 * shine;
+      object.visible &&= shine + asleep > 0.01;
+    },
+  };
+}
+
+/** Thick dust: three skins of it around the eye, so that what is near is clear and what is far is gone. */
+function createMurk() {
+  const group = new THREE.Group();
+  const heart = new THREE.Vector3();
+  const skins = [[620, 0.96], [330, 0.76], [165, 0.42]].map(([radius, most], i) => {
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 128, 80), new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, side: THREE.BackSide,
+      uniforms: { uNoise: SHARED.uNoise, uTime: SHARED.uTime, uPower: { value: 0 }, uHeart: { value: heart }, uBeat: { value: 0 }, uWave: { value: 9 }, uMine: { value: 0 }, uRgb: { value: new THREE.Color(...lightOf(BLOSSOMS.moon)) } },
+      // The large banks are worked out at the corners only: this covers the whole picture three times.
+      vertexShader: `${NOISE} varying vec3 vWorld, vWay; varying float vBig; uniform float uTime; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vWorld = w.xyz; vWay = position; vBig = layers(vWorld * 0.0052 + vec3(0.0, uTime * 0.012, 0.0)); gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: `${NOISE} varying vec3 vWorld, vWay; varying float vBig; uniform float uPower, uBeat, uTime, uWave; uniform vec3 uHeart, uRgb;
+        void main() {
+          vec3 way = normalize(vWay);
+          float fine = noise(vWorld * 0.021 + 5.0) * 0.62 + noise(vWorld * 0.07) * 0.38;
+          float thick = smoothstep(0.24, 0.62, vBig * 0.72 + fine * 0.28);
+          vec3 toHeart = normalize(uHeart);
+          float angle = acos(clamp(dot(way, toHeart), -1.0, 1.0));
+          // The heartbeat: light swells where it is, and a ring of it runs out through the dust.
+          float glow = exp(-angle * angle * 7.0) * uBeat + 0.25 * exp(-angle * angle * 34.0) * uBeat;
+          float ring = exp(-pow((angle - uWave * 0.95) / 0.13, 2.0)) * exp(-uWave * 1.5);
+          vec3 c = mix(vec3(0.012, 0.012, 0.013), vec3(0.052, 0.048, 0.044), thick * thick);
+          c += uRgb * (glow * 0.34 + ring * 0.12) * (0.35 + 0.9 * thick);
+          gl_FragColor = vec4(c, uPower * ${most.toFixed(2)} * (0.72 + 0.28 * thick));
+        }`,
+    }));
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 3 + i * 0.1; // the farthest first, and all before what shines near me
+    group.add(mesh);
+    return mesh;
+  });
+  return {
+    group,
+    update(state, camera, visible) {
+      group.visible = visible && state.murk > 0.01;
+      if (!group.visible) return;
+      group.position.copy(camera.position);
+      heart.copy(vec3(STAY.center)).sub(camera.position);
+      const { since, near } = state.heart;
+      const beat = (Math.exp(-3.2 * since) + 0.6 * Math.exp(-3.2 * Math.max(0, since - 0.28)) * (since > 0.28 ? 1 : 0)) * (0.55 + 0.75 * near);
+      for (const { material: { uniforms } } of skins) { uniforms.uPower.value = state.murk; uniforms.uBeat.value = beat; uniforms.uWave.value = since; }
+    },
+  };
+}
+
+export function createDustPlace() {
+  const roots = createRoots();
+  const murk = createMurk();
+  return {
+    objects: [roots.group, murk.group],
+    update({ state, dt, camera, stage }) {
+      const eye = camera.position;
+      const { x, y, z } = STAY.center;
+      const far = Math.hypot(eye.x - x, eye.y - y, eye.z - z);
+      roots.group.visible = far < 1900 && (!stage.on || (stage.id === 'stay-ship' && stage.tone !== 'ages' && stage.part !== 'recall'));
+      const { since } = state.heart;
+      roots.update(state, dt, Math.exp(-2.4 * since) + 0.5 * Math.exp(-2.4 * Math.max(0, since - 0.28)) * (since > 0.28 ? 1 : 0));
+      murk.update(state, camera, !stage.on);
+    },
+  };
+}

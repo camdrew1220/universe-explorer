@@ -75,6 +75,9 @@ export const TUNING = {
     soul: { needs: 18, range: 210, returns: 4, glow: 200 },
     elder: { needs: 46, range: 270, returns: 0, glow: 0 },
     gather: { needs: 10, range: 230, returns: 0, glow: 0 },
+    seedling: { needs: 6, range: 95, returns: 0, glow: 0 }, // a seed asleep among the pillars
+    root: { needs: 9, range: 130, returns: 0, glow: 0 }, // the tip of a great root
+    ring: { needs: 5, range: 115, returns: 3, glow: 120 }, // where one of the others will stand
   },
 
   rest: {
@@ -176,7 +179,7 @@ export const TUNING = {
   gleam: { ahead: 950, near: 230, turn: 0.8 },
 
   /** Everything that sleeps and can be woken has the same slow warm heartbeat. From how far away it is seen. */
-  heartbeat: { blossom: 1500, shelter: 1300, lamp: 460, garden: 600, seed: 170, lost: 330, dead: 420, memory: 1000, soul: 460, elder: 620 },
+  heartbeat: { blossom: 1500, shelter: 1300, lamp: 460, garden: 600, seed: 170, lost: 330, dead: 420, memory: 1000, soul: 460, elder: 620, seedling: 330, root: 260, ring: 900 },
 
   /** When nothing has been woken for a while, a few sparks fly ahead to show the way. */
   guide: { after: 14, every: 8, seconds: 3.6, speed: 85 },
@@ -196,6 +199,19 @@ export const TUNING = {
     learned: 8, // seconds of good sailing until the words about it go away
     wrong: 1.5, // seconds into the light until other words say so
   },
+  /**
+   * A burned-out star that I give light gathers it, flares, and goes dark until it is given light again. In seconds, and how far its light carries.
+   * `gust`: how hard its first moment throws me, for how long, and up to how far away.
+   */
+  flare: { gust: [88, 1.4, 420], after: 2.2, rises: 0.5, holds: 6, fades: 3, reach: 1050, fills: 5 },
+  /** Out on the shore, where no star shines: how much of my speed is left, and what the dark costs a second. */
+  calm: { from: 60, to: -250, speed: 0.2, drain: 1 },
+  /** Seeds that follow me: how far from my nose they fly, how quickly they swing after me in a turn, how near the star they leave me for it and how soon after one another, and the seconds until they are there. */
+  flock: { apart: 14, quick: 2.6, home: 330, each: 0.55, settles: 3.2 },
+  /** The rings of torn light: how fast they throw me back, and the share of my speed along them that they leave me. And after the scene: how quickly the black hole lets me go without a swing, and with one. */
+  gates: { back: 26, keeps: 0.9, words: 1130, holds: 610, free: [5, 190] },
+  /** The dust around The One Who Saved Its Light: how far it reaches, what each root takes of it, and its heartbeat: seconds between two, far off and near. */
+  murk: { from: 1010, to: 780, each: 0.13, beats: [3.4, 1.7] },
   /** Every star and the black hole tug, and swinging around one gives speed. */
   pull: {
     strength: 21, // meters a second, each second, at `near` times its radius

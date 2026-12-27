@@ -261,6 +261,8 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
         if (event.type === 'bump') rig.shake(event.force * 1.4);
         if (event.type === 'strike') rig.shake(event.hit ? 2 : 0.6);
         if (event.type === 'burst') rig.shake(0.3);
+        if (event.type === 'flares') rig.shake(0.9 * event.near);
+        if (event.type === 'torn') rig.shake(0.5 + 0.5 * event.force);
       }
       const chosen = state.rest.at && !state.growing && state.phase === 'fly' ? state.rest.buds?.[state.rest.choice] ?? null : state.growing?.part ?? null;
       ship.update({ state, dt, reducedMotion, size: shipSize, chosen, full: happened.some(({ type }) => type === 'full'), events: happened, tone });

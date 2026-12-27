@@ -3,7 +3,8 @@
 import { addScaled, distance, dot, normalize, sub, vec } from '../../core/vec3.js';
 import { TUNING as T } from '../tuning.js';
 import { clamp, facing, smooth } from '../rules/math.js';
-import { CENTER, CENTERS, danceAt, OPEN, REACH, THINGS } from './map.js';
+import { CENTER, CENTERS, danceAt, GATES, OPEN, REACH, THINGS } from './map.js';
+import { holdsMe, isPrepared, nearestOf, RINGS, ROOTS, SEEDS, wayIn, wayOut } from './play.js';
 
 const BY_ID = new Map(THINGS.map((thing) => [thing.id, thing]));
 /** Out of the galaxy: the way I came, and past it. */
@@ -31,25 +32,33 @@ export function leadOn(state, dt) {
   dance.far = far;
 }
 
+/** The burned-out star that comes next on the way in. One that flares now has done its part. */
+const nextBurned = ({ ship, things }) => THINGS.find(({ id, kind, position }) => kind === 'dead' && !things[id].awake && position.z < ship.position.z - 20);
+
 /** The next thing to do in a place, or null when it is finished. */
 export function nextStep(state, place) {
   const awake = (id) => state.things[id].awake;
   const first = (...ids) => ids.find((id) => !awake(id));
   const near = (id, far) => distance(state.ship.position, BY_ID.get(id).position) < far;
-  if (place === 'shore') return BY_ID.get(first('shore-1', 'shore-shelter')) ?? null;
-  if (place === 'center') return state.done.center ? AWAY : BY_ID.get('center-heart');
+  if (place === 'shore') return awake('shore-shelter') ? null : nextBurned(state) ?? BY_ID.get('shore-shelter');
+  if (place === 'center') return state.done.center ? AWAY : BY_ID.get(isPrepared(state, 'center-heart') ? 'center-heart' : nearestOf(state, RINGS));
   if (state.done[place]) return null;
   if (place === 'twins') {
     if (awake('twins-memory')) return { ...BY_ID.get('twins-memory'), position: state.dance.position };
     return BY_ID.get(near('twins-memory', 330) ? 'twins-memory' : first('twins-shelter', 'twins-memory'));
   }
   const goal = { nursery: 'nursery-star', slow: 'slow-ship', stay: 'stay-ship' }[place];
-  return BY_ID.get(near(goal, 620) ? goal : first(`${place}-shelter`) ?? goal);
+  const begun = { nursery: state.flock.length, slow: state.gates, stay: ROOTS.some(awake) }[place];
+  const shelter = first(`${place}-shelter`);
+  if (shelter && !begun && !near(goal, 620)) return BY_ID.get(shelter);
+  if (place === 'slow' && state.gates < GATES.length) return wayIn(state);
+  return BY_ID.get(isPrepared(state, goal) ? goal : nearestOf(state, place === 'nursery' ? SEEDS : ROOTS) ?? goal);
 }
 
 /** Which place comes next: the shore, then the one that the ship is in or faces, then the last two. */
 export function goalOf(state) {
   const { ship, done } = state;
+  if (holdsMe(state)) return wayOut(state);
   if (!state.things['shore-shelter'].awake && !OPEN.some((place) => done[place] || state.place === place)) return nextStep(state, 'shore');
   const open = OPEN.filter((place) => !done[place]);
   if (!open.length) return nextStep(state, done.stay ? 'center' : 'stay');

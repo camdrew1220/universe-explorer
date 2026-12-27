@@ -7,6 +7,7 @@ import { smooth, toward } from '../../rules/math.js';
 import { createLivingShip } from '../../view/lost.js';
 import { glowSprite, lightOf } from '../../view/materials.js';
 import { stoneMaterial } from '../../view/places/grown.js';
+import { createFlare, placeRing, rootTip, seedling } from './play.js';
 
 /** Who the burned-out stars were, for a heartbeat. No two are alike: [color, seed, size, how it stands: turn, lean]. */
 const WERE = [['ring', 61, 7.5, 200, 14], ['storm', 62, 9.5, 150, -20], ['moon', 63, 5.6, 300, 6], ['husk', 64, 8.4, 20, 26], ['star', 65, 10.5, 230, -8], ['blue', 66, 6.4, 110, 18]];
@@ -24,12 +25,14 @@ function dead(entry) {
   const ghost = new THREE.Group();
   ghost.add(ship.group);
   const glow = glowSprite(rgb, entry.radius * 3.2);
-  object.add(ball, ghost, glow);
+  const flare = createFlare(rgb, entry.radius);
+  object.add(ball, ghost, glow, ...flare.objects);
+  let flares = 0;
   let shine = 0;
   let answered = 0;
   return {
     object, rgb,
-    get light() { return shine; },
+    get light() { return shine + 3 * flares; },
     lampAt: new THREE.Vector3(entry.position.x, entry.position.y + entry.radius + 6, entry.position.z + 10),
     update({ now, share, answer, dt, state }) {
       // Awake for a heartbeat: the stone goes thin, and in it stands the ship. Then dark again.
@@ -37,6 +40,7 @@ function dead(entry) {
       const seen = smooth(0.03, 0.2, t) * (1 - smooth(0.66, 1, t));
       const beat = seen * (0.86 + 0.14 * Math.sin(now.since * 7));
       shine = seen;
+      flares = flare.set(now);
       answered += ((now.awake ? 0 : share * 0.5 + 0.2 * answer) - answered) * toward(dt, 4);
       ghost.visible = seen > 0.01;
       ball.visible = seen < 0.35;
@@ -93,6 +97,6 @@ function gather(entry) {
   };
 }
 
-export const MAKERS = { dead, soul, elder: soul, memory, gather };
-export const BEATS = { dead: { size: 60, over: true }, soul: { size: 90 }, elder: { size: 130, up: 10 }, memory: { size: 60 }, gather: { size: 70 } };
-export const DRAWN_WITHIN = { dead: 2600, soul: 1500, elder: 1500, memory: 2200, gather: 3000 };
+export const MAKERS = { seedling, root: rootTip, ring: placeRing, dead, soul, elder: soul, memory, gather };
+export const BEATS = { dead: { size: 60, over: true }, soul: { size: 90 }, elder: { size: 130, up: 10 }, memory: { size: 60 }, gather: { size: 70 }, seedling: { size: 26 }, root: { size: 34, over: true }, ring: { size: 34, up: -9 } };
+export const DRAWN_WITHIN = { dead: 2600, soul: 1500, elder: 1500, memory: 2200, gather: 3000, seedling: 4000, root: 1200, ring: 3000 };

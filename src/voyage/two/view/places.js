@@ -14,6 +14,7 @@ import { stoneMaterial } from '../../view/places/grown.js';
 import { at, CENTER, DEAD, GAP, NEST, PILLARS, PORT, SLOW, THINGS, twinAt, TWINS } from '../map.js';
 import { starsOf } from '../sail.js';
 import { createPair } from './pair.js';
+import { createDustPlace, createGates, createHints } from './play.js';
 import { createHole, createSun } from './suns.js';
 
 const place = (object, { x, y, z }) => { object.position.set(x, y, z); return object; };
@@ -117,9 +118,17 @@ function createPillars() {
       varying vec3 vWorld, vOut; varying float vUp; uniform vec3 uStar, uStarRgb, uShip, uShipRgb;
       void main() {
         vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
-        n = normalize(mix(vOut, n * sign(dot(n, vOut)), 0.55));
+        n = normalize(mix(vOut, n * sign(dot(n, vOut)), 0.3));
         vec3 view = normalize(cameraPosition - vWorld);
         float fine = layers(vWorld * 0.05), dust = layers(vWorld * vec3(0.02, 0.007, 0.02));
+        // Near me the dust shows folds of its own.
+        float close = exp(-length(cameraPosition - vWorld) / 170.0);
+        float folds = noise(vWorld * vec3(0.19, 0.07, 0.19) + 3.0) * 0.6 + noise(vWorld * 0.43) * 0.28 + noise(vWorld * 1.1) * 0.12;
+        vec3 px = dFdx(vWorld), py = dFdy(vWorld), rx = cross(py, n), ry = cross(n, px);
+        float det = dot(px, rx);
+        vec3 slope = sign(det) * (dFdx(folds) * rx + dFdy(folds) * ry);
+        n = normalize(abs(det) * n - slope * 5.0 * close);
+        fine = mix(fine, fine * (0.3 + 1.4 * smoothstep(0.25, 0.75, folds)), close);
         float edge = pow(1.0 - abs(dot(n, view)), 2.5);
         vec3 toStar = uStar - vWorld; float far = length(toStar);
         float lit = max(0.0, dot(n, toStar / far) * 0.75 + 0.25) * 90000.0 / (far * far + 60000.0);
@@ -127,7 +136,7 @@ function createPillars() {
         float mine = max(0.0, dot(n, toShip / beside) * 0.7 + 0.3) * 2600.0 / (beside * beside + 2200.0);
         vec3 c = vec3(0.012, 0.007, 0.013) * (0.5 + dust);
         c += uStarRgb * lit * (0.05 + 0.42 * fine * fine + 0.5 * edge);
-        c += uShipRgb * mine * (0.2 + 0.9 * fine);
+        c += uShipRgb * vec3(0.8, 0.62, 0.72) * mine * (0.05 + 0.5 * fine * fine + 0.12 * fine);
         c += vec3(0.05, 0.014, 0.03) * edge * dust;
         gl_FragColor = vec4(c, 1.0);
       }`,
@@ -196,6 +205,9 @@ export function createPlaces() {
   const heats = Array.from({ length: 4 }, createHeat);
 
   const pair = createPair();
+  const gates = createGates();
+  const hints = createHints();
+  const dust = createDustPlace();
 
   // Starlight on its way: threads that run past me, away from the star, while my leaves can catch them.
   const wind = createDust();
@@ -211,12 +223,12 @@ export function createPlaces() {
   ring.add(circle, inside);
   place(ring, { ...CENTER.center, x: CENTER.center.x + GAP });
 
-  group.add(port.group, pink.group, nest.group, pillars.group, ...twins.map((one) => one.group), hole.mesh, dead, ...heats, pair.group, wind, ring);
+  group.add(port.group, pink.group, nest.group, pillars.group, ...twins.map((one) => one.group), hole.mesh, dead, ...heats, pair.group, gates.group, hints.group, ...dust.objects, wind, ring);
   const near = (p, center, far) => Math.hypot(p.x - center.x, p.y - center.y, p.z - center.z) < far;
   return {
     group, twins, pink, nest, port, hole, ring: { set(k) { const beat = 0.8 + 0.2 * Math.sin(SHARED.uTime.value * 2.2); ring.visible = k > 0.004; circle.material.opacity = k * beat; inside.material.uniforms.uPower.value = 0.5 * k * beat; } },
     /** @param stage what is remembered now @param mask which of the real things a scene hides, `{ pink, twins, nest }` */
-    update({ state, dt, camera, stage, mask, reducedMotion }) {
+    update({ state, dt, camera, stage, mask, events, reducedMotion }) {
       const eye = camera.position;
       const time = SHARED.uTime.value;
       const { ship, sail } = state;
@@ -226,7 +238,7 @@ export function createPlaces() {
       dead.visible = shown('shore') && near(eye, { x: 0, y: 0, z: -900 }, 4200);
       pillars.group.visible = shown('nursery') && near(eye, STAR, 3600);
       pillars.uniforms.uShip.value.copy(stage.on ? stage.light : ship.position);
-      pillars.uniforms.uShipRgb.value.setRGB(...(stage.on ? stage.rgb : [1, 0.62, 0.3])).multiplyScalar(stage.on ? 2.4 * stage.power : 0.5 + state.light / 200);
+      pillars.uniforms.uShipRgb.value.setRGB(...(stage.on ? stage.rgb : [1, 0.62, 0.3])).multiplyScalar(stage.on ? 2.4 * stage.power : 0.5 + state.light / 200 + 0.4 * state.flock.filter(({ home }) => home === null).length);
       pillars.uniforms.uStarRgb.value.setRGB(1, 0.42, 0.62).multiplyScalar(mask.pinkShare ?? 1);
       if (!mask.pink && shown('nursery')) pink.set(1, camera); else pink.group.visible = false;
       nest.group.visible = !mask.nest && shown('nursery') && near(eye, STAR, 2600);
@@ -249,6 +261,9 @@ export function createPlaces() {
         mesh.material.uniforms.uPower.value = 0.75 * (1 - smooth(T.twins.dies * 0.55, T.twins.dies, wave.radius)) * smooth(TWINS.radii[0], TWINS.radii[0] * 1.5, wave.radius);
       });
 
+      gates.update({ state, dt, events, visible: !stage.on });
+      hints.update({ state, dt, visible: !stage.on });
+      dust.update({ state, dt, camera, stage });
       pair.update({ state, dt, camera, visible: !stage.on && near(eye, TWINS.center, 2600) });
 
       // Which star the light comes from gives it its color.
@@ -257,7 +272,7 @@ export function createPlaces() {
         const share = star.light * (1 - Math.hypot(star.center.x - ship.position.x, star.center.y - ship.position.y, star.center.z - ship.position.z) / star.reach);
         if (share > 0 && (!best || share > best.share)) best = { share, id: star.id };
       }
-      const rgb = { port: [1, 0.74, 0.42], pink: BLOSSOMS.sheltered, blue: BLOSSOMS.blue, green: BLOSSOMS.green, hole: [1, 0.8, 0.6] }[best?.id];
+      const rgb = { port: [1, 0.74, 0.42], pink: BLOSSOMS.sheltered, blue: BLOSSOMS.blue, green: BLOSSOMS.green, hole: [1, 0.8, 0.6] }[best?.id] ?? (best ? [1, 0.82, 0.55] : null);
       if (rgb) windRgb.lerp(new THREE.Color(...rgb), toward(dt, 1.5));
       heading.lerp(blown.set(sail.way.x, sail.way.y, sail.way.z), toward(dt, 2)).normalize();
       const { uDrift, uEye, uStreak, uColor } = wind.material.uniforms;

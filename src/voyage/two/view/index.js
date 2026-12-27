@@ -106,7 +106,7 @@ export function createChapterView() {
     },
     /** Once the camera stands. */
     draw({ state, dt, camera, size, dim, ready, events, reducedMotion }) {
-      places.update({ state, dt, camera, stage, mask: stage.hides, reducedMotion });
+      places.update({ state, dt, camera, stage, mask: stage.hides, events, reducedMotion });
       things.update({ state, dt, ready, events });
       things.group.visible = !stage.on || stage.id === 'nursery-star' || stage.id === 'slow-after';
       const wanted = stage.on && stage.ring !== undefined && stage.id === 'center-heart' ? stage.ring : state.done.center ? (state.phase === 'fly' ? 0.8 : 0) : state.done.stay ? 0.7 : 0;
