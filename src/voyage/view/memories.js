@@ -28,16 +28,16 @@ function createDark(from) {
   const place = new Float32Array(COUNT * 4);
   for (let i = 0; i < COUNT; i++) {
     const ahead = i % 4 === 0; // arms that reach out of it
-    place.set([(random() - 0.5) * (ahead ? 700 : 1500), -70 + 400 * random() ** 1.3, ahead ? -60 * random() : 360 * random() ** 1.4, ahead ? 130 + 90 * random() : 260 + 230 * random()], i * 4);
+    place.set([(random() - 0.5) * (ahead ? 700 : 1500), -70 + 400 * random() ** 1.3, ahead ? -60 * random() : 360 * random() ** 1.4, ahead ? 130 + 90 * random() : 340 + 260 * random()], i * 4);
   }
   geometry.setAttribute('place', new THREE.InstancedBufferAttribute(place, 4));
   geometry.instanceCount = COUNT;
   const mesh = new THREE.Mesh(geometry, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, uniforms: { uTime: SHARED.uTime, uNoise: SHARED.uNoise, uAhead: { value: 0 }, uMiddle: { value: new THREE.Vector3(STORM.center.x - from.x, STORM.center.y - from.y, STORM.center.z - from.z) } },
     vertexShader: `
-      attribute vec4 place; uniform float uTime, uAhead; uniform vec3 uMiddle; varying vec2 vAt; varying float vKind, vShow;
+      attribute vec4 place; uniform float uTime, uAhead; uniform vec3 uMiddle; varying vec2 vAt; varying float vKind, vShow, vFront;
       void main() {
-        vAt = position.xy * 2.0; vKind = place.x;
+        vAt = position.xy * 2.0; vKind = place.x; vFront = smoothstep(70.0, -10.0, place.z);
         // place.y is how high it stands over the ground there.
         vec2 way = vec2(place.x, place.z + uAhead) - uMiddle.xz;
         float ground = uMiddle.y + sqrt(max(0.0, ${(STORM.radius ** 2).toFixed(1)} - dot(way, way)));
@@ -47,17 +47,18 @@ function createDark(from) {
         gl_Position = projectionMatrix * (center + vec4(mat2(c, s, -s, c) * position.xy * place.w, 0.0, 0.0));
       }`,
     fragmentShader: `${GRAIN}
-      varying vec2 vAt; varying float vKind, vShow; uniform float uTime;
+      varying vec2 vAt; varying float vKind, vShow, vFront; uniform float uTime;
       void main() {
         float d = length(vAt); if (d > 1.0) discard;
         vec3 p = vec3(vAt * 0.3, vKind * 0.37 + uTime * 0.012);
         vec4 lumps = grain(p + 0.12 * (grain(p * 1.7).rgb - 0.5));
         float fine = grain(TURN_A * p * 3.1).a;
-        float edge = d + (0.5 - lumps.b) * 1.5 + (0.5 - fine) * 0.35;
-        float a = smoothstep(0.95, 0.4, edge) * smoothstep(1.0, 0.8, d) * vShow;
-        // A last bruise of color along its torn edges.
+        float edge = d + (0.5 - lumps.b) * mix(0.45, 1.5, vFront) + (0.5 - fine) * mix(0.12, 0.35, vFront);
+        float a = smoothstep(0.95, mix(0.68, 0.4, vFront), edge) * smoothstep(1.0, 0.8, d) * vShow;
+        // A last bruise of color along the torn edges of what reaches ahead. Behind it is a wall: colored edges there
+        // would lie over each other and make a net of smoke with holes in it.
         float torn = smoothstep(0.4, 0.75, edge) * smoothstep(1.0, 0.75, edge);
-        gl_FragColor = vec4(vec3(0.004, 0.003, 0.009) + vec3(0.03, 0.012, 0.06) * torn * (0.3 + fine), a * 0.97);
+        gl_FragColor = vec4(vec3(0.004, 0.003, 0.009) + vec3(0.03, 0.012, 0.06) * torn * vFront * (0.3 + fine), a * 0.97);
       }`,
   }));
   mesh.frustumCulled = false;

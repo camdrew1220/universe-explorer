@@ -19,7 +19,7 @@ const NEAR = 32;
 const R = STORM.radius;
 export const HIGH = 470; // no cloud reaches higher
 const REACH = 420; // meters from the open way that the map can tell apart
-const MAP = 256;
+const MAP = 384;
 const FLASHES = 4;
 const three = ({ x, y, z }) => new THREE.Vector3(x, y, z);
 const CENTER = three(STORM.center);
@@ -27,7 +27,10 @@ const TO_STAR = three(STAR.center).sub(CENTER).normalize();
 /** Share of the picture's width that the clouds are drawn with, and the most steps along a ray. */
 const LEVELS = { low: { share: 0.5, steps: 52 }, medium: { share: 0.45, steps: 60 }, high: { share: 0.45, steps: 72 } };
 
-/** Seen from above: how far each spot is from the open way. */
+/**
+ * How far each spot is from the open way. The whole globe lies flat in one round map with the top in its middle
+ * (`topOf` reads it). Whole numbers would be too coarse: they show as terraces in the clouds.
+ */
 function paintWay() {
   const at = (id) => three(THINGS.find((thing) => thing.id === id).position).sub(CENTER);
   const way = [three(stormSpot(-80, 40, 90)).sub(CENTER), at('storm-1'), at('storm-2'), at('storm-3'), at('storm-lost'), three(stormSpot(78, 40, 90)).sub(CENTER)];
@@ -35,20 +38,21 @@ function paintWay() {
   way.slice(1).forEach((to, i) => { for (let k = 0; k < 24; k++) points.push(way[i].clone().lerp(to, k / 24).setLength(R + 80)); });
   // The hidden flower has a pocket of its own beside it.
   const hidden = at('storm-hidden').setLength(R + 80);
-  const data = new Uint8Array(MAP * MAP * 4);
+  const data = new Uint16Array(MAP * MAP);
   const p = new THREE.Vector3();
   for (let j = 0; j < MAP; j++) {
     for (let i = 0; i < MAP; i++) {
       const x = ((i + 0.5) / MAP) * 2 - 1;
       const z = ((j + 0.5) / MAP) * 2 - 1;
       const flat = Math.min(1, x * x + z * z);
-      p.set(x, Math.sqrt(1 - flat), z).setLength(R + 80);
+      const wide = 2 * Math.sqrt(1 - flat);
+      p.set(x * wide, 1 - 2 * flat, z * wide).setLength(R + 80);
       let far = hidden.distanceTo(p) + 25;
       for (const point of points) far = Math.min(far, point.distanceTo(p));
-      data.set([Math.min(255, (far / REACH) * 255), 0, 0, 255], (j * MAP + i) * 4);
+      data[j * MAP + i] = THREE.DataUtils.toHalfFloat(Math.min(1, far / REACH));
     }
   }
-  const texture = new THREE.DataTexture(data, MAP, MAP, THREE.RGBAFormat);
+  const texture = new THREE.DataTexture(data, MAP, MAP, THREE.RedFormat, THREE.HalfFloatType);
   Object.assign(texture, { magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, needsUpdate: true });
   return texture;
 }
@@ -59,7 +63,7 @@ const CLOUD = `
   const float R = ${R.toFixed(1)};
   float square(float x) { return x * x; }
   float topOf(vec3 d, out float tower, out float open) {
-    float off = d.y > 0.0 ? texture(uWay, d.xz * 0.5 + 0.5).r * ${REACH.toFixed(1)} : ${REACH.toFixed(1)};
+    float off = texture(uWay, d.xz / sqrt(2.0 + 2.0 * max(-0.999, d.y)) * 0.5 + 0.5).r * ${REACH.toFixed(1)};
     open = smoothstep(uWide + 62.0, uWide + 165.0, off);
     float great = textureLod(uNoise, d * 0.62 + vec3(uTime * 0.00025, 0.3, 0.0), 0.0).b;
     tower = smoothstep(0.42, 0.63, great + 0.15 * exp(-square((off - uWide - 235.0) / 105.0)));

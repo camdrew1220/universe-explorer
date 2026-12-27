@@ -99,11 +99,16 @@ export const THINGS = Object.freeze([
   { id: 'star', kind: 'star', place: 'star', position: STAR.center },
 ].map((thing) => Object.freeze({ stock: thing.kind === 'shelter' ? 1 : 0, ...thing })));
 
-/** Which way each arch stands, as a yaw. It never moves, so it frames the same view from wherever I come. */
+/**
+ * Which way each arch stands, as a yaw. It never moves, so it frames the same view from wherever I come.
+ * The first arch of a place can be reached from any other place, so it stands (in degrees) between those
+ * ways: seen from its side it would be no arch, only a pile.
+ */
 export const FACES = Object.freeze(Object.fromEntries(Object.entries({
-  'husk-shelter': STAR.center, 'ring-shelter': RING.center, 'ring-far-shelter': STAR.center,
-  'storm-1': 'storm-2', 'storm-2': 'storm-3', 'storm-3': STAR.center, 'moon-shelter': MOON.center, 'star-shelter': STAR.center,
+  'husk-shelter': STAR.center, 'ring-shelter': 90, 'ring-far-shelter': STAR.center,
+  'storm-1': -35, 'storm-2': 'storm-3', 'storm-3': STAR.center, 'moon-shelter': -95, 'star-shelter': STAR.center,
 }).map(([id, to]) => {
+  if (typeof to === 'number') return [id, (to * Math.PI) / 180];
   const at = (name) => THINGS.find((thing) => thing.id === name).position;
   const { x, z } = sub(typeof to === 'string' ? at(to) : to, at(id));
   return [id, Math.atan2(-x, -z)];
