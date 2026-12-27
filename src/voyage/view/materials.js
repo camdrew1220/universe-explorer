@@ -81,6 +81,9 @@ export function glowPoints({ count, soft = 1, sizeMin = 1.3, depthTest = true })
 /** Set each frame by the view: pixels for one meter at a distance of one meter, and seconds. `uNoise` is made once (places/grain.js). */
 export const SHARED = { uPixels: { value: 800 }, uTime: { value: 0 }, uNoise: { value: null } };
 
+/** The light of a color, in the air and on things: gold would turn to lime there, so it is pulled toward amber. */
+export const lightOf = ([r, g, b]) => (r > g && g > b ? [r, g * 0.78, b * 0.8] : [r, g, b]);
+
 /** A soft disc of light that always faces the camera. */
 export function glowSprite(rgb, size, { depthTest = true, ring = 0 } = {}) {
   const material = new THREE.ShaderMaterial({
@@ -93,6 +96,9 @@ export function glowSprite(rgb, size, { depthTest = true, ring = 0 } = {}) {
         vAt = position.xy * 2.0;
         vec4 center = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
         gl_Position = projectionMatrix * (center + vec4(position.xy * uSize * 2.0, 0.0, 0.0));
+        // Judged as if it were nearer, or the ground it stands on would cut it off in a straight line.
+        vec4 nearer = projectionMatrix * vec4(center.xy, center.z + min(uSize * 0.6, -center.z * 0.6), 1.0);
+        if (center.z < 0.0) gl_Position.z = nearer.z / nearer.w * gl_Position.w;
       }`,
     fragmentShader: `
       uniform vec3 uColor; uniform float uPower, uRing;
@@ -190,4 +196,16 @@ export function glowRay(rgb, height, width) {
   }));
   mesh.frustumCulled = false;
   return mesh;
+}
+
+/**
+ * How far away something is, for a shape that is made on the graphics card: the storm's clouds end where it stands.
+ * Put it into the `userData.far` of its material. @param vertexShader sets `vFar`, the distance to the eye in meters
+ */
+export function farMaterial(vertexShader, uniforms) {
+  const material = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide, uniforms, vertexShader: `varying float vFar;\n${vertexShader}`, fragmentShader: 'varying float vFar; void main() { gl_FragColor = vec4(vFar); }',
+  });
+  material.allowOverride = false;
+  return material;
 }

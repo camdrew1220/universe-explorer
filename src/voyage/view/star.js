@@ -8,13 +8,12 @@ import { TUNING as T } from '../tuning.js';
 import { STAR } from '../rules/map.js';
 import { clamp, createRandom, smooth, toward } from '../rules/math.js';
 import { glowPoints, glowSprite, NOISE, SHARED } from './materials.js';
-import { createLivingShip } from './lost.js';
+import { createBlaze } from './blaze.js';
 import { GRAIN } from './places/grain.js';
 import { smoothTube } from './places/forms.js';
 import { merge } from './shapes.js';
 
 const R = STAR.radius;
-const INSIDE = R * 0.145; // the size of the ship it was: it fills the star, and its roots just stay within the fire
 const VARYINGS = 'varying vec3 vAt, vNormalAt, vViewAt;';
 const SURFACE_VERTEX = `${NOISE}${VARYINGS}
   uniform float uTime, uHeat, uOut;
@@ -78,14 +77,21 @@ const SURFACE = `${GRAIN}${VARYINGS}
     c = mix(c, mix(vec3(0.3, 0.075, 0.012), vec3(1.55, 0.86, 0.27), smoothstep(0.0, 1.05, lit)) * (0.55 + 0.45 * facing), gold);
     c += vec3(1.0, 0.62, 0.24) * edge * (0.35 + 0.55 * uGlow) * (0.6 + 0.8 * small.r);
     c += vec3(1.0, 0.66, 0.3) * uGlow * exp(-pow(acos(clamp(dot(d, uTouch), -1.0, 1.0)) / 0.1, 2.0)) * 0.9;
-    // The blaze is the color of the blossoms it once had, white at its heart.
-    c = mix(c, mix(uColor * 1.1, mix(uColor, vec3(1.0, 0.66, 0.32), 0.7) * 1.15, pow(facing, 1.6)) * (0.35 + 0.85 * fire + 0.4 * threads), uBlaze);
+    c *= 1.0 - vec3(0.4, 0.62, 0.7) * uGlow * gold; // it holds its breath while I give, so that my light can be seen
+    // The blaze is the color of the blossoms it once had, gold in the threads of its fire.
+    vec3 bright = mix(uColor * vec3(0.4, 0.2, 0.3), uColor * vec3(1.05, 0.85, 0.5), smoothstep(0.1, 0.65, lit)) + vec3(1.0, 0.46, 0.1) * pow(smoothstep(0.4, 1.4, lit), 1.5) * (0.4 + 0.7 * facing);
+    c = mix(c, bright * (0.7 + 0.45 * facing), uBlaze);
     // Dead: black stone, and embers that go on fading in the cracks.
     float rest = uOut > 0.999 ? uGlow : 1.0;
     float seams = (0.35 * threads + cracks + 0.5 * torn) * smoothstep(0.42, 0.62, broad.b);
     vec3 dead = vec3(0.016, 0.014, 0.018) * (0.25 + 0.7 * mid.b + 0.5 * small.b) * (0.35 + 0.65 * facing) + (uColor * seams * 0.6 + uColor * 0.05 * fire) * uHeat * rest;
+    c *= mix(vec3(1.0), vec3(0.8, 0.24, 0.12), smoothstep(0.0, 0.5, uOut)); // through red, as a fire goes out
     c = mix(c, dead, uOut);
-    float alpha = mix(1.0, clamp(pow(1.0 - facing, 2.2) * 1.5 + 0.07 * fire, 0.0, 1.0), uThin);
+    // Its fire opens in holes with burning edges that run together, and stays only along its rim.
+    float hold = 0.5 * broad.b + 0.3 * mid.b + 0.2 * small.b + 0.62 * pow(1.0 - facing, 2.4) - 0.12 * facing;
+    float limitOpen = mix(0.0, 0.74, uThin);
+    float alpha = mix(1.0, smoothstep(limitOpen - 0.02, limitOpen + 0.09, hold), step(0.001, uThin));
+    c += vec3(1.3, 0.55, 0.16) * exp(-pow((hold - limitOpen - 0.02) / 0.028, 2.0)) * smoothstep(0.0, 0.2, uThin) * (1.0 - uOut);
     gl_FragColor = vec4(c, alpha);
   }`;
 
@@ -148,28 +154,10 @@ export function createStar() {
   };
   const surface = new THREE.SphereGeometry(R, 160, 110);
   const ball = new THREE.Mesh(surface, new THREE.ShaderMaterial({ uniforms, vertexShader: SURFACE_VERTEX, fragmentShader: SURFACE }));
-  // The same fire once more, thin enough to look into, over a bright inside and the ship.
+  // The same fire once more, for when it opens. What is inside is view/blaze.js.
   const shell = new THREE.Mesh(surface, new THREE.ShaderMaterial({ uniforms, vertexShader: SURFACE_VERTEX, fragmentShader: SURFACE, transparent: true, depthWrite: false }));
   shell.renderOrder = -3;
-  const bright = { value: 0 };
-  const inside = new THREE.Mesh(new THREE.SphereGeometry(R * 0.96, 64, 44), new THREE.ShaderMaterial({
-    side: THREE.BackSide, uniforms: { uTime: SHARED.uTime, uBright: bright, uColor: uniforms.uColor },
-    vertexShader: `${VARYINGS} void main() { vAt = position; vNormalAt = normalize(normalMatrix * normal); vec4 at = modelViewMatrix * vec4(position, 1.0); vViewAt = normalize(-at.xyz); gl_Position = projectionMatrix * at; }`,
-    fragmentShader: `${NOISE}${VARYINGS}
-      uniform float uTime, uBright; uniform vec3 uColor;
-      void main() {
-        float middle = abs(dot(normalize(vNormalAt), normalize(vViewAt)));
-        float smoke = layers(normalize(vAt) * 3.0 + vec3(0.0, -uTime * 0.08, 0.0));
-        vec3 c = mix(uColor * 0.5, vec3(1.0, 0.56, 0.2), pow(middle, 1.3)) * (0.5 + 0.8 * smoke) * (0.3 + 1.0 * middle * middle);
-        gl_FragColor = vec4(c * uBright, 1.0);
-      }`,
-  }));
-  // The ship it was. Dark wood against the fire, so that its shape is clear.
-  const ship = createLivingShip({ size: INSIDE, blossoms: 'star', seed: 58, wood: [0.05, 0.025, 0.018], count: 34, glare: 1.35 });
-  const hung = new THREE.Group();
-  hung.rotation.order = 'YXZ';
-  ship.group.position.set(0, 0, 0);
-  hung.add(ship.group);
+  const blaze = createBlaze();
 
   // Tongues of fire around its edge, longer the hotter it is.
   const crown = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
@@ -177,7 +165,7 @@ export function createStar() {
     uniforms: { uTime: SHARED.uTime, uNoise: SHARED.uNoise, uLimb: { value: 1 }, uPower: { value: 0 }, uTall: { value: 0.1 }, uColor: uniforms.uColor, uGold: { value: 0 } },
     vertexShader: `varying vec2 vAt; uniform float uLimb;
       void main() {
-        vAt = position.xy * 4.0 * uLimb; // always as wide as what it draws
+        vAt = position.xy * 4.0 * uLimb; // wide enough from near by too
         // Square to the line of sight, or its edge would leave the star's toward the sides of the picture.
         vec3 c = (modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz, to = normalize(c), side = normalize(cross(to, vec3(0.0, 1.0, 0.0)));
         gl_Position = projectionMatrix * vec4(c + (side * vAt.x + cross(side, to) * vAt.y) * ${R.toFixed(1)}, 1.0);
@@ -191,7 +179,7 @@ export function createStar() {
         float out_ = max(0.0, r - 0.985);
         // Tongues that lick outward, bent by slow whirls, and long thin streamers beyond them.
         float bend = grain(vec3(way * 0.6, out_ * 0.7 - uTime * 0.008)).b - 0.5;
-        vec2 turned = way + vec2(-way.y, way.x) * bend * (0.12 + 0.6 * out_);
+        vec2 turned = way + vec2(-way.y, way.x) * bend * (0.12 + 1.1 * out_);
         float tongues = grain(vec3(turned * 0.95, out_ * 0.55 - uTime * 0.034)).b * 0.6 + grain(vec3(turned * 2.6, out_ * 1.2 - uTime * 0.06)).r * 0.45;
         float licks = grain(vec3(turned * 5.5, out_ * 1.7 - uTime * 0.09)).a;
         float tall = uTall * (0.2 + 2.9 * smoothstep(0.36, 0.78, tongues));
@@ -216,7 +204,7 @@ export function createStar() {
     return { d, across: new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).cross(d).normalize(), t: random(), pace: 0.05 + 0.08 * random(), size: 5 + 11 * random() ** 2, far: 0.12 + 0.5 * random() ** 2, k: random() };
   });
   const loops = arches({ uTime: SHARED.uTime, uNoise: SHARED.uNoise, uColor: uniforms.uColor });
-  object.add(halo, inside, hung, ball, loops, crown, shell, embers.points);
+  object.add(halo, blaze.group, ball, loops, crown, shell, embers.points);
 
   const look = { heat: 0.3, front: 0, glow: 0, blaze: 0 };
   let since = 0; // since it died
@@ -255,27 +243,24 @@ export function createStar() {
       uniforms.uBlaze.value = flare * (1 - 0.35 * thin);
       uniforms.uThin.value = thin;
       uniforms.uOut.value = out;
-      bright.value = 1.15 * thin * (1 - out);
       ball.visible = thin < 0.002;
-      shell.visible = inside.visible = hung.visible = !ball.visible;
-      if (hung.visible) {
-        // Seen from the side, a little from the front, rising.
-        if (t < 3.5) hung.rotation.set(0.24, Math.atan2(away.x, away.z) - 1.12, 0);
-        const opens = smooth(5, 10, t);
-        const ends = 1 - smooth(S - 3.6, S - 1, t);
-        ship.pose({ spread: 0.08 + 0.6 * opens, lit: smooth(6, 10.5, t) * ends, open: 0.2 + 0.8 * smooth(6.5, 11, t), light: (0.5 + 0.8 * opens) * ends, z: 0 });
-        ship.group.position.set(0, 0, 1.4 * INSIDE);
-      }
+      shell.visible = !ball.visible;
+      // The clouds of the storm hide the star, but its own opened fire goes over the ship inside.
+      shell.renderOrder = shell.visible ? 6 : -3;
+      crown.renderOrder = shell.visible ? 5 : -4;
+      embers.points.renderOrder = shell.visible ? 7 : -2;
 
       const near = clamp(R / Math.max(R * 1.02, camera.position.distanceTo(object.position)));
-      crown.material.uniforms.uLimb.value = 1 / Math.sqrt(1 - near * near);
-      crown.material.uniforms.uTall.value = 0.035 + 0.1 * look.heat + 0.06 * share + 0.13 * flare;
-      crown.material.uniforms.uPower.value = (1 - out) * (0.3 + 1.1 * look.heat + 0.3 * uniforms.uBeat.value + 0.8 * flare);
+      const limb = 1 / Math.sqrt(1 - near * near);
+      blaze.update({ t, after: over ? since : -1, away, limb, flare, thin, mine: object.position.distanceTo(state.ship.position) });
+      crown.material.uniforms.uLimb.value = limb;
+      crown.material.uniforms.uTall.value = 0.035 + 0.1 * look.heat + 0.06 * share;
+      crown.material.uniforms.uPower.value = (1 - out) * (0.3 + 1.1 * look.heat + 0.3 * uniforms.uBeat.value) * (1 - 0.85 * flare) * (1 - thin);
       crown.material.uniforms.uGold.value = clamp(look.front / 2) * 0.8;
       crown.visible = out < 0.999;
       loops.visible = ball.visible && out < 0.01;
       loops.material.uniforms.uPower.value = (0.12 + 0.85 * look.heat + 0.2 * share) * (1 - flare);
-      halo.material.uniforms.uPower.value = (0.06 + 0.16 * look.heat + 0.16 * share + 0.1 * uniforms.uBeat.value) * (1 - out) + 0.4 * flare * (1 - 0.55 * thin);
+      halo.material.uniforms.uPower.value = (0.06 + 0.16 * look.heat + 0.16 * share + 0.1 * uniforms.uBeat.value + 0.3 * flare) * (1 - out) * (1 - thin);
 
       const drift = (1 - out) * (0.5 + 0.8 * look.heat + 0.5 * flare);
       embers.points.visible = far < 5200 && (drift > 0.01 || since < 12);

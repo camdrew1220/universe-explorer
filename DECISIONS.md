@@ -598,6 +598,20 @@ Seven rounds of pictures, from Andromeda, the Tempest and the Cartwheel, out and
   - The wave (E) makes everything still asleep within reach glow for 7 seconds, seen through whatever is in the way. The next step of the story always answers, from any distance. If nothing has woken for 75 seconds, the words about E come back.
   - A hidden flower strengthens one part of the player's choice for no light, right where it stands. It is not a shelter: a ship that runs out of light does not come back to it.
 
+## Voyage: the ship, Give, the scenes from the past and the last blaze (Phase 2)
+
+- **One plant for all ships.** My ship, the wrecks, the ships in the memories and the one inside the star are made by the same code from a seed. A memory can therefore end as exactly the wreck in front of me, and my ship is visibly one of them.
+- **Not the Samara.** Explore's ship is finished and stays as it is. Mine must begin bare, so it is a closed bud of nine strands with two leaves, and everything else grows out of that. Only the bark texture is shared.
+- **Growth is on the graphics card.** Each part knows when it is born, so growing costs nothing extra, runs smoothly between two levels, and everything new is full of light for a moment.
+- **Each upgrade has its own shape and says how it is.** Roots carry light at their tips when they push. Leaves flutter with speed. Shield scales open in calm places and close in storms and heat, and a veil of petals made of light shows what they hold off. The number of open blossoms is how much light is left.
+- **Give is a heartbeat.** Light leaves the heart of the ship in slow beats (`give.beats`) and runs along a braid to what takes it. A few of my petals tear loose and go along, because it costs something. Letting go does not cut it off: the last of it still arrives. Everything around grows a little darker meanwhile, and the star dims where I touch it, or my light could not be seen against its gold.
+- **The storm's scene starts higher.** The two ships used to fly the first seconds inside the storm world, so the opening was a dark screen. They now come over its brow, and the dark pours over it behind them. A test keeps ships and camera above the ground.
+- **The shield in that scene is a flower,** because that is what the ship gives up for it.
+- **The light that ship in the rings nearly gave** reaches out twice as far as before and is drawn back, so that the choice can be seen.
+- **The garden's shells are lined with silk,** and light from within shines through where they are thin. The two seeds glow like a hand held in front of a lamp and show the small ship in each.
+- **The last blaze has its own camera.** My ship used to stand right in front of the ship inside the star. It is now small and low, and the star stands over it. The fire opens in holes with burning edges instead of turning transparent, and the light inside streams from the ship. Its petals drift past mine when it goes out. All times are as before.
+- **Narrow windows** see the scenes with a wider lens instead of from farther away, because that put the storm world in front of the camera.
+
 ## Voyage: music, sound, words and the title choice
 
 - **The music is the lost ships' song, too slow to notice.** Every place harmonizes the same eight notes eight times slower, so the tune is there from the first minute, and a player who later hears a ship hum it may feel they already knew it. A separate theme would have hidden nothing.
@@ -626,4 +640,6 @@ Seven rounds of pictures, from Andromeda, the Tempest and the Cartwheel, out and
 - **What can be given light stays plain:** sleeping things keep their glow and their free space, and nothing in the scenery uses the gold of my own light as a point.
 - **The sky holds no stars toward the dark,** and the gas thins out that way too. Nothing points this out.
 - **Reduced motion** keeps every place and calms the dust and the lightning.
+- **Measured on Cameron's MacBook (M2 Pro, High, 3024 by 1720, Chromium, 2026-12-27):** half of all frames take less than 6.5 to 12 ms and 99 of 100 less than 15 ms, in every place. The storm is the slowest at 12, then the rings at 10. So 60 fps holds at full sharpness and nothing had to be cut.
+- **Shaders are prepared for the picture they are drawn into.** They had been prepared for the screen, which needs other ones, so each was made again when first seen: a quarter of a second as the last arch appeared.
 - **Pictures had been darker than the game.** The tools stepped the game without drawing it, so the eased light lagged behind. Skipped time is now handed to the next drawn frame, and all brightness was tuned again after that.

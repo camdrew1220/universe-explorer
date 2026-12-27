@@ -85,40 +85,6 @@ export function tubeGeometry(points, radiusAt, sides = 5) {
   return geometry;
 }
 
-/** Lines of sap that wind along the hull. */
-export function veinGeometry() {
-  return merge(Array.from({ length: 5 }, (_, i) => {
-    const angle = (i / 5) * Math.PI * 2 + 0.35;
-    const points = Array.from({ length: 34 }, (__, k) => {
-      const z = TAIL - 0.1 - ((TAIL - NOSE - 0.55) * k) / 33;
-      return hullPoint(z, angle + 0.16 * Math.sin(k * 0.55 + i), 0.035);
-    });
-    return tubeGeometry(points, (t) => 0.062 * (1 - 0.45 * t), 5);
-  }));
-}
-
-/** Where one root goes. `spread` 0 trails straight behind and 1 opens wide. */
-export function rootPoint(root, t, { spread, length, sway = 0, time = 0, bendX = 0, bendY = 0 }, target = new THREE.Vector3()) {
-  const { angle, reach, phase, curl } = root;
-  const long = length * reach;
-  const open = 0.13 + spread * (0.95 + 0.25 * Math.sin(phase * 3)) * (1 - 0.35 * t * spread);
-  const wave = sway * t * (Math.sin(time * 1.7 - t * 3.4 + phase) * 0.55 + Math.sin(time * 0.9 - t * 2 + phase * 2.3) * 0.45);
-  const wave2 = sway * t * Math.sin(time * 1.3 - t * 3 + phase * 1.7) * 0.7;
-  const out = 0.24 + long * Math.sin(open) * t ** (0.9 + spread * 0.2) + curl * t * t * 0.4;
-  const a = angle + t * curl * 0.5;
-  return target.set(
-    Math.cos(a) * out + wave + bendX * t * t * long,
-    Math.sin(a) * out + wave2 + bendY * t * t * long,
-    TAIL - 0.35 + long * Math.cos(open) * t * (1 - 0.1 * spread * t),
-  );
-}
-export function growRootSet(count, seed = 9) {
-  const random = createRandom(seed);
-  return Array.from({ length: count }, (_, i) => ({
-    angle: i * 2.39996 + 0.4, reach: 0.72 + 0.4 * random(), phase: random() * 6.28, curl: (random() - 0.5) * 1.4, thick: 0.75 + 0.5 * random(),
-  }));
-}
-
 /** A small leaf folded along its middle, growing along +Y. */
 export function leafGeometry() {
   const geometry = new THREE.BufferGeometry();
@@ -189,21 +155,6 @@ export function merge(list) {
   }
   out.setIndex(index);
   return out;
-}
-
-/** A lumpy rock or lump of ice. */
-export function rockGeometry(seed = 1, detail = 1, rough = 0.32) {
-  const geometry = new THREE.IcosahedronGeometry(1, detail);
-  const { position } = geometry.attributes;
-  const v = new THREE.Vector3();
-  for (let i = 0; i < position.count; i++) {
-    v.fromBufferAttribute(position, i);
-    const n = Math.sin(v.x * 3.1 + seed) * Math.sin(v.y * 2.7 + seed * 2.3) * Math.sin(v.z * 3.7 + seed * 0.7);
-    v.multiplyScalar(1 + rough * n + rough * 0.4 * Math.sin(v.x * 9 + v.y * 7 + seed));
-    position.setXYZ(i, v.x, v.y, v.z);
-  }
-  geometry.computeVertexNormals();
-  return geometry;
 }
 
 /** The empty hollow every ship has: a round window in the hull's upper front, big enough for one person. */

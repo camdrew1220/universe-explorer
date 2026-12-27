@@ -73,7 +73,7 @@ export const ECHOES = Object.freeze({
     // The star far behind it: how bright, 0 to 1. It falters twice before it goes.
     star: { x: -400, y: 420, z: -1900, size: 210, moments: [[0, 1], [7, 1], [8.2, 0.55], [9.6, 0.8], [12, 0.4], [13.4, 0.55], [15.4, 0.12], [16.4, 0]] },
     // Light that sets out for the star, and is called back.
-    gifts: [{ from: 0, to: 'star', start: 11.2, end: 15.6, reach: 0.11, back: true }],
+    gifts: [{ from: 0, to: 'star', start: 11.2, end: 15.6, reach: 0.2, back: true }],
     camera: [
       shot(0, [150, 62, 175], [-70, 85, -200]), shot(6.4, [135, 40, 165], [-10, 12, -60]),
       shot(7.6, [66, 58, 205], [-48, 46, -300], true), shot(16.4, [84, 50, 178], [-40, 38, -250]),
@@ -84,15 +84,15 @@ export const ECHOES = Object.freeze({
       { at: 17, cue: 'close' }, { at: 21, cue: 'freeze' }, ...[22, 23, 24, 25, 26, 27].map((at, i) => ({ at, cue: 'lampOut', i })),
     ],
   }),
-  // Two flee side by side. Lightning breaks the small one. The large one turns back, stands between
+  // Two flee side by side over the brow of the storm world. Lightning breaks the small one. The large one turns back, stands between
   // it and the dark, and gives it every blossom it has, and the small one gets away.
   'storm-lost': Object.freeze({
     seconds: 28, tones: [[0, 'fled'], [18, 'cold']], ends: 'storm',
     ships: [{
-      size: 9.5, color: 'storm', seed: 33, hull: 0.14,
+      size: 9.5, color: 'storm', seed: 33, hull: 0.14, shield: 3,
       moments: moments(
-        { at: 0, x: 62, y: 62, z: 400, turn: 180, light: 1.4 },
-        { at: 6, x: 74, y: 40, z: -40, turn: 180 }, { at: 8, x: 96, y: 52, z: -190, turn: 200 },
+        { at: 0, x: 62, y: 265, z: 400, turn: 180, light: 1.4, lean: -26 },
+        { at: 6, x: 74, y: 40, z: -40, turn: 180, lean: -18 }, { at: 8, x: 96, y: 52, z: -190, turn: 200, lean: 0 },
         { at: 10, x: 60, y: 30, z: -205, turn: 300 }, { at: 12.6, x: 0, y: 0, z: 0, turn: 360, spread: 0.4 },
         { at: 14, spread: 1, light: 2 }, { at: 17.6, lit: 1 }, { at: 22.4, lit: 0, light: 0.8, open: 0.4 },
         { at: 25, light: 0.1, open: 0.12 }, { at: 28, light: 0 },
@@ -100,8 +100,8 @@ export const ECHOES = Object.freeze({
     }, {
       size: 4, color: 'sheltered', seed: 34, hull: 0,
       moments: moments(
-        { at: 0, x: -34, y: 40, z: 370, turn: 180, light: 1.2 },
-        { at: 5.6, x: -20, y: 26, z: 20, turn: 180 }, { at: 6.4, x: -14, y: 14, z: -20, turn: 214, lean: 50, light: 0.35, lit: 0.2, open: 0.4 },
+        { at: 0, x: -34, y: 238, z: 370, turn: 180, light: 1.2, lean: -26 },
+        { at: 5.6, x: -20, y: 26, z: 20, turn: 180, lean: -22 }, { at: 6.4, x: -14, y: 14, z: -20, turn: 214, lean: 50, light: 0.35, lit: 0.2, open: 0.4 },
         { at: 10, x: 0, y: -10, z: -92, turn: 190, lean: 24, light: 0.12, lit: 0 }, { at: 18.2, light: 0.15, open: 0.3 },
         { at: 22.4, y: 0, turn: 180, lean: 0, light: 1.7, lit: 1, open: 1 }, { at: 23.2, y: 6, z: -100 },
         { at: 26, x: -60, y: 150, z: -520, light: 2 }, { at: 28, x: -190, y: 520, z: -1500, light: 2.4 },
@@ -111,7 +111,7 @@ export const ECHOES = Object.freeze({
     shield: [[13.2, 0], [14.2, 1], [19, 1], [23, 0]], // held up in front of it, toward the dark
     dark: [[0, 700], [6, 330], [13, 150], [20, 120], [28, 60]], // the front of the dark: how far it still is
     camera: [
-      shot(0, [118, 62, -215], [10, 42, 200]), shot(6.2, [128, 52, -205], [0, 22, 0]),
+      shot(0, [112, 262, 232], [12, 258, 400]), shot(6, [126, 50, -178], [14, 26, 6]), // with them, the dark behind
       shot(8.6, [-205, 62, -170], [30, 18, -90]), shot(12.6, [-190, 52, -120], [0, 4, -20]),
       shot(12.8, [-150, 46, 120], [0, 0, -20], true), shot(17.2, [-140, 36, 96], [0, 0, -22]),
       shot(17.4, [150, 38, -150], [0, 0, -42], true), shot(22.6, [128, 26, -8], [0, 4, -60]),

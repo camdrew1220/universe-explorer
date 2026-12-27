@@ -88,8 +88,11 @@ const MARCH = `
     if (blocked) until = solid;
     if (until <= from) { outColor = vec4(0.0); return; }
 
-    float jitter = weave(gl_FragCoord.xy);
-    float t = from + jitter * 14.0, light = 1.0, uneven = 0.84 + 0.32 * weave(gl_FragCoord.xy + vec2(5.0, 11.0)); // uneven steps, so that no contour lines appear
+    // Uneven steps, so that no contour lines appear: nine different ones, over and over, which the
+    // nine reads below take out again without a trace.
+    int cell = (int(gl_FragCoord.x) % 3) + 3 * (int(gl_FragCoord.y) % 3);
+    float jitter = (float(int[9](1, 6, 4, 8, 3, 0, 5, 2, 7)[cell]) + 0.5) / 9.0;
+    float t = from + jitter * 14.0, light = 1.0, uneven = 0.84 + 0.32 * (float(int[9](4, 0, 7, 2, 6, 3, 1, 8, 5)[cell]) + 0.5) / 9.0;
     vec3 sum = vec3(0.0);
     for (int i = 0; i < 80; i++) {
       if (i >= uSteps || t > until || light < 0.015) break;
@@ -192,9 +195,15 @@ export function createStorm() {
     vertexShader: 'varying vec2 vUv2; uniform float uDepth; void main() { vUv2 = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, uDepth, 1.0); }',
     fragmentShader: `varying vec2 vUv2; uniform sampler2D uPicture; uniform vec2 uTexel;
       void main() { // the pattern of uneven steps repeats every three pixels: nine reads take it out
+        // Reads with more cloud count for more, or the sky would shine through along every solid edge.
         vec4 sum = vec4(0.0);
-        for (int i = 0; i < 9; i++) sum += texture2D(uPicture, vUv2 + uTexel * vec2(float(i % 3) - 1.0, float(i / 3) - 1.0));
-        gl_FragColor = sum / 9.0;
+        float all_ = 0.0;
+        for (int i = 0; i < 9; i++) {
+          vec4 one = texture2D(uPicture, vUv2 + uTexel * vec2(float(i % 3) - 1.0, float(i / 3) - 1.0));
+          sum += one * (0.03 + one.a);
+          all_ += 0.03 + one.a;
+        }
+        gl_FragColor = sum / all_;
       }`,
   }));
   over.frustumCulled = false;
