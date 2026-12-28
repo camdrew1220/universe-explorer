@@ -112,10 +112,11 @@ It begins where Chapter 1 ends, in the far galaxy, with my ship as I grew it. It
 ### Making it clear
 
 - **Remembering.** When I give light to a ship I have met before, 3 to 4 seconds of that earlier scene show, from the same angle, and then melt into the ship in front of me.
-- **Names.** A small name shows beside a ship when I meet it, and the same name when it returns.
+- **Names.** A small name shows beside a ship when I meet it, and the same name when it returns, under a short line of light in the ship's color.
+- **Traces.** Each returning ship brings back a trace of the music from where I first met it: the same few notes on the same instrument, in its scene, at the Center and as I leave (see “The music of Chapter 2”).
 - Every returning ship keeps its color, one unmistakable feature and its own way of humming.
 - Every scene has one clear choice, shows what the ship could have done instead, lasts about 30 to 40 seconds and ends on exactly what is in front of me.
-- **Memories**, in the pause menu, has every ship I have met, linked by lines of light where their stories connect. Any scene can be played again.
+- **Memories**, in the pause menu, has every ship I have met, linked by lines of light where their stories connect. Whoever I point at comes forward, says its line and lets its trace be heard. Any scene can be played again. Ships I have not met are only dim points, without a word.
 - A **blind test** guards all this: somebody who sees only pictures from the game, in order, must be able to say who a ship is, whether they have seen it before, what it could have done, what it chose and why. The results are in `DECISIONS.md`.
 
 ### Names
@@ -131,6 +132,22 @@ It begins where Chapter 1 ends, in the far galaxy, with my ship as I grew it. It
 | The One Who Wanted to Know | silver | one great round flower on its nose, like an eye | the Edge of Time |
 
 After the Dark Moon, two of my own flowers are always the color of the two sleeping seeds. The dead ships of the shore are strangers and have no names.
+
+### The music of Chapter 2
+
+It is still the lost ships' song, eight times slower, and the rule of the missing note holds everywhere: in the traces, the figures and the Memories page too.
+
+| Ship | Its trace |
+| --- | --- |
+| The One Who Held On | splinters of glass over one long low note, from the rings |
+| The One Who Turned Back | the rocking bass, drum and bowed strings of the storm |
+| The Small One | the same rocking, two octaves up, on a harp |
+| The Last to Leave | the garden's tune, which never got to its end until it gives its light |
+| The Two Who Slept | two notes and a long silence; they never learned the song |
+| The Two Together | two bells, always side by side |
+| The One Who Wanted to Know | clocks that go around and run down |
+
+Each place has a figure of its own that follows what I do: the shore's tide fills with my leaves, the Nursery's lullaby gains a voice with each seed, the Twins' bells meet when I fly in step, the clocks outside the black hole run faster the deeper I am, and every root of the old ship is one more low string. As I sail away at the end, each ship's trace joins my own song with the note that it hummed at the Center.
 
 ### New ways to play, without a new key
 

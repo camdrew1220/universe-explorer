@@ -5,10 +5,11 @@ import { createAutoplay } from '../../src/voyage/autoplay.js';
 import { ANSWERS, CUES } from '../../src/voyage/sound/answers.js';
 import { createConductor, SONG_SECONDS } from '../../src/voyage/sound/conductor.js';
 import { HARMONY, SLOW_SONG } from '../../src/voyage/sound/score.js';
-import { HUM } from '../../src/voyage/story.js';
+import { HUM, MEMORIES } from '../../src/voyage/story.js';
 import { COURSE } from '../../src/voyage/two/course.js';
 import { createGame } from '../../src/voyage/two/game.js';
 import { HUMS, memoryOf, MUSIC } from '../../src/voyage/two/music.js';
+import { recallOf, TRACED, TRACES } from '../../src/voyage/two/band.js';
 import { beforeOf, TALES } from '../../src/voyage/two/tales.js';
 
 const MISSING = 74; // see VOYAGE.md
@@ -88,5 +89,27 @@ test('the music of each scene never jumps, and holds no D', () => {
       before = pads;
     }
     assert.ok(beforeOf(TALES[id]) >= 0);
+  }
+});
+
+test('each returning ship brings its trace into its own scene, and all of them come together at the center', () => {
+  const heardIn = (id) => new Set(TRACED[id].map(([who]) => who).filter((who) => typeof who === 'string'));
+  assert.deepEqual([...heardIn('nursery-star')].sort(), ['small', 'turned']);
+  assert.ok(heardIn('twins-memory').has('twins') && heardIn('slow-ship').has('know') && heardIn('stay-ship').has('stayed'));
+  for (const who of ['held', 'turned', 'small', 'know', 'stayed', 'slept', 'twins']) assert.ok(heardIn('center-heart').has(who), who);
+  for (const [id, figures] of Object.entries(TRACED)) for (const [who, track] of figures) {
+    assert.ok(typeof who === 'function' || who in TRACES, `${id}: ${who}`);
+    assert.equal(track.at(-1)[1], 0, `${id}: ${who} ends`);
+    for (let i = 1; i < track.length; i++) assert.ok(track[i][0] > track[i - 1][0], `${id}: ${who} at ${track[i][0]}`);
+  }
+});
+
+test('whoever I point at on the Memories page is heard, and never with a D', () => {
+  for (const [id, { becomes }] of Object.entries({ ...MEMORIES.ships, all: {} })) for (const who of [id, becomes].filter(Boolean)) {
+    const { chord, notes, song } = recallOf(who);
+    assert.ok(notes.length > 3, who);
+    assert.ok(![...notesOf(chord), ...notes.flatMap(({ note }) => (note === undefined ? [] : [note]))].some(isD), who);
+    assert.equal(song === null, who === 'slept'); // they never learned it
+    if (song) assert.ok(song.song.every(([note]) => Math.round(note) !== MISSING), who);
   }
 });
