@@ -83,10 +83,11 @@ export function createChapterView() {
     stage.look.set(x, y + size * (1.6 - 5 * (1 - smooth(0.05, 0.6, t))), z - 26 * size * smooth(0.4, 1, t)).lerp(from.set(PORT.center.x, PORT.center.y, PORT.center.z), seen);
   }
   return {
-    group, heavens: heavens.group, things: things.things, stage, names: tales.names, source,
+    group, cast, heavens: heavens.group, things: things.things, stage, names: tales.names, source,
     recalled: tales.recalled,
     recalledName: tales.recalledName,
     showing: tales.showing,
+    remembered: tales.remembered,
     /** The far galaxy: whole and bright as I come, and dimmer when I leave. */
     galaxy(state) {
       const { phase, since } = state;
