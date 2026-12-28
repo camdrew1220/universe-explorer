@@ -106,7 +106,7 @@ export function moveRace(g, dt) {
   const before = race.draft;
   race.draft = clamp(race.draft + (skims ? dt / R.gathers : -dt / R.fades));
   if (before < 0.5 && race.draft >= 0.5) emit('skim', { side: Math.sign(dot(sub(ship.position, me.point.position), me.point.right)) });
-  if (race.s > 220 && state.seen.lessons.race === 'shown') { g.learned('race'); g.learned('caught'); lesson('skim'); }
+  if (race.s > 460 && state.seen.lessons.race === 'shown') { g.learned('race'); g.learned('caught'); lesson('skim'); }
   if (race.draft >= 0.98) g.learned('skim');
   const inside = smooth(...R.inCloud, me.off);
   if (race.cloud < 0.3 && inside >= 0.3) emit('cloud', {});

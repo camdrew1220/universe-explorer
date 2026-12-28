@@ -115,7 +115,7 @@ export const THINGS = Object.freeze([
 /**
  * The canyon of cloud that winds through the storm from arch to arch, in three runs, each tighter than the one before (rules/race.js).
  * `points`: every few meters `{ position, s, wide, ahead, right }`, `s` meters from its start and `wide` from its middle to the cloud.
- * `bends`: where it turns, `{ s, wall, inside }`: a spot in the wall just around the corner, where the light burns that shows the way, and one close to the wall on the short side.
+ * `bends`: where it turns, `{ s, side, wall, inside }`: `side` is 1 for a turn to the left, then a spot in the wall just around the corner, where the light burns that shows the way, and one close to the wall on the short side.
  */
 export const RUNS = Object.freeze([
   { from: 'storm-1', to: 'storm-2', wide: 80, way: [[0, -977, 95], [110, -820, 90], [255, -690, 85], [295, -520, 110], [130, -415, 120], [-85, -335, 90], [-120, -165, 75], [30, -60, 85], [170, -83, 80]] },
@@ -151,8 +151,8 @@ export const RUNS = Object.freeze([
     const near = turn.slice(Math.max(0, i - 7), i + 8).map(Math.abs);
     if (Math.abs(turn[i]) < 0.4 || Math.abs(turn[i]) < Math.max(...near) || point.s < 90 || long - point.s < 110) return;
     const side = Math.sign(turn[i]); // to the left is positive
-    const beyond = points[Math.min(points.length - 1, i + 13)];
-    bends.push(Object.freeze({ s: point.s, wall: addScaled(beyond.position, beyond.right, side * beyond.wide * 1.1), inside: addScaled(point.position, point.right, -side * point.wide * 0.8) }));
+    const beyond = points[Math.min(points.length - 1, i + 19)];
+    bends.push(Object.freeze({ s: point.s, side, wall: addScaled(beyond.position, beyond.right, side * beyond.wide * 1.1), inside: addScaled(point.position, point.right, -side * point.wide * 0.8) }));
   });
   return Object.freeze({ from, to, wide, long, points: Object.freeze(points.map(Object.freeze)), bends: Object.freeze(bends) });
 }));
@@ -197,8 +197,14 @@ export const MOTES = Object.freeze((() => {
   trail(at('moon-shelter'), at('ring-shelter'), 14, 40, 0.2);
   for (const id of ['ring-far-shelter', 'moon-garden']) trail(at(id), at('star-shelter'), 18, 34, 0.1);
   trail(at('storm-3'), at('star-shelter'), 7, 26, 0.15);
-  // In the storm they hang close to the wall on the short side of each bend: that is the quickest way.
-  for (const { bends } of RUNS) for (const { inside } of bends) motes.push(inside);
+  // In the storm they lead around each bend, close to the wall on its short side: that is the quickest way.
+  for (const { bends, points } of RUNS) for (const { s, inside, side } of bends) {
+    motes.push(inside);
+    for (const [on, share] of [[-52, 0.42], [44, 0.58], [88, 0.2]]) {
+      const point = points[Math.min(points.length - 1, Math.round((s + on) / points[1].s))];
+      motes.push(addScaled(point.position, point.right, -side * point.wide * share));
+    }
+  }
   // Gold dust in the rings.
   for (let i = 0; i < 26; i++) motes.push(ringSpot(8 + random() * 145, 640 + random() * 300, (random() - 0.5) * 90));
   return motes.map((position) => Object.freeze({ ...position }));

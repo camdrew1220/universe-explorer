@@ -136,7 +136,7 @@ const MARCH = `
     float t = from + jitter * 14.0, light = 1.0, within = -1.0, uneven = 0.84 + 0.32 * (float(int[9](4, 0, 7, 2, 6, 3, 1, 8, 5)[cell]) + 0.5) / 9.0;
     vec3 sum = vec3(0.0);
     for (int i = 0; i < 80; i++) {
-      if (i >= uSteps || t > until || light < 0.015) break;
+      if (i >= uSteps || t > until || light < 0.03) break;
       vec3 p = eye + way * t;
       float r = length(p), h = r - R, tower, open;
       vec3 d = p / r;
@@ -162,7 +162,7 @@ const MARCH = `
       if (t < 900.0) deep -= (1.0 - textureLod(uNoise, TURN_B * p * 0.027 - vec3(0.0, uTime * 0.003, 0.0), clamp(t * 0.005 - 0.7, 0.0, 4.0)).g) * 30.0 * smoothstep(900.0, 300.0, t) * smoothstep(60.0, 0.0, deep);
       if (t < 260.0) deep -= (1.0 - textureLod(uNoise, TURN_A * p * 0.083 + vec3(0.0, uTime * 0.006, 0.0), clamp(t * 0.012 - 0.7, 0.0, 3.0)).g) * 11.0 * smoothstep(260.0, 90.0, t) * smoothstep(40.0, 0.0, deep);
       within = deep;
-      stride = (7.0 + (t - from) * 0.021 + from * 0.005) * uneven;
+      stride = (7.0 + (t - from) * 0.021 + from * 0.005) * uneven * (1.0 + 0.7 * smoothstep(25.0, 100.0, deep) * smoothstep(60.0, 200.0, t)); // deep inside there is less to see
       float thick = smoothstep(-2.0, 30.0, deep) * 0.03 * (0.14 + 0.86 * smoothstep(30.0, 230.0, t)); // thin right around the eye, so that from inside its shapes still show
       // Deep inside there are hollows and thicker banks, so that flying through it is never one flat color.
       thick *= mix(1.0, 0.06 + 2.1 * smoothstep(0.36, 0.68, mid.r * 0.7 + mid.b * 0.3), smoothstep(20.0, 90.0, deep) * smoothstep(800.0, 200.0, t));
@@ -271,7 +271,7 @@ export function createStorm() {
     const { bends, long } = RUNS[race.run];
     const next = bends.find(({ s }) => s > race.s - 10);
     const flicker = still ? 0.7 : 0.55 + 0.45 * Math.max(0, Math.sin(time * 9 + i * 2) * Math.sin(time * 23.7 + i)) + 0.7 * Math.max(0, Math.sin(time * 3.1 + i) - 0.75);
-    const wanted = i === 0 ? 1.7 : next ? 1.5 * smooth(420, 190, next.s - race.s) : 0;
+    const wanted = i === 0 ? 1.7 : next ? 1.3 * smooth(420, 190, next.s - race.s) : 0;
     goes[i] += (wanted - goes[i]) * toward(dt, 3);
     const at = i === 0 ? pointAt(race.run, Math.max(0, race.front - 20)).position : next?.wall ?? pointAt(race.run, long).position;
     flash.set(at.x - CENTER.x, at.y - CENTER.y, at.z - CENTER.z, goes[i] * flicker);
