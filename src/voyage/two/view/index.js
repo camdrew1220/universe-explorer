@@ -11,6 +11,7 @@ import { at, CENTER, FACES, PORT, SLOW, THINGS, twinAt } from '../map.js';
 import { isSung } from '../song.js';
 import { curtainAt } from '../tales.js';
 import { createCast } from './cast.js';
+import { createKin } from './kin.js';
 import { createHeavens } from './heavens.js';
 import { createPlaces } from './places.js';
 import { createTales } from './tales.js';
@@ -34,7 +35,7 @@ const TONES = {
   deep: { above: [0.15, 0.15, 0.18], below: [0.08, 0.06, 0.045], power: 1.1, dust: [0.35, 0.3, 0.26], sky: [0.005, 0.006, 0.01], gas: [0.006, 0.006, 0.01], dim: 1.15, key: [1.3, 0.95, 0.66] },
   ages: { above: [0.2, 0.2, 0.23], below: [0.08, 0.08, 0.085], power: 1.1, dust: [0.36, 0.36, 0.38], sky: [0.014, 0.014, 0.02], gas: [0.026, 0.024, 0.032], dim: 0.9, key: [0.5, 0.52, 0.6] },
   dusk: { above: [0.14, 0.15, 0.16], below: [0.06, 0.06, 0.06], power: 1, dust: [0.36, 0.36, 0.34], sky: [0.01, 0.012, 0.015], gas: [0.016, 0.018, 0.022], dim: 0.4, key: [0.4, 0.42, 0.44] },
-  heart: { above: [0.17, 0.14, 0.15], below: [0.07, 0.055, 0.05], power: 1, dust: [0.45, 0.38, 0.3], sky: [0.018, 0.014, 0.019], gas: [0.04, 0.028, 0.026], dim: 0.55, key: [0.5, 0.42, 0.36] },
+  heart: { above: [0.17, 0.14, 0.15], below: [0.07, 0.055, 0.05], power: 1, dust: [0.45, 0.38, 0.3], sky: [0.018, 0.014, 0.019], gas: [0.055, 0.03, 0.032], dim: 0.9, key: [0.5, 0.42, 0.36] },
   away: { above: [0.06, 0.07, 0.1], below: [0.025, 0.025, 0.035], power: 1, dust: [0.1, 0.1, 0.13], sky: [0.006, 0.007, 0.012], gas: [0.004, 0.006, 0.012], dim: 0.4, key: [0.6, 0.5, 0.4] },
 };
 
@@ -47,6 +48,8 @@ export function createChapterView() {
   const tales = createTales(cast);
   group.add(places.group, things.group, tales.group);
   const { stage } = tales;
+  let kin = null;
+  let settled = true; // it did not grow just now: it was as large already
   const source = { way: new THREE.Vector3(), rgb: [1, 1, 1], power: 0 };
   const from = new THREE.Vector3();
   let crowned = 0; // how much of the crown is out, as it is drawn
@@ -89,6 +92,10 @@ export function createChapterView() {
     recalledName: tales.recalledName,
     showing: tales.showing,
     remembered: tales.remembered,
+    /** The last stage of growth, on my own ship. Before the shaders are made. */
+    dress(shipView) { kin = createKin(shipView.look); shipView.body.add(kin.group); tales.wear(kin); },
+    /** My ship has this size at once. */
+    settle() { settled = true; },
     /** The far galaxy: whole and bright as I come, and dimmer when I leave. */
     galaxy(state) {
       const { phase, since } = state;
@@ -103,6 +110,9 @@ export function createChapterView() {
     },
     update({ state, dt, camera, shipView, reducedMotion }) {
       const { echo } = state;
+      const whole = shipView.shown.size > (T.grownSize.open[3] + T.grownSize.whole) / 2;
+      kin?.update({ grown: whole, at: whole && settled ? 3 : undefined, light: shipView.shown.light, rush: state.ship.thrust, dt, comes: stage.comes ?? undefined });
+      settled = false;
       tales.update({ state, dt, camera, shipView, reducedMotion, curtain: echo ? curtainAt(echo.id, echo.seconds) : 0 });
       welcome(state, dt, reducedMotion);
       if (state.phase === 'leaving' || state.phase === 'end') lookBack(state, dt, shipView.shown.size);
@@ -115,6 +125,7 @@ export function createChapterView() {
       const wanted = stage.on && stage.ring !== undefined && stage.id === 'center-heart' ? stage.ring : state.done.center ? (state.phase === 'fly' ? 0.8 : 0) : !state.done.stay ? 0 : isSung(state) ? 0.7 : 0.14 + 0.86 * (state.song.lights.mine ?? 0);
       ring += (wanted - ring) * Math.min(1, dt * 3);
       places.ring.set(ring);
+      stage.shown = ring;
       const gone = stage.crown ?? (state.done.slow ? 1 : 0);
       crowned = stage.crown !== null || Math.abs(gone - crowned) > 0.5 ? gone : crowned + (gone - crowned) * Math.min(1, dt);
       heavens.update({ camera, size, turned: state.slow.turned, rate: stage.on ? stage.wheel ?? 0 : 0.0016 * state.slow.fast, gone: crowned, dim });

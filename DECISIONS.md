@@ -832,3 +832,32 @@ Cameron: “the cut scene in the dust with the one who stayed behind is not clea
 - **Only for Chapter 2.** The hooks in `sound/conductor.js` do nothing in Chapter 1, whose recording is as loud as before (-22 to -32 dB, peak -3).
 - **Not checked:** nobody has listened to it, because only levels and notes can be measured here. Also Safari.
 
+
+
+## Voyage: Chapter 2, ships and stories (Phase 2, 2026-12-28)
+
+What each scene says, its times and its sound cues stayed as they were, unless it is listed here.
+
+- **Every returning ship has its own bark, petals, leaves and threads of light,** but the same seed, color and one feature as before. The old ones looked alike but for their light, with broad stripes on the hull. Now thin seams of light run through dark wood. The plain look is untouched, so Chapter 1 is drawn as before.
+- **The One Who Wanted to Know has a real eye:** a passion flower with a small galaxy in its pupil.
+- **A ship becomes a star by opening.** Before, a white ball grew over it, and some testers thought it had been burned up. Petals of light unfold, a breath of light runs out, and its own petals fly off as sparks.
+- **A strand of light ties The Two Together.** It tears as the small one falls back and is tied again by the gift, so “not without you” can be seen before it is said.
+- **A memory melts like mist,** from the middle outward, in the color of the ship it is about, and what is remembered has soft edges. A plain fade looked like any other cut.
+- **In the Nursery the star stays in the picture** while the camera steps closer. It used to slip out of the frame just when The Small One had melted into it.
+- **The sky of long ago is full of stars.** It fills what were black pictures, and it tells time: in the old ship's scene the stars go out while it waits.
+- **It sets out, sends its light ahead, and does not reach them.** All three testers asked why the old ship never simply went back. Now it is seen from the side: the two far off at one edge of the picture, the ship flying toward them, all it has saved running out ahead of it and dying on the way, its flowers going out as it drifts to a stop. Its last sound cues now fall on this. No cue moved.
+- **The moon in that scene is black glass with thin bands of color,** as where I found the two. As plain gray rock nobody knew it again.
+- **Its crest bows to my two flowers.** That is the moment in which it is sure. And when its own light is out, the light it gave me shines back on its bark.
+- **My two flowers are seen from the side.** From straight ahead my ship looked like a beetle with a face, which was funny at the worst moment.
+- **A flower of everyone I met** is my last stage of growth. It says “I am a part of all that I have met” without the line, and it makes clear where the ships at the Center come from.
+- **At the Center each has a pool of light shaped like a flower,** and a thread of light runs through all of them, from both ends, to the place that is free. Plain rings looked like a menu for choosing a ship.
+- **The great roots of the old ship are hidden during its scene.** Cut off by the picture's edge, they looked like a gray pipe.
+
+**The blind test, twice more.** Fresh testers saw only stills in order, with the names on them.
+
+- *First round* (one saw all seven scenes, one only the garden and the old ship). Every returning ship was recognized, and what each could have done, chose and why came back right. “Those flowers…”, the two pods and the gift were understood by both, and moved them most. Unclear: why the old ship did not go back; whether The Small One had become the star; the ships at the Center were tiny and tangled in my flowers; circles like a menu; my ship's face from straight ahead; the gray pipe.
+- *Second round* (one tester, after fixing those; the Nursery, the old ship and the Center). All understood: the flowers are the light the others gave me, the free place is “most likely mine”. The old ship's failed attempt was seen as light that “fell short”, but not that it had tried to fly there, so it now flies too. That last change was only checked by me.
+- *Still weak:* some see blue seeds and not cold ones in the Nursery; the names at the Center lie over my own ship; the line-up there is still stiff from the front.
+
+**Not checked:** Safari, and the frame rate on a real graphics card. Most in doubt is the Center, where eight whole ships are drawn at once.
+

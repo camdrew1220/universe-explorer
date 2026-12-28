@@ -14,7 +14,7 @@ import { createEye } from './eye.js';
  * What each looks like. `wood` its bark, `core` the hottest light in it, `throat` the second color of its petals and `form` their
  * shape (width, how pointed, length, curl), `leaf` young and old leaves, `tresses` the threads of light that drift behind it.
  */
-const LOOKS = {
+export const LOOKS = {
   held: { size: 9, color: 'ring', seed: 21, core: [1, 0.82, 0.5], throat: [1, 0.42, 0.06], form: [1, 0.2, 1, 0], leaf: [[0.3, 0.3, 0.05], [0.1, 0.13, 0.03]], sap: [1, 0.62, 0.16], tresses: { count: 14, long: 3.4 } },
   turned: { size: 9.5, color: 'storm', seed: 33, shield: 3, core: [0.95, 0.8, 1], throat: [0.35, 0.1, 0.95], form: [1.05, 0.35, 1, 0.1], leaf: [[0.16, 0.26, 0.12], [0.05, 0.1, 0.08]], tresses: { count: 14, long: 3.6 } },
   small: { size: 8, color: 'sheltered', seed: 34, shield: 3, core: [1, 0.86, 0.8], throat: [0.95, 0.08, 0.34], form: [1.12, 0.1, 1.04, 0.1], leaf: [[0.24, 0.34, 0.08], [0.06, 0.15, 0.05]], tresses: { count: 16, long: 3.8 } }, // its burned root
@@ -52,8 +52,8 @@ function createAura(rgb) {
       void main() {
         float d = length(vAt); if (d > 1.0) discard;
         vec2 way = vAt / max(d, 1e-3);
-        float smoke = grain(vec3(vAt * 0.55, uTime * 0.012)).r * 0.6 + grain(vec3(vAt * 1.4 + 3.0, uTime * 0.02)).a * 0.4;
-        float rays = grain(vec3(way * 0.8, uTime * 0.01 + 0.3)).b;
+        float smoke = grain(TURN_A * vec3(vAt * 0.42, uTime * 0.012)).r * 0.65 + grain(TURN_B * vec3(vAt * 1.1 + 3.0, uTime * 0.02)).r * 0.35;
+        float rays = grain(TURN_A * vec3(way * 0.6, uTime * 0.01 + 0.3)).r;
         float k = exp(-d * d * 7.0) * (0.5 + 0.8 * smoke) + 0.5 * exp(-d * 3.4) * (0.15 + 1.3 * smoke * rays);
         k *= smoothstep(1.0, 0.55, d);
         gl_FragColor = vec4(mix(uColor * uColor, uColor, 0.4 + 0.6 * exp(-d * 5.0)) * k * uPower * vApart, 1.0);
@@ -88,8 +88,8 @@ export function createCast() {
     const spot = new THREE.Vector3();
     return {
       group, ship, halo, size, rgb, hair,
-      /** @param pose as in rules/echoes.js, and `grow`, `eye`, `bow` (of its crest, in radians) @param ghost 0 to 1: it is made of light */
-      pose(pose, eyeAt, { ghost = 0, cut = false } = {}) {
+      /** @param pose as in rules/echoes.js, and `grow`, `eye`, `bow` (of its crest, in radians) @param ghost 0 to 1: it is made of light @param aura how much of its light hangs in the air */
+      pose(pose, eyeAt, { ghost = 0, cut = false, aura = 1 } = {}) {
         const { grow = 1, light, lit = 1 } = pose;
         const time = SHARED.uTime.value;
         ship.pose(pose, cut);
@@ -104,7 +104,7 @@ export function createCast() {
         hair.mesh.visible = alive > 0.005;
         halo.mesh.position.set(pose.x ?? 0, pose.y ?? 0, pose.z ?? 0);
         halo.uniforms.uSize.value = Math.max(size * grow * 15, eyeAt * 0.04);
-        halo.uniforms.uPower.value = 0.13 * light * (0.35 + 0.65 * lit);
+        halo.uniforms.uPower.value = (rgb[1] > 0.7 && rgb[0] < 0.7 ? 0.085 : 0.12) * aura * light * (0.35 + 0.65 * lit);
         motes.points.visible = alive > 0.02;
         if (!motes.points.visible) return;
         const wide = size * grow;

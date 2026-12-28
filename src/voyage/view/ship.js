@@ -52,7 +52,7 @@ export function createShipView() {
   let hit = 0;
 
   return {
-    root,
+    root, body, look,
     shown,
     /** Lives in the world and not in the ship. */
     trails: trails.mesh,

@@ -413,14 +413,15 @@ export function createDustPlace() {
       const eye = camera.position;
       const { x, y, z } = STAY.center;
       const far = Math.hypot(eye.x - x, eye.y - y, eye.z - z);
-      roots.group.visible = far < 3600 && (!stage.on || (stage.id === 'stay-ship' && stage.tone !== 'ages' && stage.part !== 'recall'));
+      roots.group.visible = far < 1900 && (!stage.on || (stage.id === 'stay-ship' && stage.part === 'present'));
+      const here = !stage.on || (stage.id === 'stay-ship' && stage.tone !== 'ages' && stage.part !== 'recall');
       const { since } = state.heart;
       const beat = Math.exp(-2.4 * since) + 0.5 * Math.exp(-2.4 * Math.max(0, since - 0.28)) * (since > 0.28 ? 1 : 0);
       roots.update(state, dt, beat);
       murk.update(state, camera, !stage.on);
       const wanted = stage.on ? 1100 : state.done.stay ? 2400 : 1000 - 150 * state.murk; // how far one sees along the ground
       clear += (wanted - clear) * (stage.on ? 1 : toward(dt, 0.7));
-      raked.update({ state, dt, camera, beat, clear, shown: roots.group.visible ? 1 : 0 });
+      raked.update({ state, dt, camera, beat, clear, shown: here && far < 3600 ? 1 : 0 });
     },
   };
 }

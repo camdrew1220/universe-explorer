@@ -81,7 +81,7 @@ export function createHarp() {
 
   // The heart of the galaxy: a glow with lanes of dust before it, and stars.
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(11000, 6400), new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: shared,
+    transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: shared,
     vertexShader: 'varying vec2 vAt; void main() { vAt = position.xy / 1000.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `${GRAIN} varying vec2 vAt; uniform float uShown, uTime;
       void main() {

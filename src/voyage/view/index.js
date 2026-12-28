@@ -74,6 +74,7 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
   const things = createThings();
   const ship = createShipView();
   const two = chapterTwo?.createChapterView() ?? null;
+  two?.dress(ship);
   const effects = createEffects(two ? { things: [...THINGS, ...chapterTwo.THINGS], faces: { ...FACES, ...chapterTwo.FACES } } : {});
   const dustAndBolts = createAir();
   const memories = createMemories();
@@ -252,7 +253,7 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
     },
     cut: () => rig.cut(),
     /** My ship is this large at once, instead of growing to it. */
-    settle(shipSize) { ship.shown.size = shipSize; },
+    settle(shipSize) { ship.shown.size = shipSize; two?.settle(); },
     /** For pictures: `{ eye, look, fov }` watches from anywhere, without my ship. */
     spy: null,
     /**

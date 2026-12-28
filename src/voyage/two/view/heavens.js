@@ -53,7 +53,7 @@ export function createHeavens() {
   geometry.instanceCount = COUNT;
   // Each star twice: beside the black hole it is seen once more, small, on the other side of it.
   const [stars, twice] = [1, -1].map((other) => new THREE.Mesh(geometry, new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms,
     vertexShader: `${LENS}
       attribute vec4 spot; attribute vec3 tint;
       uniform float uTurn, uArc, uGone; uniform vec3 uPole, uOne, uTwo; uniform vec2 uScreen;
@@ -76,7 +76,7 @@ export function createHeavens() {
         vLong /= wide;
         vec2 out_ = way * (position.x < 0.001 ? -wide : position.x > 0.999 ? wide : 0.0) + vec2(-way.y, way.x) * position.y * wide;
         p.xy += out_ * 2.0 / uScreen * p.w;
-        gl_Position = p.w > 0.0 ? p : vec4(2.0, 2.0, 2.0, 1.0);
+        gl_Position = p.w > 0.0 ? vec4(p.xy, p.w * 0.999999, p.w) : vec4(2.0, 2.0, 2.0, 1.0); // as far off as can be: all that is solid hides it
         float lost = spot.w < 0.3 ? 1.0 - uGone : 1.0; // with the crown some of the others go too
         vTint = tint * lost / pow(1.0 + 0.16 * vLong, 0.62) * ${other > 0 ? 'min(2.2, 0.55 + 0.45 * stretch)' : 'min(1.6, 2.2 * stretch * stretch) * step(0.004, stretch)'};
       }`,
@@ -108,9 +108,9 @@ export function createHeavens() {
   bright.setAttribute('light', light);
   bright.instanceCount = CROWNED;
   const crown = new THREE.Mesh(bright, new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, uniforms: { uTime: SHARED.uTime, ...LENS_UNIFORMS },
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: SHARED.uTime, ...LENS_UNIFORMS },
     vertexShader: `${LENS} attribute vec4 place, light; varying vec2 vAt; varying vec4 vLight;
-      void main() { vAt = position.xy; vLight = light; float t, stretch; gl_Position = projectionMatrix * (modelViewMatrix * vec4(lensSeen(place.xyz, 1.0, t, stretch) * ${FAR.toFixed(1)}, 1.0) + vec4(position.xy * place.w * ${(FAR * 0.085).toFixed(1)}, 0.0, 0.0)); }`,
+      void main() { vAt = position.xy; vLight = light; float t, stretch; gl_Position = projectionMatrix * (modelViewMatrix * vec4(lensSeen(place.xyz, 1.0, t, stretch) * ${FAR.toFixed(1)}, 1.0) + vec4(position.xy * place.w * ${(FAR * 0.085).toFixed(1)}, 0.0, 0.0)); gl_Position.z = gl_Position.w * 0.999999; }`,
     fragmentShader: `varying vec2 vAt; varying vec4 vLight; uniform float uTime;
       void main() {
         float d = length(vAt); if (d > 1.0 || vLight.a < 0.002) discard;

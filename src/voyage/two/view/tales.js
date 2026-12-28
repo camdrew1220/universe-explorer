@@ -13,10 +13,13 @@ import { createLivingShip } from '../../view/lost.js';
 import { glowPoints, glowSprite, lightOf, NOISE, SHARED } from '../../view/materials.js';
 import { ARC, at, CROWN, GAP, NEST, TWINS } from '../map.js';
 import { COMES, glimpseAt, glimpseMelt, HERE as MINE, namesOf, partOf, pouredAt, presentView, sunAt, TALES, turnsAt } from '../tales.js';
+import { createAges } from './ages.js';
 import { createNest, createPink } from './places.js';
 import { createBirth } from './birth.js';
+import { createPool, createThread } from './circle.js';
 import { createFlock } from './flock.js';
 import { createStrand } from './strand.js';
+import { GRAIN } from '../../view/places/grain.js';
 import { createSun } from './suns.js';
 
 const GRAINS = 110;
@@ -37,7 +40,7 @@ function createGiving(rgb, goal) {
   const spot = new THREE.Vector3();
   return {
     objects: [grains.points, braid.mesh],
-    pose(from, to, t, seconds, scale = 1) {
+    pose(from, to, t, seconds, scale = 1, power = 1, rise = 0.32) {
       grains.points.visible = braid.mesh.visible = t > 0 && t < 1;
       if (t <= 0 || t >= 1) return;
       const u = braid.uniforms;
@@ -45,7 +48,7 @@ function createGiving(rgb, goal) {
       heading.subVectors(to, from).normalize();
       u.uFrom.value.copy(from);
       u.uTo.value.copy(to);
-      u.uMiddle.value.copy(from).lerp(to, 0.45).addScaledVector(UP, reach * 0.32);
+      u.uMiddle.value.copy(from).lerp(to, 0.45).addScaledVector(UP, reach * rise);
       u.uSide.value.crossVectors(heading, UP).normalize();
       u.uUp.value.crossVectors(u.uSide.value, heading);
       u.uHead.value = smooth(0, 0.16, t) * 1.13;
@@ -53,7 +56,7 @@ function createGiving(rgb, goal) {
       u.uWide.value = 8 * scale;
       u.uThin.value = 1.25 * scale;
       u.uBeats.value = seconds * T.give.beats * 1.1;
-      u.uPower.value = 1.3;
+      u.uPower.value = 1.3 * power;
       const time = SHARED.uTime.value;
       list.forEach((grain, i) => {
         const e = t * 1.6 - grain.p * 0.6;
@@ -62,7 +65,7 @@ function createGiving(rgb, goal) {
         const wide = 16 * scale * grain.wide * Math.sin(Math.PI * Math.min(1, e + 0.05));
         const around = grain.a + e * 4 + time * 0.7;
         spot.addScaledVector(u.uSide.value, Math.cos(around) * wide).addScaledVector(u.uUp.value, Math.sin(around) * wide);
-        const k = smooth(0, 0.1, e) * smooth(1, 0.92, e) * (0.65 + 0.35 * Math.sin(time * 6 + i)) * 1.5;
+        const k = smooth(0, 0.1, e) * smooth(1, 0.92, e) * (0.65 + 0.35 * Math.sin(time * 6 + i)) * 1.5 * power;
         grains.set(i, spot.x, spot.y, spot.z, (rgb[0] * 0.8 + 0.25) * k, (rgb[1] * 0.8 + 0.16) * k, (rgb[2] * 0.8 + 0.08) * k, (0.9 + grain.size) * scale);
       });
       grains.done();
@@ -76,6 +79,10 @@ export function createTales(cast) {
   const stands = Object.fromEntries(Object.keys(TALES).map((id) => { const one = new THREE.Group(); one.visible = false; group.add(one); return [id, one]; }));
   const add = (id, ...objects) => stands[id].add(...objects);
   for (const [id, stand] of Object.entries(stands)) if (id !== 'slow-after') set(stand.position, id === 'twins-memory' ? TWINS.center : at(id));
+
+  // The sky of long ago, wherever a tale lies far back.
+  const longAgo = createAges();
+  group.add(longAgo.group);
 
   /** Each ship that becomes a star in a tale opens like a flower and catches fire. */
   const births = [];
@@ -126,11 +133,20 @@ export function createTales(cast) {
   const globe = new THREE.Mesh(new THREE.SphereGeometry(tale.moon.size, 72, 48), new THREE.ShaderMaterial({ // lit from one side, so that it is seen to be a world
     uniforms: { uNoise: SHARED.uNoise },
     vertexShader: 'varying vec3 vAt; void main() { vAt = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `${NOISE} varying vec3 vAt;
+    fragmentShader: `${NOISE}${GRAIN} varying vec3 vAt;
+      float high(vec3 p) { return 0.6 * grain(TURN_A * p * 0.7).r + 0.28 * grain(TURN_B * p * 1.9).r + 0.12 * grain(TURN_A * p * 5.3).r + 0.05 * grain(TURN_B * p * 13.0).r; }
       void main() {
-        float land = layers(vAt * 2.6), fine = layers(vAt * 9.0 + 3.0), crack = smoothstep(0.03, 0.0, abs(layers(vAt * 1.7 + 7.0) - 0.48));
-        float day = smoothstep(-0.25, 1.0, dot(vAt, normalize(vec3(0.75, 0.6, -0.35))));
-        vec3 c = mix(vec3(0.035, 0.05, 0.075), vec3(0.16, 0.18, 0.21), smoothstep(0.35, 0.65, land)) * (0.35 + 1.3 * fine) + vec3(0.1, 0.13, 0.16) * crack;
+        float land = layers(vAt * 2.6), fine = high(vAt * 1.6), crack = smoothstep(0.02, 0.0, abs(layers(vAt * 1.7 + 7.0) - 0.48));
+        // Hills and hollows, by how the light falls on them.
+        vec3 slope = vec3(high(vAt + vec3(0.012, 0.0, 0.0)), high(vAt + vec3(0.0, 0.012, 0.0)), high(vAt + vec3(0.0, 0.0, 0.012))) - high(vAt);
+        vec3 n = normalize(vAt - 9.0 * (slope - vAt * dot(slope, vAt)));
+        float day = smoothstep(-0.25, 1.0, dot(n, normalize(vec3(0.75, 0.6, -0.35))));
+        vec3 c = mix(vec3(0.02, 0.028, 0.04), vec3(0.085, 0.1, 0.12), smoothstep(0.35, 0.65, land)) * (0.35 + 1.3 * fine) + vec3(0.1, 0.13, 0.16) * crack;
+        // The same black glass as where I found them, with its thin bands of color.
+        float level = land * 6.0 + 0.5 * fine, line = abs(fract(level) - 0.5), hue = floor(level);
+        vec3 band = 0.5 + 0.5 * cos(vec3(0.0, 2.1, 4.2) + hue * 1.9 + 3.0 * vAt.y);
+        band = mix(vec3(dot(band, vec3(0.33))), band, 0.55);
+        c += band * (0.17 * smoothstep(0.03, 0.0, line) + 0.045 * smoothstep(0.24, 0.0, line)) * smoothstep(0.2, 0.7, high(vAt * 0.8 + 0.4) * 1.3);
         gl_FragColor = vec4(c * (0.07 + 0.72 * day), 1.0);
       }`,
   }));
@@ -152,28 +168,40 @@ export function createTales(cast) {
   const random = createRandom(29);
   const strewn = Array.from({ length: 90 }, () => [random(), random(), random()]);
   const saved = glowPoints({ count: 90, sizeMin: 1.8 });
+  const tries = createGiving(lightOf(BLOSSOMS.moon), [0.5, 0.42, 0.2]);
   const last = createGiving(lightOf(BLOSSOMS.moon), [1, 0.76, 0.42]);
+  const PETALS = 150;
+  const petals = glowPoints({ count: PETALS, sizeMin: 1.6 });
+  petals.points.renderOrder = 8;
   /** What it gave me, once I have it. */
-  const full = glowSprite([1, 0.8, 0.5], 48);
+  const full = glowSprite([1, 0.74, 0.42], 40);
   full.renderOrder = 8;
-  add('stay-ship', moon, saved.points, full, ...last.objects);
+  add('stay-ship', moon, saved.points, petals.points, full, ...last.objects, ...tries.objects);
 
   // The Center.
   const seeds = new THREE.Group(); // The Two Who Slept, as they always were: side by side, closed
   const pods = [-1, 1].map((side) => { const pod = createPod(silk); pod.mesh.scale.setScalar(4.8); pod.mesh.position.set(side * 13, -19, 0); pod.mesh.rotation.z = -side * 0.14; seeds.add(pod.mesh); return pod; });
   const sleeping = glowSprite(BLOSSOMS.seeds, 44);
   seeds.add(sleeping);
-  /** Under each of them a ring of its own light. One more is empty (places.js). */
+  /** Under each of them a pool of its own light, and the thread that ties them together. One more place is free (places.js). */
+  const floor = new THREE.Group();
+  const low = (id) => ARC[id].y - (id === 'stayed' ? 16 : id === 'slept' ? 24 : 9);
   const circles = Object.fromEntries(Object.keys(ARC).map((id) => {
-    const wide = id === 'stayed' ? 40 : id === 'slept' ? 30 : 26;
-    const circle = new THREE.Mesh(new THREE.TorusGeometry(wide, 0.7, 8, 72), new THREE.MeshBasicMaterial({ color: new THREE.Color(...lightOf(BLOSSOMS[COLORS[id]])).multiplyScalar(1.5), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-    circle.rotation.x = Math.PI / 2;
-    circle.position.set(ARC[id].x, ARC[id].y - (id === 'stayed' ? 16 : id === 'slept' ? 24 : 9), ARC[id].z);
-    add('center-heart', circle);
-    return [id, circle];
+    const pool = createPool(lightOf(BLOSSOMS[COLORS[id]]), id === 'stayed' ? 40 : id === 'slept' ? 30 : 26, 5 + (Object.keys(ARC).indexOf(id) * 3) % 5);
+    pool.mesh.position.set(ARC[id].x, low(id), ARC[id].z);
+    floor.add(pool.mesh);
+    return [id, pool];
   }));
+  const open = createPool(lightOf(BLOSSOMS.mine), 26, 6); // the free place
+  open.mesh.position.set(GAP, -9.4, 0);
+  floor.add(open.mesh);
+  const free = { at: new THREE.Vector3(GAP, -9, 0), rgb: lightOf(BLOSSOMS.mine) };
+  const spotOf = (id) => ({ at: new THREE.Vector3(ARC[id].x, low(id), ARC[id].z), rgb: lightOf(BLOSSOMS[COLORS[id]]) });
+  const thread = createThread([[...['held', 'turned', 'small', 'know'].map(spotOf), free], [...['green', 'blue', 'slept', 'stayed'].map(spotOf), free]]);
+  floor.add(thread.mesh);
+  add('center-heart', floor);
   const poured = createGiving(lightOf(BLOSSOMS.mine), lightOf(BLOSSOMS.mine));
-  const mineGlow = glowSprite([1, 0.7, 0.36], 130); // my own light, among theirs
+  const mineGlow = glowSprite([1, 0.6, 0.26], 100); // my own light, among theirs
   mineGlow.renderOrder = 6;
   add('center-heart', mineGlow, ...poured.objects);
 
@@ -258,6 +286,8 @@ export function createTales(cast) {
       for (const { pod, light } of sleepers) { pod.pose(0); light.material.uniforms.uPower.value = 0.75 * theirs * (0.85 + 0.15 * Math.sin(SHARED.uTime.value * 1.3)); light.material.uniforms.uSize.value = Math.max(34, 0.045 * light.getWorldPosition(spot).distanceTo(stage.eye)); }
       silk.userData.uniforms.uThrough.value.setRGB(1.05, 0.75, 0.42).multiplyScalar(theirs);
       silk.userData.uniforms.uLift.value.setRGB(0.06, 0.05, 0.035);
+      const [gift] = tale.gifts;
+      shipView.heart(goal).sub(stands['stay-ship'].position);
       const k = trackAt(tale.motes, seconds);
       saved.points.visible = k > 0.01;
       if (saved.points.visible) {
@@ -271,15 +301,41 @@ export function createTales(cast) {
         }
         saved.done();
       }
-      const [gift] = tale.gifts;
-      shipView.heart(goal).sub(stands['stay-ship'].position);
       full.position.copy(goal);
-      full.material.uniforms.uPower.value = 0.42 * smooth(gift.start + 2, gift.end - 1, seconds);
-      last.pose(spot.copy(heart[0]).setY(heart[0].y + 8), goal, (seconds - gift.start) / (gift.end - gift.start), seconds - gift.start, 1.7);
+      full.material.uniforms.uPower.value = 0.2 * smooth(gift.start + 2, gift.end - 1, seconds);
+      // What it saved for so long comes to me: petals of light that circle my ship and sink into it.
+      const comes = seconds - gift.start - 2;
+      petals.points.visible = comes > 0 && comes < 13;
+      if (petals.points.visible) {
+        const { size } = shipView.shown;
+        for (let i = 0; i < PETALS; i++) {
+          const born = 6.4 * ((i * 0.618) % 1);
+          const t = (comes - born) / (4.6 + 1.6 * ((i * 0.377) % 1));
+          if (t <= 0 || t >= 1) { petals.hide(i); continue; }
+          const a = i * 2.39996 + comes * (0.5 + 1.1 * t);
+          const far = size * (8.5 * (1 - t) ** 0.8 + 1.4) * (0.75 + 0.5 * ((i * 0.733) % 1));
+          const high = size * 3.4 * (((i * 0.271) % 1) - 0.45) * (1 - 0.7 * t);
+          const own = 2 * smooth(0, 0.18, t) * smooth(1, 0.8, t) * (0.75 + 0.25 * Math.sin(comes * 5 + i));
+          const warm = smooth(0.1, 0.8, t); // from its color to mine
+          petals.set(i, goal.x + Math.cos(a) * far, goal.y + high + 0.2 * far * Math.sin(a + 0.8), goal.z + Math.sin(a) * far, mix(0.3, 1, warm) * own, mix(1, 0.62, warm) * own, mix(0.8, 0.26, warm) * own, 2.2 + 2.6 * ((i * 0.53) % 1));
+        }
+        petals.done();
+      }
+      last.pose(spot.copy(heart[0]).setY(heart[0].y + 8), goal, (seconds - gift.start) / (gift.end - gift.start), seconds - gift.start, 2.7);
+      const sent = (seconds - tale.tries.start) / (tale.tries.end - tale.tries.start);
+      tries.pose(spot.copy(heart[0]).setY(heart[0].y + 8), seen.set(heart[0].x, heart[0].y + 8, heart[0].z).lerp(moon.position, tale.tries.reach), sent, seconds - tale.tries.start, 4, 1.5 * (1 - smooth(0.45, 0.95, sent)), 0.07);
       stage.power = Math.max(0.5 * poses[0].light, 0.06);
+      // At the end the light it gave me shines back on it.
+      const back = smooth(gift.start + 4, gift.end + 0.6, seconds);
+      if (back > 0) {
+        stage.light.lerp(shipView.heart(goal).sub(stands['stay-ship'].position).add(spot.set(-10, 8, -34)), back);
+        stage.rgb = [0, 1, 2].map((i) => mix(cast.get('stayed').rgb[i], [1, 0.66, 0.34][i], back));
+        stage.power = mix(stage.power, 3.4, back);
+      }
     },
   };
 
+  let kin = null; // the flowers of those I have met, on my own ship (kin.js)
   /** Everyone at the center, at a moment of that scene. Also used when it is over. @param fade 1, and 0 when they are gone */
   let gathered = -9; // when they were last drawn
   function gather(seconds, stand, view, shipView, fade = 1) {
@@ -287,7 +343,13 @@ export function createTales(cast) {
     const back = trackAt(looks, seconds);
     const cut = SHARED.uTime.value - gathered > 0.3;
     gathered = SHARED.uTime.value;
-    if (stand !== stands['center-heart']) for (const circle of Object.values(circles)) if (circle.parent !== stand) stand.add(circle);
+    if (floor.parent !== stand) stand.add(floor);
+    const chain = smooth(...TALES['center-heart'].ties, seconds);
+    thread.uniforms.uHead.value = chain * 1.03;
+    thread.uniforms.uPower.value = (chain > 0 ? 0.8 : 0) * fade;
+    stage.comes = {};
+    open.uniforms.uPower.value = 0.7 * (stage.shown ?? 0);
+    open.uniforms.uHum.value = pouredAt('center-heart', seconds);
     let brightest = 0;
     for (const [id, comes] of COMES) {
       const { x, y, z } = ARC[id];
@@ -297,16 +359,18 @@ export function createTales(cast) {
       const present = light > 0.001;
       const turns = turnsAt(id);
       const turned = smooth(turns, turns + 2.6, seconds);
-      if (circles[id].parent !== stand) stand.add(circles[id]);
-      circles[id].visible = present && since > 2;
-      circles[id].material.opacity = 0.6 * smooth(2, 4.4, since) * fade;
-      const grow = 0.06 + 0.94 * smooth(0.3, 3, since) ** 1.6;
+      const pool = circles[id];
+      pool.mesh.visible = present && since > 2;
+      pool.uniforms.uPower.value = 0.75 * smooth(2, 4.4, since) * fade;
+      pool.uniforms.uHum.value = Math.exp(-(((since - 4.2) / 1.6) ** 2)) + smooth(turns, turns + 1, seconds) * (0.35 + 0.65 * smooth(turns + 6, turns + 1, seconds));
+      stage.comes[id] = smooth(-0.9, 0.1, since) * (1 - smooth(0.6, 2, since));
+      const grow = 0.1 + 0.9 * smooth(0.1, 2.7, since) ** 1.25;
       const one = id === 'slept' ? null : cast.get(id);
       if (present) {
-        spot.set(MINE.x, MINE.y + 14, MINE.z + 8);
+        if (kin && shipView && id !== 'slept') kin.flower(id, spot).sub(stand.position); else if (shipView) shipView.pair(spot).sub(stand.position); else spot.set(MINE.x, MINE.y + 14, MINE.z + 8);
         goal.set(x, y, z);
         spot.lerp(goal, rises);
-        spot.y += 26 * Math.sin(Math.PI * rises);
+        spot.y += 40 * Math.sin(Math.PI * rises) + 14 * Math.sin(Math.PI * Math.min(1, 2 * rises)); // up and clear of my blossoms first
       }
       if (!one) {
         if (seeds.parent !== stand) stand.add(seeds);
@@ -328,7 +392,7 @@ export function createTales(cast) {
       const faces = mix(way + 180 * smooth(2, 3.8, since), away, turned);
       const eyeAt = view.position.distanceTo(goal.copy(spot).add(stand.position));
       one.pose({ x: spot.x, y: spot.y, z: spot.z, turn: mix(faces, way + 180, back), lean: 0, spread: mix(0.16, 1, turned), lit: 1, open: 1, light: light * (1.25 + 0.5 * turned),
-        burn: id === 'small' ? 1 : 0, ember: id === 'small' ? 0.9 : 0, crest: 1.7 * fade, eye: 1, grow: grow * (id === 'stayed' ? 0.62 : 1) * (0.4 + 0.6 * fade) }, eyeAt, { ghost: 0.8, cut });
+        burn: id === 'small' ? 1 : 0, ember: id === 'small' ? 0.9 : 0, crest: 1.7 * fade, eye: 1, grow: grow * (id === 'stayed' ? 0.62 : 1) * (0.4 + 0.6 * fade) }, eyeAt, { ghost: 0.45, cut, aura: 0.45 });
       brightest = Math.max(brightest, light);
     }
     const { start, end } = TALES['center-heart'].pours;
@@ -371,6 +435,8 @@ export function createTales(cast) {
 
   return {
     group, stage, names,
+    /** @param made kin.js, once my ship is there */
+    wear(made) { kin = made; },
     /** What is on the screen now, so that the picture can melt when that changes. */
     showing: ({ echo }) => (echo && glimpseAt(echo.id, echo.seconds)?.of) ?? 'now',
     /** For names and for the melting: the earlier scene whose picture must be drawn now, `{ id, seconds }`, or null. */
@@ -410,10 +476,11 @@ export function createTales(cast) {
       const echo = glimpse ? { id: glimpse.of, seconds: glimpse.seconds } : playing;
       const now = echo ? partOf(echo.id, echo.seconds) : { part: null, seconds: 0, melt: 0 };
       const on = now.part === 'present' || now.part === 'scene';
-      Object.assign(stage, { on, part: now.part, id: on ? echo.id : null, curtain, melt: playing && now.part === 'scene' && TALES[playing.id].glimpses ? glimpseMelt(playing.id, playing.seconds) : now.melt, mine: false, crown: null, wheel: null, tone: null, hides: {}, watch: 0, hush: 0, cold: 0 });
+      Object.assign(stage, { on, part: now.part, id: on ? echo.id : null, curtain, melt: playing && now.part === 'scene' && TALES[playing.id].glimpses ? glimpseMelt(playing.id, playing.seconds) : now.melt, mine: false, crown: null, wheel: null, tone: null, hides: {}, watch: 0, hush: 0, cold: 0, comes: null });
       stage.sun.on = false;
       names.length = 0;
       for (const [id, stand] of Object.entries(stands)) stand.visible = stage.id === id;
+      longAgo.group.visible = false;
       if (!on) { was = null; this.rest(state, camera); return; }
       const { id } = echo;
       const script = TALES[id];
@@ -457,7 +524,7 @@ export function createTales(cast) {
         const light = gather(seconds, stand, view, shipView);
         stage.hides.center = true;
         shipView.heart(mineGlow.position).sub(stand.position);
-        mineGlow.material.uniforms.uPower.value = 0.34 * (1 - pouredAt(id, seconds));
+        mineGlow.material.uniforms.uPower.value = 0.13 * (1 - pouredAt(id, seconds));
         stage.light.set(0, 30, -60).add(stand.position);
         stage.rgb = [1, 0.85, 0.65];
         stage.power = 0.5 * light;
@@ -481,7 +548,8 @@ export function createTales(cast) {
           this.elder(stand, state, view, 0.6);
           for (const { made, ship } of ages) { made.set(0); ship.group.visible = false; }
           moon.visible = saved.points.visible = false;
-          for (const object of last.objects) object.visible = false;
+          for (const object of [...last.objects, ...tries.objects]) object.visible = false;
+          petals.points.visible = false;
           full.material.uniforms.uPower.value = 0;
         }
         nameThem(id, echo.seconds);
@@ -509,6 +577,7 @@ export function createTales(cast) {
         wood.uPower.value = Math.max(wood.uPower.value, 0.34 * inside);
       }
       stage.hides = { pink: id === 'nursery-star', nest: id === 'nursery-star', twins: id === 'twins-memory', know: id === 'slow-ship', stayed: id === 'stay-ship' };
+      if (script.past) { const [gone, power] = [trackAt(script.past.gone, seconds), trackAt(script.past.power, seconds)]; longAgo.set({ eye: stage.eye, gone, power, turned: script.past.turns * seconds }); }
       scenes[id](seconds, poses, view, shipView);
       stage.light.applyAxisAngle(UP, stand.rotation.y);
       stage.light.y += id === 'stay-ship' ? 40 : 14;
