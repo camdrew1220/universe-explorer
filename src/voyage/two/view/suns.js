@@ -1,4 +1,4 @@
-// Living stars, and the black hole. A star is a ball of fire with a crown around it; at first, while
+// Living stars. A star is a ball of fire with a crown around it; at first, while
 // a ship is only beginning to become one, it is no more than a breath of light around it.
 
 import * as THREE from 'three';
@@ -81,72 +81,4 @@ export function createSun({ rgb, radius }) {
       far.material.uniforms.uPower.value = 0.8 * share * smooth(radius * 9, radius * 16, away);
     },
   };
-}
-
-/**
- * The black hole: every pixel follows its light back along the bent way it came. It ends in the dark,
- * crosses the ring of shining dust, perhaps twice, or passes by. @param edge how large the dark looks
- */
-export function createHole({ edge }) {
-  const R = edge / 2.6; // where nothing comes back from; light bent around it makes it look so much larger
-  const WIDE = 11;
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    uniforms: { uTime: SHARED.uTime, uNoise: SHARED.uNoise, uAxis: { value: new THREE.Vector3(0.24, 0.93, 0.28).normalize() }, uPower: { value: 1 }, uTurn: { value: 0 } },
-    vertexShader: `varying vec3 vWorld, vCenter;
-      void main() {
-        vec4 center = modelMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-        vec4 seen = viewMatrix * center;
-        float share = min(0.9, ${(WIDE * R).toFixed(1)} / max(1.0, length(seen.xyz)));
-        seen.xy += position.xy * ${(WIDE * R).toFixed(1)} / sqrt(1.0 - share * share);
-        vCenter = center.xyz;
-        vWorld = (inverse(viewMatrix) * seen).xyz;
-        gl_Position = projectionMatrix * seen;
-      }`,
-    fragmentShader: `${GRAIN}
-      varying vec3 vWorld, vCenter; uniform float uTime, uPower, uTurn; uniform vec3 uAxis;
-      void main() {
-        const float R = ${R.toFixed(3)}, OUT = 12.0;
-        vec3 p = (cameraPosition - vCenter) / R, v = normalize(vWorld - cameraPosition);
-        // Jump to where bending begins.
-        float b = dot(p, v), c = dot(p, p) - OUT * OUT, h = b * b - c;
-        if (h < 0.0) discard;
-        p += v * max(0.0, -b - sqrt(h));
-        vec3 turning = cross(p, v); float h2 = dot(turning, turning);
-        vec3 a1 = normalize(cross(uAxis, vec3(0.3, 0.1, 1.0))), a2 = cross(uAxis, a1);
-        vec3 light = vec3(0.0); float left = 1.0, dark = 0.0, side = dot(p, uAxis);
-        float near = 100.0;
-        for (int i = 0; i < 84; i++) {
-          float r = length(p); near = min(near, r);
-          if (r < 1.02) { dark = 1.0; break; }
-          if (r > OUT + 0.5 && dot(p, v) > 0.0) break;
-          float s = clamp(0.16 * (r - 0.75), 0.05, 1.2);
-          vec3 q = p + v * s;
-          v = normalize(v - 1.5 * h2 * q / pow(max(1.0, length(q)), 5.0) * s);
-          float now = dot(q, uAxis);
-          if (now * side < 0.0) { // through the ring
-            vec3 at = mix(p, q, side / (side - now));
-            float d = length(at);
-            float in_ = smoothstep(2.5, 3.1, d) * smoothstep(8.4, 4.0, d);
-            if (in_ > 0.0) {
-              float spin = atan(dot(at, a2), dot(at, a1)) - uTurn * 9.0 / pow(d, 1.5);
-              vec4 n = grain(vec3(cos(spin) * d * 0.11, sin(spin) * d * 0.11, d * 0.23));
-              vec4 f = grain(vec3(cos(spin) * d * 0.05, sin(spin) * d * 0.05, d * 1.3));
-              float bright = in_ * (0.3 + 1.1 * n.r * n.b + 0.8 * f.r * f.r) * (1.0 + 5.0 * exp(-(d - 2.9) * 1.6));
-              vec3 flow = normalize(cross(uAxis, at));
-              bright *= pow(1.0 / (1.0 + 0.42 * dot(flow, v)), 3.0); // brighter where it comes toward me
-              vec3 tint = mix(vec3(1.0, 0.42, 0.16), vec3(1.0, 0.86, 0.7), smoothstep(6.0, 2.9, d));
-              light += tint * bright * left * 0.85; left *= 1.0 - 0.55 * in_;
-            }
-          }
-          side = now; p = q;
-        }
-        // The thin ring of light that went around it.
-        light += vec3(1.0, 0.8, 0.6) * 0.5 * exp(-pow((near - 1.5) / 0.12, 2.0)) * (1.0 - dark);
-        gl_FragColor = vec4(light * uPower, dark * left);
-      }`,
-  }));
-  mesh.frustumCulled = false;
-  mesh.renderOrder = -3; // over the stars, behind all else that shines
-  return { mesh, uniforms: mesh.material.uniforms };
 }

@@ -770,3 +770,14 @@ Cameron: “the cut scene in the dust with the one who stayed behind is not clea
 - **Beams: the dark no longer pulls.** Two things felt bad: outside a beam the ship was dragged back at once, and its own power was a crawl in every direction, even back into the light. Now a rider who falls out glides on for a few seconds, the beam stands still and waits, and turning back works at nearly full power. The crawl is left only farther ahead than the light has brought me. An automatic player pushed out on purpose is back inside within 8 seconds, and holding W and Shift still fails at every beam from five different moments.
 - **Older saves** in the middle of the Center's rings go back to the last finished phrase, at worst to the first.
 - **Not checked:** how the beams and the song feel in the hand, Safari, the song by ear, and the frame rate on a real graphics card.
+
+## Voyage: the six places of Chapter 2 (Phase 2, 2026-12-28)
+
+### The Edge of Time
+
+- **“The Slow Place” is now “The Edge of Time”.** Cameron found the old name odd. The new one says what is there: the edge of the black hole, and the edge of the time that goes by outside. In the code and in the address it is still `slow`.
+- **One lens bends everything** (`two/view/lens.js`): the stars, the dust of the sky, the sparks, the rings of torn light, a broken world and the stars of other places behind it. Cameron loves how things bend and wind around the hole, so it is bent about as a real one would do it, and swept along a little more than that, into a whirl.
+- **Each star is drawn twice,** because light can pass a black hole on both sides. The second picture is small and lies on the other side of the dark.
+- **The whirl** is a flat stream of light and dust in three thin sheets, followed along bent rays, so that its far side stands up around the dark. It winds from white and gold through embers and rose to violet. It leans toward the way in, so that whoever arrives looks down on it.
+- **The threads of the rings part before the opening and close behind it,** as a stream does around a stone. So the look itself leads the eye to where I must go. Only the next opening has a bright rim, as before.
+- **A torn world** goes around in a long bow under my way, never in it: its pieces fade right before me, because they are not solid.
