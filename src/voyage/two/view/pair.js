@@ -9,6 +9,7 @@ import { createLivingShip } from '../../view/lost.js';
 import { createTrails } from '../../view/grown/trails.js';
 import { glowSprite, lightOf, SHARED } from '../../view/materials.js';
 import { at } from '../map.js';
+import { LOOKS } from './cast.js';
 
 const WHO = [['blue', 41], ['green', 42]]; // the same two plants as in their scene
 
@@ -28,7 +29,7 @@ export function createPair() {
   const group = new THREE.Group();
   const night = createNight();
   const rgbs = WHO.map(([who]) => lightOf(BLOSSOMS[who]));
-  const ships = WHO.map(([who, seed]) => createLivingShip({ size: T.twins.size, blossoms: who, seed }));
+  const ships = WHO.map(([who, seed]) => createLivingShip({ size: T.twins.size, blossoms: who, seed, wood: LOOKS[who].wood, fine: LOOKS[who] }));
   const halos = rgbs.map((rgb) => glowSprite(rgb, 20));
   const calls = rgbs.map((rgb) => glowSprite(rgb, 20, { ring: 1 }));
   const tails = createTrails({ count: 2, points: 15, every: 0.05, wide: 0.6, colors: rgbs });

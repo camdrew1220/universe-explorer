@@ -1,7 +1,8 @@
 // Pictures of a scene of Voyage as the player sees it, with the names on it, each and on one sheet.
-// Usage: node tools/voyage-tale.mjs <scene> [quality=high] [size=960x540] [name=tale] [columns=4] [grown=4] <second | from..to/step ...>
+// Usage: node tools/voyage-tale.mjs <scene> [quality=high] [size=960x540] [name=tale] [columns=4] [grown=4] [fine=1] <second | from..to/step ...>
 //   Scenes: nursery-star, twins-memory, slow-ship, slow-after, stay-ship, center-heart, and those of Chapter 1.
 //   Seconds below 0 belong to the remembering: `stay-ship -8..75/3`. OUT=folder.
+//   `fine=1` draws every frame on the way, for smooth trails of light (slower).
 //   Instead of a scene, `cast`: the ships of Chapter 2 up close. A view is `blue@30,15,2` (degrees around its nose, above, lengths away),
 //   and more of its pose may follow: `stayed@30,15,2+light=0.1,lit=0,crest=0.3,bow=0.5`.
 import { execFileSync } from 'node:child_process';
@@ -24,15 +25,15 @@ const files = [];
 try {
   await page.evaluate((grown) => { voyage.step(1 / 30, false); if (grown) Object.assign(voyage.state.done, { nursery: true, twins: true, slow: true }); }, Number(options.grown ?? 1));
   for (const second of seconds) {
-    await page.evaluate(({ scene, second, lead }) => {
+    await page.evaluate(({ scene, second, lead, fine }) => {
       // From a little earlier, so that trails and eased light are as in the game; a scene that is on goes on.
       const { replay } = voyage;
       if (!replay || replay.clip !== scene || replay.at > second || second - replay.at > lead + 3) voyage.look(scene, second - lead);
       while (voyage.replay && second - voyage.replay.at > 1e-3) {
         const left = second - voyage.replay.at;
-        voyage.step(Math.min(1 / 30, left), left < 0.12 || Math.round(left * 30) % 6 === 0);
+        voyage.step(Math.min(1 / 30, left), fine || left < 0.12 || Math.round(left * 30) % 6 === 0);
       }
-    }, { scene, second, lead: old ? 2.2 : 1.2 });
+    }, { scene, second, lead: old ? 2.2 : 1.2, fine: 'fine' in options });
     const file = `${out}/${options.name ?? scene}-${second.toFixed(1).padStart(5, '0')}.jpg`;
     await page.screenshot({ path: file, type: 'jpeg', quality: 90 });
     files.push([file, second]);
