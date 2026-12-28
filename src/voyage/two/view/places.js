@@ -18,6 +18,7 @@ import { createPair } from './pair.js';
 import { createAurora } from './aurora.js';
 import { createHarp } from './harp.js';
 import { createBeams } from './beams.js';
+import { createPool } from './circle.js';
 import { drawnBefore } from './clouds.js';
 import { createPillars } from './pillars.js';
 import { createDustPlace, createGates } from './play.js';
@@ -150,6 +151,7 @@ export function createPlaces() {
   const heats = Array.from({ length: 4 }, createHeat);
 
   const farFirst = drawnBefore([port.group, ...twins.map((one) => one.group), aurora.group], -2); // from inside the nebula, and from below the sea
+  const twinsFirst = drawnBefore([...twins.map((one) => one.group), aurora.group], -3); // from beyond the black hole, whose whirl covers them
   const pinkFirst = drawnBefore([pink.group], -2);
   const pair = createPair();
   const gates = createGates();
@@ -167,11 +169,10 @@ export function createPlaces() {
   const heading = new THREE.Vector3(0, 0, -1);
   // The empty place at the center: a ring of light in my own color, as wide as a ship. It beats like a heart.
   const ring = new THREE.Group();
-  const circle = new THREE.Mesh(new THREE.TorusGeometry(26, 0.85, 8, 90), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 1.25, 0.5), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-  circle.rotation.x = Math.PI / 2;
-  circle.position.y = -9;
+  const circle = createPool([1, 0.56, 0.24], 26, 6);
+  circle.mesh.position.y = -9;
   const inside = glowSprite([1, 0.78, 0.45], 40);
-  ring.add(circle, inside);
+  ring.add(circle.mesh, inside);
   place(ring, standsAt(null));
 
   group.add(port.group, pink.group, nest.group, pillars.group, ...twins.map((one) => one.group), aurora.group, hole.group, falling, torn, shore.group, ...heats, pair.group, gates.group, thread.mesh, beams.group, ...dust.objects, harp.group, wind, ring);
@@ -182,7 +183,7 @@ export function createPlaces() {
     make(renderer) { pillars.make(renderer); },
     /** Clouds are drawn first, each on a picture of its own. */
     paint(how) { if (pillars.group.visible) pillars.paint(how); },
-    twins, pink, nest, port, hole, ring: { set(k) { mine = k; const beat = 0.8 + 0.2 * Math.sin(SHARED.uTime.value * 2.2); ring.visible = k > 0.004; circle.material.opacity = k * beat; inside.material.uniforms.uPower.value = 0.5 * k * beat; } },
+    twins, pink, nest, port, hole, ring: { set(k) { mine = k; const beat = 0.8 + 0.2 * Math.sin(SHARED.uTime.value * 2.2); ring.visible = k > 0.004; circle.uniforms.uPower.value = 2 * k * beat; circle.uniforms.uHum.value = 0.3 * k; inside.material.uniforms.uPower.value = 0.5 * k * beat; } },
     /** @param stage what is remembered now @param mask which of the real things a scene hides, `{ pink, twins, nest }` */
     update({ state, dt, camera, stage, mask, events, reducedMotion }) {
       const eye = camera.position;
@@ -198,7 +199,12 @@ export function createPlaces() {
       });
       const toStar = Math.hypot(eye.x - STAR.x, eye.y - STAR.y, eye.z - STAR.z);
       pillars.group.visible = shown('nursery') && toStar < 4800;
-farFirst((pillars.group.visible && toStar < 1900) || (shore.group.visible && eye.y < SEA));
+      const toTwins = Math.hypot(eye.x - TWINS.center.x, eye.y - TWINS.center.y, eye.z - TWINS.center.z);
+      const veiled = (pillars.group.visible && toStar < 1900) || (shore.group.visible && eye.y < SEA);
+      const beyond = !veiled && toTwins > Math.hypot(eye.x - SLOW.center.x, eye.y - SLOW.center.y, eye.z - SLOW.center.z);
+      if (!veiled) farFirst(false); // each remembers the order it found, so one lets go before the other takes hold
+      twinsFirst(beyond);
+      farFirst(veiled);
       pillars.uniforms.uShown.value = 1 - smooth(3600, 4800, toStar);
       pillars.uniforms.uShip.value.copy(stage.on ? stage.light : ship.position);
       pillars.uniforms.uShipRgb.value.setRGB(...(stage.on ? stage.rgb : [1, 0.62, 0.3])).multiplyScalar(stage.on ? 2.4 * stage.power : 0.5 + state.light / 200 + 0.4 * state.flock.filter(({ home }) => home === null).length);
@@ -210,7 +216,6 @@ farFirst((pillars.group.visible && toStar < 1900) || (shore.group.visible && eye
         seenAround(place(one.group, twinAt(i, state.turned)).position, camera);
         if (mask.twins || !shown('twins')) one.group.visible = false; else one.set(1, camera);
       });
-      const toTwins = Math.hypot(eye.x - TWINS.center.x, eye.y - TWINS.center.y, eye.z - TWINS.center.z);
       aurora.update(mask.twins || !shown('twins') ? 0 : 1 - smooth(3200, 5200, toTwins), state.turned);
       hole.group.visible = shown('slow');
       falling.visible = torn.visible = shown('slow') && near(eye, SLOW.center, 2600);

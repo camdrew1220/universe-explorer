@@ -290,6 +290,7 @@ export const TUNING = {
     ahead: 46, // meters they keep in front of me
     waits: 210, // and farther than this they wait
     size: 3.1, apart: 10, above: 13, each: 6.5, // how large they are, how far each flies from the middle, and how high above the way, to be seen over my leaves, and how often the small one falls behind and darts past
+    looks: 110, // in their scene: how much each looks along the way of both and not only where its own turns carry it, in meters a second
     turns: 1.7, // radians a second that they fly around each other, in full flight
     seen: 1000, // from so far the words about them come
     lost: 2.5, // seconds behind until words say that they wait

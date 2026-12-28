@@ -26,7 +26,7 @@
 import { BLOSSOMS, VOICES } from '../story.js';
 import { TUNING as T } from '../tuning.js';
 import { cameraAt, ease, ECHOES, moments, namesAt, shipAt, shot, trackAt } from '../rules/echoes.js';
-import { add, normalize, scale } from '../../core/vec3.js';
+import { add, addScaled, normalize, scale } from '../../core/vec3.js';
 import { mix, smooth } from '../rules/math.js';
 import { ARC, NEST, TWINS } from './map.js';
 import { facingOf, twirled } from './twirl.js';
@@ -54,7 +54,7 @@ const arrivals = COMING.flatMap(({ who, at }, i) => {
   const [x, y, z] = ['x', 'y', 'z'].map((axis) => who.reduce((sum, id) => sum + ARC[id][axis], 0) / who.length);
   const far = Math.hypot(x - HERE.x, z - HERE.z);
   const [dx, dz] = [(x - HERE.x) / far, (z - HERE.z) / far];
-  const near = { blue: 200, stayed: 215, slept: 140, know: 165 }[who[0]] ?? 130;
+  const near = { blue: 225, stayed: 215, slept: 140, know: 165 }[who[0]] ?? 130;
   const back = (away) => [x - dx * away, y + 0.42 * away, z - dz * away];
   const look = [x, y + 0.13 * near, z]; // it stands low in the picture, with room for its words above
   return [shot(at + (i ? 2.7 : 3.2), back(near), look), shot((COMING[i + 1]?.at ?? ALL) - 0.3, back(near * 0.9), look)];
@@ -88,7 +88,7 @@ export const TALES = deep({
     sparks: [{ from: 31, until: 42 }],
     names: [{ id: 'small', of: 0, from: 1, until: 6.2 }, { id: 'small', of: 0, from: 35.4, until: 41, says: 35.7 }],
     camera: [
-      shot(0, [96, 22, 122], [52, 20, 148]), shot(2.4, [92, 22, 104], [44, 14, 116]), shot(6.4, [98, 30, 96], [4, 2, 0]), // its burned root, and then all of it
+      shot(0, [152, 8, 96], [60, 18, 156]), shot(2.4, [134, 14, 92], [42, 10, 112]), shot(6.4, [98, 30, 96], [4, 2, 0]), // its burned root, and then all of it
       shot(6.6, [150, 46, 165], [0, 6, 0], true), shot(13.2, [120, 38, 172], [0, 6, 0]),
       shot(13.4, [52, 30, 122], [-26, 22, -130], true), shot(18.6, [34, 34, 70], [-50, 26, -160]), // the others fly on, and it follows
       shot(18.8, [-4, -68, -166], [-36, -16, -92], true), shot(22.6, [0, -66, -170], [-36, -20, -92]), // the seeds, and it over them
@@ -132,7 +132,7 @@ export const TALES = deep({
     past: { gone: [[0, 0.3], [28, 0.42], [40, 1]], power: [[0, 0.85], [33, 0.85], [36, 0.2], [40, 0]], turns: 0.004 },
     twirls: [
       { from: 0, until: 6, fades: [0, 1.6], way: { x: 0, y: -0.11, z: 1 }, wide: 25, angle: Math.PI, each: 5.6, first: 0.1 },
-      { from: 28, until: 32, fades: [0.9, 1.1], way: { x: -0.72, y: 0.6, z: -0.34 }, wide: 31, angle: 0, each: 3.6, first: 0.4 },
+      { from: 28, until: 32.4, fades: [1.8, 1.5], way: { x: -0.86, y: 0.32, z: -0.36 }, wide: 31, angle: 0, each: 3.6, first: 0.1 },
     ],
     strand: [[0, 0], [10.6, 0], [11.6, 0.35], [13.2, 1], [25.6, 1], [28, 0]],
     sparks: [{ from: 34, until: 40 }],
@@ -273,7 +273,7 @@ export const TALES = deep({
     camera: [
       shot(0, [70, 176, -400], [12, -6, -50]), shot(3.8, [48, 150, -370], [12, -4, -50]), // my light goes into the empty place
       ...arrivals,
-      shot(ALL, [20, 350, -620], [2, -20, -30], true), shot(ALL + 3.9, [14, 296, -560], [2, -16, -30]), // all of them look at me
+      shot(ALL, [26, 372, -790], [2, 22, -40], true), shot(ALL + 3.9, [16, 318, -715], [2, 20, -40]), // all of them look at me
       shot(ALL + 4, [-150, 34, -200], [-250, 6, -30], true), shot(ALL + 7.8, [-60, 34, -214], [-120, 4, -10]), // and turn, one by one
       shot(ALL + 7.9, [40, 176, 470], [2, -16, -40], true), shot(RING, [22, 126, 390], [8, -8, -40]), // seen from the dark; I am behind them, where a place is free
       shot(RING + 0.1, [40, 170, -390], [12, -4, -40], true), shot(RING + 4.2, [28, 146, -360], [12, -4, -40]), // the free place, and all who look at me
@@ -331,10 +331,12 @@ export function poseOf(id, i, seconds) {
     const spun = twirled(i, { angle: one.angle - T.twins.turns * (until - t), cycle: first + (t - from) / each, wide, middle, way: normalize(way) });
     return { x: mix(all[i].x, spun.x, share), y: mix(all[i].y, spun.y, share), z: mix(all[i].z, spun.z, share), bank: spun.bank, share };
   };
-  const [here, before, after] = [0, -0.06, 0.06].map((dt) => placeAt(seconds + dt));
-  const { turn, lean } = facingOf(before, after);
+  const here = placeAt(seconds);
+  // It looks where it flies, but always mostly along the way of both: the turns alone would whip it around.
+  const [early, late] = [Math.max(from, seconds - 0.15), Math.min(until, seconds + 0.15)];
+  const { turn, lean } = facingOf(placeAt(early), addScaled(placeAt(late), normalize(way), (late - early) * T.twins.looks));
   const near = turn + 360 * Math.round((now.turn - turn) / 360); // the shorter way around
-  return { ...now, x: here.x, y: here.y, z: here.z, turn: mix(now.turn, near, here.share), lean: mix(now.lean, lean, here.share), bank: mix(now.lean / 2, here.bank, here.share), spread: mix(now.spread, 0.1, here.share) };
+  return { ...now, x: here.x, y: here.y, z: here.z, turn: mix(now.turn, near, here.share), lean: mix(now.lean, lean, here.share), bank: mix(now.lean / 2, here.bank - 360 * Math.round(here.bank / 360), here.share), spread: mix(now.spread, 0.1, here.share) };
 }
 /** Is the tale on, instead of my ship? */
 export const isTold = (echo) => Boolean(echo) && ['recall', 'present', 'scene'].includes(partOf(echo.id, echo.seconds).part);

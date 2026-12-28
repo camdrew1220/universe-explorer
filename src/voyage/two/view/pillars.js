@@ -100,11 +100,15 @@ const WALK = `${BLOCK}
       float calm = 0.45 + 0.55 * smoothstep(-420.0, -180.0, p.y); // the bank below is smoother
       float folds = ((mid.r - 0.46) * 84.0 - mid.b * 10.0 + 4.0) * calm; // wall_ below has the same
       deep += folds;
-      if (t < 620.0) deep += (textureLod(uNoise, TURN_B * p * 0.0145, clamp(t * 0.004 - 0.6, 0.0, 4.0)).r - 0.46) * 30.0 * smoothstep(620.0, 160.0, t);
+      float fine = 0.46;
+      if (t < 1150.0) { // ragged edges and small heads, down to what one pixel can show
+        fine = textureLod(uNoise, TURN_B * p * 0.0145, clamp(t * 0.0032 - 0.6, 0.0, 3.0)).r;
+        deep += (fine - 0.46) * mix(30.0, 44.0, smoothstep(160.0, 420.0, t)) * smoothstep(1150.0, 700.0, t) * calm;
+      }
       if (t < 190.0) deep += (textureLod(uNoise, TURN_A * p * 0.043, clamp(t * 0.011 - 0.6, 0.0, 3.0)).b - 0.4) * 9.0 * smoothstep(190.0, 60.0, t);
       float stride = (6.0 + t * 0.011) * wobble * (deep < -22.0 ? 1.8 : 1.0);
       // A cloud and not a rock: thin as breath at its edge, and only slowly dense.
-      float soft = smoothstep(-16.0, 46.0, deep), thick = soft * soft * 0.085 * (0.06 + 0.94 * smoothstep(20.0, 170.0, t));
+      float soft = smoothstep(-10.0, 34.0, deep), thick = soft * soft * 0.085 * (0.06 + 0.94 * smoothstep(20.0, 170.0, t));
       if (thick > 0.0003) {
         float open = 0.0;
         if (deep < 90.0) { // how much lies between this spot and the star: near by from its own folds, farther off from the block
@@ -120,7 +124,7 @@ const WALK = `${BLOCK}
         vec4 kind = textureLod(uNoise, p * 0.0011 + 0.6, 0.0);
         vec3 dust = mix(vec3(0.50, 0.13, 0.20), vec3(1.0, 0.48, 0.17), smoothstep(0.36, 0.60, kind.b)) * (0.28 + 0.9 * smoothstep(0.30, 0.66, kind.r)); // with dark lanes
         c += star * light * dust * (0.3 + 1.0 * mid.r) * (0.25 + 0.75 * lit.b) * 1.05;
-        c += star * light * skin * skin * mix(vec3(1.5, 0.66, 0.30), vec3(3.0, 2.0, 1.15), smoothstep(0.15, 0.8, light)) * (0.5 + 1.0 * mid.r);
+        c += star * light * skin * skin * mix(vec3(1.5, 0.66, 0.30), vec3(3.0, 2.0, 1.15), smoothstep(0.15, 0.8, light)) * (0.5 + 1.0 * mid.r) * (0.42 + 1.7 * fine);
         c += star * vec3(1.6, 1.0, 0.7) * light * skin * 2.0 * pow(ahead, 5.0); // edges burn before the star
         vec3 toShip = p - uShip;
         c += uShipRgb * vec3(1.0, 0.72, 0.62) * (0.10 * skin + 0.02) * 4200.0 / (dot(toShip, toShip) + 2600.0) * (0.3 + 1.2 * mid.r * mid.r);

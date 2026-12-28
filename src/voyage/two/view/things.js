@@ -99,5 +99,5 @@ function gather(entry) {
 }
 
 export const MAKERS = { seedling, root: rootTip, ring: placeRing, dead, soul, elder: soul, memory, gather };
-export const BEATS = { dead: { size: 60, over: true }, soul: { size: 90 }, elder: { size: 130, up: 10 }, memory: { size: 60 }, gather: { size: 70 }, seedling: { size: 26 }, root: { size: 34, over: true }, ring: { size: 34, up: -9 } };
+export const BEATS = { dead: { size: 60, over: true }, soul: { size: 90 }, elder: { size: 130, up: 10, over: true }, memory: { size: 60 }, gather: { size: 70 }, seedling: { size: 26 }, root: { size: 34, over: true }, ring: { size: 34, up: -9 } };
 export const DRAWN_WITHIN = { dead: 2600, soul: 1500, elder: 1500, memory: 2200, gather: 3000, seedling: 4000, root: 1200, ring: 3000 };

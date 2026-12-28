@@ -76,10 +76,10 @@ export function createClouds({ uniforms, head, share = { low: 0.42, medium: 0.45
   picture.textures[1].format = THREE.RedFormat;
   picture.textures[1].minFilter = picture.textures[1].magFilter = THREE.NearestFilter;
   picture.textures[2].format = THREE.RedFormat;
-  const look = { uPicture: { value: picture.textures[0] }, uFar: { value: picture.textures[1] }, uTexel: { value: new THREE.Vector2() }, uBack2: own.uBack, uAhead: { value: new THREE.Vector3() }, uDepth: { value: new THREE.Vector2() } };
+  const look = { uPicture: { value: picture.textures[0] }, uFar: { value: picture.textures[1] }, uTexel: { value: new THREE.Vector2() }, uBack2: own.uBack, uAhead: { value: new THREE.Vector3() }, uDepth: { value: new THREE.Vector2() }, uCrisp: { value: 1 } };
   const quad = (material) => { const mesh = new THREE.Mesh(TRIANGLE, material); mesh.frustumCulled = false; return mesh; };
   const vertexShader = 'varying vec2 vUv2; void main() { vUv2 = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }';
-  const depth = `varying vec2 vUv2; uniform sampler2D uPicture, uFar; uniform vec2 uTexel, uDepth; uniform mat4 uBack2; uniform vec3 uAhead;
+  const depth = `varying vec2 vUv2; uniform sampler2D uPicture, uFar; uniform vec2 uTexel, uDepth; uniform mat4 uBack2; uniform vec3 uAhead; uniform float uCrisp;
     void setDepth(float far) {
       vec4 a = uBack2 * vec4(vUv2 * 2.0 - 1.0, 1.0, 1.0);
       float z = max(1.0, far * dot(normalize(a.xyz / a.w), uAhead));
@@ -89,12 +89,21 @@ export function createClouds({ uniforms, head, share = { low: 0.42, medium: 0.45
     transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: look, vertexShader,
     fragmentShader: `${depth} void main() {
       vec4 sum = vec4(0.0); float far = 1e5;
+      vec2 loose = fract(vec2(52.98, 38.21) * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00584)))) - 0.5; // or what stands half in a cloud would end in steps
       for (int i = 0; i < 9; i++) {
         vec2 at = vUv2 + uTexel * vec2(float(i % 3) - 1.0, float(i / 3) - 1.0);
-        sum += texture2D(uPicture, at); far = min(far, texture2D(uFar, at).r); // the nearest, or edges would come in steps
+        sum += texture2D(uPicture, at); far = min(far, texture2D(uFar, at + uTexel * loose).r); // the nearest, or edges would come in steps
       }
       if (sum.a + sum.r + sum.g + sum.b < 1e-4) discard;
-      gl_FragColor = sum / 9.0;
+      sum /= 9.0;
+      // Those nine reads soften the picture. What they took from its edges is given back, never past the light around it.
+      vec4 wide = vec4(0.0), low = sum, top = sum;
+      for (int i = 0; i < 4; i++) {
+        vec2 aside = i < 2 ? vec2(float(i) * 2.0 - 1.0, 0.4) : vec2(0.4, float(i) * 2.0 - 5.0);
+        vec4 one = texture2D(uPicture, vUv2 + uTexel * aside * 3.0);
+        wide += one * 0.25; low = min(low, one); top = max(top, one);
+      }
+      gl_FragColor = clamp(sum + (sum - wide) * uCrisp, low, top);
       setDepth(far);
     }`,
   }));

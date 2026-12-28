@@ -12,9 +12,9 @@ export function createPool(rgb, wide, petals = 7) {
   const uniforms = { uNoise: SHARED.uNoise, uTime: SHARED.uTime, uColor: { value: new THREE.Color(...rgb) }, uPower: { value: 0 }, uHum: { value: 0 }, uPetals: { value: petals } };
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms,
-    vertexShader: 'varying vec2 vAt; void main() { vAt = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    vertexShader: 'varying vec2 vAt; varying vec3 vN, vV; void main() { vAt = position.xy; vec4 at = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = -at.xyz; gl_Position = projectionMatrix * at; }',
     fragmentShader: `${GRAIN}
-      varying vec2 vAt; uniform vec3 uColor; uniform float uPower, uHum, uTime, uPetals;
+      varying vec2 vAt; varying vec3 vN, vV; uniform vec3 uColor; uniform float uPower, uHum, uTime, uPetals;
       void main() {
         float r = length(vAt); if (r > 1.0) discard;
         float mist = grain(TURN_A * vec3(vAt * 0.6, uTime * 0.02)).r, fine = grain(TURN_B * vec3(vAt * 1.9, 0.4 - uTime * 0.03)).r;
@@ -26,7 +26,7 @@ export function createPool(rgb, wide, petals = 7) {
         float pool = smoothstep(0.42, 0.0, s) * (0.05 + 0.2 * fine * mist) + 0.16 * smoothstep(1.0, 0.2, r) * fine * mist;
         float veins = pow(0.5 + 0.5 * cos(uPetals * 3.0 * atan(vAt.y, vAt.x)), 8.0) * smoothstep(0.36, 0.1, s) * smoothstep(0.02, 0.12, s);
         float k = 1.1 * ring + 0.16 * veins + (0.1 + 0.55 * uHum) * waves * (0.3 + 1.2 * mist) + pool * (1.0 + uHum);
-        gl_FragColor = vec4(uColor * k * uPower * smoothstep(1.0, 0.85, r), 1.0);
+        gl_FragColor = vec4(uColor * k * uPower * smoothstep(1.0, 0.85, r) * smoothstep(0.015, 0.14, abs(dot(normalize(vN), normalize(vV)))), 1.0); // from its edge it would be one hard line
       }`,
   }));
   mesh.rotation.x = -Math.PI / 2;
