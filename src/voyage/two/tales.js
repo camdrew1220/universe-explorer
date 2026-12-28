@@ -169,7 +169,7 @@ export const TALES = deep({
     mine: { from: 28.4, moments: moments({ at: 0, x: -520, y: 176, z: 1110, turn: 0 }, { at: 28.4, x: -520, y: 176, z: 1110, turn: 0 }, { at: 31.6, x: -250, y: 88, z: 530, turn: 0 }, { at: 33.6, x: -140, y: 50, z: 300, turn: 0 }, { at: 35.6, x: -112, y: 39, z: 244, turn: 0 }, { at: 38.6, x: -78, y: 26, z: 168, turn: 0 }, { at: 42, x: -74, y: 24, z: 158, turn: 0 }) },
     names: [{ id: 'know', of: 0, from: 1, until: 7.4 }, { id: 'know', of: 0, from: 36.6, until: 41.2, says: 37 }],
     camera: [
-      shot(0, [390, 168, 330], [230, 90, 170]), shot(4.6, [246, 150, 316], [70, 24, 40]), shot(9.8, [96, 66, 150], [10, -6, -40]),
+      shot(0, [452, 196, 380], [222, 88, 162]), shot(4.6, [246, 150, 316], [70, 24, 40]), shot(9.8, [96, 66, 150], [10, -6, -40]),
       shot(10, [96, 16, 142], [-10, 40, -10], true), shot(27.4, [78, 10, 122], [-20, 46, -18]), // over its shoulder, the sky
       shot(27.6, [54, 10, 122], [-8, 4, 6], true), shot(31.4, [48, 18, 92], [-20, 14, 24]),
       shot(31.4, [-96, 36, -112], [-60, 36, 130], true), shot(33.6, [-100, 38, -104], [-64, 34, 120]), // a small light comes
@@ -202,7 +202,7 @@ export const TALES = deep({
         { at: 5.1, x: 8, y: 44, z: 330, turn: 190, grow: 0.28 }, { at: 9.4, x: 0, y: 30, z: 190, turn: 180, grow: 0.3 }, { at: 11, turn: 180, spread: 0.7, light: 1.7 }, // others become stars, and so could it
         { at: 13.2, light: 2.5, spread: 1 }, { at: 14.4, light: 2.3, spread: 0.7 }, { at: 16, turn: 360, light: 1.2, spread: 0.12 }, // it turns to the moon instead
         { at: 18.4, x: 0, y: 20, z: 120, turn: 360, grow: 0.5 }, { at: 20, turn: 250, spread: 0.7, light: 1.8 }, { at: 21.8, light: 2.7, spread: 1 }, { at: 23.6, turn: 360, light: 1.2, spread: 0.12 },
-        { at: 25, grow: 0.78, x: 0, y: 8, z: 0 }, { at: 27.6, x: 0, y: 16, z: 66, light: 1.1, crest: 1.2 }, { at: 29.4, x: 0, y: 4, z: 74, light: 0.5, lit: 0.3, open: 0.4, lean: -8, crest: 0.8 }, // it sets out, and cannot
+        { at: 25, grow: 0.78, x: 0, y: 8, z: 0 }, { at: 27.4, x: 0, y: 18, z: 96, light: 1.4, crest: 1.6 }, { at: 29.6, x: 0, y: 4, z: 92, light: 0.5, lit: 0.3, open: 0.4, lean: -8, crest: 0.8 }, // it sets out, and cannot
         { at: 32, x: 0, y: 0, z: 0, light: 0.16, lit: 0, open: 0.1, lean: 0, spread: 0.6, grow: 1, crest: 0.35 }, { at: 34.4, light: 0.1, spread: 0.7, crest: 0.22 }, { at: 34.41, turn: 318, lean: -7 }, // today it has turned away
         { at: 40.4, turn: 318, lean: -7, light: 0.1, crest: 0.22 }, { at: 41.4, crest: 0.9 }, { at: 42.6, crest: 2.1 }, { at: 44.4, turn: 360, lean: 0, light: 0.3, crest: 1.3 }, // it turns to me
         { at: 54.2, x: 0, y: 0, z: 0, lean: 0, light: 0.3, lit: 0.04, open: 0.14, crest: 1.3 }, { at: 58, x: 0, y: -4, z: 46, lean: -9, light: 1.5, lit: 1, open: 1, crest: 2, bow: 0.8 }, // it leans toward them, and flowers
@@ -213,10 +213,12 @@ export const TALES = deep({
     /** It thinks of them: the two as it left them, in the same light and side by side as my two flowers are. */
     glimpses: [{ name: 'slept', of: 'moon-garden', at: 25.3, ship: 'seeds', glow: 1.25, from: 47.4, until: 50.4 }],
    
+    /** It sends them all it has. The light gives out long before it reaches them. */
+    tries: { start: 26.8, end: 31.6, reach: 0.55 },
     moon: { x: 0, y: 40, z: 800, size: 92, lights: [[0, 1], [27, 0.8], [33, 0]] },
     suns: [
       { who: 'ageOne', at: [-240, 40, 60], rgb: BLOSSOMS.ring, size: 34, ship: { size: 6, turn: 0 }, fire: 10.9, moments: [[0, 0], [9, 0], [11, 0.5], [12.4, 1], [19.4, 1], [21.4, 0]] },
-      { who: 'ageTwo', at: [230, 70, -40], rgb: BLOSSOMS.storm, size: 40, ship: { size: 7, turn: 0 }, fire: 19.9, moments: [[0, 0], [18, 0], [20, 0.5], [21.4, 1], [28.6, 1], [31.6, 0]] },
+      { who: 'ageTwo', at: [230, 70, -40], rgb: BLOSSOMS.storm, size: 40, ship: { size: 7, turn: 0 }, fire: 19.9, moments: [[0, 0], [18, 0], [20, 0.5], [21.4, 1], [24, 1], [25.4, 0.66], [28.6, 0.6], [31.6, 0]] },
     ],
     past: { gone: [[0, 0], [9, 0.1], [24.6, 0.45], [33.6, 1]], power: [[0, 1], [40, 1]], turns: 0.02 },
     motes: [[4, 0], [6, 1], [28, 1], [31, 0]], // the light it gathers
@@ -226,15 +228,16 @@ export const TALES = deep({
     gifts: [{ from: 0, to: 'mine', start: 61.8, end: 70, reach: 1 }],
     names: [{ id: 'stayed', of: 0, from: 29.8, until: 34 }, { id: 'stayed', of: 0, from: 40.9, until: 44.5, says: 41.2, words: 'flowers' }, { id: 'slept', of: 'seeds', from: 47.6, until: 50.4 }, { id: 'stayed', of: 0, from: 68.8, until: 74.2, says: 69.2 }],
     camera: [
-      shot(0, [58, 92, 590], [22, 76, 690]), shot(4.8, [52, 92, 572], [18, 78, 680]), // it, and the two it leaves behind
+      shot(0, [58, 92, 590], [22, 76, 690]), shot(4.8, [78, 100, 548], [16, 78, 660]), // it, and the two it leaves behind
       shot(5, [148, 74, 30], [-40, 34, 176], true), shot(9.4, [132, 62, 30], [-50, 34, 150]), shot(13.4, [120, 60, 20], [-56, 34, 140]), shot(16.6, [96, 58, -40], [0, 40, 260]),
       shot(16.8, [-150, 66, 10], [60, 34, 70], true), shot(22, [-160, 66, 0], [62, 34, 60]), shot(24.4, [-120, 84, -170], [6, 34, 200]),
-      shot(24.6, [190, 70, -210], [0, 22, 130], true), shot(34.2, [230, 84, -230], [0, 6, 90]), // alone, and still turned to the moon
+      shot(24.6, [170, 92, -250], [-8, 26, 170], true), shot(26.4, [174, 94, -254], [-8, 26, 172]),
+      shot(26.5, [560, 122, 120], [-10, 26, 330], true), shot(30.4, [570, 128, 110], [-6, 24, 320]), shot(34.2, [585, 118, 90], [0, 16, 285]), // from the side: how far it is, and how far its light goes
       shot(34.6, [250, 62, 270], [0, 10, 80], true), shot(38, [230, 56, 268], [0, 14, 96]), // today: how large it is, and how small I am. It does not look at me
-      shot(38.2, [30, 46, 92], [0, 26, 212], true), shot(40.2, [24, 42, 112], [0, 25, 213]), // from its side: two pale lights on me
+      shot(38.2, [30, 44, 136], [0, 25, 212], true), shot(40.2, [21, 38, 163], [0, 25, 213]), // from its side: two pale lights on me
       shot(40.4, [92, 44, 172], [4, 30, 26], true), shot(44.6, [62, 40, 178], [0, 27, 36]), // it sees them, and turns
-      shot(44.62, [1.4, 31, 203.4], [0, 24.4, 213.6], true), shot(47.4, [0.4, 29.7, 207], [0, 25, 213.2]), // two flowers, side by side
-      shot(50.4, [0.4, 29.7, 207], [0, 25, 213.2], true), shot(53.4, [-0.4, 29.2, 207.9], [0, 25.1, 213.1]), // and again, once we know whose light it is
+      shot(44.62, [7.2, 33.4, 204.6], [0.1, 24.6, 213.8], true), shot(47.4, [4.4, 31.2, 207.4], [0, 25, 213.3]), // two flowers, side by side
+      shot(50.4, [4.2, 31, 207.6], [0, 25, 213.3], true), shot(53.4, [2.6, 30, 208.4], [0, 25.2, 213.2]), // and again, once we know whose light it is
       shot(53.6, [150, 54, 226], [0, 34, 116], true), shot(61.4, [136, 50, 240], [0, 30, 130]), // it leans down to them, and its own flowers open
       shot(61.6, [150, 78, 250], [0, 16, 110], true), shot(70.2, [170, 84, 262], [0, 14, 100]), shot(75, [196, 88, 280], [0, 10, 80]),
     ],

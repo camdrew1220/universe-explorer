@@ -396,7 +396,7 @@ export function createDustPlace() {
       const eye = camera.position;
       const { x, y, z } = STAY.center;
       const far = Math.hypot(eye.x - x, eye.y - y, eye.z - z);
-      roots.group.visible = far < 1900 && (!stage.on || (stage.id === 'stay-ship' && stage.tone !== 'ages' && stage.part !== 'recall'));
+      roots.group.visible = far < 1900 && (!stage.on || (stage.id === 'stay-ship' && stage.part === 'present'));
       const { since } = state.heart;
       roots.update(state, dt, Math.exp(-2.4 * since) + 0.5 * Math.exp(-2.4 * Math.max(0, since - 0.28)) * (since > 0.28 ? 1 : 0));
       murk.update(state, camera, !stage.on);

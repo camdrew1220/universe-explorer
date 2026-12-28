@@ -78,9 +78,9 @@ function createBreath(uniforms) {
       void main() {
         float r = length(vAt); vec2 d = vAt / max(r, 0.001);
         float slow = grain(TURN_A * vec3(d * 0.42, 0.06 * uAge)).r, fine = grain(TURN_B * vec3(d * 2.3, 0.1 * uAge + r * 0.12)).r;
-        float front = 0.86 + 0.16 * (slow - 0.5), x = (r - front) / (r > front ? 0.06 : 0.24);
+        float front = 0.76 + 0.16 * (slow - 0.5), x = (r - front) / (r > front ? 0.1 : 0.26);
         float rays = 0.25 + 1.5 * smoothstep(0.42, 0.78, fine);
-        float k = exp(-x * x) * rays * (0.35 + 1.1 * slow) * smoothstep(1.0, 0.95, r);
+        float k = exp(-x * x) * rays * (0.35 + 1.1 * slow) * smoothstep(1.0, 0.8, r);
         gl_FragColor = vec4(mix(uColor, uCore, 0.5 * exp(-x * x * 5.0)) * k * uPower, 1.0);
       }`,
   }));

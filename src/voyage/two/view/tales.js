@@ -40,7 +40,7 @@ function createGiving(rgb, goal) {
   const spot = new THREE.Vector3();
   return {
     objects: [grains.points, braid.mesh],
-    pose(from, to, t, seconds, scale = 1) {
+    pose(from, to, t, seconds, scale = 1, power = 1, rise = 0.32) {
       grains.points.visible = braid.mesh.visible = t > 0 && t < 1;
       if (t <= 0 || t >= 1) return;
       const u = braid.uniforms;
@@ -48,7 +48,7 @@ function createGiving(rgb, goal) {
       heading.subVectors(to, from).normalize();
       u.uFrom.value.copy(from);
       u.uTo.value.copy(to);
-      u.uMiddle.value.copy(from).lerp(to, 0.45).addScaledVector(UP, reach * 0.32);
+      u.uMiddle.value.copy(from).lerp(to, 0.45).addScaledVector(UP, reach * rise);
       u.uSide.value.crossVectors(heading, UP).normalize();
       u.uUp.value.crossVectors(u.uSide.value, heading);
       u.uHead.value = smooth(0, 0.16, t) * 1.13;
@@ -56,7 +56,7 @@ function createGiving(rgb, goal) {
       u.uWide.value = 8 * scale;
       u.uThin.value = 1.25 * scale;
       u.uBeats.value = seconds * T.give.beats * 1.1;
-      u.uPower.value = 1.3;
+      u.uPower.value = 1.3 * power;
       const time = SHARED.uTime.value;
       list.forEach((grain, i) => {
         const e = t * 1.6 - grain.p * 0.6;
@@ -65,7 +65,7 @@ function createGiving(rgb, goal) {
         const wide = 16 * scale * grain.wide * Math.sin(Math.PI * Math.min(1, e + 0.05));
         const around = grain.a + e * 4 + time * 0.7;
         spot.addScaledVector(u.uSide.value, Math.cos(around) * wide).addScaledVector(u.uUp.value, Math.sin(around) * wide);
-        const k = smooth(0, 0.1, e) * smooth(1, 0.92, e) * (0.65 + 0.35 * Math.sin(time * 6 + i)) * 1.5;
+        const k = smooth(0, 0.1, e) * smooth(1, 0.92, e) * (0.65 + 0.35 * Math.sin(time * 6 + i)) * 1.5 * power;
         grains.set(i, spot.x, spot.y, spot.z, (rgb[0] * 0.8 + 0.25) * k, (rgb[1] * 0.8 + 0.16) * k, (rgb[2] * 0.8 + 0.08) * k, (0.9 + grain.size) * scale);
       });
       grains.done();
@@ -141,7 +141,12 @@ export function createTales(cast) {
         vec3 slope = vec3(high(vAt + vec3(0.012, 0.0, 0.0)), high(vAt + vec3(0.0, 0.012, 0.0)), high(vAt + vec3(0.0, 0.0, 0.012))) - high(vAt);
         vec3 n = normalize(vAt - 9.0 * (slope - vAt * dot(slope, vAt)));
         float day = smoothstep(-0.25, 1.0, dot(n, normalize(vec3(0.75, 0.6, -0.35))));
-        vec3 c = mix(vec3(0.035, 0.05, 0.075), vec3(0.16, 0.18, 0.21), smoothstep(0.35, 0.65, land)) * (0.35 + 1.3 * fine) + vec3(0.1, 0.13, 0.16) * crack;
+        vec3 c = mix(vec3(0.02, 0.028, 0.04), vec3(0.085, 0.1, 0.12), smoothstep(0.35, 0.65, land)) * (0.35 + 1.3 * fine) + vec3(0.1, 0.13, 0.16) * crack;
+        // The same black glass as where I found them, with its thin bands of color.
+        float level = land * 6.0 + 0.5 * fine, line = abs(fract(level) - 0.5), hue = floor(level);
+        vec3 band = 0.5 + 0.5 * cos(vec3(0.0, 2.1, 4.2) + hue * 1.9 + 3.0 * vAt.y);
+        band = mix(vec3(dot(band, vec3(0.33))), band, 0.55);
+        c += band * (0.17 * smoothstep(0.03, 0.0, line) + 0.045 * smoothstep(0.24, 0.0, line)) * smoothstep(0.2, 0.7, high(vAt * 0.8 + 0.4) * 1.3);
         gl_FragColor = vec4(c * (0.07 + 0.72 * day), 1.0);
       }`,
   }));
@@ -163,6 +168,7 @@ export function createTales(cast) {
   const random = createRandom(29);
   const strewn = Array.from({ length: 90 }, () => [random(), random(), random()]);
   const saved = glowPoints({ count: 90, sizeMin: 1.8 });
+  const tries = createGiving(lightOf(BLOSSOMS.moon), [0.5, 0.42, 0.2]);
   const last = createGiving(lightOf(BLOSSOMS.moon), [1, 0.76, 0.42]);
   const PETALS = 150;
   const petals = glowPoints({ count: PETALS, sizeMin: 1.6 });
@@ -170,7 +176,7 @@ export function createTales(cast) {
   /** What it gave me, once I have it. */
   const full = glowSprite([1, 0.74, 0.42], 40);
   full.renderOrder = 8;
-  add('stay-ship', moon, saved.points, petals.points, full, ...last.objects);
+  add('stay-ship', moon, saved.points, petals.points, full, ...last.objects, ...tries.objects);
 
   // The Center.
   const seeds = new THREE.Group(); // The Two Who Slept, as they always were: side by side, closed
@@ -181,7 +187,7 @@ export function createTales(cast) {
   const floor = new THREE.Group();
   const low = (id) => ARC[id].y - (id === 'stayed' ? 16 : id === 'slept' ? 24 : 9);
   const circles = Object.fromEntries(Object.keys(ARC).map((id) => {
-    const pool = createPool(lightOf(BLOSSOMS[COLORS[id]]), id === 'stayed' ? 40 : id === 'slept' ? 30 : 26);
+    const pool = createPool(lightOf(BLOSSOMS[COLORS[id]]), id === 'stayed' ? 40 : id === 'slept' ? 30 : 26, 5 + (Object.keys(ARC).indexOf(id) * 3) % 5);
     pool.mesh.position.set(ARC[id].x, low(id), ARC[id].z);
     floor.add(pool.mesh);
     return [id, pool];
@@ -312,14 +318,16 @@ export function createTales(cast) {
         }
         petals.done();
       }
-      last.pose(spot.copy(heart[0]).setY(heart[0].y + 8), goal, (seconds - gift.start) / (gift.end - gift.start), seconds - gift.start, 1.7);
+      last.pose(spot.copy(heart[0]).setY(heart[0].y + 8), goal, (seconds - gift.start) / (gift.end - gift.start), seconds - gift.start, 2.7);
+      const sent = (seconds - tale.tries.start) / (tale.tries.end - tale.tries.start);
+      tries.pose(spot.copy(heart[0]).setY(heart[0].y + 8), seen.set(heart[0].x, heart[0].y + 8, heart[0].z).lerp(moon.position, tale.tries.reach), sent, seconds - tale.tries.start, 4, 1.5 * (1 - smooth(0.45, 0.95, sent)), 0.07);
       stage.power = Math.max(0.5 * poses[0].light, 0.06);
       // At the end the light it gave me shines back on it.
       const back = smooth(gift.start + 4, gift.end + 0.6, seconds);
       if (back > 0) {
         stage.light.lerp(shipView.heart(goal).sub(stands['stay-ship'].position).add(spot.set(-10, 8, -34)), back);
         stage.rgb = [0, 1, 2].map((i) => mix(cast.get('stayed').rgb[i], [1, 0.66, 0.34][i], back));
-        stage.power = mix(stage.power, 1.5, back);
+        stage.power = mix(stage.power, 3.4, back);
       }
     },
   };
@@ -351,13 +359,13 @@ export function createTales(cast) {
       pool.uniforms.uPower.value = 0.75 * smooth(2, 4.4, since) * fade;
       pool.uniforms.uHum.value = Math.exp(-(((since - 4.2) / 1.6) ** 2)) + smooth(turns, turns + 1, seconds) * (0.35 + 0.65 * smooth(turns + 6, turns + 1, seconds));
       stage.comes[id] = smooth(-0.9, 0.1, since) * (1 - smooth(0.6, 2, since));
-      const grow = 0.06 + 0.94 * smooth(0.3, 3, since) ** 1.6;
+      const grow = 0.1 + 0.9 * smooth(0.1, 2.7, since) ** 1.25;
       const one = id === 'slept' ? null : cast.get(id);
       if (present) {
         if (kin && shipView && id !== 'slept') kin.flower(id, spot).sub(stand.position); else if (shipView) shipView.pair(spot).sub(stand.position); else spot.set(MINE.x, MINE.y + 14, MINE.z + 8);
         goal.set(x, y, z);
         spot.lerp(goal, rises);
-        spot.y += 26 * Math.sin(Math.PI * rises);
+        spot.y += 40 * Math.sin(Math.PI * rises) + 14 * Math.sin(Math.PI * Math.min(1, 2 * rises)); // up and clear of my blossoms first
       }
       if (!one) {
         if (seeds.parent !== stand) stand.add(seeds);
@@ -535,7 +543,7 @@ export function createTales(cast) {
           this.elder(stand, state, view, 0.6);
           for (const { made, ship } of ages) { made.set(0); ship.group.visible = false; }
           moon.visible = saved.points.visible = false;
-          for (const object of last.objects) object.visible = false;
+          for (const object of [...last.objects, ...tries.objects]) object.visible = false;
           petals.points.visible = false;
           full.material.uniforms.uPower.value = 0;
         }
