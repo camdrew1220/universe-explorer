@@ -6,14 +6,14 @@ import * as THREE from 'three';
 import { BLOSSOMS } from '../../story.js';
 import { lightOf, SHARED } from '../../view/materials.js';
 import { GRAIN } from '../../view/places/grain.js';
-import { smooth } from '../../rules/math.js';
+import { createRandom, smooth } from '../../rules/math.js';
 import { BEAMS, powerOf } from '../beams.js';
-import { DEAD, PORT, SHORE, THINGS } from '../map.js';
+import { DEAD, GIANTS, PORT, SHORE, THINGS } from '../map.js';
 import { WERE } from './colors.js';
-import { flareAt } from './play.js';
+import { flareAt } from '../sail.js';
 
 export const SEA = -325; // meters: how high it stands
-const REACH = 2700;
+const REACH = 3500;
 const three = ({ x, y, z }) => new THREE.Vector3(x, y, z);
 const WAKERS = THINGS.filter(({ kind }) => kind === 'dead');
 /** How brightly one that I woke shines on the others: its flare, then as long as its beam stands, and a last glow. */
@@ -46,22 +46,29 @@ const LIGHTS = `${GRAIN}
   }`;
 
 const VARY = 'varying vec3 vWorld, vN, vOwn, vMiddle; varying float vWide, vLuck;';
-const HUSK = `
+const HOLE = 'vec3 holeOf(float luck) { return normalize(vec3(sin(luck * 40.0), cos(luck * 70.0), sin(luck * 90.0))); }';
+const holeOf = (luck) => new THREE.Vector3(Math.sin(luck * 40), Math.cos(luck * 70), Math.sin(luck * 90)).normalize();
+const HUSK = `${HOLE}
   // How deep the crust is torn at a spot d of a star of its own: 0 whole, 1 open.
   float tornAt(vec3 d, float luck, out vec4 broad) {
     broad = grain(TURN_A * d * 0.23 + luck * 3.1);
-    vec4 fine = grain(TURN_B * d * 0.9 + luck * 5.3);
-    return broad.r * 0.75 + fine.r * 0.25 + 0.16 * dot(d, normalize(vec3(sin(luck * 40.0), cos(luck * 70.0), sin(luck * 90.0)))) ;
+    vec4 fine = grain(TURN_B * d * 0.8 + luck * 5.3), chips = grain(TURN_A * d * 3.1);
+    // Broken plates, not melted holes: each piece of the crust goes or stays as a whole.
+    float plate = floor(fine.r * 7.0) / 7.0;
+    return broad.r * 0.55 + plate * 0.28 + 0.07 * chips.r + 0.3 * dot(d, holeOf(luck)) + 0.05;
   }`;
 /** Ash and slag. @param instanced the many that only stand there; some of them are broken */
 const huskMaterial = (instanced) => new THREE.ShaderMaterial({
   side: instanced ? THREE.DoubleSide : THREE.FrontSide, uniforms: { ...uniforms, uLuck: { value: 0 }, uOwnWarm: { value: 0 } },
   vertexShader: `${GRAIN} ${VARY} uniform float uLuck;
+    #ifdef USE_INSTANCING
+      attribute float luck;
+    #endif
     void main() {
       vec4 w = vec4(position, 1.0), m = vec4(0.0, 0.0, 0.0, 1.0); vec3 n = normal;
       vLuck = uLuck;
       #ifdef USE_INSTANCING
-        w = instanceMatrix * w; m = instanceMatrix * m; n = mat3(instanceMatrix) * n; vLuck = fract(float(gl_InstanceID) * 0.61803);
+        w = instanceMatrix * w; m = instanceMatrix * m; n = mat3(instanceMatrix) * n; vLuck = luck;
       #endif
       w = modelMatrix * w; m = modelMatrix * m;
       vN = normalize(mat3(modelMatrix) * n); vMiddle = m.xyz; vWide = length(w.xyz - m.xyz); vOwn = normalize(position);
@@ -78,7 +85,8 @@ const huskMaterial = (instanced) => new THREE.ShaderMaterial({
       if (open > 0.5) discard;
       vec3 eye = normalize(cameraPosition - vWorld);
       bool inside = ${instanced ? '!gl_FrontFacing' : 'false'};
-      vec4 mid = grain(TURN_B * d * 1.3 + vLuck), fine = grain(TURN_A * d * 4.1), dust = grain(TURN_B * d * 11.0);
+      float big = clamp(vWide / 90.0, 1.0, 3.5); // a giant has more of everything, not everything larger
+      vec4 mid = grain(TURN_B * d * 1.3 * sqrt(big) + vLuck), fine = grain(TURN_A * d * 4.1 * big), dust = grain(TURN_B * d * 11.0 * big);
       vec3 bump = (mid.rgb - 0.47) * 0.75 + (fine.rgb - 0.5) * 0.55 + (dust.rgb - 0.5) * 0.35;
       vec3 n = normalize(vN * (inside ? -1.0 : 1.0) + bump);
       float ash = smoothstep(0.3, 0.7, mid.b * 0.6 + fine.b * 0.4);
@@ -88,17 +96,19 @@ const huskMaterial = (instanced) => new THREE.ShaderMaterial({
       c *= light + vec3(0.040, 0.044, 0.075);
       // Embers: thin cracks, and the heat that is left inside. They breathe very slowly, each at its own pace.
       float breath = 0.55 + 0.45 * sin(uTime * (0.25 + 0.2 * vLuck) + vLuck * 50.0 + broad.b * 6.0);
-      float crack = pow(smoothstep(0.80, 0.99, mid.a), 2.0) + 0.7 * pow(smoothstep(0.86, 1.0, fine.a), 2.0);
-      float still = smoothstep(0.25, 1.0, fract(vLuck * 7.7)); // some have gone cold for good
-      c += vec3(0.95, 0.16, 0.035) * crack * (0.10 + 0.55 * still) * (0.3 + 0.7 * breath) * smoothstep(0.35, 0.7, broad.g + 0.1);
-      float lip = ${instanced ? 'step(0.42, vLuck) * smoothstep(0.455, 0.535, torn)' : '0.0'};
-      if (inside) c += vec3(0.75, 0.105, 0.022) * (0.10 + 0.5 * still * breath) * (0.25 + 1.2 * mid.r * fine.r);
-      else c += vec3(1.0, 0.20, 0.04) * lip * lip * (0.12 + 0.6 * still * breath) * (0.4 + fine.r);
+      float crack = pow(smoothstep(0.86, 1.0, mid.a), 2.0) + 0.5 * pow(smoothstep(0.90, 1.0, fine.a), 2.0);
+      float still = smoothstep(0.45, 1.0, fract(vLuck * 7.7)); // some have gone cold for good
+      c += vec3(0.95, 0.16, 0.035) * crack * (0.05 + 0.6 * still) * (0.3 + 0.7 * breath) * smoothstep(0.35, 0.7, broad.g + 0.1);
+      float lip = ${instanced ? 'step(0.42, vLuck) * smoothstep(0.49, 0.535, torn)' : '0.0'};
+      // Inside it is a hollow with ribs, darker toward the opening, where the last heat has gathered at the bottom.
+      float bottom = smoothstep(0.35, -0.9, dot(d, holeOf(vLuck)));
+      if (inside) c = c * (0.3 + 0.7 * bottom) + vec3(0.80, 0.115, 0.022) * bottom * bottom * (0.05 + 0.75 * still * breath) * (0.15 + 1.6 * mid.r * fine.r + 1.4 * pow(smoothstep(0.7, 1.0, mid.a), 2.0));
+      else c += (light * vec3(0.10, 0.09, 0.085) + vec3(0.5, 0.09, 0.02) * still * breath) * lip * lip * (0.4 + fine.r);
       // A breath of dust around each, that shows only against its light.
       vec3 toPort = normalize(uPort - vWorld);
       float edge = pow(1.0 - abs(dot(vN, eye)), 4.0);
       c += uPortRgb * edge * max(0.0, dot(vN, toPort) + 0.25) * 0.75 / (1.0 + dot(uPort - vWorld, uPort - vWorld) / 700000.0);
-      c += vec3(1.0, 0.5, 0.2) * uOwnWarm * (0.12 + 0.5 * edge);
+      c += vec3(1.0, 0.5, 0.2) * uOwnWarm * (0.03 + 0.4 * edge + 1.6 * pow(smoothstep(0.66, 1.0, mid.a), 2.0) + 0.7 * pow(smoothstep(0.72, 1.0, fine.a), 2.0)); // it takes my light in through its cracks
       // Those that stand in the sea sink into its mist.
       float mist = smoothstep(${(SEA + 46).toFixed(1)}, ${(SEA + 2).toFixed(1)}, vWorld.y + 30.0 * (broad.r - 0.45));
       c = mix(c, (vec3(0.012, 0.013, 0.022) + 0.020 * lightAt(vWorld, vec3(0.0, 1.0, 0.0), 0.6)), mist);
@@ -161,7 +171,7 @@ function createSea() {
         gl_FragColor = vec4(c, cover * uShown);
       }`,
   }));
-  mesh.position.set(SHORE.center.x, SEA, SHORE.center.z + 150);
+  mesh.position.set(SHORE.center.x, SEA, SHORE.center.z + 300);
   mesh.renderOrder = -2;
   mesh.frustumCulled = false;
   return mesh;
@@ -169,13 +179,35 @@ function createSea() {
 
 export function createShore() {
   const group = new THREE.Group();
-  const above = DEAD.filter(({ position, radius }) => position.y + radius > SEA + 14);
-  const dead = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 17), huskMaterial(true), above.length);
-  const matrix = new THREE.Matrix4();
-  above.forEach(({ position, radius, turn }, i) => dead.setMatrixAt(i, matrix.compose(three(position), new THREE.Quaternion().setFromEuler(new THREE.Euler(turn, turn * 2, 0)), new THREE.Vector3().setScalar(radius))));
-  dead.frustumCulled = false;
+  // Those that can be seen above the dust, and beside the broken ones the pieces that came off.
+  const random = createRandom(29);
+  const list = [];
+  const pieces = [];
+  [...GIANTS, ...DEAD.filter(({ position, radius }) => position.y + radius > SEA + 14)].forEach(({ position, radius, turn }, i) => {
+    const luck = i < GIANTS.length ? [0.86, 0.57, 0.64, 0.95][i] : (i * 0.61803) % 1;
+    const stands = new THREE.Quaternion().setFromEuler(new THREE.Euler(turn, turn * 2, 0));
+    list.push({ at: three(position), stands, size: new THREE.Vector3().setScalar(radius), luck });
+    if (luck < 0.42) return;
+    const hole = holeOf(luck).applyQuaternion(stands);
+    for (let k = 0; k < (i < GIANTS.length ? 16 : 7); k++) {
+      const off = hole.clone().add(new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).multiplyScalar(1.5)).normalize();
+      const wide = radius * (0.05 + 0.2 * random() ** 2);
+      const at = three(position).addScaledVector(off, radius * (1.08 + 0.75 * random()));
+      if (at.y > SEA) pieces.push({ at, stands: new THREE.Quaternion().setFromEuler(new THREE.Euler(random() * 6, random() * 6, random() * 6)), size: new THREE.Vector3(wide, wide * (0.5 + 0.5 * random()), wide * 0.14), luck: 0.4 * random() });
+    }
+  });
+  const make = (all, detail) => {
+    const geometry = new THREE.IcosahedronGeometry(1, detail);
+    geometry.setAttribute('luck', new THREE.InstancedBufferAttribute(new Float32Array(all.map(({ luck }) => luck)), 1));
+    const mesh = new THREE.InstancedMesh(geometry, huskMaterial(true), all.length);
+    const matrix = new THREE.Matrix4();
+    all.forEach(({ at, stands, size }, i) => mesh.setMatrixAt(i, matrix.compose(at, stands, size)));
+    mesh.frustumCulled = false;
+    return mesh;
+  };
+  const dead = [make(list, 17), make(pieces, 3)];
   const sea = createSea();
-  group.add(dead, sea);
+  group.add(...dead, sea);
   return {
     group,
     /** @param light how brightly I shine @param shown 0 to 1 */

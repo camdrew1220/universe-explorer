@@ -24,21 +24,22 @@ export function createSun({ rgb, radius }) {
         float facing = max(0.0, dot(normalize(vN), normalize(vV))), slow = uTime * 0.006;
         // Slow rivers of fire, cells that boil in them, and dark lanes between, where it has cooled.
         vec3 whirl = grain(d * 0.42 + slow).rgb - 0.5;
-        vec3 e = d + whirl * 0.75;
+        vec3 e = d + whirl * 0.5;
         vec4 mid = grain(TURN_A * e * 1.1 - slow);
-        vec4 fine = grain(TURN_B * (e + (mid.rgb - 0.5) * 0.2) * 3.7 + slow * 2.0);
+        vec4 fine = grain(TURN_B * (e + (mid.rgb - 0.5) * 0.12) * 4.6 + slow * 2.0);
         vec4 cells = grain(TURN_A * (d + (fine.rgb - 0.5) * 0.05) * 9.5 - slow * 4.0);
         float river = smoothstep(0.3, 0.72, mid.r * 0.5 + mid.b * 0.5);
-        float fire = river * 0.62 + 0.3 * smoothstep(0.3, 0.75, fine.r) + 0.28 * smoothstep(0.35, 0.8, cells.g) - 0.2;
+        float fire = river * 0.62 + 0.26 * smoothstep(0.3, 0.75, fine.r) + 0.42 * smoothstep(0.35, 0.8, cells.g) - 0.2;
         float lane = smoothstep(0.42, 0.16, mid.b * 0.6 + fine.b * 0.4);
         float flare = pow(smoothstep(0.72, 1.0, fine.a), 2.0) * river;
         vec3 deep = uColor * uColor * uColor, body = uColor * uColor * 0.8 + uColor * 0.2, high = mix(uColor, vec3(1.0, 0.95, 0.9), 0.6);
-        vec3 c = mix(mix(deep * 0.8 + 0.02, body, smoothstep(0.0, 0.45, fire)), high * 1.5, smoothstep(0.42, 1.05, fire));
-        c *= 1.0 - 0.6 * lane;
+        vec3 c = mix(mix(deep * 0.8 + 0.02, body, smoothstep(-0.12, 0.3, fire)), high * 1.7, smoothstep(0.3, 1.0, fire));
+        c *= 1.0 - 0.62 * lane;
         c += high * 2.2 * flare;
         c *= 0.35 + 0.65 * pow(facing, 0.55);
+        c += high * 0.12 * facing * facing; // one looks deepest in the middle, where it blinds
         c += (uColor * 0.8 + 0.2) * 1.5 * pow(1.0 - facing, 3.5);
-        gl_FragColor = vec4(c * 2.5 * uLife, 1.0);
+        gl_FragColor = vec4(c * 2.0 * uLife, 1.0);
       }`,
   }));
   const crown = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({

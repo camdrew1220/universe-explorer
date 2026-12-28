@@ -68,9 +68,9 @@ export function createAurora() {
           float k = foot * fall * (0.12 + 1.15 * ray * ray) * smoothstep(0.22, 0.62, slow) + 0.45 * exp(-pow((vAt.y - 0.055) / 0.028, 2.0)) * smoothstep(0.35, 0.7, slow) * (0.3 + 0.7 * ray);
           k *= smoothstep(1.0, 0.72, vAt.y) * smoothstep(0.0, 0.10, vAt.x) * smoothstep(1.0, 0.55, vAt.x);
           k *= 0.5 + 0.9 * (1.0 - vFold);
-          k *= smoothstep(20.0, 190.0, length(vP));
+          k *= smoothstep(40.0, 520.0, length(vP));
           vec3 c = mix(uRgb * 1.1 + 0.05, uTop, smoothstep(0.12, 0.62, vAt.y + 0.18 * (1.0 - ray)));
-          gl_FragColor = vec4(c * k * uPower * mix(1.25, 0.7, uLate), 1.0);
+          gl_FragColor = vec4(c * k * uPower * mix(0.85, 0.5, uLate), 1.0);
         }`,
     }));
     mesh.frustumCulled = false;

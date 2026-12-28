@@ -16,6 +16,7 @@ import { at, CENTER, GAP, NEST, PORT, SLOW, THINGS, twinAt, TWINS } from '../map
 import { starsOf } from '../sail.js';
 import { createPair } from './pair.js';
 import { createAurora } from './aurora.js';
+import { createHarp } from './harp.js';
 import { createBeams } from './beams.js';
 import { createPillars } from './pillars.js';
 import { createDustPlace, createGates } from './play.js';
@@ -149,6 +150,9 @@ export function createPlaces() {
   const gates = createGates();
   const beams = createBeams();
   const dust = createDustPlace();
+  const harp = createHarp();
+  let mine = 0;
+  let open = null; // the way to the center: the dust before it has cleared
 
   // Starlight on its way: threads that run past me, away from the star, while my leaves can catch them.
   const wind = createDust();
@@ -164,7 +168,7 @@ export function createPlaces() {
   ring.add(circle, inside);
   place(ring, { ...CENTER.center, x: CENTER.center.x + GAP });
 
-  group.add(port.group, pink.group, nest.group, pillars.group, ...twins.map((one) => one.group), aurora.group, hole.group, falling, torn, shore.group, ...heats, pair.group, gates.group, beams.group, ...dust.objects, wind, ring);
+  group.add(port.group, pink.group, nest.group, pillars.group, ...twins.map((one) => one.group), aurora.group, hole.group, falling, torn, shore.group, ...heats, pair.group, gates.group, beams.group, ...dust.objects, harp.group, wind, ring);
   const near = (p, center, far) => Math.hypot(p.x - center.x, p.y - center.y, p.z - center.z) < far;
   return {
     group,
@@ -172,7 +176,7 @@ export function createPlaces() {
     make(renderer) { pillars.make(renderer); },
     /** Clouds are drawn first, each on a picture of its own. */
     paint(how) { if (pillars.group.visible) pillars.paint(how); },
-    twins, pink, nest, port, hole, ring: { set(k) { const beat = 0.8 + 0.2 * Math.sin(SHARED.uTime.value * 2.2); ring.visible = k > 0.004; circle.material.opacity = k * beat; inside.material.uniforms.uPower.value = 0.5 * k * beat; } },
+    twins, pink, nest, port, hole, ring: { set(k) { mine = k; const beat = 0.8 + 0.2 * Math.sin(SHARED.uTime.value * 2.2); ring.visible = k > 0.004; circle.material.opacity = k * beat; inside.material.uniforms.uPower.value = 0.5 * k * beat; } },
     /** @param stage what is remembered now @param mask which of the real things a scene hides, `{ pink, twins, nest }` */
     update({ state, dt, camera, stage, mask, events, reducedMotion }) {
       const eye = camera.position;
@@ -218,6 +222,10 @@ export function createPlaces() {
       gates.update({ state, dt, events, visible: !stage.on });
       beams.update({ state, dt, visible: !stage.on });
       dust.update({ state, dt, camera, stage });
+      const toCenter = Math.hypot(eye.x - CENTER.center.x, eye.y - CENTER.center.y, eye.z - CENTER.center.z);
+      const clear = state.done.stay ? 1 : 0.12;
+      open = open === null ? clear : open + (clear - open) * toward(dt, 0.5);
+      harp.update({ state, dt, shown: shown('center') ? open * (1 - smooth(3000, 5600, toCenter)) : 0, mine: 0.6 * mine, all: stage.on || state.done.center ? 0.3 : 0 });
       pair.update({ state, dt, camera, visible: !stage.on && near(eye, TWINS.center, 2600) });
 
       // Which star the light comes from gives it its color.

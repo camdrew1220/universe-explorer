@@ -16,6 +16,7 @@ import { ROOTS, SEEDS } from '../play.js';
 import { flareAt } from '../sail.js';
 import { isMyTurn, isSung, shineOf } from '../song.js';
 import { colorOf } from './colors.js';
+import { createRaked } from './raked.js';
 import { LENS, LENS_UNIFORMS, R } from './lens.js';
 
 const vec3 = ({ x, y, z }) => new THREE.Vector3(x, y, z);
@@ -292,7 +293,15 @@ export function placeRing(entry) {
   const wave = glowSprite(rgb, 60, { ring: 1, thin: 0.05, depthTest: false }); // runs out from it with each note
   const mark = glowSprite([1, 0.86, 0.62], 60, { ring: 1, thin: 0.03, depthTest: false }); // I point at this one
   for (const one of [flash, wave, mark]) one.renderOrder = 6;
-  object.add(circle, glow, flash, wave, mark);
+  // A little darkness around it, so that it stands clear of the bright threads behind (harp.js).
+  const hush = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: { uSize: { value: 1 }, uPower: { value: 0 } },
+    vertexShader: 'uniform float uSize; varying vec2 vAt; void main() { vAt = position.xy * 2.0; gl_Position = projectionMatrix * (modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0) + vec4(position.xy * uSize * 2.0, 0.0, 0.0)); }',
+    fragmentShader: 'uniform float uPower; varying vec2 vAt; void main() { float d = length(vAt); gl_FragColor = vec4(0.004, 0.004, 0.006, uPower * smoothstep(1.0, 0.35, d)); }',
+  }));
+  hush.renderOrder = 2;
+  circle.renderOrder = glow.renderOrder = 3;
+  object.add(hush, circle, glow, flash, wave, mark);
   const low = -(who === 'stayed' ? 16 : who === 'slept' ? 24 : 9);
   const from = vec3(entry.position);
   const to = vec3(ARC[who]).add(vec3(CENTER.center));
@@ -325,7 +334,9 @@ export function placeRing(entry) {
       circle.scale.setScalar(size);
       circle.rotation.x = (Math.PI / 2) * t;
       circle.position.y = glow.position.y = low * t;
-      circle.material.color.setRGB(...rgb).multiplyScalar(1.7 * shine + 0.2 * there);
+      circle.material.color.setRGB(...rgb).multiplyScalar(2.2 * shine + 0.75 * there);
+      hush.material.uniforms.uPower.value = 0.5 * there * (1 - 0.8 * shine) * (1 - t);
+      hush.material.uniforms.uSize.value = wide * size * 1.75;
       glow.material.uniforms.uSize.value = wide * 1.7 * size;
       glow.material.uniforms.uPower.value = 0.45 * shine;
       const bright = smooth(T.song.held, 1, shine) * (1 - t);
@@ -363,7 +374,11 @@ function createMurk() {
           // The heartbeat: light swells where it is, and a ring of it runs out through the dust.
           float glow = exp(-angle * angle * 7.0) * uBeat + 0.25 * exp(-angle * angle * 34.0) * uBeat;
           float ring = exp(-pow((angle - uWave * 0.95) / 0.13, 2.0)) * exp(-uWave * 1.5);
-          vec3 c = mix(vec3(0.012, 0.012, 0.013), vec3(0.052, 0.048, 0.044), thick * thick);
+          // Light from above comes through it in long leaning shafts.
+          vec2 fall = vWorld.xz + vWorld.y * vec2(0.34, 0.20);
+          float shaft = smoothstep(0.42, 0.80, noise(vec3(fall * 0.0062, 0.2)) * 0.6 + noise(vec3(fall * 0.021, 0.6)) * 0.4);
+          vec3 c = mix(vec3(0.008, 0.012, 0.019), vec3(0.046, 0.056, 0.070), thick * thick) * (0.55 + 0.75 * smoothstep(-0.5, 0.8, way.y));
+          c += vec3(0.085, 0.088, 0.086) * shaft * smoothstep(-0.45, 0.75, way.y) * (0.35 + 0.8 * thick);
           c += uRgb * (glow * 0.34 + ring * 0.12) * (0.35 + 0.9 * thick);
           gl_FragColor = vec4(c, uPower * ${most.toFixed(2)} * (0.72 + 0.28 * thick));
         }`,
@@ -390,16 +405,22 @@ function createMurk() {
 export function createDustPlace() {
   const roots = createRoots();
   const murk = createMurk();
+  const raked = createRaked();
+  let clear = 600;
   return {
-    objects: [roots.group, murk.group],
+    objects: [roots.group, murk.group, ...raked.objects],
     update({ state, dt, camera, stage }) {
       const eye = camera.position;
       const { x, y, z } = STAY.center;
       const far = Math.hypot(eye.x - x, eye.y - y, eye.z - z);
-      roots.group.visible = far < 1900 && (!stage.on || (stage.id === 'stay-ship' && stage.tone !== 'ages' && stage.part !== 'recall'));
+      roots.group.visible = far < 3600 && (!stage.on || (stage.id === 'stay-ship' && stage.tone !== 'ages' && stage.part !== 'recall'));
       const { since } = state.heart;
-      roots.update(state, dt, Math.exp(-2.4 * since) + 0.5 * Math.exp(-2.4 * Math.max(0, since - 0.28)) * (since > 0.28 ? 1 : 0));
+      const beat = Math.exp(-2.4 * since) + 0.5 * Math.exp(-2.4 * Math.max(0, since - 0.28)) * (since > 0.28 ? 1 : 0);
+      roots.update(state, dt, beat);
       murk.update(state, camera, !stage.on);
+      const wanted = stage.on ? 1100 : state.done.stay ? 2400 : 1000 - 150 * state.murk; // how far one sees along the ground
+      clear += (wanted - clear) * (stage.on ? 1 : toward(dt, 0.7));
+      raked.update({ state, dt, camera, beat, clear, shown: roots.group.visible ? 1 : 0 });
     },
   };
 }
