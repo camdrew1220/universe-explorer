@@ -128,7 +128,7 @@ It begins where Chapter 1 ends, in the far galaxy, with my ship as I grew it. It
 | The Last to Leave, later The One Who Saved Its Light | teal | a forked crest of two branches, with a lamp at every tip | the Dark Moon, then the dust |
 | The Two Who Slept | pale, nearly white | two closed shells side by side | the Dark Moon |
 | The Two Together | blue and green | never seen apart | the Twins |
-| The One Who Wanted to Know | silver | one great round flower on its nose, like an eye | the Slow Place |
+| The One Who Wanted to Know | silver | one great round flower on its nose, like an eye | the Edge of Time |
 
 After the Dark Moon, two of my own flowers are always the color of the two sleeping seeds. The dead ships of the shore are strangers and have no names.
 
@@ -149,7 +149,7 @@ Then three places, in any order:
 
 2. **The Nursery.** Colossal dark pillars, lit by one small pink star and by the light I bring. **To do:** five seeds sleep in the shadow of the pillars. I weave between the pillars, find one and wake it, and it wants to play: it leaps off and runs a figure of eight around two pillars. I chase it and catch it. It waits when I fall behind and it tires, so it can always be caught. From then on it follows me for good, nothing can take it away, and its glow helps to light the way to the next. When I bring them to the pink star they settle around it, and it can begin. Remembering: The Small One, saved in the storm. The scene: it is fully grown, with its burned root. Others gather around it and hum. The way out is open, and some fly on. It could too. But it has seen seeds asleep in the cold, small and dark as it once was. So it spreads its roots, opens the same flower-shaped shield that once saved it, and becomes the pink star, and the seeds open in its light. It must feel like a celebration, not a death. *Reason: to pass on what it was given.*
 3. **The Twins.** Two living stars of different colors, circling. I swing between them through waves of heat, flying in step with a memory of light: two small ships, blue and green, that lead me. The scene: one ship is strong enough to become a star, the other is too small. The strong one begins alone, sees the other falling behind in the dark, and stops. It goes back, waits and shares its light until both are ready, and they become stars together. *Reason: to stay together.*
-4. **The Slow Place.** A black hole. The closer I go, the slower time runs, and I can see it: the stars outside wheel faster. The One Who Wanted to Know came here on purpose, to see how everything turns out, and is still alive in its own slow moment. **To do:** three rings of torn light turn around the black hole, one inside the other, each with a single moving opening that I have to meet and dive through. Touching a ring only pushes me back, and pressing against it only sweeps me along with it. After the scene the black hole holds me, and I swing around it, faster and faster, until it flings me out. There is no price for taking my time: the same stars go out, at set moments of the story. The scene: the others turn away from the edge, and it goes in. It watches the stars go out one after another, alone. Then it sees me, and its flowers open: someone is still flying. When I come out, some stars in the sky are gone for good. That must be impossible to miss, but quiet. It is saved. *Reason: to know.*
+4. **The Edge of Time.** (Called `slow` in the code and in the address.) A black hole. The closer I go, the slower time runs, and I can see it: the stars outside wheel faster. The One Who Wanted to Know came here on purpose, to see how everything turns out, and is still alive in its own slow moment. **To do:** three rings of torn light turn around the black hole, one inside the other, each with a single moving opening that I have to meet and dive through. Touching a ring only pushes me back, and pressing against it only sweeps me along with it. After the scene the black hole holds me, and I swing around it, faster and faster, until it flings me out. There is no price for taking my time: the same stars go out, at set moments of the story. The scene: the others turn away from the edge, and it goes in. It watches the stars go out one after another, alone. Then it sees me, and its flowers open: someone is still flying. When I come out, some stars in the sky are gone for good. That must be impossible to miss, but quiet. It is saved. *Reason: to know.*
 
 Then:
 
@@ -165,7 +165,7 @@ Each is shown once, as in Chapter 1.
 | The Dead Shore, as my leaves first catch the light | There lies the port; the vessel puffs her sail: / There gloom the dark, broad seas. |
 | The Nursery | Souls that have toil'd, and wrought, and thought with me |
 | The Twins | both with those / That loved me, and alone |
-| The Slow Place | whose margin fades / For ever and for ever when I move. |
+| The Edge of Time | whose margin fades / For ever and for ever when I move. |
 | The One Who Saved Its Light | Made weak by time and fate, but strong in will |
 | The Center | that which we are, we are; |
 | Leaving | for my purpose holds / To sail beyond the sunset, and the baths / Of all the western stars, until I die. |

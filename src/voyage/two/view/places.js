@@ -16,7 +16,9 @@ import { starsOf } from '../sail.js';
 import { createPair } from './pair.js';
 import { createBeams } from './beams.js';
 import { createDustPlace, createGates } from './play.js';
-import { createHole, createSun } from './suns.js';
+import { createFalling, createHole, createTorn } from './hole.js';
+import { seenAround, setLens } from './lens.js';
+import { createSun } from './suns.js';
 
 const place = (object, { x, y, z }) => { object.position.set(x, y, z); return object; };
 export const STAR = at('nursery-star');
@@ -200,8 +202,9 @@ export function createPlaces() {
   place(nest.group, STAR);
   const pillars = createPillars();
   const twins = ['blue', 'green'].map((who, i) => createSun({ rgb: BLOSSOMS[who], radius: TWINS.radii[i] }));
-  const hole = createHole({ edge: SLOW.edge });
-  place(hole.mesh, SLOW.center);
+  const hole = createHole();
+  const falling = createFalling();
+  const torn = createTorn();
   const dead = createDead();
   const heats = Array.from({ length: 4 }, createHeat);
 
@@ -224,7 +227,7 @@ export function createPlaces() {
   ring.add(circle, inside);
   place(ring, { ...CENTER.center, x: CENTER.center.x + GAP });
 
-  group.add(port.group, pink.group, nest.group, pillars.group, ...twins.map((one) => one.group), hole.mesh, dead, ...heats, pair.group, gates.group, beams.group, ...dust.objects, wind, ring);
+  group.add(port.group, pink.group, nest.group, pillars.group, ...twins.map((one) => one.group), hole.group, falling, torn, dead, ...heats, pair.group, gates.group, beams.group, ...dust.objects, wind, ring);
   const near = (p, center, far) => Math.hypot(p.x - center.x, p.y - center.y, p.z - center.z) < far;
   return {
     group, twins, pink, nest, port, hole, ring: { set(k) { const beat = 0.8 + 0.2 * Math.sin(SHARED.uTime.value * 2.2); ring.visible = k > 0.004; circle.material.opacity = k * beat; inside.material.uniforms.uPower.value = 0.5 * k * beat; } },
@@ -235,6 +238,7 @@ export function createPlaces() {
       const { ship, sail } = state;
       const only = stage.on && stage.id !== 'slow-after' ? placeOf[stage.id] : null; // a scene shows nothing of the other places
       const shown = (id) => !only || only === id;
+      setLens(camera, shown('slow') ? 1 : 0);
       if (shown('shore')) port.set(1, camera); else port.group.visible = false;
       dead.visible = shown('shore') && near(eye, { x: 0, y: 0, z: -900 }, 4200);
       pillars.group.visible = shown('nursery') && near(eye, STAR, 3600);
@@ -245,11 +249,11 @@ export function createPlaces() {
       nest.group.visible = !mask.nest && shown('nursery') && near(eye, STAR, 2600);
       if (nest.group.visible) nest.set(1, 0);
       twins.forEach((one, i) => {
-        place(one.group, twinAt(i, state.turned));
+        seenAround(place(one.group, twinAt(i, state.turned)).position, camera);
         if (mask.twins || !shown('twins')) one.group.visible = false; else one.set(1, camera);
       });
-      hole.mesh.visible = shown('slow');
-      hole.uniforms.uTurn.value = time * 0.5;
+      hole.group.visible = shown('slow');
+      falling.visible = torn.visible = shown('slow') && near(eye, SLOW.center, 2600);
 
       heats.forEach((mesh, i) => {
         const wave = stage.on ? null : state.waves[i];

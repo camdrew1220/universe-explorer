@@ -68,7 +68,7 @@ export const PRESSING = Object.freeze(['stop', 'into', 'lights', 'follow', 'behi
 
 /** Shown each time I come into an area. */
 export const AREAS = Object.freeze({ husk: 'The Shell', ring: 'The Ringed World', storm: 'The Storm Giant', moon: 'The Dark Moon', star: 'The Dying Star',
-  shore: 'The Dead Shore', nursery: 'The Nursery', twins: 'The Twins', slow: 'The Slow Place', stay: 'The Dust', center: 'The Center' });
+  shore: 'The Dead Shore', nursery: 'The Nursery', twins: 'The Twins', slow: 'The Edge of Time', stay: 'The Dust', center: 'The Center' });
 
 /** Shown on black when a chapter is over. */
 export const OVER = Object.freeze({ 1: 'End of Chapter 1', 2: 'End of Chapter 2' });

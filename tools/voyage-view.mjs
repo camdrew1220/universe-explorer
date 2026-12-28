@@ -2,6 +2,7 @@
 // Usage: node tools/voyage-view.mjs [at=ring] [quality=low] [size=1280x720] [name=view] [awake=ring-1,ring-2] [done=ring] [t=3] [light=80] <view ...>
 //   A view is `eye>look@fov` or `eye>look` (with my ship at the eye, seen by the game's own camera: add `!`).
 //   Each spot is a thing's id, `husk`, `ring`, `storm`, `moon` or `star` (the middle), or x,y,z, with an offset: `ring-1+0,20,60>ring-1`.
+//   Chapter 2: at=shore|nursery|twins|slow|stay|center, and the same names for the middles.
 //   `strike=0.05` is 0.05 s after lightning struck where it looks (`-0.2` before), `give=1` gives light, `ship=x,y,z` puts my ship somewhere else. OUT=folder.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { openVoyage } from './voyage-browser.mjs';
@@ -16,7 +17,7 @@ const { page, problems, close } = await openVoyage(`voyage=${options.at ?? 'ring
 try {
   for (const [i, view] of views.entries()) {
     const url = await page.evaluate(async ({ view, options }) => {
-      const { CENTERS } = await import('./src/voyage/rules/map.js');
+      const { CENTERS } = await import(voyage.game.state.done.nursery === undefined ? './src/voyage/rules/map.js' : './src/voyage/two/map.js');
       const { state, things } = voyage.game;
       const spot = (text) => {
         const [name, offset] = /^-?[\d.]+,/.test(text) ? [null, text] : text.split('+');
@@ -26,7 +27,7 @@ try {
       };
       for (const id of (options.awake ?? '').split(',').filter(Boolean)) Object.assign(state.things[id], { awake: true, since: 30, given: 99, hidden: false });
       for (const id of (options.done ?? '').split(',').filter(Boolean)) state.done[id] = true;
-      state.things['husk-shelter'].awake = true;
+      if (state.things['husk-shelter']) state.things['husk-shelter'].awake = true;
       const [path, fov] = view.replace('!', '').split('@');
       const [eye, look] = path.split('>').map(spot);
       const own = view.includes('!');
