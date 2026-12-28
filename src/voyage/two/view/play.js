@@ -9,12 +9,14 @@ import { createPod, podWood } from '../../view/garden.js';
 import { createTrails } from '../../view/grown/trails.js';
 import { glowSprite, lightOf, NOISE, SHARED } from '../../view/materials.js';
 import { cragGeometry, smoothTube } from '../../view/places/forms.js';
+import { GRAIN } from '../../view/places/grain.js';
 import { barkMaterial, stoneMaterial } from '../../view/places/grown.js';
 import { ARC, at, CENTER, GATES, gateWay, SLOW, STAY, THINGS } from '../map.js';
 import { ROOTS, SEEDS } from '../play.js';
 import { flareAt } from '../sail.js';
 import { isMyTurn, isSung, shineOf } from '../song.js';
 import { colorOf } from './colors.js';
+import { LENS, LENS_UNIFORMS, R } from './lens.js';
 
 const vec3 = ({ x, y, z }) => new THREE.Vector3(x, y, z);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -118,33 +120,49 @@ export function seedling(entry) {
   };
 }
 
-/** The rings of torn light around the black hole: streaks of light that race around it, and one round opening in each. */
+/**
+ * The rings of torn light around the black hole: long threads that race around it, and one round opening in each.
+ * The threads part before the opening and close behind it, as a stream does around a stone, so that they lead the eye there.
+ */
 export function createGates() {
   const group = new THREE.Group();
   const shells = GATES.map(({ radius, wide }, k) => {
-    const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 96, 64), new THREE.ShaderMaterial({
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 128, 84), new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-      uniforms: { uTime: SHARED.uTime, uNoise: SHARED.uNoise, uGate: { value: new THREE.Vector3() }, uWide: { value: wide }, uPower: { value: 0 }, uHit: { value: 0 }, uNow: { value: 0 }, uTint: { value: new THREE.Color(...[[1, 0.4, 0.13], [1, 0.52, 0.22], [1, 0.66, 0.36]][k]) } },
-      vertexShader: 'varying vec3 vAt, vP; varying vec3 vN; void main() { vAt = normalize(position); vec4 p = modelViewMatrix * vec4(position, 1.0); vP = p.xyz; vN = normalMatrix * vAt; gl_Position = projectionMatrix * p; }',
-      fragmentShader: `${NOISE}
-        varying vec3 vAt, vP, vN; uniform vec3 uGate, uTint; uniform float uTime, uWide, uPower, uHit, uNow;
+      uniforms: { ...LENS_UNIFORMS, uTime: SHARED.uTime, uNoise: SHARED.uNoise, uGate: { value: new THREE.Vector3() }, uWide: { value: wide }, uPower: { value: 0 }, uHit: { value: 0 }, uNow: { value: 0 }, uTint: { value: new THREE.Color(...[[1, 0.42, 0.16], [1, 0.5, 0.2], [1, 0.62, 0.32]][k]) } },
+      vertexShader: `${LENS} varying vec3 vAt, vP, vN;
+        void main() {
+          vAt = normalize(position);
+          vec4 w = modelMatrix * vec4(position, 1.0);
+          vec4 p = viewMatrix * vec4(lensAt(w.xyz), 1.0);
+          vP = p.xyz; vN = normalMatrix * vAt; gl_Position = projectionMatrix * p;
+        }`,
+      fragmentShader: `${GRAIN}
+        varying vec3 vAt, vP, vN; uniform vec3 uGate, uTint, uHole; uniform float uTime, uWide, uPower, uHit, uNow;
         void main() {
           vec3 d = normalize(vAt);
           float turn = atan(d.z, d.x), far = length(vP);
-          // Torn streaks, long around it and thin up and down. The turned circle keeps the seam away.
-          float spin = uTime * ${(0.1 + 0.04 * k).toFixed(3)};
-          vec2 ring = vec2(cos(turn - spin), sin(turn - spin));
-          float a = noise(vec3(ring * 2.2, d.y * 34.0)), b = noise(vec3(ring * 5.0 + 4.0, d.y * 95.0));
-          float streak = pow(a * 0.62 + b * 0.38, 3.0) * 3.4;
           float angle = acos(clamp(dot(d, uGate), -1.0, 1.0));
-          float hole = smoothstep(uWide * 0.93, uWide * 1.12, angle);
-          float frayed = angle + 0.025 * (a - 0.5);
-          float rim = exp(-pow((frayed - uWide) / 0.018, 2.0)) * 1.7 + 0.35 * exp(-pow((frayed - uWide) / 0.075, 2.0));
+          // Threads, long around it and thin up and down, pushed aside by the opening.
+          float inside = min(1.0, uWide * uWide * 1.1 / max(angle * angle, 1e-4));
+          float line = d.y - (d.y - uGate.y) * inside * smoothstep(1.5, 0.6, angle);
+          float spin = uTime * ${(0.055 + 0.02 * k).toFixed(3)} + 0.5 * line; // the turned circle keeps the seam away
+          vec2 ring = vec2(cos(turn - spin), sin(turn - spin));
+          vec4 wide = grain(vec3(ring * 0.13, line * 1.7 + ${(0.31 * k).toFixed(2)})), fine = grain(vec3(ring.yx * 0.23, line * 6.1));
+          vec4 thin = grain(vec3(ring * 0.31, line * 17.0));
+          float body = smoothstep(0.36, 0.74, wide.r * 0.55 + wide.b * 0.45);
+          float thread = smoothstep(0.42, 0.8, fine.r * 0.6 + fine.b * 0.4) * (0.35 + 1.1 * smoothstep(0.35, 0.75, thin.r));
+          float streak = body * (0.16 + 1.5 * thread) + 0.35 * thread * thread;
+          float hole = smoothstep(uWide * mix(0.8, 0.93, uNow), uWide * mix(1.7, 1.1, uNow), angle); // soft, where it is not my turn yet
+          float frayed = angle + 0.035 * (fine.r - 0.5);
+          float rim = exp(-pow((frayed - uWide) / 0.016, 2.0)) * 1.9 + 0.32 * exp(-pow((frayed - uWide) / 0.085, 2.0));
           float edge = pow(1.0 - abs(dot(normalize(vN), normalize(vP))), 2.0);
-          float away = smoothstep(4.0, 110.0, far);
-          float close = 1.0 + 1.6 * exp(-far / 130.0); // a wall, when I am near it
-          vec3 c = uTint * streak * hole * (0.045 + 0.3 * edge) * close + vec3(1.0, 0.86, 0.55) * 1.4 * uNow * rim * (0.75 + 0.25 * sin(uTime * 2.4));
-          gl_FragColor = vec4(c * uPower * away * (1.0 + uHit), 1.0);
+          float close = 1.0 + 1.8 * exp(-far / 130.0); // a wall, when I am near it
+          float past = length(cross(normalize(vP), (viewMatrix * vec4(uHole, 1.0)).xyz));
+          float behind = step(length(uHole - cameraPosition), far) * smoothstep(${(2.75 * R).toFixed(1)}, ${(2.5 * R).toFixed(1)}, past);
+          vec3 tint = mix(uTint, vec3(0.62, 0.34, 0.95), 0.75 * smoothstep(0.2, 0.95, abs(line)) * smoothstep(0.75, 0.3, thread)); // ember in the middle, violet toward its poles
+          vec3 c = tint * streak * hole * (0.05 + 0.34 * edge) * close + vec3(1.0, 0.84, 0.54) * 1.35 * uNow * rim * (0.75 + 0.25 * sin(uTime * 2.4));
+          gl_FragColor = vec4(c * uPower * smoothstep(4.0, 110.0, far) * (1.0 + uHit) * (1.0 - behind), 1.0);
         }`,
     }));
     mesh.position.copy(vec3(SLOW.center));
@@ -160,7 +178,7 @@ export function createGates() {
       const there = visible && !state.done.slow;
       shells.forEach((shell, k) => {
         const { uniforms } = shell.mesh.material;
-        const wanted = there && state.gates <= k ? (state.gates === k ? 1 : 0.22) * (1 - smooth(2000, 2700, far)) : 0;
+        const wanted = there && state.gates <= k ? (state.gates === k ? 1 : 0.16) * (1 - smooth(2000, 2700, far)) : 0;
         shell.power += (wanted - shell.power) * toward(dt, wanted ? 1.6 : 2.4);
         shell.mesh.visible = visible && shell.power > 0.004;
         uniforms.uPower.value = shell.power;
