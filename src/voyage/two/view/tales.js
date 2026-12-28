@@ -9,13 +9,14 @@ import { createRandom, mix, smooth } from '../../rules/math.js';
 import { createBraid } from '../../view/gift.js';
 import { createPod, podWood } from '../../view/garden.js';
 import { createVeil } from '../../view/grown/veil.js';
-import { growPlan } from '../../view/grown/plan.js';
-import { createLook, grownMaterial } from '../../view/grown/wood.js';
 import { createLivingShip } from '../../view/lost.js';
 import { glowPoints, glowSprite, lightOf, NOISE, SHARED } from '../../view/materials.js';
 import { ARC, at, CROWN, GAP, NEST, TWINS } from '../map.js';
 import { COMES, glimpseAt, glimpseMelt, HERE as MINE, namesOf, partOf, pouredAt, presentView, sunAt, TALES, turnsAt } from '../tales.js';
 import { createNest, createPink } from './places.js';
+import { createBirth } from './birth.js';
+import { createFlock } from './flock.js';
+import { createStrand } from './strand.js';
 import { createSun } from './suns.js';
 
 const GRAINS = 110;
@@ -24,142 +25,6 @@ const set = (target, { x, y, z }) => target.set(x, y, z);
 
 /** Whose color each has at the center (BLOSSOMS). */
 const COLORS = { held: 'ring', turned: 'storm', small: 'sheltered', know: 'know', blue: 'blue', green: 'green', slept: 'seeds', stayed: 'moon' };
-/** Colors for those whose names I never learn: none belongs to anyone I meet. */
-const STRANGERS = [[1, 0.42, 0.28], [1, 0.86, 0.52], [0.95, 0.3, 0.38], [1, 0.62, 0.42]];
-/** Leaves and wide blossoms for the back of a simple ship, in one piece. The blossoms are white, to be tinted. */
-function crownGeometry() {
-  const random = createRandom(12);
-  const points = [];
-  const colors = [];
-  const out = new THREE.Vector3();
-  const side = new THREE.Vector3();
-  const ahead = new THREE.Vector3();
-  const petal = (from, way, across, long, wide, inner, outer) => {
-    const mid = from.clone().addScaledVector(way, long * 0.55);
-    const tip = from.clone().addScaledVector(way, long);
-    const [a, b] = [mid.clone().addScaledVector(across, wide), mid.clone().addScaledVector(across, -wide)];
-    for (const [p, c] of [[from, inner], [a, outer], [b, outer], [a, outer], [tip, outer], [b, outer]]) { points.push(p.x, p.y, p.z); colors.push(...c); }
-  };
-  for (let i = 0; i < 30; i++) {
-    const z = -2 + 4.2 * ((i * 0.618) % 1);
-    const a = Math.PI / 2 + (random() - 0.5) * 2.3;
-    out.set(Math.cos(a), Math.sin(a), 0);
-    const leaf = i % 3 === 0;
-    const from = out.clone().multiplyScalar(1.15 + 0.7 * random()).setZ(z);
-    side.set(0, 0, 1).cross(out).normalize();
-    for (let k = 0; k < (leaf ? 3 : 6); k++) {
-      const b = (k / (leaf ? 3 : 6)) * Math.PI * 2 + i;
-      ahead.copy(side).multiplyScalar(Math.cos(b)).add(new THREE.Vector3(0, 0, Math.sin(b))).addScaledVector(out, 0.55).normalize();
-      const across = ahead.clone().cross(out).normalize();
-      if (leaf) petal(from, ahead, across, 1.1, 0.26, [0.1, 0.2, 0.05], [0.16, 0.34, 0.08]);
-      else petal(from, ahead, across, 0.78, 0.24, [1.25, 1.25, 1.25], [0.62, 0.62, 0.62]);
-    }
-  }
-  return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(points, 3)).setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-}
-
-/** Strangers: simple whole ships, many at once, that know a few moves. `young`: as many more, out of the seeds of the Nursery. */
-function createFlock({ count: grown, size, rgb, moves, young = null }) {
-  const count = grown + (young === null ? 0 : NEST.length);
-  const group = new THREE.Group();
-  const plan = growPlan(9, false);
-  const look = createLook({ wood: [0.38, 0.24, 0.15], sap: [1, 0.6, 0.3] });
-  Object.assign(look.uAge, { value: 0.8 });
-  look.uFill.value = 1;
-  look.uPower.value = 0.7;
-  look.uRim.value.setRGB(...rgb).multiplyScalar(0.4);
-  look.uLift.value.setRGB(...rgb).multiplyScalar(0.05);
-  const wood = grownMaterial('root', look, { value: 2 });
-  const u = wood.userData.uniforms;
-  u.uLength.value = 6;
-  u.uSway.value = 0.3;
-  const hulls = new THREE.InstancedMesh(plan.hull, grownMaterial('wood', look, { value: 2 }), count);
-  const roots = new THREE.InstancedMesh(plan.roots, wood, count);
-  const lights = glowPoints({ count: count * 7, sizeMin: 1.8 });
-  const crowns = new THREE.InstancedMesh(crownGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), count);
-  const tint = new THREE.Color();
-  for (let i = 0; i < count; i++) crowns.setColorAt(i, tint.setRGB(...STRANGERS[i % STRANGERS.length]));
-  for (const mesh of [hulls, roots, crowns]) mesh.frustumCulled = false;
-  group.add(hulls, roots, crowns, lights.points);
-  const matrix = new THREE.Matrix4();
-  const place = new THREE.Vector3();
-  const before = new THREE.Vector3();
-  const turn = new THREE.Quaternion();
-  const face = new THREE.Matrix4();
-  const spot = new THREE.Vector3();
-  const other = new THREE.Vector3();
-  /** Where number `i` is in one move, `t` seconds after it began. */
-  const go = (kind, i, t, out) => {
-    const a = (i / grown) * Math.PI * 2 + 0.5;
-    const own = (i * 0.618) % 1;
-    if (i >= grown) { // up out of its seed, around it once, and into the light
-      const { x, y, z, size: tall } = NEST[i - grown];
-      const up = smooth(0, 5, t);
-      const b = i * 1.3 + t * 0.9;
-      return out.set(mix(x, Math.cos(b) * 92, up) + 9 * Math.sin(t * 2.1 + i) * smooth(0, 1.5, t) * (1 - up), y + tall * 3 + mix(5 * t, 56 + 14 * Math.sin(b * 2), up), mix(z, Math.sin(b) * 92, up));
-    }
-    if (kind === 'gather') { // from all sides into a wide half ring around it
-      const near = 1 - Math.exp(-t * 0.75);
-      const r = mix(520, 62 + 26 * own, near);
-      return out.set(Math.cos(a + 0.05 * t) * r, 4 + 30 * Math.sin(a * 2) + 40 * own * (1 - near) + 2 * Math.sin(t * 1.4 + i), Math.sin(a + 0.05 * t) * r - 14);
-    }
-    if (kind === 'on') { // away together, into the distance
-      go('gather', i, 7, out);
-      const far = 9 * t + 11 * t * t;
-      return out.lerp(other.set(-70 + 60 * Math.cos(a), 34 + 26 * Math.sin(a * 3), -150), smooth(0, 3.2, t)).add(other.set(-0.42 * far, 0.12 * far, -0.9 * far));
-    }
-    if (kind === 'feast') { // around the new star, close and quick, all at once
-      const near = 1 - Math.exp(-t * 0.9);
-      const r = mix(640, 122 + 34 * own, near);
-      const b = a + t * (0.42 + 0.2 * own);
-      return out.set(Math.cos(b) * r, 34 * Math.sin(b * 2 + i) + 18 * (own - 0.5), Math.sin(b) * r);
-    }
-    if (kind === 'beside') return out.set(300 + 34 * Math.cos(a) - 34 * t, 124 + 26 * Math.sin(a * 2) - 11 * t, 252 + 40 * Math.sin(a) - 21 * t);
-    // 'away': they turn off before the edge.
-    go('beside', i, 3.4, out);
-    const far = 5 * t + 13 * t * t;
-    return out.add(other.set(-0.62 * far - 30 * smooth(0, 2, t), 0.36 * far + 3 * i * smooth(0, 1, t), 0.74 * far));
-  };
-  return {
-    group,
-    pose(seconds) {
-      const k = moves.findLastIndex(({ at: from }) => seconds >= from);
-      group.visible = k >= 0;
-      if (k < 0) return;
-      const { at: from, kind } = moves[k];
-      const t = seconds - from;
-      const time = SHARED.uTime.value;
-      u.uClock.value = time * 1.8;
-      const still = kind === 'gather' ? smooth(1.5, 4, t) : 0;
-      u.uSpread.value = 0.12 + 0.3 * still;
-      for (let i = 0; i < count; i++) {
-        const child = i >= grown;
-        const own = child ? seconds - young - 0.45 * (i - grown) : Math.max(0, t - 0.1 * i * (kind === 'feast' ? 1 : 0.4));
-        go(kind, i, own, place);
-        go(kind, i, own + 0.05, before);
-        // Its nose is -Z. While they gather they turn to the one in the middle.
-        spot.copy(before).sub(place).normalize();
-        if (still && !child) spot.lerp(other.copy(place).negate().normalize(), still).normalize();
-        face.lookAt(other.set(0, 0, 0), spot, UP);
-        turn.setFromRotationMatrix(face);
-        matrix.compose(place, turn, other.setScalar(child ? Math.max(1e-4, 0.62 * size * smooth(0, 1.4, own)) : size * (0.85 + 0.35 * ((i * 0.38) % 1))));
-        hulls.setMatrixAt(i, matrix);
-        roots.setMatrixAt(i, matrix);
-        crowns.setMatrixAt(i, matrix);
-        const [r, g, b] = STRANGERS[i % STRANGERS.length];
-        const gone = kind === 'on' ? 1 - smooth(3.5, 5.5, t) * 0.55 : 1;
-        for (let n = 0; n < 7; n++) { // blossoms, and the light it leaves behind
-          spot.set(n < 5 ? Math.cos(n * 1.26) * 1.25 : 0, n < 5 ? 0.7 + 0.5 * Math.sin(n * 1.26) : 0, n < 5 ? -1.6 + n * 0.7 : 4 + 2.4 * (n - 5)).applyMatrix4(matrix);
-          const shine = (n < 5 ? 0.5 : 0.5) * gone * (0.8 + 0.2 * Math.sin(time * 3 + n + i)) * (child ? smooth(0, 1, own) : 1);
-          lights.set(i * 7 + n, spot.x, spot.y, spot.z, r * shine, g * shine, b * shine, size * (n < 5 ? 0.95 : 1.8));
-        }
-      }
-      hulls.instanceMatrix.needsUpdate = roots.instanceMatrix.needsUpdate = crowns.instanceMatrix.needsUpdate = true;
-      lights.done();
-    },
-  };
-}
-
 /** Light that one gives to another. `pose` as in view/memories.js, one heartbeat after another. */
 function createGiving(rgb, goal) {
   const grains = glowPoints({ count: GRAINS, sizeMin: 1.6 });
@@ -212,6 +77,17 @@ export function createTales(cast) {
   const add = (id, ...objects) => stands[id].add(...objects);
   for (const [id, stand] of Object.entries(stands)) if (id !== 'slow-after') set(stand.position, id === 'twins-memory' ? TWINS.center : at(id));
 
+  /** Each ship that becomes a star in a tale opens like a flower and catches fire. */
+  const births = [];
+  const birth = (id, who, from, options) => { const made = createBirth({ rgb: lightOf(from), ...options }); add(id, made.group); births.push({ id, made, sun: TALES[id].suns.find((one) => one.who === who) }); };
+  const seen = new THREE.Vector3();
+  function bear(id, who, center, seconds) {
+    const one = births.find((each) => each.id === id && each.sun.who === who);
+    const share = sunAt(id, who, seconds);
+    seen.copy(stage.eye).sub(stands[id].position).applyAxisAngle(UP, -stands[id].rotation.y);
+    one.made.pose({ center, eye: seen, opens: smooth(0.02, 0.6, share), shine: smooth(0.01, 0.2, share) * (1 - smooth(0.62, 1, share)), age: seconds - one.sun.fire });
+  }
+
   // The Nursery.
   const pink = createPink();
   const nest = createNest();
@@ -222,10 +98,13 @@ export function createTales(cast) {
   const SPARKS = 220;
   const sparks = ['nursery-star', 'twins-memory'].map((id) => { const made = glowPoints({ count: SPARKS, sizeMin: 1.6 }); made.points.renderOrder = 8; add(id, made.points); return made; });
   add('nursery-star', pink.group, nest.group, shield.mesh, guests.group);
+  birth('nursery-star', 'pink', BLOSSOMS.sheltered, { radius: 60, petals: false, core: [1, 0.88, 0.82] });
   // The Twins.
   const twins = TALES['twins-memory'].suns.map(({ who }, i) => createSun({ rgb: BLOSSOMS[who], radius: TWINS.radii[i] }));
   const between = createGiving(lightOf(BLOSSOMS.blue), lightOf(BLOSSOMS.green));
-  add('twins-memory', ...twins.map((one) => one.group), ...between.objects);
+  const strand = createStrand(lightOf(BLOSSOMS.blue), lightOf(BLOSSOMS.green));
+  add('twins-memory', ...twins.map((one) => one.group), ...between.objects, strand.mesh);
+  TALES['twins-memory'].suns.forEach(({ who }, i) => birth('twins-memory', who, BLOSSOMS[who], { radius: TWINS.radii[i] * 0.62, core: i ? [1, 1, 0.8] : [0.88, 0.95, 1] }));
   // The Slow Place.
   const others = createFlock(TALES['slow-ship'].flock);
   /** My own light, coming from far off. */
@@ -237,8 +116,9 @@ export function createTales(cast) {
   const ages = tale.suns.map((sun) => {
     const made = createSun({ rgb: sun.rgb, radius: sun.size });
     made.group.position.set(...sun.at);
-    const ship = createLivingShip({ size: sun.ship.size, blossoms: sun.who === 'ageOne' ? 'ring' : 'storm', seed: sun.who === 'ageOne' ? 61 : 62 });
+    const ship = createLivingShip({ size: sun.ship.size, blossoms: sun.who === 'ageOne' ? 'ring' : 'storm', seed: sun.who === 'ageOne' ? 61 : 62, fine: { core: [1, 0.9, 0.7], throat: sun.who === 'ageOne' ? [1, 0.42, 0.06] : [0.35, 0.1, 0.95], form: [1, 0.3, 1, 0], sap: lightOf(sun.rgb) } });
     add('stay-ship', made.group, ship.group);
+    birth('stay-ship', sun.who, sun.rgb, { radius: sun.size });
     return { sun, made, ship };
   });
   const moon = new THREE.Group();
@@ -339,12 +219,15 @@ export function createTales(cast) {
       shield.uniforms.uPower.value = 0.95 * k * (1 - smooth(0.5, 1, share));
       shield.uniforms.uShut.value = 0.9 * smooth(0, 1, k);
       guests.pose(seconds);
+      bear('nursery-star', 'pink', heart[0], seconds);
       shower(sparks[0], heart[0], smooth(30.8, 32.4, seconds) * (1 - 0.4 * smooth(39, 42, seconds)), seconds, lightOf(BLOSSOMS.sheltered), 62);
       stage.power = poses[0].light * (1 + 2.6 * share);
     },
     'twins-memory'(seconds, poses, view) {
       const script = TALES['twins-memory'];
       twins.forEach((one, i) => { one.group.position.copy(heart[i]); one.set(sunAt('twins-memory', i ? 'green' : 'blue', seconds), view); });
+      for (const [i, one] of ['blue', 'green'].entries()) bear('twins-memory', one, heart[i], seconds);
+      strand.pose(spot.copy(heart[0]), goal.copy(heart[1]), { torn: trackAt(script.strand, seconds), slack: 4 + 0.05 * heart[0].distanceTo(heart[1]), power: 0.85 * (1 - smooth(34.4, 36, seconds)) });
       const [gift] = script.gifts;
       between.pose(heart[0], heart[1], (seconds - gift.start) / (gift.end - gift.start), seconds - gift.start);
       shower(sparks[1], heart[0].clone().lerp(heart[1], 0.5), smooth(33.6, 35, seconds) * (1 - smooth(37.5, 39, seconds)), seconds, [0.6, 0.85, 0.8], 70);
@@ -366,7 +249,8 @@ export function createTales(cast) {
         const start = sun.moments.find(([, value]) => value > 0)[0];
         made.set(share, view);
         const come = smooth(start - 9, start - 3, seconds);
-        ship.group.visible = seconds < start + 0.6 && come > 0;
+        bear('stay-ship', sun.who, made.group.position, seconds);
+        ship.group.visible = seconds < start + 1.6 && come > 0;
         ship.pose({ x: sun.at[0] * (1.9 - 0.9 * come), y: sun.at[1] + 60 * (1 - come), z: sun.at[2] + 160 * (1 - come), turn: 180 + 180 * smooth(start - 4, start - 2.4, seconds), spread: smooth(start - 3, start - 1, seconds), lit: 1, open: 1, light: 1.3 + smooth(start - 2, start, seconds) });
       });
       moon.visible = seconds < tale.dusk;
@@ -497,6 +381,12 @@ export function createTales(cast) {
       if (glimpse) return glimpse.of in ECHOES ? { id: glimpse.of, seconds: glimpse.seconds, glow: glimpse.glow, melt: glimpseMelt(echo.id, echo.seconds) } : null;
       const now = partOf(echo.id, echo.seconds);
       return now.part === 'recall' ? { id: TALES[echo.id].recall.of, seconds: now.seconds } : null;
+    },
+    /** The color of the ship that is being remembered in a tale, or null. */
+    remembered({ echo }) {
+      if (!echo) return null;
+      const who = glimpseAt(echo.id, echo.seconds)?.name ?? (TALES[echo.id].glimpses && glimpseMelt(echo.id, echo.seconds) > 0 ? TALES[echo.id].glimpses.findLast(({ from }) => from <= echo.seconds)?.name ?? 'slept' : null) ?? (['recall', 'present'].includes(partOf(echo.id, echo.seconds).part) ? TALES[echo.id].name : null);
+      return who ? lightOf(BLOSSOMS[COLORS[who === 'leave' ? 'stayed' : who === 'twins' ? 'blue' : who]]) : null;
     },
     /** The name in the earlier scene, and under what it hangs. */
     recalledName(state) {

@@ -6,7 +6,8 @@
 //            as large; and only then the new story begins. `ship` is who it is there, `size` how large it was
 //            and `now` how large, and turned how far, it is today. `hold`: seconds of looking at it.
 // `ships`    may also have `grow` (times its size), `burn`, `ember`, `crest` and `eye` (its great flower).
-// `suns`     ships that become stars: how far, 0 to 1.
+// `suns`     ships that become stars: how far, 0 to 1. `fire`: the second in which it catches fire (view/birth.js).
+// `strand`   the light that ties two ships together: how far it is torn, 0 to 1.
 // `flock`    others, whose names I never learn.
 // `mine`     where my own ship is, from the second in which it is in the picture.
 // `close`    when the camera is close to my own ship, and for which size of it: it stands back as my ship has grown.
@@ -79,7 +80,7 @@ export const TALES = deep({
         { at: 27.6, spread: 1, light: 2.1, open: 1 }, { at: 31, light: 3, spread: 1 }, { at: 33, light: 3.4 }, { at: 42, light: 3.4 },
       ),
     }],
-    suns: [{ who: 'pink', ship: 0, moments: [[0, 0], [29.6, 0], [31.2, 0.35], [33, 1], [42, 1]] }],
+    suns: [{ who: 'pink', ship: 0, fire: 31.2, moments: [[0, 0], [29.6, 0], [31.2, 0.35], [33, 1], [42, 1]] }],
     shield: [[26.4, 0], [27.8, 1], [42, 1]],
     /** They come from all sides, hum with it, fly on, and come back for the feast. `young`: when the first of those who slept flies up to them. */
     flock: { count: 9, size: 3.4, rgb: BLOSSOMS.others, moves: [{ at: 6.6, kind: 'gather' }, { at: 13.6, kind: 'on' }, { at: 31.4, kind: 'feast' }], young: 33.8 },
@@ -125,10 +126,11 @@ export const TALES = deep({
       ),
     }],
     suns: [
-      { who: 'blue', ship: 0, moments: [[0, 0], [9.9, 0], [12, 0.56], [14.4, 0.56], [16.8, 0], [32.6, 0], [34.8, 0.5], [38, 1], [40, 1]] },
-      { who: 'green', ship: 1, moments: [[0, 0], [32.6, 0], [34.8, 0.5], [38, 1], [40, 1]] },
+      { who: 'blue', ship: 0, fire: 34.7, moments: [[0, 0], [9.9, 0], [12, 0.56], [14.4, 0.56], [16.8, 0], [32.6, 0], [34.8, 0.5], [38, 1], [40, 1]] },
+      { who: 'green', ship: 1, fire: 34.9, moments: [[0, 0], [32.6, 0], [34.8, 0.5], [38, 1], [40, 1]] },
     ],
     gifts: [{ from: 0, to: 1, start: 21.4, end: 28.2, reach: 1 }],
+    strand: [[0, 0], [10.6, 0], [11.6, 0.35], [13.2, 1], [25.6, 1], [28, 0]],
     sparks: [{ from: 34, until: 40 }],
     names: [{ id: 'twins', of: [0, 1], from: 1, until: 6 }, { id: 'twins', of: [0, 1], from: 34.8, until: 39.6, says: 35.4 }],
     camera: [
@@ -206,12 +208,12 @@ export const TALES = deep({
     }],
     /** The small dark moon far off toward the dark, with two pale lights on it that go on glowing longer than anything. */
     /** It thinks of them: the two as it left them, in the same light and side by side as my two flowers are. */
-    glimpses: [{ of: 'moon-garden', at: 25.3, ship: 'seeds', glow: 1.25, from: 47.4, until: 50.4 }],
+    glimpses: [{ name: 'slept', of: 'moon-garden', at: 25.3, ship: 'seeds', glow: 1.25, from: 47.4, until: 50.4 }],
    
     moon: { x: 0, y: 40, z: 800, size: 92, lights: [[0, 1], [27, 0.8], [33, 0]] },
     suns: [
-      { who: 'ageOne', at: [-240, 40, 60], rgb: BLOSSOMS.ring, size: 34, ship: { size: 6, turn: 0 }, moments: [[0, 0], [9, 0], [11, 0.5], [12.4, 1], [19.4, 1], [21.4, 0]] },
-      { who: 'ageTwo', at: [230, 70, -40], rgb: BLOSSOMS.storm, size: 40, ship: { size: 7, turn: 0 }, moments: [[0, 0], [18, 0], [20, 0.5], [21.4, 1], [28.6, 1], [31.6, 0]] },
+      { who: 'ageOne', at: [-240, 40, 60], rgb: BLOSSOMS.ring, size: 34, ship: { size: 6, turn: 0 }, fire: 10.9, moments: [[0, 0], [9, 0], [11, 0.5], [12.4, 1], [19.4, 1], [21.4, 0]] },
+      { who: 'ageTwo', at: [230, 70, -40], rgb: BLOSSOMS.storm, size: 40, ship: { size: 7, turn: 0 }, fire: 19.9, moments: [[0, 0], [18, 0], [20, 0.5], [21.4, 1], [28.6, 1], [31.6, 0]] },
     ],
     motes: [[4, 0], [6, 1], [28, 1], [31, 0]], // the light it gathers
     pair: [[36, 0], [39, 0.7], [44.6, 0.7], [46, 1], [50.4, 1], [51.4, 1.6], [62, 1.4], [66, 0]], // how my two pale flowers shine
@@ -322,7 +324,8 @@ export function presentView(id, seconds, shipThen) {
   const back = mix(1, recall.nears ?? 1.12, smooth(T.recall.melt * 0.6, hold, seconds)); // then a slow step closer, or back, to see all of it
   const turn = (dx, dy, dz) => { const c = Math.cos(recall.turn); const s = Math.sin(recall.turn); return [dx * c + dz * s, dy, -dx * s + dz * c]; };
   const [ex, ey, ez] = turn((view.ex - shipThen.x) * k * back, (view.ey - shipThen.y) * k * back, (view.ez - shipThen.z) * k * back);
-  const [lx, ly, lz] = turn((view.lx - shipThen.x) * k, (view.ly - shipThen.y) * k, (view.lz - shipThen.z) * k);
+  const aim = k * Math.min(1, back); // so that it stays in the picture as it comes closer
+  const [lx, ly, lz] = turn((view.lx - shipThen.x) * aim, (view.ly - shipThen.y) * aim, (view.lz - shipThen.z) * aim);
   return { ex, ey, ez, lx, ly, lz };
 }
 

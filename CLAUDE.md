@@ -42,6 +42,7 @@ A true-to-scale 3D space explorer: the solar system, the Milky Way and the galax
 - `node tools/voyage-ship.mjs [at=star] ['3,2,1,0@150,20,2+give' ...]` — my ship in Voyage from any side at any growth: roots, leaves, shield, blossoms @ degrees around, above, ship lengths away; `+light=0.2`, `+give`, `+thrust`, `+storm`
 - `node tools/voyage-play.mjs [ring,storm,moon | nursery,twins,slow | star | chapters]` — real browser: Voyage's menu, saving and leaving; a whole chapter played with real keys; or the choice of chapters and Memories (about a minute each)
 - `node tools/voyage-sound.mjs [file.wav] [at=ring] [order=ring,storm,moon] [from=0] [to=600] [only=music|effects]` — records Voyage while it plays itself, and says how loud each kind of moment is (whole chapter 80 s; give a stretch to be quicker)
+- `node tools/voyage-tale.mjs <scene> [quality=high] [grown=4] <second | from..to/step ...>` — a scene of Voyage as the player sees it, with its names, each and on one sheet; below 0 is the remembering: `stay-ship -8..75/3`. `cast 'stayed@30,15,2+light=0.1,bow=0.5'` shows a returning ship up close, in any pose (`OUT=folder`)
 - `node tools/shots.mjs [body ...]` — screenshots into `screenshots/` (not committed)
 
 The browser tools need Playwright: if it is installed globally, `export NODE_PATH=$(npm root -g)`.
