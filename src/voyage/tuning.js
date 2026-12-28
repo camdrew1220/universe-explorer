@@ -148,6 +148,29 @@ export const TUNING = {
     strikePush: 34,
   },
 
+  /** The race through the storm (rules/race.js). Lists are by run. Distances off the middle of the canyon are shares of its half width. */
+  race: {
+    mouth: [70, 150], // meters into the canyon where a run begins
+    head: [140, 125, 112], // how far behind me the storm starts,
+    speed: [0.84, 0.91, 0.96], // how fast it is, as a share of my own top speed there,
+    leash: [225, 195, 170], // and the farthest that it ever falls behind
+    catches: 12, // meters before it reaches me that it has me
+    eases: 0.07, least: 0.7, // slower by this share each time it has caught me, and the least of its speed that stays
+    skims: [0.52, 1.12], // so near the wall the air carries me
+    carries: 0.32, // times faster then
+    gathers: 0.45, fades: 1.5, // seconds until it does, and until it no longer does
+    inCloud: [1.05, 1.5], // from where the cloud slows me to where it slows me most
+    slow: 0.45, drags: 0.3, pushes: 34, // what is left of my top speed there, how quickly the rest goes, and how hard it holds me to the open way
+    counts: 1.35, // farther out than this I get no farther along
+    high: 135, deep: 80, // half its height: up to where it is open over the way, and below it
+    leaves: 400, // meters over the ground where I am out of the storm
+    arrives: 104, // so near the next arch I am safe
+    shows: 235, // lightning strikes in the wall of a bend when I am so many meters before it
+    looks: 0.95, // seconds that the automatic player looks ahead
+    drain: 0.35, wind: 0.3, spare: 20, // share of the storm's drain and of its gusts there, and the light that a run never takes
+    takes: 0.75, wakes: 0.35, // seconds that being caught lasts, and until I fly on
+  },
+
   moon: { drain: 1.45, lampSaves: 0.75 },
 
   star: {

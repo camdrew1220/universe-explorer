@@ -16,8 +16,9 @@ import { sizeOf } from './growth.js';
 import { fly } from './flight.js';
 import { CENTERS, FACES, GROWS, HUSK, ICE, MOON, MOTES, PLACES, REACH, SOLID, SPIRES, STAR, STARTS, THINGS } from './map.js';
 import { clamp, facing, mix, nearestOn, pitchOf, smooth, toward, turnTo, yawOf } from './math.js';
-import { flowersOf, goalOf, isOver, nextStep } from './path.js';
+import { flowersOf, goalOf, isOver, nextStep, tallyOf } from './path.js';
 import { AWAKE } from './waking.js';
+import { freshRace, isRacing, moveRace, startOf } from './race.js';
 import { stormAt, windAt } from './weather.js';
 
 const SEEDS = ['moon-seed-1', 'moon-seed-2'];
@@ -40,12 +41,14 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
       if (entry.kind === 'star') setPhase('blaze');
     },
     again: (_, entry) => remember(entry),
-    waitsFor: (_, entry) => (entry.id === 'ring-lost' && flowersOf(state).missing > 0 ? flowersOf(state).asleep : entry.kind === 'seed' && !thing('moon-garden').awake ? ['moon-garden'] : null),
+    // Of the canyon and the glass nothing more must be shown than what they show themselves.
+    isBusy: () => isRacing(state) || state.race.caught !== null,
+    waitsFor: (_, entry) => (entry.place === 'storm' && startOf(state, entry.id) ? [startOf(state, entry.id)] : entry.id === 'ring-lost' && flowersOf(state).missing > 0 ? flowersOf(state).asleep : entry.kind === 'seed' && !thing('moon-garden').awake ? ['moon-garden'] : null),
     passOn: (_, from, to) => passOn(from, to),
     drain(_, base, lamps) {
       const { weather } = state;
       let drain = base;
-      drain += weather.storm * T.storm.drain * (1 - T.shield.storm[state.grown.shield]);
+      drain += weather.storm * T.storm.drain * (1 - T.shield.storm[state.grown.shield]) * (isRacing(state) ? T.race.drain : 1);
       drain += weather.dark * T.moon.drain * (1 - T.moon.lampSaves * lamps);
       drain += weather.heat * T.star.drain * (1 - T.shield.heat[state.grown.shield]);
       return drain;
@@ -59,6 +62,7 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     crack: 0,
     strike: null, // { position, seconds, struck }
     nextStrike: 2,
+    race: freshRace(), // through the storm: race.js
   });
   Object.assign(ship.position, HUSK.center);
 
@@ -85,6 +89,7 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     thing(from).given = 0;
     state.give.spent = true;
     emit('passed', { from, to });
+    if (from.startsWith('storm-')) { takeBack('through'); lesson('through'); return; }
     if (from !== 'ring-lost') return;
     if (state.seen.lessons.flowers === 'learned') delete state.seen.lessons.flowers;
     lesson('flowers');
@@ -105,7 +110,7 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     g.nameArea(state.inPlace, nearest);
     weather.storm = stormAt(p, THINGS.filter(({ id }) => id.startsWith('storm-') && (id === 'storm-lost' || thing(id).awake || BY_ID.get(id).kind === 'shelter')))
       * (state.done.storm ? T.storm.after : 1);
-    weather.wind = windAt(p, state.time, weather.storm);
+    weather.wind = windAt(p, state.time, weather.storm * (isRacing(state) ? T.race.wind : 1));
     weather.dark = 1 - smooth(MOON.dark * 0.82, MOON.dark, distance(p, MOON.center));
     const toStar = distance(p, STAR.center);
     weather.heat = (1 - smooth(STAR.heat * 0.86, STAR.heat, toStar)) * (thing('star').awake ? 0 : 1);
@@ -115,7 +120,7 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
       weather.wind = addScaled(weather.wind, normalize(sub(p, STAR.center)), push * T.star.windOut);
     } else if (toStar < STAR.reach && state.phase === 'fly') line('star');
     if (state.echo || state.growing) { weather.wind = vec(); state.strike = null; } // nothing may disturb these
-    else if (weather.storm > 0.4) strike(dt);
+    else if (weather.storm > 0.4 && !isRacing(state)) strike(dt);
     else if (state.strike) state.strike = null;
   }
 
@@ -201,8 +206,10 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     feelWeather(dt);
     const resting = g.rest(dt, input);
     const held = g.isHeld();
+    const carry = moveRace(g, dt);
+    if (state.race.caught !== null) { g.moveGleam(dt); return; } // the storm has me for a moment
     fly(state, held ? { ...input, thrust: false, brake: true, ...watch() } : input, dt, {
-      resting, wind: state.weather.wind,
+      resting, wind: state.weather.wind, carry,
     });
     if (ship.thrust > 0.5 && state.time > 1) learned('fly');
     if (Math.abs(ship.yawRate) + Math.abs(ship.pitchRate) > 0.5) state.turned = (state.turned ?? 0) + dt;
@@ -214,6 +221,7 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     g.gatherMotes(dt);
     bump();
     live(dt, input);
+    if (isRacing(state)) state.light = Math.max(state.light, T.race.spare); // here only the storm can end a run
     g.useLight(dt);
     g.feelFull(dt);
     g.moveGleam(dt);
@@ -329,6 +337,7 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
   // Loading --------------------------------------------------------------------
   if (save) {
     g.restore(save);
+    state.race.through = [...save.through ?? []];
     // A chapter left in the middle of an echo or of the seeds going still picks up after it.
     for (const { id, place, kind } of THINGS) {
       if (thing(id).awake && kind === 'lost') state.done[place] ||= true;
@@ -355,7 +364,7 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
       state.grown.leaves = 1;
       Object.assign(state.seen.lines, { growth: true, garden: true });
       Object.assign(state.seen.lessons, { burst: 'learned' });
-      thing('husk-shelter').awake = thing('storm-1').awake = thing('storm-3').awake = true;
+      for (const id of ['husk-shelter', 'storm-1', 'storm-2', 'storm-4', 'storm-3']) thing(id).awake = true;
       settle('storm-3');
       ship.position = addScaled(STAR.center, normalize(sub(BY_ID.get('star-shelter').position, STAR.center)), STAR.reach + 160);
       ship.yaw = 0;
@@ -385,10 +394,12 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     size: g.size,
     nextStep: (place) => nextStep(state, place),
     isOver: () => isOver(state),
+    tally: () => tallyOf(state),
     step: inSteps(once),
     /** Everything worth keeping, as plain data. */
     save() {
       const kept = g.keep();
+      kept.through = [...state.race.through];
       kept.hatched = state.phase !== 'husk';
       kept.ended = state.phase === 'end';
       return kept;

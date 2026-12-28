@@ -3,8 +3,9 @@
 
 import { distance, dot, normalize, sub } from '../../core/vec3.js';
 import { TUNING as T } from '../tuning.js';
-import { PLACES, REACH, CENTERS, THINGS } from './map.js';
+import { PLACES, REACH, CENTERS, RUNS, THINGS } from './map.js';
 import { facing } from './math.js';
+import { isRacing, nextRun, startOf, wayOn } from './race.js';
 
 const BY_ID = new Map(THINGS.map((thing) => [thing.id, thing]));
 
@@ -20,8 +21,6 @@ export function flowersOf(state) {
 export function nextStep(state, place) {
   const awake = (id) => state.things[id].awake;
   const first = (...ids) => ids.find((id) => !awake(id));
-  // Beside a lost ship nothing else matters.
-  const beside = (lost) => !awake(lost) && distance(state.ship.position, BY_ID.get(lost).position) < T.echo.calls;
   let id = null;
   if (place === 'husk') id = first('husk-shelter') ?? null;
   else if (place === 'star') id = state.phase === 'fly' ? first('star-shelter') ?? 'star' : null;
@@ -30,7 +29,15 @@ export function nextStep(state, place) {
     const { missing, asleep } = flowersOf(state);
     const near = (list) => list.slice().sort((a, b) => distance(state.ship.position, BY_ID.get(a).position) - distance(state.ship.position, BY_ID.get(b).position))[0];
     id = missing === 0 ? 'ring-lost' : first('ring-shelter') && !inRings(state) ? 'ring-shelter' : near(asleep);
-  } else if (place === 'storm') id = beside('storm-lost') ? 'storm-lost' : first('storm-1', 'storm-2', 'storm-3') ?? 'storm-lost';
+  } else if (place === 'storm') {
+    id = first('storm-1', ...RUNS.map(({ to }) => to)) ?? 'storm-lost';
+    if (awake('storm-3')) id = 'storm-lost';
+    const from = isRacing(state) ? RUNS[state.race.run].from : startOf(state, id);
+    if (from && awake(from)) { // through the canyon, or back to where it begins
+      const by = wayOn(state);
+      return by ? { ...BY_ID.get(id), by } : BY_ID.get(from);
+    }
+  }
   else if (place === 'moon') id = first('moon-shelter', 'moon-garden', 'moon-seed-1', 'moon-seed-2') ?? null;
   return id && BY_ID.get(id);
 }
@@ -38,8 +45,19 @@ export function nextStep(state, place) {
 /** Once among the ice, the blossoms matter more than the shelter at its edge. */
 const inRings = (state) => FLOWERS.some((id) => state.things[id].awake || distance(state.ship.position, BY_ID.get(id).position) < 260);
 
+/** How far I am with what there is to do here, `{ done, of }`, or null. */
+export function tallyOf(state) {
+  if (state.phase !== 'fly' || state.echo || state.growing) return null;
+  if (state.inPlace === 'storm' && state.things['storm-1'].awake && nextRun(state) !== null) return { done: nextRun(state), of: RUNS.length };
+  return null;
+}
+
 /** Where the gleam leads now: on in this place if there is more, or else to the place the ship is facing. */
 export function goalOf(state, allDone) {
+  const goal = whereTo(state, allDone);
+  return goal?.by ? { ...goal, position: goal.by } : goal;
+}
+function whereTo(state, allDone) {
   if (state.phase === 'husk') return BY_ID.get('star');
   const { ship } = state;
   if (!state.things['husk-shelter'].awake && !PLACES.some((place) => state.done[place])
