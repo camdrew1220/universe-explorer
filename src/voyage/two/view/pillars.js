@@ -35,9 +35,13 @@ const SHAPE = `${BLOCK}
       deep = max(deep, d) + 9.0 * exp(-abs(deep - d) / 18.0) * step(-300.0, deep);
     }
     // The sea of cloud they stand in, heaped up around them.
-    float sea = -(q.y + 430.0) + 330.0 * (broad.g - 0.5) + 150.0 * (mid.g - 0.5);
+    // It is a bank of its own, that thins out in all directions and comes apart in tatters at its rim and below.
+    float out_ = length(q.xz) + 420.0 * (broad.b - 0.42) + 170.0 * (mid.b - 0.42), rim = smoothstep(560.0, 1230.0, out_);
+    float sea = -(q.y + 430.0) + 330.0 * (broad.g - 0.5) + 150.0 * (mid.g - 0.5) - 120.0 * rim;
     float heap = max(0.0, 60.0 + 0.5 * deep);
-    return max(deep, sea + min(heap, 90.0));
+    float below = q.y + 640.0 - 190.0 * rim + 260.0 * (broad.r - 0.45) + 210.0 * (mid.r - 0.45) - 60.0 * grooves;
+    sea = min(sea + min(heap, 90.0), below) - 160.0 * smoothstep(0.7, 1.0, rim);
+    return max(deep - 260.0 * smoothstep(-520.0, -640.0, q.y + 120.0 * (mid.g - 0.5)), sea);
   }`;
 
 const WALK = `${BLOCK}
@@ -52,14 +56,16 @@ const WALK = `${BLOCK}
     if (until <= from || uShown < 0.004) return vec4(0.0);
     float t = from + uneven * 12.0, left = 1.0, wobble = 0.86 + 0.28 * uneven, seen = 0.0;
     vec3 sum = vec3(0.0);
+    // From outside its shade is that of the night around it, and more of the star's light hangs between the pillars.
+    float off = smoothstep(1250.0, 2300.0, length(eye - uCenter));
+    vec3 shade = mix(vec3(0.010, 0.085, 0.110), vec3(0.040, 0.026, 0.075), off);
     for (int i = 0; i < 112; i++) {
       if (i >= uSteps || t > until || left < 0.012) break;
       vec3 p = eye + way * t, cell = cellOf(p);
       float deep = (textureLod(uShape, cell, 0.0).r * 2.0 - 1.0) * DEEP;
       vec4 lit = textureLod(uLight, cell, 0.0);
       vec3 toStar = uStar - p; float away = length(toStar); toStar /= away;
-      vec3 rim = min(cell, 1.0 - cell) * HALF * 2.0;
-      float inside = smoothstep(0.0, 260.0, min(rim.x, rim.z)) * smoothstep(0.0, 60.0, rim.y); // the block itself never shows
+      float inside = smoothstep(1300.0, 1040.0, length(p.xz - uCenter.xz)) * smoothstep(0.0, 90.0, min(cell.y, 1.0 - cell.y) * HALF.y * 2.0); // the block itself never shows
       deep -= (1.0 - inside) * 260.0;
       float strong = 90000.0 / (away * away + 52000.0);
       float mist = 0.00011 * inside * (0.35 + 1.3 * lit.b);
@@ -67,7 +73,7 @@ const WALK = `${BLOCK}
         // Open air: long steps, and thin haze that shows where the light falls and where the shadows of the pillars stand.
         float stride = clamp(-deep * 0.7 - 12.0, 13.0, 74.0) * wobble;
         float k = 1.0 - exp(-mist * stride);
-        sum += left * k * (uStarRgb * lit.r * strong * (0.22 + 1.9 * pow(max(0.0, dot(way, toStar)), 9.0)) * 1.3 * vec3(1.0, 0.8, 0.72) + vec3(0.012, 0.040, 0.055));
+        sum += left * k * (uStarRgb * lit.r * strong * (0.22 + 1.9 * pow(max(0.0, dot(way, toStar)), 9.0)) * (1.3 + 3.2 * off) * vec3(1.0, 0.8, 0.72) + vec3(0.012, 0.040, 0.055) * (1.0 - 0.7 * off));
         left *= 1.0 - k;
         t += stride;
         continue;
@@ -92,7 +98,7 @@ const WALK = `${BLOCK}
         float light = open * strong, hot = smoothstep(0.10, 0.55, light);
         // Night blue in the shade, rose and ocher where light falls, and white gold where it eats the dust away.
         vec3 c = vec3(0.0020, 0.0070, 0.0110) * (0.2 + 1.5 * lit.b);
-        c += vec3(0.010, 0.085, 0.110) * lit.b * lit.b * (0.25 + 0.75 * skin) * (0.16 + 0.5 * thread) * (0.5 + mid.r); // the cold glow of the sky
+        c += shade * lit.b * lit.b * (0.25 + 0.75 * skin) * (0.16 + 0.5 * thread) * (0.5 + mid.r); // the cold glow of the sky
         vec3 star = mix(uStarRgb, vec3(dot(uStarRgb, vec3(0.45))), 0.55);
         vec3 dust = mix(vec3(0.34, 0.07, 0.17), vec3(0.72, 0.30, 0.13), smoothstep(0.38, 0.62, textureLod(uNoise, p * 0.0019 + 0.6, 0.0).b));
         c += star * light * dust * (0.18 + 0.85 * thread);
