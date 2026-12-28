@@ -5,14 +5,16 @@
 //            camera; then that picture melts into what stands in front of me, seen from the same side and
 //            as large; and only then the new story begins. `ship` is who it is there, `size` how large it was
 //            and `now` how large, and turned how far, it is today. `hold`: seconds of looking at it.
-// `ships`    may also have `grow` (times its size), `burn`, `ember`, `crest` and `eye` (its great flower).
+// `ships`    may also have `grow` (times its size), `burn`, `ember`, `crest`, `bow` (how far the crest bends down, in radians) and `eye` (its great flower).
 // `suns`     ships that become stars: how far, 0 to 1. `fire`: the second in which it catches fire (view/birth.js).
 // `strand`   the light that ties two ships together: how far it is torn, 0 to 1.
+// `past`     it lies far back, and the sky is still full of stars: how many have `gone` out, 0 to 1, how bright they are, and how fast it `turns`.
 // `flock`    others, whose names I never learn.
 // `mine`     where my own ship is, from the second in which it is in the picture.
 // `close`    when the camera is close to my own ship, and for which size of it: it stands back as my ship has grown.
 // `real`     how much is left of the things that stand there today, such as the star itself: `[[second, 0 to 1]]`.
 //
+// `ties`     when a thread of light ties all of them together, at the center.
 // `glimpses` a moment of an earlier scene within this one, from which second of it, and how brightly the two seeds `glow` there.
 //
 // Seconds below 0 belong to the remembering. Every scene has one choice, shows what else the ship could
@@ -130,6 +132,7 @@ export const TALES = deep({
       { who: 'green', ship: 1, fire: 34.9, moments: [[0, 0], [32.6, 0], [34.8, 0.5], [38, 1], [40, 1]] },
     ],
     gifts: [{ from: 0, to: 1, start: 21.4, end: 28.2, reach: 1 }],
+    past: { gone: [[0, 0.3], [28, 0.42], [40, 1]], power: [[0, 0.85], [33, 0.85], [36, 0.2], [40, 0]], turns: 0.004 },
     strand: [[0, 0], [10.6, 0], [11.6, 0.35], [13.2, 1], [25.6, 1], [28, 0]],
     sparks: [{ from: 34, until: 40 }],
     names: [{ id: 'twins', of: [0, 1], from: 1, until: 6 }, { id: 'twins', of: [0, 1], from: 34.8, until: 39.6, says: 35.4 }],
@@ -194,16 +197,16 @@ export const TALES = deep({
     ships: [{
       size: 26, color: 'moon', seed: 77, hull: 0.1, crest: true,
       moments: moments(
-        { at: 0, x: 26, y: 88, z: 668, turn: 180, light: 1.2, spread: 0.1, grow: 0.16, crest: 1.6 },
+        { at: 0, x: 26, y: 88, z: 668, turn: 180, light: 1.2, spread: 0.1, grow: 0.16, crest: 1.6, bow: 0 },
         { at: 2.2, x: 24, y: 86, z: 630, turn: 180 }, { at: 3.6, x: 22, y: 86, z: 612, turn: 350 }, { at: 4.8, x: 22, y: 86, z: 606, turn: 360, grow: 0.16 }, // it looks back at them
         { at: 5.1, x: 8, y: 44, z: 330, turn: 190, grow: 0.28 }, { at: 9.4, x: 0, y: 30, z: 190, turn: 180, grow: 0.3 }, { at: 11, turn: 180, spread: 0.7, light: 1.7 }, // others become stars, and so could it
         { at: 13.2, light: 2.5, spread: 1 }, { at: 14.4, light: 2.3, spread: 0.7 }, { at: 16, turn: 360, light: 1.2, spread: 0.12 }, // it turns to the moon instead
         { at: 18.4, x: 0, y: 20, z: 120, turn: 360, grow: 0.5 }, { at: 20, turn: 250, spread: 0.7, light: 1.8 }, { at: 21.8, light: 2.7, spread: 1 }, { at: 23.6, turn: 360, light: 1.2, spread: 0.12 },
         { at: 25, grow: 0.78, x: 0, y: 8, z: 0 }, { at: 27.6, x: 0, y: 16, z: 66, light: 1.1, crest: 1.2 }, { at: 29.4, x: 0, y: 4, z: 74, light: 0.5, lit: 0.3, open: 0.4, lean: -8, crest: 0.8 }, // it sets out, and cannot
         { at: 32, x: 0, y: 0, z: 0, light: 0.16, lit: 0, open: 0.1, lean: 0, spread: 0.6, grow: 1, crest: 0.35 }, { at: 34.4, light: 0.1, spread: 0.7, crest: 0.22 }, { at: 34.41, turn: 318, lean: -7 }, // today it has turned away
-        { at: 40.4, turn: 318, lean: -7, light: 0.1, crest: 0.22 }, { at: 41.4, crest: 0.9 }, { at: 44.4, turn: 360, lean: 0, light: 0.3, crest: 1.3 }, // it turns to me
-        { at: 54.2, x: 0, y: 0, z: 0, lean: 0, light: 0.3, lit: 0.04, open: 0.14, crest: 1.3 }, { at: 58, x: 0, y: -4, z: 46, lean: -9, light: 1.5, lit: 1, open: 1, crest: 2 }, // it leans toward them, and flowers
-        { at: 61.6, x: 0, y: -4, z: 46, lean: -9, light: 1.5 }, { at: 66, x: 0, y: 0, z: 14, lean: 0 }, { at: 68.4, light: 0.35, lit: 0.12, open: 0.6 }, { at: 70.4, x: 0, y: 0, z: 0, light: 0.03, lit: 0, crest: 0.8 }, { at: 73.6, light: 0, crest: 0 }, { at: 75, light: 0, crest: 0 },
+        { at: 40.4, turn: 318, lean: -7, light: 0.1, crest: 0.22 }, { at: 41.4, crest: 0.9 }, { at: 42.6, crest: 2.1 }, { at: 44.4, turn: 360, lean: 0, light: 0.3, crest: 1.3 }, // it turns to me
+        { at: 54.2, x: 0, y: 0, z: 0, lean: 0, light: 0.3, lit: 0.04, open: 0.14, crest: 1.3 }, { at: 58, x: 0, y: -4, z: 46, lean: -9, light: 1.5, lit: 1, open: 1, crest: 2, bow: 0.8 }, // it leans toward them, and flowers
+        { at: 61.6, x: 0, y: -4, z: 46, lean: -9, light: 1.5 }, { at: 66, x: 0, y: 0, z: 14, lean: 0, bow: 0.45 }, { at: 68.4, light: 0.35, lit: 0.12, open: 0.6 }, { at: 70.4, x: 0, y: 0, z: 0, light: 0.03, lit: 0, crest: 0.8 }, { at: 73.6, light: 0, crest: 0, bow: 0.3 }, { at: 75, light: 0, crest: 0 },
       ),
     }],
     /** The small dark moon far off toward the dark, with two pale lights on it that go on glowing longer than anything. */
@@ -215,6 +218,7 @@ export const TALES = deep({
       { who: 'ageOne', at: [-240, 40, 60], rgb: BLOSSOMS.ring, size: 34, ship: { size: 6, turn: 0 }, fire: 10.9, moments: [[0, 0], [9, 0], [11, 0.5], [12.4, 1], [19.4, 1], [21.4, 0]] },
       { who: 'ageTwo', at: [230, 70, -40], rgb: BLOSSOMS.storm, size: 40, ship: { size: 7, turn: 0 }, fire: 19.9, moments: [[0, 0], [18, 0], [20, 0.5], [21.4, 1], [28.6, 1], [31.6, 0]] },
     ],
+    past: { gone: [[0, 0], [9, 0.1], [24.6, 0.45], [33.6, 1]], power: [[0, 1], [40, 1]], turns: 0.02 },
     motes: [[4, 0], [6, 1], [28, 1], [31, 0]], // the light it gathers
     pair: [[36, 0], [39, 0.7], [44.6, 0.7], [46, 1], [50.4, 1], [51.4, 1.6], [62, 1.4], [66, 0]], // how my two pale flowers shine
     close: { spans: [[44.62, 47.4], [50.4, 53.4]], size: 1.16 },
@@ -231,7 +235,7 @@ export const TALES = deep({
       shot(40.4, [92, 44, 172], [4, 30, 26], true), shot(44.6, [62, 40, 178], [0, 27, 36]), // it sees them, and turns
       shot(44.62, [1.4, 31, 203.4], [0, 24.4, 213.6], true), shot(47.4, [0.4, 29.7, 207], [0, 25, 213.2]), // two flowers, side by side
       shot(50.4, [0.4, 29.7, 207], [0, 25, 213.2], true), shot(53.4, [-0.4, 29.2, 207.9], [0, 25.1, 213.1]), // and again, once we know whose light it is
-      shot(53.6, [150, 46, 226], [0, 22, 120], true), shot(61.4, [138, 44, 236], [0, 22, 130]), // it leans down to them, and its own flowers open
+      shot(53.6, [150, 54, 226], [0, 34, 116], true), shot(61.4, [136, 50, 240], [0, 30, 130]), // it leans down to them, and its own flowers open
       shot(61.6, [150, 78, 250], [0, 16, 110], true), shot(70.2, [170, 84, 262], [0, 14, 100]), shot(75, [196, 88, 280], [0, 10, 80]),
     ],
     cues: [
@@ -250,6 +254,8 @@ export const TALES = deep({
     /** The empty place, and how much of my light has gone into it. */
     ring: [[0, 0.7], [3.4, 0.7], [5, 0.22], [RING, 0.22], [RING + 1.6, 1], [74, 1]],
     pours: { track: [[62, 0], [66.8, 0.86], [68, 0.86], [71.4, 0]], start: 61.6, end: 69 },
+    /** When the thread of light runs from both ends to the free place. */
+    ties: [ALL + 9, RING + 0.4],
     glimpses: COMING.map(({ name, at, glimpse: [of, from, ship] }) => ({ name, of, at: from, ship, from: at + RISES, until: at + RISES + GLIMPSE })),
     /** How far they turn back to look at me, 0 to 1. */
     looks: [[0, 0], [58.8, 0], [61, 0.86], [69.4, 0.86], [72.4, 0]],
@@ -257,9 +263,9 @@ export const TALES = deep({
     camera: [
       shot(0, [70, 176, -400], [12, -6, -50]), shot(3.5, [48, 150, -370], [12, -4, -50]), // my light goes into the empty place
       ...arrivals,
-      shot(ALL, [30, 210, -630], [0, 0, -30], true), shot(ALL + 3.9, [20, 176, -560], [0, 0, -30]), // all of them look at me
+      shot(ALL, [20, 350, -620], [2, -20, -30], true), shot(ALL + 3.9, [14, 296, -560], [2, -16, -30]), // all of them look at me
       shot(ALL + 4, [-150, 34, -200], [-250, 6, -30], true), shot(ALL + 7.8, [-60, 34, -214], [-120, 4, -10]), // and turn, one by one
-      shot(ALL + 7.9, [40, 58, 470], [0, 0, -30], true), shot(RING, [26, 48, 420], [4, 2, -40]), // seen from the dark; I am behind them, where a place is free
+      shot(ALL + 7.9, [40, 176, 470], [2, -16, -40], true), shot(RING, [22, 126, 390], [8, -8, -40]), // seen from the dark; I am behind them, where a place is free
       shot(RING + 0.1, [40, 170, -390], [12, -4, -40], true), shot(61.8, [28, 146, -360], [12, -4, -40]), // the free place, and all who look at me
       shot(61.9, [84, 70, 190], [12, 0, -70], true), shot(67.4, [58, 52, 130], [12, 0, -56]), // my light pours out
       shot(67.5, [30, 130, -320], [12, -4, -40], true), shot(74, [22, 120, -330], [12, 4, -40]),

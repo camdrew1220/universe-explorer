@@ -11,6 +11,7 @@ import { at, CENTER, FACES, PORT, SLOW, THINGS, twinAt } from '../map.js';
 import { isSung } from '../song.js';
 import { curtainAt } from '../tales.js';
 import { createCast } from './cast.js';
+import { createKin } from './kin.js';
 import { createHeavens } from './heavens.js';
 import { createPlaces } from './places.js';
 import { createTales } from './tales.js';
@@ -47,6 +48,8 @@ export function createChapterView() {
   const tales = createTales(cast);
   group.add(places.group, things.group, tales.group);
   const { stage } = tales;
+  let kin = null;
+  let settled = true; // it did not grow just now: it was as large already
   const source = { way: new THREE.Vector3(), rgb: [1, 1, 1], power: 0 };
   const from = new THREE.Vector3();
   let crowned = 0; // how much of the crown is out, as it is drawn
@@ -88,6 +91,10 @@ export function createChapterView() {
     recalledName: tales.recalledName,
     showing: tales.showing,
     remembered: tales.remembered,
+    /** The last stage of growth, on my own ship. Before the shaders are made. */
+    dress(shipView) { kin = createKin(shipView.look); shipView.body.add(kin.group); tales.wear(kin); },
+    /** My ship has this size at once. */
+    settle() { settled = true; },
     /** The far galaxy: whole and bright as I come, and dimmer when I leave. */
     galaxy(state) {
       const { phase, since } = state;
@@ -102,6 +109,9 @@ export function createChapterView() {
     },
     update({ state, dt, camera, shipView, reducedMotion }) {
       const { echo } = state;
+      const whole = shipView.shown.size > (T.grownSize.open[3] + T.grownSize.whole) / 2;
+      kin?.update({ grown: whole, at: whole && settled ? 3 : undefined, light: shipView.shown.light, rush: state.ship.thrust, dt, comes: stage.comes ?? undefined });
+      settled = false;
       tales.update({ state, dt, camera, shipView, reducedMotion, curtain: echo ? curtainAt(echo.id, echo.seconds) : 0 });
       welcome(state, dt, reducedMotion);
       if (state.phase === 'leaving' || state.phase === 'end') lookBack(state, dt, shipView.shown.size);
