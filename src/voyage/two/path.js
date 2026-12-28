@@ -9,8 +9,8 @@ import { isMyTurn, isSung, nextNote, STAND } from './song.js';
 import { holdsMe, isPrepared, nearestOf, ROOTS, runAt, SEEDS, wayIn, wayOut } from './play.js';
 
 const BY_ID = new Map(THINGS.map((thing) => [thing.id, thing]));
-/** Out of the galaxy: the way I came, and past it. */
-export const AWAY = Object.freeze({ id: 'away', kind: 'away', position: addScaled(CENTER.center, vec(0, 0.05, 1), 2600) });
+/** Out of the galaxy, past them: away from everything I came through. */
+export const AWAY = Object.freeze({ id: 'away', kind: 'away', position: addScaled(CENTER.center, vec(0, 0.05, -1), 2600) });
 
 const REST = BY_ID.get('twins-memory').position;
 /** Where the two lights are. `u` from 0 to 1 is the way in, over the stars and down between them; from 1 to 2 their figure of eight. */

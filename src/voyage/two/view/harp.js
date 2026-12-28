@@ -1,13 +1,14 @@
 // The Center: a harp of light. Long threads hang through the whole sky, a sheaf of them behind each of the
-// eight places and behind my own, and when a note sounds its threads swing and shine. Behind them glows the
-// golden heart of the galaxy, countless old stars and the dark dust between them. Nothing at all on the other side.
+// eight places and behind my own, and when a note sounds its threads swing and shine. They rise out of the
+// golden heart of the galaxy, which lies below like a sea: countless old stars, and dark dust that curls into
+// their light. Its far shore is not far behind the threads. There the galaxy ends, and nothing shines at all.
 
 import * as THREE from 'three';
 import { BLOSSOMS } from '../../story.js';
 import { createRandom, toward } from '../../rules/math.js';
 import { lightOf, SHARED } from '../../view/materials.js';
 import { GRAIN } from '../../view/places/grain.js';
-import { CENTER, GAP, THINGS } from '../map.js';
+import { CENTER, standsAt, THINGS } from '../map.js';
 import { ORDER, shineOf } from '../song.js';
 import { colorOf } from './colors.js';
 
@@ -16,13 +17,14 @@ const BEHIND = 820; // meters from the places back to them
 const WIDER = 2.2; // so that each sheaf stands behind its place, seen from where one listens
 const HIGH = 1500;
 const STARS = 11000;
+const SEA = Object.freeze({ deep: -620, middle: 240, wide: 4300, long: 1450 }); // how far below, how far toward where I come from, and half its size
 
 export function createHarp() {
   const group = new THREE.Group();
   group.position.set(CENTER.center.x, CENTER.center.y, CENTER.center.z);
   const random = createRandom(77);
   const bell = () => (random() + random() + random() + random() - 2) * 0.87; // most in the middle
-  const sheaves = [...ORDER.map((id) => { const thing = THINGS.find((one) => one.id === id); return { id, x: thing.position.x - CENTER.center.x, rgb: lightOf(colorOf(thing)) }; }), { id: 'mine', x: GAP, rgb: lightOf(BLOSSOMS.mine) }];
+  const sheaves = [...ORDER.map((id) => { const thing = THINGS.find((one) => one.id === id); return { id, x: thing.position.x - CENTER.center.x, rgb: lightOf(colorOf(thing)) }; }), { id: 'mine', x: standsAt(null).x - CENTER.center.x, rgb: lightOf(BLOSSOMS.mine) }];
   const shared = { uTime: SHARED.uTime, uNoise: SHARED.uNoise, uPixels: SHARED.uPixels, uShown: { value: 1 } };
   const uShine = { value: sheaves.map(() => 0) };
 
@@ -79,28 +81,28 @@ export function createHarp() {
   threads.frustumCulled = false;
   threads.renderOrder = 1;
 
-  // The heart of the galaxy: a glow with lanes of dust before it, and stars.
-  const glow = new THREE.Mesh(new THREE.PlaneGeometry(11000, 6400), new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: shared,
-    vertexShader: 'varying vec2 vAt; void main() { vAt = position.xy / 1000.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `${GRAIN} varying vec2 vAt; uniform float uShown, uTime;
+  // The heart of the galaxy: a glow with lanes of dust in it, and stars.
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(SEA.wide * 2, SEA.long * 2, 24, 12).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: shared,
+    vertexShader: 'varying vec2 vAt; varying float vFar; void main() { vAt = position.xz / 1000.0; vec4 p = modelViewMatrix * vec4(position, 1.0); vFar = length(p.xyz); gl_Position = projectionMatrix * p; }',
+    fragmentShader: `${GRAIN} varying vec2 vAt; varying float vFar; uniform float uShown, uTime;
       void main() {
-        vec2 p = vAt; float r = length(p * vec2(1.0, 1.9)), edge = smoothstep(5.2, 2.0, length(p * vec2(1.0, 1.75)));
-        vec4 broad = grain(vec3(p * vec2(0.11, 0.22), 0.3 + uTime * 0.0006));
-        vec4 mid = grain(vec3(p * vec2(0.30, 0.62) + broad.rg * 0.35, 0.6)), fine = grain(TURN_A * vec3(p * vec2(0.9, 1.5) + mid.rg * 0.25, 0.1));
-        float light = 0.95 * exp(-r * 1.55) + 0.30 * exp(-r * 0.55) + 0.22 * exp(-abs(p.y) * 2.6) * exp(-abs(p.x) * 0.35);
-        // Lanes of dust along the middle, torn upward into long wisps.
-        float band = exp(-pow((p.y + 0.10 + 0.55 * (broad.g - 0.47)) / (0.20 + 0.10 * abs(p.x)), 2.0));
-        vec4 thin = grain(TURN_B * vec3(p * vec2(2.3, 3.4) + fine.rg * 0.2, 0.7));
-        float dust = smoothstep(0.22, 1.05, band * (0.40 + 0.75 * broad.b) + 0.40 * (mid.b - 0.4) + 0.42 * (fine.b - 0.4) + 0.26 * (thin.b - 0.4));
-        dust = dust * smoothstep(3.6, 0.7, r) * 0.9;
+        vec2 p = vAt; float edge = smoothstep(1.0, 0.3, length(p / vec2(${(SEA.wide / 1000).toFixed(2)}, ${(SEA.long / 1000).toFixed(2)})));
+        edge *= smoothstep(30.0, 420.0, vFar); // nobody meets a surface: close by there are only stars
+        vec4 broad = grain(vec3(p * vec2(0.16, 0.24), 0.3 + uTime * 0.0006));
+        vec2 q = p + (broad.rg - 0.47) * 0.9; float r = length(q * vec2(1.0, 1.9));
+        vec4 mid = grain(vec3(q * vec2(0.42, 0.62) + broad.rg * 0.35, 0.6)), fine = grain(TURN_A * vec3(q * vec2(1.3, 1.7) + mid.rg * 0.25, 0.1)), thin = grain(TURN_B * vec3(q * vec2(3.3, 3.9) + fine.rg * 0.2, 0.7));
+        float light = 1.05 * exp(-r * 1.5) + 0.42 * exp(-r * 0.6);
+        // Two lanes of dust curl into the light, torn along their way.
+        float lane = 0.5 + 0.5 * sin(2.0 * atan(q.y * 1.9, q.x) + 4.2 * log(r + 0.18) + 3.0 * (mid.g - 0.47));
+        float dust = smoothstep(0.35, 1.05, lane * (0.35 + 0.8 * broad.b) + 0.45 * (mid.b - 0.4) + 0.5 * (fine.b - 0.4) + 0.3 * (thin.b - 0.4)) * smoothstep(0.1, 0.6, r) * 0.92;
         vec3 gold = mix(vec3(0.62, 0.22, 0.10), vec3(1.0, 0.74, 0.42), smoothstep(0.1, 0.9, light)) * light;
-        vec3 c = gold * (0.75 + 0.5 * fine.b) * (1.0 - dust) + vec3(0.16, 0.045, 0.022) * dust * light * 0.8;
-        c += vec3(0.9, 0.42, 0.16) * light * 0.45 * smoothstep(0.35, 0.55, dust) * smoothstep(0.8, 0.55, dust);
-        gl_FragColor = vec4(c * 0.8 * edge * uShown, 0.75 * dust * light * edge * uShown);
+        vec3 c = gold * (0.6 + 0.5 * fine.b + 0.35 * thin.b) * (1.0 - dust) + vec3(0.16, 0.045, 0.022) * dust * light * 0.8;
+        c += vec3(0.9, 0.42, 0.16) * light * 0.16 * smoothstep(0.2, 0.5, dust) * smoothstep(0.9, 0.5, dust);
+        gl_FragColor = vec4(c * 1.35 * edge * uShown, 0.75 * dust * light * edge * uShown);
       }`,
   }));
-  glow.position.set(0, 120, -3600);
+  glow.position.set(0, SEA.deep, SEA.middle);
   glow.renderOrder = -7;
   glow.frustumCulled = false;
   const geometry = new THREE.BufferGeometry();
@@ -109,7 +111,9 @@ export function createHarp() {
   for (let i = 0; i < STARS; i++) {
     const thin = i % 3 === 0;
     const pull = 0.35 + 1.1 * random() ** 1.4;
-    spots.set([bell() * (thin ? 4200 : 1750) * pull, 120 + bell() * (thin ? 240 : 820) * pull, -2700 + bell() * 900], i * 3);
+    let [x, z] = [Infinity, 0];
+    while ((x / SEA.wide) ** 2 + (z / SEA.long) ** 2 > 0.9) [x, z] = [bell() * (thin ? 3600 : 1700) * pull, bell() * (thin ? 1300 : 760) * pull];
+    spots.set([x, SEA.deep + bell() * (thin ? 60 : 190) * pull, SEA.middle + z], i * 3);
     kinds.set([random(), random(), random()], i * 3);
   }
   geometry.setAttribute('position', new THREE.BufferAttribute(spots, 3));
@@ -138,7 +142,7 @@ export function createHarp() {
       if (!group.visible) return;
       shared.uShown.value = shown;
       sheaves.forEach(({ id }, k) => {
-        const wanted = Math.max(all, id === 'mine' ? mine : state.done.stay ? shineOf(state, id) : 0);
+        const wanted = Math.max(all, id === 'mine' ? mine : state.done.stay && !state.done.center ? shineOf(state, id) : 0);
         uShine.value[k] += (wanted - uShine.value[k]) * toward(dt, wanted > uShine.value[k] ? 14 : 1.6); // a string is struck at once and rings on
       });
     },

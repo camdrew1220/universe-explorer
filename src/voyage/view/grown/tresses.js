@@ -26,15 +26,16 @@ export function createTresses(list, rgb, { core = [1, 0.9, 0.7], wide = 0.022, h
   const uniforms = {
     uTime: SHARED.uTime, uColor: { value: new THREE.Color(...rgb) }, uCore: { value: new THREE.Color(...core) }, uWide: { value: wide }, uHang: { value: hang }, uBeads: { value: beads },
     uRush: { value: 0 }, // 0 at rest, 1 in full flight: they stream straight behind
+    uRushed: { value: 0 }, // its sum over time, for the waves that run along them
     uPower: { value: 1 }, uGrown: { value: 1 },
   };
   const mesh = new THREE.Mesh(geometry, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms,
     vertexShader: `
-      attribute vec4 spot, way; uniform float uTime, uWide, uHang, uRush, uGrown;
+      attribute vec4 spot, way; uniform float uTime, uWide, uHang, uRush, uRushed, uGrown;
       varying float vAcross, vLong, vPhase, vThin;
       vec3 line(float t) {
-        float lng = spot.w * uGrown, p = way.w, slow = uTime * (0.55 + 1.6 * uRush);
+        float lng = spot.w * uGrown, p = way.w, slow = uTime * 0.55 + 1.6 * uRushed;
         vec3 drift = mix(vec3(0.0, -uHang * 1.15, 1.0 - uHang), vec3(0.0, -0.05, 1.25), uRush);
         float bow = (1.0 - exp(-3.2 * t)) / 3.2; // it leaves the way it grew, and gives in to the drift
         vec3 at = spot.xyz + lng * (way.xyz * bow * (1.0 - 0.45 * uRush) + drift * (t - bow));
@@ -56,12 +57,12 @@ export function createTresses(list, rgb, { core = [1, 0.9, 0.7], wide = 0.022, h
         gl_Position = projectionMatrix * at;
       }`,
     fragmentShader: `
-      uniform vec3 uColor, uCore; uniform float uTime, uPower, uBeads, uRush;
+      uniform vec3 uColor, uCore; uniform float uTime, uPower, uBeads, uRushed;
       varying float vAcross, vLong, vPhase, vThin;
       void main() {
         float d = min(abs(vAcross), 2.4);
         float thread = smoothstep(1.0, 0.15, d);
-        float run = fract(vLong * uBeads - uTime * (0.16 + 0.3 * uRush) + vPhase * 1.618) - 0.5;
+        float run = fract(vLong * uBeads - uTime * 0.16 - 0.3 * uRushed + vPhase * 1.618) - 0.5;
         float bead = exp(-run * run * 900.0) + 0.35 * exp(-max(0.0, run) * 14.0) * step(0.0, run);
         float end = exp(-(1.0 - vLong) * 26.0);
         float fade = smoothstep(0.0, 0.06, vLong) * (1.0 - 0.75 * vLong);
@@ -71,5 +72,15 @@ export function createTresses(list, rgb, { core = [1, 0.9, 0.7], wide = 0.022, h
   }));
   mesh.frustumCulled = false;
   mesh.renderOrder = 7;
-  return { mesh, uniforms };
+  let last = 0;
+  return {
+    mesh, uniforms,
+    /** Once a frame. @param now 0 at rest, 1 in full flight */
+    rush(now) {
+      const time = SHARED.uTime.value;
+      uniforms.uRush.value = now;
+      uniforms.uRushed.value += now * Math.min(0.2, Math.max(0, time - last));
+      last = time;
+    },
+  };
 }

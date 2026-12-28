@@ -4,7 +4,7 @@
 export { createGame, placeMine, sizeIn } from './game.js';
 export { FACES, placeOf, STARTS, THINGS } from './map.js';
 export { COURSE } from './course.js';
-export { glowAt, pouredAt, TALES } from './tales.js';
+export { glowAt, pouredAt, TALES, tellsAt } from './tales.js';
 export { MUSIC } from './music.js';
 export { createChapterView } from './view/index.js';
 export { BENT } from './view/lens.js';

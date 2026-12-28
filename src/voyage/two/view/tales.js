@@ -10,16 +10,15 @@ import { createBraid } from '../../view/gift.js';
 import { createPod, podWood } from '../../view/garden.js';
 import { createVeil } from '../../view/grown/veil.js';
 import { createLivingShip } from '../../view/lost.js';
-import { glowPoints, glowSprite, lightOf, NOISE, SHARED } from '../../view/materials.js';
+import { glowPoints, glowSprite, lightOf, SHARED } from '../../view/materials.js';
 import { ARC, at, CROWN, GAP, NEST, TWINS } from '../map.js';
-import { COMES, glimpseAt, glimpseMelt, HERE as MINE, namesOf, partOf, pouredAt, presentView, sunAt, TALES, turnsAt } from '../tales.js';
+import { COMES, glimpseAt, glimpseMelt, HERE as MINE, namesOf, partOf, poseOf, pouredAt, presentView, sunAt, TALES, turnsAt } from '../tales.js';
 import { createAges } from './ages.js';
 import { createNest, createPink } from './places.js';
 import { createBirth } from './birth.js';
 import { createPool, createThread } from './circle.js';
 import { createFlock } from './flock.js';
 import { createStrand } from './strand.js';
-import { GRAIN } from '../../view/places/grain.js';
 import { createSun } from './suns.js';
 
 const GRAINS = 110;
@@ -28,6 +27,7 @@ const set = (target, { x, y, z }) => target.set(x, y, z);
 
 /** Whose color each has at the center (BLOSSOMS). */
 const COLORS = { held: 'ring', turned: 'storm', small: 'sheltered', know: 'know', blue: 'blue', green: 'green', slept: 'seeds', stayed: 'moon' };
+const placeOnly = ({ x, y, z }) => ({ x, y, z });
 /** Light that one gives to another. `pose` as in view/memories.js, one heartbeat after another. */
 function createGiving(rgb, goal) {
   const grains = glowPoints({ count: GRAINS, sizeMin: 1.6 });
@@ -84,6 +84,10 @@ export function createTales(cast) {
   const longAgo = createAges();
   group.add(longAgo.group);
 
+  stands['center-heart'].rotation.y = Math.PI; // the dark lies ahead there (map.js)
+  /** From the world into a scene, and back. */
+  const into = (spot, stand) => spot.sub(stand.position).applyAxisAngle(UP, -stand.rotation.y);
+  const outOf = (spot, stand) => spot.applyAxisAngle(UP, stand.rotation.y).add(stand.position);
   /** Each ship that becomes a star in a tale opens like a flower and catches fire. */
   const births = [];
   const birth = (id, who, from, options) => { const made = createBirth({ rgb: lightOf(from), ...options }); add(id, made.group); births.push({ id, made, sun: TALES[id].suns.find((one) => one.who === who) }); };
@@ -118,57 +122,20 @@ export function createTales(cast) {
   const lamp = glowSprite([1, 0.72, 0.36], 40);
   lamp.renderOrder = 8;
   add('slow-ship', others.group, lamp);
-  // The One Who Saved Its Light.
+  // The Last to Leave.
   const tale = TALES['stay-ship'];
   const ages = tale.suns.map((sun) => {
     const made = createSun({ rgb: sun.rgb, radius: sun.size });
     made.group.position.set(...sun.at);
-    const ship = createLivingShip({ size: sun.ship.size, blossoms: sun.who === 'ageOne' ? 'ring' : 'storm', seed: sun.who === 'ageOne' ? 61 : 62, fine: { core: [1, 0.9, 0.7], throat: sun.who === 'ageOne' ? [1, 0.42, 0.06] : [0.35, 0.1, 0.95], form: [1, 0.3, 1, 0], sap: lightOf(sun.rgb) } });
+    const ship = createLivingShip({ size: sun.ship.size, blossoms: 'others', seed: sun.who === 'ageOne' ? 61 : 62, fine: { core: [1, 0.9, 0.7], throat: sun.who === 'ageOne' ? [1, 0.42, 0.06] : [0.35, 0.1, 0.95], form: [1, 0.3, 1, 0], sap: lightOf(sun.rgb) } });
     add('stay-ship', made.group, ship.group);
     birth('stay-ship', sun.who, sun.rgb, { radius: sun.size });
     return { sun, made, ship };
   });
-  const moon = new THREE.Group();
-  moon.position.set(tale.moon.x, tale.moon.y, tale.moon.z);
-  const globe = new THREE.Mesh(new THREE.SphereGeometry(tale.moon.size, 72, 48), new THREE.ShaderMaterial({ // lit from one side, so that it is seen to be a world
-    uniforms: { uNoise: SHARED.uNoise },
-    vertexShader: 'varying vec3 vAt; void main() { vAt = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `${NOISE}${GRAIN} varying vec3 vAt;
-      float high(vec3 p) { return 0.6 * grain(TURN_A * p * 0.7).r + 0.28 * grain(TURN_B * p * 1.9).r + 0.12 * grain(TURN_A * p * 5.3).r + 0.05 * grain(TURN_B * p * 13.0).r; }
-      void main() {
-        float land = layers(vAt * 2.6), fine = high(vAt * 1.6), crack = smoothstep(0.02, 0.0, abs(layers(vAt * 1.7 + 7.0) - 0.48));
-        // Hills and hollows, by how the light falls on them.
-        vec3 slope = vec3(high(vAt + vec3(0.012, 0.0, 0.0)), high(vAt + vec3(0.0, 0.012, 0.0)), high(vAt + vec3(0.0, 0.0, 0.012))) - high(vAt);
-        vec3 n = normalize(vAt - 9.0 * (slope - vAt * dot(slope, vAt)));
-        float day = smoothstep(-0.25, 1.0, dot(n, normalize(vec3(0.75, 0.6, -0.35))));
-        vec3 c = mix(vec3(0.02, 0.028, 0.04), vec3(0.085, 0.1, 0.12), smoothstep(0.35, 0.65, land)) * (0.35 + 1.3 * fine) + vec3(0.1, 0.13, 0.16) * crack;
-        // The same black glass as where I found them, with its thin bands of color.
-        float level = land * 6.0 + 0.5 * fine, line = abs(fract(level) - 0.5), hue = floor(level);
-        vec3 band = 0.5 + 0.5 * cos(vec3(0.0, 2.1, 4.2) + hue * 1.9 + 3.0 * vAt.y);
-        band = mix(vec3(dot(band, vec3(0.33))), band, 0.55);
-        c += band * (0.17 * smoothstep(0.03, 0.0, line) + 0.045 * smoothstep(0.24, 0.0, line)) * smoothstep(0.2, 0.7, high(vAt * 0.8 + 0.4) * 1.3);
-        gl_FragColor = vec4(c * (0.07 + 0.72 * day), 1.0);
-      }`,
-  }));
   const silk = podWood();
-  const sleepers = [-1, 1].map((side) => {
-    const pod = createPod(silk);
-    // On the side that looks at the ship, on top, where one can see them from afar.
-    const spot = new THREE.Vector3(side * 0.12, 0.72, -0.69).normalize();
-    pod.mesh.position.copy(spot).multiplyScalar(tale.moon.size - 1);
-    pod.mesh.quaternion.setFromUnitVectors(UP, spot);
-    pod.mesh.scale.setScalar(4.4);
-    const light = glowSprite(BLOSSOMS.seeds, 34);
-    light.position.copy(spot).multiplyScalar(tale.moon.size + 14);
-    light.renderOrder = 6;
-    moon.add(pod.mesh, light);
-    return { pod, light };
-  });
-  moon.add(globe);
   const random = createRandom(29);
   const strewn = Array.from({ length: 90 }, () => [random(), random(), random()]);
   const saved = glowPoints({ count: 90, sizeMin: 1.8 });
-  const tries = createGiving(lightOf(BLOSSOMS.moon), [0.5, 0.42, 0.2]);
   const last = createGiving(lightOf(BLOSSOMS.moon), [1, 0.76, 0.42]);
   const PETALS = 150;
   const petals = glowPoints({ count: PETALS, sizeMin: 1.6 });
@@ -176,7 +143,7 @@ export function createTales(cast) {
   /** What it gave me, once I have it. */
   const full = glowSprite([1, 0.74, 0.42], 40);
   full.renderOrder = 8;
-  add('stay-ship', moon, saved.points, petals.points, full, ...last.objects, ...tries.objects);
+  add('stay-ship', saved.points, petals.points, full, ...last.objects);
 
   // The Center.
   const seeds = new THREE.Group(); // The Two Who Slept, as they always were: side by side, closed
@@ -207,6 +174,7 @@ export function createTales(cast) {
 
   // Whoever stands in the world today, between the scenes.
   const real = Object.fromEntries([['stay', 'stay-ship'], ['know', 'slow-ship'], ['center', 'center-heart']].map(([id, thing]) => { const stand = new THREE.Group(); set(stand.position, at(thing)); return [id, { stand }]; }));
+  real.center.stand.rotation.y = Math.PI;
   group.add(...Object.values(real).map(({ stand }) => stand));
 
   const stage = { on: false, mine: false, id: null, part: null, eye: new THREE.Vector3(), look: new THREE.Vector3(), light: new THREE.Vector3(), rgb: [1, 1, 1], power: 0, cold: 0, curtain: 0, sun: { on: false, way: new THREE.Vector3(), power: 0, rgb: [1, 1, 1] }, watch: 0, hush: 0, melt: 0, hides: {}, crown: null, wheel: null, tone: null };
@@ -215,7 +183,6 @@ export function createTales(cast) {
   const spot = new THREE.Vector3();
   const goal = new THREE.Vector3();
   const beside = new THREE.Vector3();
-  const pose = (one, seconds) => shipAt(one, seconds);
   const who = { 'nursery-star': ['small'], 'twins-memory': ['blue', 'green'], 'slow-ship': ['know'], 'stay-ship': ['stayed'] };
   let was = null;
 
@@ -282,11 +249,6 @@ export function createTales(cast) {
         ship.group.visible = seconds < start + 1.6 && come > 0;
         ship.pose({ x: sun.at[0] * (1.9 - 0.9 * come), y: sun.at[1] + 60 * (1 - come), z: sun.at[2] + 160 * (1 - come), turn: 180 + 180 * smooth(start - 4, start - 2.4, seconds), spread: smooth(start - 3, start - 1, seconds), lit: 1, open: 1, light: 1.3 + smooth(start - 2, start, seconds) });
       });
-      moon.visible = seconds < tale.dusk;
-      const theirs = trackAt(tale.moon.lights, seconds);
-      for (const { pod, light } of sleepers) { pod.pose(0); light.material.uniforms.uPower.value = 0.75 * theirs * (0.85 + 0.15 * Math.sin(SHARED.uTime.value * 1.3)); light.material.uniforms.uSize.value = Math.max(34, 0.045 * light.getWorldPosition(spot).distanceTo(stage.eye)); }
-      silk.userData.uniforms.uThrough.value.setRGB(1.05, 0.75, 0.42).multiplyScalar(theirs);
-      silk.userData.uniforms.uLift.value.setRGB(0.06, 0.05, 0.035);
       const [gift] = tale.gifts;
       shipView.heart(goal).sub(stands['stay-ship'].position);
       const k = trackAt(tale.motes, seconds);
@@ -323,8 +285,6 @@ export function createTales(cast) {
         petals.done();
       }
       last.pose(spot.copy(heart[0]).setY(heart[0].y + 8), goal, (seconds - gift.start) / (gift.end - gift.start), seconds - gift.start, 2.7);
-      const sent = (seconds - tale.tries.start) / (tale.tries.end - tale.tries.start);
-      tries.pose(spot.copy(heart[0]).setY(heart[0].y + 8), seen.set(heart[0].x, heart[0].y + 8, heart[0].z).lerp(moon.position, tale.tries.reach), sent, seconds - tale.tries.start, 4, 1.5 * (1 - smooth(0.45, 0.95, sent)), 0.07);
       stage.power = Math.max(0.5 * poses[0].light, 0.06);
       // At the end the light it gave me shines back on it.
       const back = smooth(gift.start + 4, gift.end + 0.6, seconds);
@@ -337,9 +297,9 @@ export function createTales(cast) {
   };
 
   let kin = null; // the flowers of those I have met, on my own ship (kin.js)
-  /** Everyone at the center, at a moment of that scene. Also used when it is over. @param fade 1, and 0 when they are gone */
+  /** Everyone at the center, at a moment of that scene. Also used when it is over. @param far 0 to 1: I leave them behind, and all that can be seen of them is their light */
   let gathered = -9; // when they were last drawn
-  function gather(seconds, stand, view, shipView, fade = 1) {
+  function gather(seconds, stand, view, shipView, far = 0) {
     const { looks } = TALES['center-heart'];
     const back = trackAt(looks, seconds);
     const cut = SHARED.uTime.value - gathered > 0.3;
@@ -347,7 +307,7 @@ export function createTales(cast) {
     if (floor.parent !== stand) stand.add(floor);
     const chain = smooth(...TALES['center-heart'].ties, seconds);
     thread.uniforms.uHead.value = chain * 1.03;
-    thread.uniforms.uPower.value = (chain > 0 ? 0.8 : 0) * fade;
+    thread.uniforms.uPower.value = chain > 0 ? 0.8 : 0;
     stage.comes = {};
     open.uniforms.uPower.value = 0.7 * (stage.shown ?? 0);
     open.uniforms.uHum.value = pouredAt('center-heart', seconds);
@@ -356,19 +316,19 @@ export function createTales(cast) {
       const { x, y, z } = ARC[id];
       const since = seconds - comes;
       const rises = smooth(0, 2.4, since); // out of my ship, and to its place
-      const light = smooth(0, 0.7, since) * fade;
+      const light = smooth(0, 0.7, since);
       const present = light > 0.001;
       const turns = turnsAt(id);
       const turned = smooth(turns, turns + 2.6, seconds);
       const pool = circles[id];
       pool.mesh.visible = present && since > 2;
-      pool.uniforms.uPower.value = 0.75 * smooth(2, 4.4, since) * fade;
+      pool.uniforms.uPower.value = 0.75 * smooth(2, 4.4, since);
       pool.uniforms.uHum.value = Math.exp(-(((since - 4.2) / 1.6) ** 2)) + smooth(turns, turns + 1, seconds) * (0.35 + 0.65 * smooth(turns + 6, turns + 1, seconds));
       stage.comes[id] = smooth(-0.9, 0.1, since) * (1 - smooth(0.6, 2, since));
       const grow = 0.1 + 0.9 * smooth(0.1, 2.7, since) ** 1.25;
       const one = id === 'slept' ? null : cast.get(id);
       if (present) {
-        if (kin && shipView && id !== 'slept') kin.flower(id, spot).sub(stand.position); else if (shipView) shipView.pair(spot).sub(stand.position); else spot.set(MINE.x, MINE.y + 14, MINE.z + 8);
+        if (kin && shipView && id !== 'slept') into(kin.flower(id, spot), stand); else if (shipView) into(shipView.pair(spot), stand); else spot.set(MINE.x, MINE.y + 14, MINE.z + 8);
         goal.set(x, y, z);
         spot.lerp(goal, rises);
         spot.y += 40 * Math.sin(Math.PI * rises) + 14 * Math.sin(Math.PI * Math.min(1, 2 * rises)); // up and clear of my blossoms first
@@ -391,14 +351,14 @@ export function createTales(cast) {
       const way = (Math.atan2(x - MINE.x, z - MINE.z) * 180) / Math.PI;
       const away = way < 0 ? 0 : 360;
       const faces = mix(way + 180 * smooth(2, 3.8, since), away, turned);
-      const eyeAt = view.position.distanceTo(goal.copy(spot).add(stand.position));
+      const eyeAt = view.position.distanceTo(outOf(goal.copy(spot), stand));
       one.pose({ x: spot.x, y: spot.y, z: spot.z, turn: mix(faces, way + 180, back), lean: 0, spread: mix(0.16, 1, turned), lit: 1, open: 1, light: light * (1.25 + 0.5 * turned),
-        burn: id === 'small' ? 1 : 0, ember: id === 'small' ? 0.9 : 0, crest: 1.7 * fade, eye: 1, grow: grow * (id === 'stayed' ? 0.62 : 1) * (0.4 + 0.6 * fade) }, eyeAt, { ghost: 0.45, cut, aura: 0.45 });
+        burn: id === 'small' ? 1 : 0, ember: id === 'small' ? 0.9 : 0, crest: 1.7, eye: 1, grow: grow * (id === 'stayed' ? 0.62 : 1) }, eyeAt, { ghost: 0.45, cut, aura: 0.45 + 1.6 * far });
       brightest = Math.max(brightest, light);
     }
     const { start, end } = TALES['center-heart'].pours;
     poured.pose(goal.set(0, -99, 0), spot.set(GAP, -8, 0), 0, 0);
-    if (shipView && seconds > start && seconds < end) poured.pose(shipView.heart(goal).sub(stand.position), spot.set(GAP, -8, 0), (seconds - start) / (end - start), seconds - start, 1.2);
+    if (shipView && seconds > start && seconds < end) poured.pose(into(shipView.heart(goal), stand), spot.set(GAP, -8, 0), (seconds - start) / (end - start), seconds - start, 1.2);
     return brightest;
   }
 
@@ -409,17 +369,17 @@ export function createTales(cast) {
       let size = 9;
       const base = stands[id].position;
       if (of === 'recall') continue; // hangs under the ship of the earlier scene; see `recalled`
-      if (of === 'present') { spot.copy(base); size = id === 'nursery-star' ? 48 : 17; } else if (TALES[id].arc) {
+      if (of === 'present') { spot.copy(base); size = 48; } else if (TALES[id].arc) {
         const list = Array.isArray(of) ? of : [of];
         spot.set(0, 0, 0);
         for (const each of list) spot.add(each === 'slept' ? seeds.position : cast.get(each).ship.group.position);
-        spot.divideScalar(list.length).add(base);
-        size = list[0] === 'stayed' ? 19 : list[0] === 'know' ? 19 : 14; // clear of the pale roots
+        outOf(spot.divideScalar(list.length), stands[id]);
+        size = list[0] === 'stayed' ? 25 : list[0] === 'know' ? 23 : 17; // clear of the pale roots
       } else {
         const list = Array.isArray(of) ? of : [of];
         spot.set(0, 0, 0);
         let grow = 1;
-        for (const each of list) { const now = pose(TALES[id].ships[each], seconds); grow = now.grow ?? 1; spot.add(goal.set(now.x, now.y, now.z)); }
+        for (const each of list) { const now = poseOf(id, each, seconds); grow = now.grow ?? 1; spot.add(goal.set(now.x, now.y, now.z)); }
         spot.divideScalar(list.length);
         size = TALES[id].ships[list[0]].size * grow;
         if (id === 'slow-ship') size *= 1.7; // clear of its pale roots
@@ -445,7 +405,7 @@ export function createTales(cast) {
       const { echo } = state;
       if (!echo) return null;
       const glimpse = glimpseAt(echo.id, echo.seconds);
-      if (glimpse) return glimpse.of in ECHOES ? { id: glimpse.of, seconds: glimpse.seconds, glow: glimpse.glow, melt: glimpseMelt(echo.id, echo.seconds) } : null;
+      if (glimpse) return { id: glimpse.of, seconds: glimpse.seconds, glow: glimpse.glow, melt: glimpseMelt(echo.id, echo.seconds) };
       const now = partOf(echo.id, echo.seconds);
       return now.part === 'recall' ? { id: TALES[echo.id].recall.of, seconds: now.seconds } : null;
     },
@@ -455,26 +415,22 @@ export function createTales(cast) {
       const who = glimpseAt(echo.id, echo.seconds)?.name ?? (TALES[echo.id].glimpses && glimpseMelt(echo.id, echo.seconds) > 0 ? TALES[echo.id].glimpses.findLast(({ from }) => from <= echo.seconds)?.name ?? 'slept' : null) ?? (['recall', 'present'].includes(partOf(echo.id, echo.seconds).part) ? TALES[echo.id].name : null);
       return who ? lightOf(BLOSSOMS[COLORS[who === 'leave' ? 'stayed' : who === 'twins' ? 'blue' : who]]) : null;
     },
-    /** The name in the earlier scene, and under what it hangs. */
-    recalledName(state) {
-      const glimpse = glimpseAt(state.echo.id, state.echo.seconds);
-      if (glimpse) {
-        const [one] = glimpsed(state.echo, glimpse);
-        if (!one) return null;
-        const { of, ship, seconds } = glimpse;
-        return ship === 'seeds' ? { ...one, x: 39, y: -21, z: -23, of, under: 17 } : { ...one, ...shipAt(ECHOES[of].ships[ship], seconds), of, under: ECHOES[of].ships[ship].size * 2.3 };
-      }
-      const [shown] = namesOf(state.echo.id, state.echo.seconds);
-      const { recall } = TALES[state.echo.id];
-      const { seconds } = partOf(state.echo.id, state.echo.seconds);
-      const { x, y, z } = recall.ship === 'last' ? youngAt(LAST, seconds) : shipAt(ECHOES[recall.of].ships[recall.ship], seconds);
-      return shown ? { ...shown, x, y, z, of: recall.of, under: recall.ship === 'last' ? 7 : ECHOES[recall.of].ships[recall.ship].size * 2.3 } : null;
+    /** The names in the earlier scene, and under what each hangs. */
+    recalledNames(state) {
+      const { id, seconds: played } = state.echo;
+      const glimpse = glimpseAt(id, played);
+      const { recall } = TALES[id];
+      const [of, ship, seconds] = glimpse ? [glimpse.of, glimpse.ship, glimpse.seconds] : [recall.of, recall.ship, partOf(id, played).seconds];
+      return (glimpse ? glimpsed(state.echo, glimpse) : namesOf(id, played)).map((one) => {
+        const who = one.of === 'recall' ? ship : one.of;
+        if (who === 'seeds') return { ...one, x: 39, y: -21, z: -23, of, under: 17 };
+        return who === 'last' ? { ...one, ...placeOnly(youngAt(LAST, seconds)), of, under: 7 } : { ...one, ...placeOnly(shipAt(ECHOES[of].ships[who], seconds)), of, under: ECHOES[of].ships[who].size * 2.3 };
+      });
     },
     /** Before the camera is placed. @param curtain from two/tales.js */
     update({ state, camera, shipView, reducedMotion, curtain }) {
       const playing = state.echo;
-      const glimpse = playing && glimpseAt(playing.id, playing.seconds);
-      const echo = glimpse ? { id: glimpse.of, seconds: glimpse.seconds } : playing;
+      const echo = playing;
       const now = echo ? partOf(echo.id, echo.seconds) : { part: null, seconds: 0, melt: 0 };
       const on = now.part === 'present' || now.part === 'scene';
       Object.assign(stage, { on, part: now.part, id: on ? echo.id : null, curtain, melt: playing && now.part === 'scene' && TALES[playing.id].glimpses ? glimpseMelt(playing.id, playing.seconds) : now.melt, mine: false, crown: null, wheel: null, tone: null, hides: {}, watch: 0, hush: 0, cold: 0, comes: null });
@@ -510,7 +466,7 @@ export function createTales(cast) {
       let look;
       if (now.part === 'present') {
         const { recall } = script;
-        const then = recall.ship === 'last' ? youngAt(LAST, recall.from + recall.seconds) : shipAt(ECHOES[recall.of].ships[recall.ship], recall.from + recall.seconds);
+        const then = shipAt(ECHOES[recall.of].ships[recall.ship], recall.from + recall.seconds);
         look = presentView(id, now.seconds, then);
       } else look = cameraAt(script, seconds, reducedMotion);
       if (now.part === 'scene' && script.close?.spans.some(([from, until]) => seconds >= from && seconds < until)) {
@@ -526,9 +482,9 @@ export function createTales(cast) {
       if (script.arc) {
         const light = gather(seconds, stand, view, shipView);
         stage.hides.center = true;
-        shipView.heart(mineGlow.position).sub(stand.position);
+        into(shipView.heart(mineGlow.position), stand);
         mineGlow.material.uniforms.uPower.value = 0.13 * (1 - pouredAt(id, seconds));
-        stage.light.set(0, 30, -60).add(stand.position);
+        outOf(stage.light.set(0, 30, -60), stand);
         stage.rgb = [1, 0.85, 0.65];
         stage.power = 0.5 * light;
         stage.ring = trackAt(script.ring, seconds);
@@ -538,28 +494,17 @@ export function createTales(cast) {
       if (now.part === 'present') { // what stands here today
         stage.power = 0.8;
         stage.light.copy(stand.position);
-        if (id === 'nursery-star') {
-          stage.rgb = lightOf(BLOSSOMS.sheltered);
-          stage.power = 6;
-          scenes[id](script.seconds, [{ ...pose(script.ships[0], script.seconds) }], view);
-          cast.get('small').group.visible = false;
-          guests.group.visible = false;
-          sparks[0].points.visible = false;
-        } else {
-          stage.hides.stayed = true;
-          stage.rgb = lightOf(BLOSSOMS.moon);
-          this.elder(stand, state, view, 0.6);
-          for (const { made, ship } of ages) { made.set(0); ship.group.visible = false; }
-          moon.visible = saved.points.visible = false;
-          for (const object of [...last.objects, ...tries.objects]) object.visible = false;
-          petals.points.visible = false;
-          full.material.uniforms.uPower.value = 0;
-        }
+        stage.rgb = lightOf(BLOSSOMS.sheltered);
+        stage.power = 6;
+        scenes[id](script.seconds, [poseOf(id, 0, script.seconds)], view);
+        cast.get('small').group.visible = false;
+        guests.group.visible = false;
+        sparks[0].points.visible = false;
         nameThem(id, echo.seconds);
         return;
       }
 
-      const poses = script.ships.map((one) => pose(one, seconds));
+      const poses = script.ships.map((_, i) => poseOf(id, i, seconds));
       const cut = was !== id;
       was = id;
       poses.forEach((one, i) => {
@@ -585,9 +530,9 @@ export function createTales(cast) {
       stage.light.applyAxisAngle(UP, stand.rotation.y);
       stage.light.y += id === 'stay-ship' ? 40 : 14;
       stage.light.add(stand.position);
-      nameThem(id, echo.seconds, glimpse ? glimpsed(playing, glimpse) : undefined);
+      nameThem(id, echo.seconds);
     },
-    /** The One Who Saved Its Light, as it is today: withered, nearly out, and full of light it never used. @param given 0 to 1 */
+    /** The Last to Leave, as it is today: withered, nearly out, and full of light it never used. @param given 0 to 1 */
     elder(stand, state, view, given = 0) {
       const one = cast.get('stayed');
       if (one.group.parent !== stand) stand.add(one.group);
@@ -619,9 +564,8 @@ export function createTales(cast) {
         // Its own time stands almost still: nothing about it moves.
         one.pose({ turn: 23, spread: 1, lit: 0.15 + 0.85 * share, open: 0.25 + 0.75 * share, light: 0.45 + 0.95 * share, eye: 0.3 + 0.7 * share }, p.distanceTo(real.know.stand.position));
       }
-      // They stay as I sail past them, and fade behind me.
-      const fade = state.phase === 'leaving' ? 1 - smooth(...T.leaving.fades, state.since) : state.phase === 'end' ? 0 : 1;
-      if (state.done.center && fade > 0.01) { real.center.stand.visible = true; gather(99, real.center.stand, camera, null, fade); }
+      // They stay as I sail past them, and grow small behind me, until all is dark.
+      if (state.done.center) { real.center.stand.visible = true; gather(99, real.center.stand, camera, null, state.phase === 'leaving' ? smooth(3, 16, state.since) : state.phase === 'end' ? 1 : 0); }
     },
   };
 }

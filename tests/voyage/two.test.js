@@ -3,19 +3,20 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
-import { distance, vec } from '../../src/core/vec3.js';
+import { distance, dot, normalize, sub, vec } from '../../src/core/vec3.js';
 import { createAutoplay } from '../../src/voyage/autoplay.js';
 import { cameraAt, ECHOES, shipAt } from '../../src/voyage/rules/echoes.js';
-import { createRandom } from '../../src/voyage/rules/math.js';
+import { createRandom, facing } from '../../src/voyage/rules/math.js';
 import { createReplay } from '../../src/voyage/replay.js';
 import { createSaves } from '../../src/voyage/saves.js';
 import { LESSONS, LINES, NAMES, VOICES } from '../../src/voyage/story.js';
 import { TUNING as T } from '../../src/voyage/tuning.js';
 import { COURSE } from '../../src/voyage/two/course.js';
 import { createGame, placeMine } from '../../src/voyage/two/game.js';
-import { ARC, CENTERS, NEST, OPEN, PLACES, placeOf, SLOW, STARTS, THINGS, TWINS } from '../../src/voyage/two/map.js';
+import { ARC, CENTERS, NEST, OPEN, PLACES, placeOf, SLOW, standsAt, STARTS, THINGS, TWINS } from '../../src/voyage/two/map.js';
+import { AWAY } from '../../src/voyage/two/path.js';
 import { sail, starsOf, freshSail } from '../../src/voyage/two/sail.js';
-import { beforeOf, COMES, glimpseAt, glowAt, namesOf, partOf, pouredAt, sunAt, TALES, turnsAt } from '../../src/voyage/two/tales.js';
+import { beforeOf, COMES, glowAt, namesOf, partOf, pouredAt, sunAt, TALES, turnsAt } from '../../src/voyage/two/tales.js';
 
 const ORDERS = [
   ['nursery', 'twins', 'slow'], ['nursery', 'slow', 'twins'], ['twins', 'nursery', 'slow'],
@@ -295,16 +296,15 @@ test('every returning ship is first remembered as it was, under the name it had'
   assert.deepEqual(Object.keys(TALES).filter((id) => TALES[id].recall), ['nursery-star', 'stay-ship']);
   for (const [id, name] of [['nursery-star', 'small'], ['stay-ship', 'leave']]) {
     const { recall } = TALES[id];
-    assert.ok(recall.seconds >= 3 && recall.seconds <= 4, `${id}: 3 to 4 seconds of the earlier scene`);
+    assert.ok(recall.seconds >= 3 && recall.seconds <= 14, `${id}: long enough to know it again`);
     assert.ok(recall.from + recall.seconds <= ECHOES[recall.of].seconds);
     const start = -beforeOf(TALES[id]);
     assert.equal(partOf(id, start + 0.1).part, 'recall');
-    assert.deepEqual(namesOf(id, start + 2).map((one) => one.id), [name]);
+    const named = (from, until) => { for (let t = from; t < until; t += 0.1) { const [one] = namesOf(id, t); if (one) return one.id; } return null; };
+    assert.equal(named(start, 0), name);
   }
-  // The name of the old ship changes from the one to the other, and never back.
-  const shown = [];
-  for (let t = -beforeOf(TALES['stay-ship']); t < TALES['stay-ship'].seconds; t += 0.05) for (const { id } of namesOf('stay-ship', t)) if (id !== 'slept' && shown.at(-1) !== id) shown.push(id);
-  assert.deepEqual(shown, ['leave', 'stayed']);
+  // The old ship keeps its name through all the ages, or it would seem to be another one.
+  for (let t = -beforeOf(TALES['stay-ship']); t < TALES['stay-ship'].seconds; t += 0.05) for (const { id } of namesOf('stay-ship', t)) if (id !== 'slept') assert.equal(NAMES[id], 'The Last to Leave');
 });
 
 test('every scene has a name, its time, and cameras that are never inside anybody', () => {
@@ -315,7 +315,7 @@ test('every scene has a name, its time, and cameras that are never inside anybod
     // The seeds stand only in the glimpse of their garden: outside it there is nothing to hang their name under.
     for (const { of, from, until } of tale.names) if (of === 'seeds' && !tale.arc) assert.ok(tale.glimpses.some((one) => from >= one.from && until <= one.until), id);
     const long = tale.seconds;
-    assert.ok(id === 'stay-ship' || id === 'center-heart' ? long <= 75 : long >= 30 && long <= 42, `${id}: ${long} s`);
+    assert.ok(id === 'stay-ship' || id === 'center-heart' ? long <= 75 : long >= 30 && long <= 50, `${id}: ${long} s`);
     for (const { at } of tale.cues) assert.ok(at >= 0 && at < long, id);
     for (let t = 0; t < long; t += 0.1) {
       const { ex, ey, ez } = cameraAt(tale, t);
@@ -345,15 +345,30 @@ test('at the center everybody comes, one after another they turn to the dark, an
   assert.ok(Object.values(ARC).every(({ x, z }) => Math.hypot(x, z) > 40), 'nobody stands in the middle');
 });
 
-test('at the center each brings a glimpse of its choice, and my light begins to fill the empty place', () => {
+test('at the center nothing interrupts: one long look at each with its name, and my light begins to fill the empty place', () => {
   const tale = TALES['center-heart'];
-  const shown = new Set();
-  for (let t = 0; t < tale.seconds; t += 0.05) { const one = glimpseAt('center-heart', t); if (one) { shown.add(one.of); assert.ok(t < 44); } }
-  assert.deepEqual([...shown].sort(), ['moon-garden', 'nursery-star', 'ring-lost', 'slow-ship', 'stay-ship', 'storm-lost', 'twins-memory']);
+  assert.equal(tale.glimpses, undefined);
+  for (const { from, until } of tale.names) assert.ok(until - from > 3.2, 'long enough to read');
   const poured = Array.from({ length: Math.ceil(tale.seconds * 10) }, (_, i) => pouredAt('center-heart', i / 10));
   assert.ok(Math.max(...poured) > 0.5 && Math.max(...poured) < 1, 'I begin, and do not finish');
   assert.equal(poured[0], 0);
   assert.ok(poured.at(-1) < 0.1);
+});
+
+test('the dark they face, and into which I sail, is not where I came from', () => {
+  const game = createGame({ start: 'center' });
+  const { state } = game;
+  const come = normalize(sub(CENTERS.center, CENTERS.stay));
+  play(game, {}, () => state.done.center);
+  const ahead = normalize(sub(AWAY.position, CENTERS.center));
+  assert.ok(dot(come, ahead) > 0.9);
+  // I stand on the side I came from and look past them; the free place lies between them, before me.
+  const { ship } = state;
+  assert.ok(dot(normalize(sub(ship.position, CENTERS.center)), come) < -0.5, 'on the side I came from');
+  assert.ok(dot(facing(ship.yaw, ship.pitch), ahead) > 0.9, 'facing them and the dark behind them');
+  assert.ok(Math.abs(standsAt(null).x - CENTERS.center.x) < 30);
+  play(game, {}, () => state.phase === 'end');
+  assert.ok(dot(normalize(sub(ship.position, CENTERS.center)), ahead) > 0.95, 'and there I sail');
 });
 
 test('everybody says one thing, at the end of its scene and again at the center', () => {

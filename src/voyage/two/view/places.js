@@ -12,7 +12,7 @@ import { glowSprite, lightOf, NOISE, SHARED } from '../../view/materials.js';
 import { cragGeometry, smoothTube } from '../../view/places/forms.js';
 import { GRAIN } from '../../view/places/grain.js';
 import { stoneMaterial } from '../../view/places/grown.js';
-import { at, CENTER, GAP, NEST, PORT, SLOW, THINGS, twinAt, TWINS } from '../map.js';
+import { at, CENTER, NEST, PORT, SLOW, standsAt, THINGS, twinAt, TWINS } from '../map.js';
 import { starsOf } from '../sail.js';
 import { createPair } from './pair.js';
 import { createAurora } from './aurora.js';
@@ -172,7 +172,7 @@ export function createPlaces() {
   circle.position.y = -9;
   const inside = glowSprite([1, 0.78, 0.45], 40);
   ring.add(circle, inside);
-  place(ring, { ...CENTER.center, x: CENTER.center.x + GAP });
+  place(ring, standsAt(null));
 
   group.add(port.group, pink.group, nest.group, pillars.group, ...twins.map((one) => one.group), aurora.group, hole.group, falling, torn, shore.group, ...heats, pair.group, gates.group, thread.mesh, beams.group, ...dust.objects, harp.group, wind, ring);
   const near = (p, center, far) => Math.hypot(p.x - center.x, p.y - center.y, p.z - center.z) < far;
@@ -233,7 +233,7 @@ farFirst((pillars.group.visible && toStar < 1900) || (shore.group.visible && eye
       const toCenter = Math.hypot(eye.x - CENTER.center.x, eye.y - CENTER.center.y, eye.z - CENTER.center.z);
       const clear = state.done.stay ? 1 : 0.12;
       open = open === null ? clear : open + (clear - open) * toward(dt, 0.5);
-      harp.update({ state, dt, shown: shown('center') ? (stage.on ? 0.7 : 1) * open * (1 - smooth(3000, 5600, toCenter)) : 0, mine: 0.6 * mine, all: stage.on ? 0.12 : state.done.center ? 0.3 : 0 });
+      harp.update({ state, dt, shown: shown('center') ? (stage.on ? 0.7 : 1) * open * (1 - smooth(3000, 5600, toCenter)) : 0, mine: 0.6 * mine, all: stage.on ? 0.12 : state.phase === 'leaving' || state.phase === 'end' ? 0.03 : state.done.center ? 0.2 : 0 }); // as I leave, only a trace: then the ships are what shines
       pair.update({ state, dt, camera, visible: !stage.on && near(eye, TWINS.center, 2600) });
 
       // Which star the light comes from gives it its color.

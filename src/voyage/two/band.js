@@ -90,12 +90,12 @@ const IN_SCENES = Object.freeze(Object.fromEntries(Object.entries({
   // The clocks run, and run down. One comes back, because somebody comes.
   'slow-ship': (at) => [
     ['know', [[at('holds'), 0], [at('holds') + 1, 0.4], [at('starGone'), 0.7], [at('starGone', 5), 0.6], [at('starGone', 8), 0.12], [at('alone'), 0]]],
-    ['know', [[at('opens') - 0.2, 0], [at('opens') + 0.4, 0.55], [40, 0.4], [42, 0]]],
+    ['know', [[at('opens') - 0.2, 0], [at('opens') + 0.4, 0.55], [47, 0.4], [49, 0]]],
   ],
   'slow-after': () => [['know', [[0, 0.5], [2.4, 0.3], [6, 0.12], [8, 0]]]],
   'stay-ship': (at) => [
-    ['stayed', [[-4.6, 0.5], [-1, 0.3], [-0.2, 0]]],
-    ['slept', [[at('lastOne') - 0.4, 0], [at('lastOne') - 0.2, 0.7], [7.6, 0.5], [7.8, 0]]],
+    ['stayed', [[0.4, 0], [0.8, 0.5], [2.6, 0.3], [2.9, 0]]],
+    ['slept', [[at('lastOne') - 0.4, 0], [at('lastOne') - 0.2, 0.7], [8.4, 0.5], [8.6, 0]]],
     // Twice it could shine, and twice the tune breaks off.
     [tuneOf(5, 0.75, 0.7), [[at('kindle') + 0.8, 0], [at('kindle') + 1, 0.8], [at('turnsBack'), 0]]],
     [tuneOf(6, 0.75, 0.7), [[at('kindle', 1) - 0.4, 0], [at('kindle', 1), 0.8], [at('turnsBack', 1), 0]]],

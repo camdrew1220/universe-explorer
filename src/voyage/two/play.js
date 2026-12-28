@@ -4,7 +4,7 @@
 // Shore: burned-out stars that I give light send out beams that swing through the dark, and I ride them (beams.js).
 // Nursery: seeds sleep in the shadow of the pillars. A seed that wakes plays tag: once caught it follows me for good.
 // Edge of Time: rings of torn light with one opening each. Afterward it holds me, and only once around it gets me out again.
-// The One Who Saved Its Light: dust hides it, its heartbeat leads to it, and I wake its great roots in time with that.
+// The Last to Leave: dust hides it, its heartbeat leads to it, and I wake its great roots in time with that.
 // Center: the places of the others hum the song, and I give light to them in the same order (song.js).
 //
 // A lazy player who only holds W, presses Shift and flies straight must get through none of this

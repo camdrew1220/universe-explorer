@@ -33,12 +33,18 @@ export const REACH = Object.freeze(Object.fromEntries(Object.entries(PLACE).map(
 /** Where I am when the chapter begins. */
 export const FIRST = vec(0, 10, 330);
 const HUB = vec(0, 40, -2150);
-/** Everyone who comes to the center, in the arc they form, measured from its middle. All face the dark. The place in the middle is empty. */
+/**
+ * Everyone who comes to the center, in the arc they form, measured from its middle. All face the dark. The place in the middle is empty.
+ * Here alone the dark lies ahead, on the side I do not know yet: whatever is measured from this middle is `turned` before it is placed.
+ */
 export const GAP = 12; // the free place among them, to the side
 export const ARC = Object.freeze({
   held: vec(-400, 26, -70), turned: vec(-288, 12, -34), small: vec(-182, 4, -10), know: vec(-88, 0, 0),
   stayed: vec(112, 2, -4), slept: vec(216, 0, -16), blue: vec(306, 10, -40), green: vec(392, 22, -72),
 });
+export const turned = ({ x, y, z }) => vec(-x, y, -z);
+/** The place of `who` in the arc, or the free one. */
+export const standsAt = (who) => add(CENTER.center, turned(who ? ARC[who] : vec(GAP, 0, 0)));
 /** Where their places stand at first: scattered before whoever comes, so that the song (song.js) leaps to and fro among them. My own is in the middle. */
 const POINTS = Object.freeze({
   held: vec(-190, -110, 40), turned: vec(130, 150, -30), small: vec(-400, 20, -40), slept: vec(210, -100, 50),

@@ -71,7 +71,6 @@ export function createMemoriesPage(root, { met, replay, back, listen = () => {},
     told.style.setProperty('--light', node.css);
     const seen = met();
     const scenes = node.scenes.filter(([id]) => seen.includes(id));
-    // One that has changed its name has both, from then to now.
     if (node.names.length) told.append(make('strong', '', node.names.join('  ·  ')));
     const lines = scenes.flatMap(([, , voice]) => (voice ? [VOICES[voice]] : []));
     if (lines.length) { const said = make('p', ''); said.append(...lines.map((line) => make('q', '', line))); told.append(said); }
@@ -98,8 +97,7 @@ export function createMemoriesPage(root, { met, replay, back, listen = () => {},
       const { at, tall, color, becomes, scenes } = MEMORIES.ships[id];
       if (!has(id)) return { id, at, tall, dim: true, shown: 0, chosen: 0 };
       const later = becomes && seen.includes(scenes.at(-1)[0]);
-      const names = (later ? [id, becomes] : [id]).map((name) => NAMES[name]);
-      return { id: later ? becomes : id, first: id, at, tall, names, scenes, css: lightOfName(id), rgb: BLOSSOMS[color], shown: 0, chosen: 0 };
+      return { id: later ? becomes : id, first: id, at, tall, names: [NAMES[id]], scenes, css: lightOfName(id), rgb: BLOSSOMS[color], shown: 0, chosen: 0 };
     });
     if (together) nodes.push({ id: 'all', first: 'all', ...MEMORIES.all, names: [], css: cssOf(BLOSSOMS.mine), rgb: BLOSSOMS.mine, shown: 0, chosen: 0, all: true });
     const by = (id) => nodes.find((one) => one.first === id);

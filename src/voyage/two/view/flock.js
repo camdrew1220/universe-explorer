@@ -87,8 +87,8 @@ const crownMaterial = () => new THREE.ShaderMaterial({
     }`,
 });
 
-/** @param moves which of the moves below, from which second on @param young if given: as many more, out of the seeds of the Nursery, from this second on. */
-export function createFlock({ count: grown, size, rgb, moves, young = null }) {
+/** @param moves which of the moves below, from which second on @param young if given: as many more, out of the seeds of the Nursery, from this second on. @param path the way to the edge of the black hole, `{ from, edge }` */
+export function createFlock({ count: grown, size, rgb, moves, young = null, path = null }) {
   const count = grown + (young === null ? 0 : NEST.length);
   const group = new THREE.Group();
   const plan = growPlan(9, true);
@@ -145,11 +145,21 @@ export function createFlock({ count: grown, size, rgb, moves, young = null }) {
       const b = a + t * (0.42 + 0.2 * own);
       return out.set(Math.cos(b) * r, 34 * Math.sin(b * 2 + i) + 18 * (own - 0.5), Math.sin(b) * r);
     }
-    if (kind === 'beside') return out.set(300 + 34 * Math.cos(a) - 34 * t, 124 + 26 * Math.sin(a * 2) - 11 * t, 252 + 40 * Math.sin(a) - 21 * t);
-    // 'away': they turn off before the edge.
-    go('beside', i, 3.4, out);
-    const far = 5 * t + 13 * t * t;
-    return out.add(other.set(-0.62 * far - 30 * smooth(0, 2, t), 0.36 * far + 3 * i * smooth(0, 1, t), 0.74 * far));
+    // 'beside': three to the left of the one who leads, three to the right, up to the edge. There they stop in a line, and shrink back a little.
+    if (kind === 'beside') {
+      const side = i % 2 ? 1 : -1;
+      const wide = side * (36 + 27 * (i >> 1)) * mix(0.8, 1, smooth(0, 5, t));
+      const lag = smooth(-4 + 0.25 * own, 5.6 + 0.5 * own, t);
+      const shy = 12 * smooth(6.4 + own, 8.6 + own, t);
+      const { from, edge } = path;
+      out.set(mix(from.x, edge.x, lag), mix(from.y, edge.y, lag), mix(from.z, edge.z, lag));
+      return out.add(other.set(0.76 * wide + 0.5 * (8 + 16 * own + shy), 14 * Math.sin(i * 2.4) + 10 * (i >> 1) - 6 + 1.6 * Math.sin(t * 1.3 + i), -0.65 * wide + 0.8 * (8 + 16 * own + shy)));
+    }
+    // 'away': they turn around, each to its own side, and go back the way they came.
+    go('beside', i, 9.6, out);
+    const far = 3 * t + 9 * t * t;
+    const round = 26 * smooth(0, 2.4, t) * (i % 2 ? 1 : -1);
+    return out.add(other.set(0.62 * far + 0.76 * round, 0.3 * far, 0.72 * far - 0.65 * round));
   };
   return {
     group,
@@ -161,16 +171,18 @@ export function createFlock({ count: grown, size, rgb, moves, young = null }) {
       const t = seconds - from;
       const time = SHARED.uTime.value;
       u.uClock.value = time * 1.8;
-      const still = kind === 'gather' ? smooth(1.5, 4, t) : 0;
+      const still = kind === 'gather' ? smooth(1.5, 4, t) : kind === 'beside' ? smooth(3.6, 5.6, t) : 0;
       u.uSpread.value = 0.12 + 0.3 * still;
       for (let i = 0; i < count; i++) {
         const child = i >= grown;
         const own = child ? seconds - young - 0.45 * (i - grown) : Math.max(0, t - 0.1 * i * (kind === 'feast' ? 1 : 0.4));
         go(kind, i, own, place);
         go(kind, i, own + 0.05, before);
-        // Its nose is -Z. While they gather they turn to the one in the middle.
+        // Its nose is -Z.
         spot.copy(before).sub(place).normalize();
-        if (still && !child) spot.lerp(other.copy(place).negate().normalize(), still).normalize();
+        // While they gather they turn to the one in the middle, and at the edge to what lies behind it.
+        const held = kind === 'away' ? 1 - smooth(0.1 + 0.2 * (i % 3), 2 + 0.2 * (i % 3), t) : still;
+        if (held && !child) spot.lerp(other.copy(place).negate().normalize(), held).normalize();
         face.lookAt(other.set(0, 0, 0), spot, UP);
         turn.setFromRotationMatrix(face);
         matrix.compose(place, turn, other.setScalar(child ? Math.max(1e-4, 0.62 * size * smooth(0, 1.4, own)) : size * (0.85 + 0.35 * ((i * 0.38) % 1))));

@@ -261,7 +261,7 @@ export const TUNING = {
    * `unwinds`: how many times faster what I have goes when I fly back. `flings`: the speed it gives me at the end.
    */
   climb: { around: 6.0, low: 440, most: 520, holds: 610, soft: 0.9, rises: 190, unwinds: 3, flings: 45, ember: 0.3 },
-  /** The dust around The One Who Saved Its Light: how far it reaches, what each root takes of it, and its heartbeat: seconds between two, far off and near. */
+  /** The dust around The Last to Leave: how far it reaches, what each root takes of it, and its heartbeat: seconds between two, far off and near. */
   murk: { from: 1010, to: 780, each: 0.13, beats: [3.4, 1.7] },
   /** Every star and the black hole tug, and swinging around one gives speed. */
   pull: {
@@ -289,7 +289,8 @@ export const TUNING = {
     speed: 74, // of the two lights
     ahead: 46, // meters they keep in front of me
     waits: 210, // and farther than this they wait
-    size: 3.1, apart: 8, above: 9, // how large they are, how far each flies from the middle, and how high above the way, to be seen over my leaves
+    size: 3.1, apart: 10, above: 13, each: 6.5, // how large they are, how far each flies from the middle, and how high above the way, to be seen over my leaves, and how often the small one falls behind and darts past
+    turns: 1.7, // radians a second that they fly around each other, in full flight
     seen: 1000, // from so far the words about them come
     lost: 2.5, // seconds behind until words say that they wait
     step: 125, // so near I fly in step with them: heat does no harm, and light comes back
@@ -301,8 +302,8 @@ export const TUNING = {
     push: 30,
   },
   /**
-   * How large my ship is in Chapter 2: after none, one, two and all three of the open places, and with all the light of The One Who Saved Its
-   * Light. Then it is as large as the others at the center (8 to 10; view/cast.js). `faster`: a ship twice as large flies 2 ** this times as fast.
+   * How large my ship is in Chapter 2: after none, one, two and all three of the open places, and with all the light of The Last to
+   * Leave. Then it is as large as the others at the center (8 to 10; view/cast.js). `faster`: a ship twice as large flies 2 ** this times as fast.
    */
   grownSize: { first: 1, open: [1, 1.7, 2.7, 4], whole: 8.5, faster: 0.35 },
   /** A burned-out star that I give light shows the ship it was, for a heartbeat. */
@@ -311,7 +312,7 @@ export const TUNING = {
   recall: { lead: 1.1, melt: 1.7, blink: 0.45, glimpse: 0.45 },
   /** I drift past the last star, my leaves open in its light, and the camera swings from the two of us to the way ahead. */
   arriving: { from: 400, speed: [12, 58], seconds: 12.5, line: 1.2, opens: 2.2, turns: [4.6, 10], galaxy: [9, 13.8], words: 10 },
-  leaving: { from: 300, fades: [7, 15], seconds: 27, line: 5, turns: [1, 9], push: 26, most: 85 },
+  leaving: { from: 300, seconds: 27, line: 5, turns: [1, 9], push: 26, most: 85 },
   /** The short look back for whoever has not played Chapter 1: seconds each scene melts into the next. */
   back: { melt: 1.1 },
 

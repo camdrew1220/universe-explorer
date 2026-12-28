@@ -47,8 +47,8 @@ const SCORES = Object.fromEntries([
     players: { harp: [[0, 0], [1, 0.5], [at('falter') - 0.2, 0.7], [at('falter') + 0.1, 0], [at('offer'), 0], [at('rise'), 0.4], [at('bloom'), 1], [39.4, 0.3]], strings: [[at('both'), 0], [at('bloom'), 1], [39.4, 0.3]], bass: [[at('both'), 0], [at('bloom'), 0.9], [39.4, 0.2]] },
   })),
   scored('slow-ship', (at) => ({
-    chords: [[-1, 'E: E B'], [at('dives'), 'F#: F# C#'], [at('holds'), 'F#: F# A C#'], [at('starGone', 3), 'E: E B'], [at('starGone', 6), 'E: E'], [at('alone'), null], [at('someone'), 'E: E B'], [at('opens'), 'A: A C# E'], [40, 'A: A E']],
-    swell: [[-1, 0.1], [2, 0.25], [at('dives') + 2, 0.45], [at('holds') + 1, 0.4], [at('starGone', 8), 0.05], [at('alone'), 0], [at('someone'), 0], [at('opens'), 0.3], [at('opens') + 1.6, 0.85], [40, 0.6], [42, 0]],
+    chords: [[-1, 'E: E B'], [at('dives'), 'F#: F# C#'], [at('holds'), 'F#: F# A C#'], [at('starGone', 3), 'E: E B'], [at('starGone', 6), 'E: E'], [at('alone'), null], [at('someone'), 'E: E B'], [at('opens'), 'A: A C# E'], [47, 'A: A E']],
+    swell: [[-1, 0.1], [2, 0.3], [at('turnAway'), 0.2], [at('dives') + 2, 0.45], [at('holds') + 1, 0.4], [at('starGone', 8), 0.05], [at('alone'), 0], [at('someone'), 0], [at('opens'), 0.3], [at('opens') + 1.6, 0.85], [47, 0.6], [49, 0]],
     high: [[at('holds'), 0.1], [at('holds') + 1, 0.7], [at('starGone', 8), 0], [at('opens'), 0.1], [at('opens') + 1.5, 0.8]],
     players: { harp: [[at('opens') - 0.2, 0], [at('opens') + 0.6, 0.7]] },
   })),
@@ -61,7 +61,7 @@ const SCORES = Object.fromEntries([
   })),
   // Each comes with the chord of the place where I met it.
   scored('center-heart', (at) => ({
-    chords: [[-1, 'A: A E'], ...[['E: E G B', 1], ['A: A C# E', 2], ['F#: F# A C#', 3], ['E: E A B', 4], ['F#: F# C#', 6], ['A: A C# E', 7]].map(([text, n]) => [at('comes', n), text]), [at('turns'), 'F#: F# C#'], [at('turns', 4), 'F#: F# A C#'], [at('choir'), 'E: E A B'], [at('empty'), 'A: A E'], [58, null], [at('pours'), 'A: A E'], [at('pullsBack') + 1.4, null]],
+    chords: [[-1, 'A: A E'], ...[['E: E G B', 1], ['A: A C# E', 2], ['F#: F# A C#', 3], ['E: E A B', 4], ['F#: F# C#', 6], ['A: A C# E', 7]].map(([text, n]) => [at('comes', n), text]), [at('turns'), 'F#: F# C#'], [at('turns', 4), 'F#: F# A C#'], [at('choir'), 'E: E A B'], [at('empty'), 'A: A E'], [at('empty') + 0.4, null], [at('pours'), 'A: A E'], [at('pullsBack') + 1.4, null]],
     swell: [[-1, 0.1], [at('comes'), 0.2], [at('comes', 7) + 2, 0.55], [at('turns'), 0.3], [at('choir'), 0.4], [at('choir') + 3, 0.8], [at('empty') - 0.6, 0.6], [at('empty') + 1.5, 0.1], [at('pours') + 0.5, 0], [at('pullsBack') - 0.1, 0.55], [at('pullsBack') + 1.2, 0]],
     high: [[at('comes'), 0.4], [at('turns'), 0.3], [at('empty'), 0.3], [at('empty') + 2, 0]],
     players: { harp: [[at('comes'), 0], [at('comes') + 1, 0.4], [at('turns') - 1, 0.7], [at('turns'), 0.2], [at('choir'), 0]] },

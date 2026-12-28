@@ -863,6 +863,31 @@ What each scene says, its times and its sound cues stayed as they were, unless i
 
 **Not checked:** Safari, and the frame rate on a real graphics card. Most in doubt is the Center, where eight whole ships are drawn at once.
 
+
+## Voyage: Chapter 2's ships and stories after Cameron's second play (2026-12-28)
+
+This replaces what earlier headings say about the same scenes.
+
+- **Roots jittered because of one line.** Their sway was time multiplied by a speed that changed, so after an hour of play a small change of speed threw the roots far. Every ship now adds up its own clock. Trails on a ship's back had the same fault. `tests/voyage/steady.test.js` flies every scene of both chapters as if an hour had passed and fails if a root tip leaps.
+- **The Two Together twirl.** Before, both followed one path side by side. Now each has its own way of flying (`two/twirl.js`), the same in the flight with me and in their scene, so that I know them again.
+- **Edge of Time: seven arrive together.** The six who leave used to come out of the great ship. Now all fly to the edge, six stop and turn back, and one goes on.
+- **Plain words in two scenes** (`tells`). Cameron asked for them at the black hole. The old ship's scene has them too, because its reason (only a star could wake the two) can't be drawn. Nowhere else, and never about the cycle.
+- **The one who knows does not wither.** It used to turn autumn brown, which a blind tester rightly called a contradiction: for it, only moments pass. Now its flowers just close as the stars go out.
+- **The Last to Leave keeps one name,** and its memory is Chapter 1's own scene, played by the same code, so moon, seeds and places can't differ. The story then runs forward without going back to the moon. The ships that become stars are strangers, old and far away.
+- **“Thank you for carrying them.”** instead of “I was always going back for them.”: it knows whose flowers I carry, and is grateful.
+- **No glimpses in the ending.** They were two seconds each and only broke it up. One camera flight passes everyone instead, which leaves more time to read each line.
+- **The dark lies ahead at the Center.** The ships faced back to where I had come from. All of it is turned around in one place (`turned` in `two/map.js`), and the starless side of the sky goes with it. The golden heart of the galaxy no longer lies in the way: it is a sea of old stars below, from which the strings rise, and it makes sense from any side.
+- **The ships stay in sight as I leave.** They grow small instead of fading out.
+
+**The blind test.** Two fresh testers saw stills of the garden, the Edge of Time, The Last to Leave and the Center.
+
+- *The Last to Leave:* both told it right, with the reason it never became a star, the same ship and the same place, and whom it thanks me for. One called it the clearest and most moving.
+- *The Center:* no interruption noticed; a gathering with a place left for me; all face the free place or the dark behind it.
+- *The Edge of Time:* the companions and the slow time were understood. Changed afterward: “Outside, ages did” made one stumble; the withering; and my own ship, seen from straight ahead, looked like an onion. It is seen from the side now.
+- *Still weak:* a small orange flower beside the two pale ones on my ship makes “those flowers” less exact; the names at the Center are many; pouring light into the free place and pulling back is not explained, on purpose.
+
+**Not checked:** Safari, the frame rate on a real graphics card, and nobody has listened to the moved sound cues.
+
 ## Voyage: places and flying after Cameron's play of Phase 2 (2026-12-28)
 
 - **Nobody leaves the black hole without flying around it.** Cameron got out by flying straight. There were two leaks: it always let go of a ship at 5 meters a second, and a slanted flight of a fifth of a circle counted as a swing. Even the automatic player had used them. Now I can rise only as high as I have flown around it, and at once around it flings me out. *Reason: a height that grows with the way around never pulls me down, so nothing is taken away, and whoever presses against it at a slant slides around by themselves.* Either way around counts. Weaving to and fro does not, because flying back unwinds it.

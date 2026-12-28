@@ -10,7 +10,7 @@ import { fly } from '../rules/flight.js';
 import { canStrengthen } from '../rules/growth.js';
 import { PARTS } from '../rules/map.js';
 import { clamp, facing, nearestOn, pitchOf, smooth, toward, turnTo, yawOf } from '../rules/math.js';
-import { at, CENTER, CENTERS, CROWN, FACES, FIRST, GATES, GROWS, MOTES, OPEN, PILLARS, PLACES, REACH, SLOW, SOLID, STARTS, STAY, THINGS, twinAt, TWINS } from './map.js';
+import { at, CENTER, CENTERS, CROWN, FACES, FIRST, GATES, GROWS, MOTES, OPEN, PILLARS, PLACES, REACH, SLOW, SOLID, STARTS, STAY, THINGS, twinAt, TWINS, turned } from './map.js';
 import { freshSail, freshSwing, pull, sail, starsOf } from './sail.js';
 import { beforeOf, isTold, pouredAt, TALES } from './tales.js';
 import { goalOf, leadOn, lightsAt, nextStep } from './path.js';
@@ -31,7 +31,7 @@ export function placeMine(ship, id, now) {
   const { mine, seconds } = TALES[id];
   if (!mine || now < mine.from || now >= seconds) return;
   const position = at(id);
-  const { x, y, z } = between(mine.moments, now);
+  const { x, y, z } = TALES[id].arc ? turned(between(mine.moments, now)) : between(mine.moments, now);
   ship.position = { x: position.x + x, y: position.y + y, z: position.z + z };
   const to = sub(position, ship.position);
   Object.assign(ship, { velocity: vec(), yaw: yawOf(to), pitch: clamp(pitchOf(to), -0.3, 0.3), roll: 0, yawRate: 0, pitchRate: 0, thrust: 0 });
@@ -429,7 +429,7 @@ export function createGame({ save = null, start = null, before = null, seed = 27
     setPhase('leaving');
     emit('save');
   }
-  /** Out of the galaxy again, toward the dark and past it. */
+  /** Past them all, out of the galaxy, and into the dark that lies ahead. */
   function depart(dt) {
     const L = T.leaving;
     state.give.on = false;
@@ -438,7 +438,7 @@ export function createGame({ save = null, start = null, before = null, seed = 27
     state.weather.heat = 0;
     state.sail.open += (1 - state.sail.open) * toward(dt, 0.8); // all sails set
     const k = toward(dt, 0.7);
-    ship.yaw += turnTo(ship.yaw, Math.PI) * k;
+    ship.yaw += turnTo(ship.yaw, 0) * k;
     ship.pitch += (0.04 - ship.pitch) * k;
     ship.roll += (0 - ship.roll) * k;
     ship.yawRate = ship.pitchRate = 0;

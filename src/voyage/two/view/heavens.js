@@ -25,7 +25,7 @@ export function createHeavens() {
   const pole = new THREE.Vector3(CROWN.x, CROWN.y, CROWN.z).normalize();
   const one = new THREE.Vector3(0, 1, 0).cross(pole).normalize();
   const two = pole.clone().cross(one);
-  const uniforms = { uTurn: { value: 0 }, uArc: { value: 0 }, uFade: { value: 1 }, uGone: { value: 0 }, uPole: { value: pole }, uOne: { value: one }, uTwo: { value: two }, uScreen: { value: new THREE.Vector2(1600, 900) }, ...LENS_UNIFORMS };
+  const uniforms = { uTurn: { value: 0 }, uArc: { value: 0 }, uFade: { value: 1 }, uAhead: { value: 0 }, uGone: { value: 0 }, uPole: { value: pole }, uOne: { value: one }, uTwo: { value: two }, uScreen: { value: new THREE.Vector2(1600, 900) }, ...LENS_UNIFORMS };
 
   const geometry = new THREE.InstancedBufferGeometry();
   const corner = [];
@@ -56,7 +56,7 @@ export function createHeavens() {
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms,
     vertexShader: `${LENS}
       attribute vec4 spot; attribute vec3 tint;
-      uniform float uTurn, uArc, uGone; uniform vec3 uPole, uOne, uTwo; uniform vec2 uScreen;
+      uniform float uTurn, uArc, uGone, uAhead; uniform vec3 uPole, uOne, uTwo; uniform vec2 uScreen;
       varying vec3 vTint; varying vec2 vAt; varying float vLong;
       vec4 at(float a, out float t, out float stretch) {
         vec3 d = lensSeen(uPole * cos(spot.x) + (uOne * cos(a) + uTwo * sin(a)) * sin(spot.x), ${other.toFixed(1)}, t, stretch);
@@ -78,6 +78,8 @@ export function createHeavens() {
         p.xy += out_ * 2.0 / uScreen * p.w;
         gl_Position = p.w > 0.0 ? vec4(p.xy, p.w * 0.999999, p.w) : vec4(2.0, 2.0, 2.0, 1.0); // as far off as can be: all that is solid hides it
         float lost = spot.w < 0.3 ? 1.0 - uGone : 1.0; // with the crown some of the others go too
+        vec3 d = uPole * cos(spot.x) + (uOne * cos(a) + uTwo * sin(a)) * sin(spot.x);
+        lost *= mix(1.0, smoothstep(-0.8, 0.45, d.z), uAhead); // at the center the dark lies ahead
         vTint = tint * lost / pow(1.0 + 0.16 * vLong, 0.62) * ${other > 0 ? 'min(2.2, 0.55 + 0.45 * stretch)' : 'min(1.6, 2.2 * stretch * stretch) * step(0.004, stretch)'};
       }`,
     fragmentShader: `
@@ -125,12 +127,13 @@ export function createHeavens() {
 
   return {
     group,
-    /** @param turned radians the sky has turned @param rate how fast it does, a second @param gone 0 to 1: how much of the crown is out */
-    update({ camera, size, turned, rate, gone, dim }) {
+    /** @param turned radians the sky has turned @param rate how fast it does, a second @param gone 0 to 1: how much of the crown is out @param dark as in view/sky.js */
+    update({ camera, size, turned, rate, gone, dim, dark = 1 }) {
       group.position.copy(camera.position);
       uniforms.uTurn.value = turned % (Math.PI * 2);
       uniforms.uArc.value = Math.min(1.9, rate * 1.5); // an eye remembers about so long
       uniforms.uFade.value = dim;
+      uniforms.uAhead.value = (1 - dark) / 2;
       uniforms.uGone.value = smooth(0, 1, gone);
       uniforms.uScreen.value.set(size.width * size.pixelRatio, size.height * size.pixelRatio);
       for (let i = 0; i < CROWNED; i++) {
