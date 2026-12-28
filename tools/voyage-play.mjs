@@ -81,10 +81,19 @@ try {
     await page.evaluate(() => { const game = { met: ['ring-lost', 'storm-lost', 'nursery-star'], before: null, last: 2, ended: [1] }; onpagehide = null; localStorage.setItem('kept', JSON.stringify({ version: 1, game })); });
     await page.addInitScript(() => { const kept = localStorage.getItem('kept'); if (kept) localStorage.setItem('universe-explorer.voyage.journey', kept); });
     await open('voyage&chapter=2&paused&quality=low');
-    await page.evaluate(() => { voyage.loop.stop(); voyage.replay?.skip(); for (let i = 0; i < 40; i++) voyage.step(1 / 30, false); voyage.pause(true); });
+    await page.evaluate(() => { voyage.loop.stop(); voyage.replay?.skip(); for (let i = 0; i < 40; i++) voyage.step(1 / 30, false); });
+    await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Memories' }).click();
     const memories = page.getByRole('dialog', { name: 'Memories' });
-    await memories.getByRole('button', { name: /The Small One/ }).first().click();
+    const small = memories.locator('.ships button', { hasText: 'The Small One' });
+    await small.click();
+    assert.equal(await page.evaluate(() => Boolean(voyage.replay)), false, 'the first click only calls it forward');
+    assert.equal(await memories.locator('.ships button').count(), 3, 'held, turned, small');
+    assert.equal(await memories.locator('.told strong').innerText(), 'The Small One');
+    await page.waitForFunction(() => voyage.sound.running, null, { timeout: 10000 }); // its music, though the game stands still
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.scene), 'nursery-star');
+    await page.keyboard.press('Enter');
     assert.ok(await page.evaluate(() => Boolean(voyage.replay)), 'the scene plays again');
     await page.keyboard.press('Escape');
     await page.evaluate(() => { for (let i = 0; i < 60; i++) voyage.step(1 / 30, i > 57); });

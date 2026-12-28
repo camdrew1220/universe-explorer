@@ -5,6 +5,8 @@
 import { TUNING as T } from '../tuning.js';
 import { ECHOES, trackAt } from '../rules/echoes.js';
 import { chordOf, memoryMoment, SILENCE, SINGS } from '../sound/score.js';
+import { around } from './around.js';
+import { color, createBand } from './band.js';
 import { THINGS } from './map.js';
 import { isSinging, NOTES } from './song.js';
 import { isTold, partOf, TALES } from './tales.js';
@@ -42,7 +44,7 @@ const SCORES = Object.fromEntries([
     chords: [[-1, 'E: E B'], [at('kindle'), 'A: A C# E'], [at('falter'), 'F#: F# A C#'], [at('stops'), 'F#: F# C#'], [at('goesBack'), 'E: E G B'], [at('offer'), 'A: A E'], [at('rise'), 'A: A C# E'], [at('both'), 'E: E G B'], [at('bloom'), 'A: A C# E'], [39.4, 'A: A E']],
     swell: [[-1, 0.1], [2, 0.3], [at('kindle'), 0.3], [at('falter') - 0.3, 0.75], [at('stops'), 0.3], [at('stops') + 1.5, 0.08], [at('offer'), 0.2], [at('rise') + 2, 0.5], [at('both'), 0.5], [at('bloom') + 1.5, 1], [39, 0.7], [41, 0]],
     high: [[at('falter'), 0.3], [at('stops'), 0], [at('offer'), 0.1], [at('bloom'), 0.3], [at('bloom') + 2, 0.8]],
-    players: { harp: [[0, 0], [1, 0.5], [at('falter') - 0.2, 0.7], [at('falter') + 0.1, 0], [at('offer'), 0], [at('rise'), 0.4], [at('bloom'), 1], [39.4, 0.3]], strings: [[at('both'), 0], [at('bloom'), 0.8], [39.4, 0.3]] },
+    players: { harp: [[0, 0], [1, 0.5], [at('falter') - 0.2, 0.7], [at('falter') + 0.1, 0], [at('offer'), 0], [at('rise'), 0.4], [at('bloom'), 1], [39.4, 0.3]], strings: [[at('both'), 0], [at('bloom'), 1], [39.4, 0.3]], bass: [[at('both'), 0], [at('bloom'), 0.9], [39.4, 0.2]] },
   })),
   scored('slow-ship', (at) => ({
     chords: [[-1, 'E: E B'], [at('dives'), 'F#: F# C#'], [at('holds'), 'F#: F# A C#'], [at('starGone', 3), 'E: E B'], [at('starGone', 6), 'E: E'], [at('alone'), null], [at('someone'), 'E: E B'], [at('opens'), 'A: A C# E'], [40, 'A: A E']],
@@ -57,9 +59,10 @@ const SCORES = Object.fromEntries([
     high: [[at('lastOne'), 0.3], [at('falter'), 0.1], [at('today'), 0], [at('pair'), 0.1], [at('pair') + 1, 0.6], [at('peace'), 0.3], [75, 0]],
     players: { harp: [[at('knows'), 0], [at('knows') + 2, 0.4], [at('offer'), 0.6], [at('peace') - 0.5, 0.8], [at('peace') + 0.5, 0]], strings: [[at('offer'), 0], [at('rise'), 0.8], [at('peace') + 1, 0]] },
   })),
+  // Each comes with the chord of the place where I met it.
   scored('center-heart', (at) => ({
-    chords: [[-1, 'A: A E'], ...[['A: A C# E', 1], ['F#: F# A C#', 2], ['E: E G B', 3], ['A: A E B', 4], ['F#: F# C# E', 6], ['E: E A B', 7]].map(([text, n]) => [at('comes', n), text]), [at('turns'), 'F#: F# C#'], [at('turns', 4), 'F#: F# A C#'], [at('choir'), 'E: E A B'], [at('empty'), 'A: A E'], [57, null]],
-    swell: [[-1, 0.1], [at('comes'), 0.2], [at('comes', 7) + 2, 0.55], [at('turns'), 0.3], [at('choir'), 0.4], [at('choir') + 3, 0.8], [at('empty') - 0.6, 0.6], [at('empty') + 1.5, 0.12], [58, 0]],
+    chords: [[-1, 'A: A E'], ...[['E: E G B', 1], ['A: A C# E', 2], ['F#: F# A C#', 3], ['E: E A B', 4], ['F#: F# C#', 6], ['A: A C# E', 7]].map(([text, n]) => [at('comes', n), text]), [at('turns'), 'F#: F# C#'], [at('turns', 4), 'F#: F# A C#'], [at('choir'), 'E: E A B'], [at('empty'), 'A: A E'], [58, null], [at('pours'), 'A: A E'], [at('pullsBack') + 1.4, null]],
+    swell: [[-1, 0.1], [at('comes'), 0.2], [at('comes', 7) + 2, 0.55], [at('turns'), 0.3], [at('choir'), 0.4], [at('choir') + 3, 0.8], [at('empty') - 0.6, 0.6], [at('empty') + 1.5, 0.1], [at('pours') + 0.5, 0], [at('pullsBack') - 0.1, 0.55], [at('pullsBack') + 1.2, 0]],
     high: [[at('comes'), 0.4], [at('turns'), 0.3], [at('empty'), 0.3], [at('empty') + 2, 0]],
     players: { harp: [[at('comes'), 0], [at('comes') + 1, 0.4], [at('turns') - 1, 0.7], [at('turns'), 0.2], [at('choir'), 0]] },
   })),
@@ -75,10 +78,10 @@ export function memoryOf(id, seconds) {
   const glass = trackAt(high, seconds);
   return {
     chord: chords.findLast(([at]) => at <= seconds)?.[1] ?? SILENCE,
-    pads: { pedal: 0.75 * full, organ: 0.6 * full, choir: 0.9 * full ** 1.4, glass: 0.4 * glass, vowel: 0.8 * full, open: 0.7 * full },
+    pads: { pedal: 0.85 * full, organ: 0.72 * full, choir: full ** 1.3, glass: 0.45 * glass, vowel: 0.8 * full, open: 0.7 * full },
     players: { ...NO_PLAYERS, ...Object.fromEntries(Object.entries(players).map(([part, list]) => [part, trackAt(list, seconds)])) },
   };
 }
 
 /** The same as FIRST in sound/conductor.js. */
-export const MUSIC = Object.freeze({ things: THINGS, hums: THINGS.filter(({ kind }) => kind === 'soul' || kind === 'elder'), moodOf, memoryOf, sings: SINGS_TWO, manners: HUMS, notes: NOTES });
+export const MUSIC = Object.freeze({ things: THINGS, hums: THINGS.filter(({ kind }) => kind === 'soul' || kind === 'elder'), moodOf, memoryOf, sings: SINGS_TWO, manners: HUMS, notes: NOTES, createBand, color, around });

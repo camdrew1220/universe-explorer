@@ -17,6 +17,9 @@ const HOLLOW = [[290, 1.4, 1], [520, 2.2, 0.8], [1080, 3.5, 0.42], [2450, 5, 0.1
 // Each ship of Chapter 2 hums in its own way, wherever it is met: these are laid over the manner of the moment. `open`
 // and `breath` are times what the manner has, `apart` puts the singers to the two sides, `shake` is how much the voice trembles.
 const VOICES = {
+  held: { singers: 2, open: 0.8, low: 0, shake: 3 }, // cold and still
+  turned: { singers: 5, open: 0.9, low: 0.55, shake: 6 }, // broad
+  slept: { singers: 2, apart: 0.35, open: 0.42, low: 0, shake: 4, breath: 2 }, // two, in their sleep
   small: { open: 1.9, low: 0, shake: 15, breath: 1.4 }, // light and quick
   twins: { apart: 1, singers: 2, open: 1.2, shake: 7 }, // one on each side
   know: { singers: 1, open: 0.62, low: 0, shake: 1.5, breath: 3 }, // thin, straight and full of air
