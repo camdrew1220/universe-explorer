@@ -1,4 +1,4 @@
-// The ground under The One Who Saved Its Light: dust that its heartbeat has combed into rings, for longer
+// The ground under The Last to Leave: dust that its heartbeat has combed into rings, for longer
 // than anyone could count. Each beat still runs out along them. A few stones lie in it, with rings of their
 // own, and pale light falls on it from high above.
 

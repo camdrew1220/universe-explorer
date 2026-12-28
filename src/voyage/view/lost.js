@@ -143,7 +143,7 @@ export function createLivingShip({ size, blossoms, seed = 9, open = 0, wood = WO
     /** How fast it flies, 0 to 1. */
     get rush() { return smooth(0.3, 6, speed); },
     /** @param cut it was not here a moment ago */
-    pose({ x = 0, y = 0, z = 0, turn = 0, lean = 0, spread, lit, open: opened, light, frost = 0, burn = 0, ember = 0, crest: worn = light }, cut = false) {
+    pose({ x = 0, y = 0, z = 0, turn = 0, lean = 0, spread, lit, open: opened, light, frost = 0, burn = 0, ember = 0, crest: worn = light, bank = lean / 2 }, cut = false) {
       const time = SHARED.uTime.value;
       const dt = clamp(time - lastTime, 0, 0.2);
       group.position.set(x, y, z);
@@ -154,7 +154,7 @@ export function createLivingShip({ size, blossoms, seed = 9, open = 0, wood = WO
       const rush = smooth(0.3, 6, speed);
       clock.leaves += dt * (0.8 + rush);
       clock.roots += dt * (0.7 + 1.2 * rush);
-      group.rotation.set((lean * Math.PI) / 180, Math.PI + (turn * Math.PI) / 180, (lean * Math.PI) / 360);
+      group.rotation.set((lean * Math.PI) / 180, Math.PI + (turn * Math.PI) / 180, (bank * Math.PI) / 180);
       const wither = clamp(1 - light * 1.6);
       look.uWither.value = wither;
       look.uBroken.value = open * smooth(0.5, 1, wither);

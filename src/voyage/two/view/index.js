@@ -89,7 +89,7 @@ export function createChapterView() {
     make: places.make, paint: places.paint,
     group, cast, heavens: heavens.group, things: things.things, stage, names: tales.names, source,
     recalled: tales.recalled,
-    recalledName: tales.recalledName,
+    recalledNames: tales.recalledNames,
     showing: tales.showing,
     remembered: tales.remembered,
     /** The last stage of growth, on my own ship. Before the shaders are made. */

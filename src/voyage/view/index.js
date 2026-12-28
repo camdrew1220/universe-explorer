@@ -162,7 +162,7 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
     renderer.render(copying, camera);
     melting.material.uniforms.uPicture.value = kept.texture;
   }
-  let recalledName = null; // the name of a ship that is remembered, in the earlier scene
+  let recalledNames = null; // the names of the ships that are remembered, in the earlier scene
   let pastAt = null; // makes the state of Chapter 1 for one of its scenes
   let drawn = 'now'; // which scene, or the present
 
@@ -262,7 +262,7 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
      */
     render({ state: playing, dt, time, happened, ready: isReady, finished: isFinished, shipSize, reducedMotion, past = null, curtain = null }) {
       const recalled = past ?? two?.recalled(playing) ?? null;
-      recalledName = two && recalled && !past ? two.recalledName(playing) : null;
+      recalledNames = two && recalled && !past ? two.recalledNames(playing) : null;
       const chapter = recalled ? null : two; // Chapter 2 draws the present, and Chapter 1 what happened there
       let [state, ready, finished] = [playing, isReady, isFinished];
       if (recalled) {
@@ -409,10 +409,11 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
     names() {
       const list = [];
       let shown = (two?.group.visible ? two : memories).names;
-      if (recalledName) {
-        const { id, share, voice, words, x, y, z, of, under } = recalledName;
-        const { position } = THINGS.find((thing) => thing.id === of);
-        shown = [{ id, share, voice, words, under, at: new THREE.Vector3(position.x + x, position.y + y, position.z + z) }];
+      if (recalledNames) {
+        shown = recalledNames.map(({ id, share, voice, words, x, y, z, of, under }) => {
+          const { position } = THINGS.find((thing) => thing.id === of);
+          return { id, share, voice, words, under, at: new THREE.Vector3(position.x + x, position.y + y, position.z + z) };
+        });
       }
       for (const { id, share, voice, words, at, under, above = false } of shown) {
         const spot = this.project(at);

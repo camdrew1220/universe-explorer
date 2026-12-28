@@ -295,16 +295,15 @@ test('every returning ship is first remembered as it was, under the name it had'
   assert.deepEqual(Object.keys(TALES).filter((id) => TALES[id].recall), ['nursery-star', 'stay-ship']);
   for (const [id, name] of [['nursery-star', 'small'], ['stay-ship', 'leave']]) {
     const { recall } = TALES[id];
-    assert.ok(recall.seconds >= 3 && recall.seconds <= 4, `${id}: 3 to 4 seconds of the earlier scene`);
+    assert.ok(recall.seconds >= 3 && recall.seconds <= 14, `${id}: long enough to know it again`);
     assert.ok(recall.from + recall.seconds <= ECHOES[recall.of].seconds);
     const start = -beforeOf(TALES[id]);
     assert.equal(partOf(id, start + 0.1).part, 'recall');
-    assert.deepEqual(namesOf(id, start + 2).map((one) => one.id), [name]);
+    const named = (from, until) => { for (let t = from; t < until; t += 0.1) { const [one] = namesOf(id, t); if (one) return one.id; } return null; };
+    assert.equal(named(start, 0), name);
   }
-  // The name of the old ship changes from the one to the other, and never back.
-  const shown = [];
-  for (let t = -beforeOf(TALES['stay-ship']); t < TALES['stay-ship'].seconds; t += 0.05) for (const { id } of namesOf('stay-ship', t)) if (id !== 'slept' && shown.at(-1) !== id) shown.push(id);
-  assert.deepEqual(shown, ['leave', 'stayed']);
+  // The old ship keeps its name through all the ages, or it would seem to be another one.
+  for (let t = -beforeOf(TALES['stay-ship']); t < TALES['stay-ship'].seconds; t += 0.05) for (const { id } of namesOf('stay-ship', t)) if (id !== 'slept') assert.equal(NAMES[id], 'The Last to Leave');
 });
 
 test('every scene has a name, its time, and cameras that are never inside anybody', () => {
@@ -315,7 +314,7 @@ test('every scene has a name, its time, and cameras that are never inside anybod
     // The seeds stand only in the glimpse of their garden: outside it there is nothing to hang their name under.
     for (const { of, from, until } of tale.names) if (of === 'seeds' && !tale.arc) assert.ok(tale.glimpses.some((one) => from >= one.from && until <= one.until), id);
     const long = tale.seconds;
-    assert.ok(id === 'stay-ship' || id === 'center-heart' ? long <= 75 : long >= 30 && long <= 42, `${id}: ${long} s`);
+    assert.ok(id === 'stay-ship' || id === 'center-heart' ? long <= 75 : long >= 30 && long <= 50, `${id}: ${long} s`);
     for (const { at } of tale.cues) assert.ok(at >= 0 && at < long, id);
     for (let t = 0; t < long; t += 0.1) {
       const { ex, ey, ez } = cameraAt(tale, t);

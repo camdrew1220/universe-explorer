@@ -109,6 +109,7 @@ export async function startVoyage({ canvas, root, boot, params }) {
     view.settle(game.size());
     root.classList.remove('is-replaying');
     words.names([]);
+    words.tells(null);
     view.cut();
     if (backTo) { sound.pause(true); page.show(backTo); backTo = null; }
   }
@@ -208,11 +209,12 @@ export async function startVoyage({ canvas, root, boot, params }) {
     unseen.push(...happened);
     undrawn += dt;
     if (draw) view.render({ state, dt: undrawn, time, happened: unseen.splice(0), ready: game.isReady, finished: game.isFinished(), shipSize: game.size(), reducedMotion: settings.get('reducedMotion') });
-    if (draw) { undrawn = 0; words.names(view.names()); edge.show(state.cue.share, view.aside(state.cue.direction), time); }
+    if (draw) { undrawn = 0; words.names(view.names()); words.tells(tellsIn(state)); edge.show(state.cue.share, view.aside(state.cue.direction), time); }
     const { fade, wait, card, leaves } = T.finale;
     if (over !== null && over > fade + wait + card + leaves) finish();
     voyage.frame?.(dt);
   }
+  const tellsIn = ({ echo }) => (two && echo ? two.tellsAt(echo.id, echo.seconds) : null);
   const replaySize = () => (replay?.clip in (two?.TALES ?? {}) ? two.sizeIn(replay.clip) : game.size());
   /** One frame of a scene that is played again. */
   function again(dt, draw) {
@@ -224,6 +226,7 @@ export async function startVoyage({ canvas, root, boot, params }) {
     if (draw) {
       view.render({ state, dt: undrawn, time, happened, ready: () => false, finished: game.isFinished(), shipSize: replaySize(), reducedMotion: settings.get('reducedMotion'), past, curtain });
       words.names(view.names());
+      words.tells(tellsIn(state));
       undrawn = 0;
     }
     if (replay.done) lookedBack();

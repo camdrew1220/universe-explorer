@@ -88,7 +88,10 @@ export function createWords(root, { over: ending }) {
       tag.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, 0)`;
     }
   }
-  root.append(...Object.values(tags).map(({ tag }) => tag), area, tally, card, poem, lesson, resting, ...Object.values(parts).map(({ shown }) => shown), grew, mouse);
+  const tells = document.createElement('p');
+  tells.className = 'tells';
+  tells.setAttribute('role', 'status');
+  root.append(...Object.values(tags).map(({ tag }) => tag), area, tally, card, tells, poem, lesson, resting, ...Object.values(parts).map(({ shown }) => shown), grew, mouse);
   let rested = 0; // how clearly the sign shows
   const lines = []; // waiting
   let line = null; // { id, age, seconds }
@@ -109,6 +112,11 @@ export function createWords(root, { over: ending }) {
     entered(id) { entered = id; },
     /** The names of ships that show now, `[{ id, x, y, share, voice }]`, once the picture is drawn. */
     names: showNames,
+    /** A few plain words within a scene, `{ words, share }`, or null. */
+    tells(now) {
+      if (now && tells.textContent !== now.words) { const line = document.createElement('span'); line.textContent = now.words; tells.replaceChildren(line); }
+      tells.style.opacity = (now?.share ?? 0).toFixed(3);
+    },
     learned(id) {
       if (teaching?.id === id) teaching.done ??= 0;
       if (lessons.includes(id)) lessons.splice(lessons.indexOf(id), 1);

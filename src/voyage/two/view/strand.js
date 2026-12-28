@@ -68,7 +68,7 @@ export function createStrand(one, two) {
   mesh.frustumCulled = false;
   mesh.renderOrder = 7;
   return {
-    mesh,
+    mesh, uniforms,
     /** @param torn 0 to 1 @param slack meters */
     pose(from, to, { torn = 0, slack = 6, power = 1 }) {
       mesh.visible = power > 0.005 && torn < 0.999;
