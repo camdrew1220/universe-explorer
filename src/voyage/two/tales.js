@@ -151,8 +151,8 @@ export const TALES = deep({
   },
 
   // They come together to the edge of the black hole, and stop. The others dare go no closer, and turn back. It goes in alone, and holds
-  // fast where time stands almost still, to see how everything turns out: moments for it, ages outside. The stars go out, and it is
-  // alone. Then a small light comes: someone is still flying.
+  // fast where time stands almost still, to see how everything turns out: moments for it, ages outside. So it never withers; its flowers
+  // only close. The stars go out, and it is alone. Then a small light comes: someone is still flying.
   'slow-ship': {
     seconds: 49, ends: 'slow', tones: [[0, 'edge'], [15, 'deep']],
     ships: [{
@@ -161,8 +161,8 @@ export const TALES = deep({
         { at: -4, ...WITH_THEM.from, turn: 232, light: 1.4, spread: 0.1, eye: 0.35 }, { at: 5.6, ...WITH_THEM.edge, turn: 228, spread: 0.3 },
         { at: 7, turn: 214 }, { at: 8, turn: 222, spread: 0.12, eye: 0.6 }, { at: 12, x: 150, y: 80, z: 170, turn: 224 }, // the others stay behind
         { at: 17.4, x: 0, y: 0, z: 0, turn: 218, spread: 0.3 }, { at: 19.8, turn: 296, spread: 1, lean: 24, eye: 1 }, // it holds fast and looks up
-        { at: 22, light: 1.3 }, { at: 33, lit: 0.05, open: 0.2, light: 0.5, eye: 0.5 }, { at: 35.6, eye: 0.4, light: 0.42 },
-        { at: 38, turn: 296, lean: 24 }, { at: 40.4, turn: 383, lean: 0, eye: 0.7 }, { at: 43.2, light: 0.5, lit: 0.05, open: 0.2 }, { at: 45.6, light: 1.6, lit: 1, open: 1, eye: 0.8 }, { at: 49, light: 1.5 },
+        { at: 22, light: 1.3 }, { at: 33, lit: 0.05, open: 0.2, light: 0.66, eye: 0.5 }, { at: 35.6, eye: 0.4 },
+        { at: 38, turn: 296, lean: 24 }, { at: 40.4, turn: 383, lean: 0, eye: 0.7 }, { at: 43.2, lit: 0.05, open: 0.2 }, { at: 45.6, light: 1.6, lit: 1, open: 1, eye: 0.8 }, { at: 49, light: 1.5 },
       ),
     }],
     flock: { count: 6, size: 6.6, rgb: BLOSSOMS.others, moves: [{ at: 0, kind: 'beside' }, { at: 9.6, kind: 'away' }], path: WITH_THEM },
@@ -171,16 +171,16 @@ export const TALES = deep({
     close: { spans: [[40.62, 42.61]], size: 1.1 },
     mine: { from: 35.4, moments: moments({ at: 0, x: -520, y: 176, z: 1110, turn: 0 }, { at: 35.4, x: -520, y: 176, z: 1110, turn: 0 }, { at: 38.6, x: -250, y: 88, z: 530, turn: 0 }, { at: 40.6, x: -140, y: 50, z: 300, turn: 0 }, { at: 42.6, x: -112, y: 39, z: 244, turn: 0 }, { at: 45.6, x: -78, y: 26, z: 168, turn: 0 }, { at: 49, x: -74, y: 24, z: 158, turn: 0 }) },
     names: [{ id: 'know', of: 0, from: 1, until: 5.6 }, { id: 'know', of: 0, from: 43.6, until: 48.2, says: 44 }],
-    tells: [{ from: 7.6, until: 12.4, words: 'The others dared go no closer.' }, { from: 19.4, until: 25, words: 'For it, moments passed. Outside, ages did.' }, { from: 27.4, until: 33.8, words: 'It watched what looked like the end of everything.' }],
+    tells: [{ from: 7.6, until: 12.4, words: 'The others dared go no closer.' }, { from: 19.4, until: 25.4, words: 'For it, only moments passed. Outside, whole ages went by.' }, { from: 27.4, until: 34, words: 'The stars went out. It looked like the end of everything.' }],
     camera: [
       shot(0, [590, 262, 600], [300, 122, 250]), shot(5.8, [452, 206, 420], [250, 108, 200]), // all of them, on the way to it
-      shot(5.9, [150, 128, 96], [286, 118, 246], true), shot(9, [138, 124, 82], [282, 120, 244]), // it goes on
+      shot(5.9, [196, 150, 84], [286, 112, 244], true), shot(9, [184, 146, 68], [280, 114, 240]), // it goes on
       shot(9.1, [66, 166, 372], [214, 86, 150], true), shot(13.4, [40, 158, 366], [190, 74, 130]), // and they turn back
       shot(13.5, [236, 146, 300], [70, 24, 40], true), shot(16.8, [96, 66, 150], [10, -6, -40]),
       shot(17, [96, 16, 142], [-10, 40, -10], true), shot(34.4, [78, 10, 122], [-20, 46, -18]), // over its shoulder, the sky
       shot(34.6, [54, 10, 122], [-8, 4, 6], true), shot(38.4, [48, 18, 92], [-20, 14, 24]),
       shot(38.4, [-96, 36, -112], [-60, 36, 130], true), shot(40.6, [-100, 38, -104], [-64, 34, 120]), // a small light comes
-      shot(40.62, [-130, 55, 268], [-140, 50, 298], true), shot(42.6, [-101, 43, 208], [-112, 39.5, 243]), // it is me
+      shot(40.62, [-112, 59, 282], [-139, 50, 300], true), shot(42.6, [-84, 48, 226], [-111, 39.5, 244]), // it is me
       shot(42.62, [-52, 18, 128], [2, 2, 8], true), shot(45.4, [-60, 21, 142], [2, 4, 8]), shot(48.2, [-38, 43, 220], [-68, 12, 40]), shot(49, [-38, 43, 221], [-68, 12, 40]), // the two of us
     ],
     cues: [
@@ -207,11 +207,11 @@ export const TALES = deep({
       size: 26, color: 'moon', seed: 77, hull: 0.1, crest: true,
       moments: moments(
         { at: -3, x: 44, y: 98, z: 760, turn: 180, light: 1.2, spread: 0.12, grow: 0.17, crest: 1.6, bow: 0 }, { at: 6.7, x: 4, y: 62, z: 380, turn: 180, grow: 0.19 }, // young and alone
-        { at: 6.75, x: 4, y: 50, z: 330, grow: 0.36 }, { at: 9.4, x: 0, y: 44, z: 250, turn: 180, spread: 0.3 }, { at: 11, turn: 234 }, // far away another becomes a star
-        { at: 13, turn: 234, spread: 1, light: 2.7 }, { at: 14.4, light: 2.7 }, { at: 15.6, light: 1.1, spread: 0.2, turn: 226 }, { at: 17.2, x: -4, y: 48, z: 236, turn: 176 }, // it could too, and does not
-        { at: 17.25, x: 6, y: 24, z: 160, grow: 0.64, turn: 180, spread: 0.12 }, { at: 20, x: 0, y: 20, z: 104, turn: 172 }, { at: 21.4, turn: 150, spread: 0.3 }, { at: 22.8, turn: 150 }, { at: 24.3, x: -2, y: 20, z: 80, turn: 180, spread: 0.12 },
-        { at: 24.35, x: 0, y: 16, z: 6, grow: 0.86, turn: 190 }, { at: 26.6, x: 0, y: 14, z: 10, turn: 360, spread: 0.12 }, { at: 28.8, x: 0, y: 34, z: 176, light: 1.4, crest: 1.6 }, { at: 30.4, x: 0, y: 20, z: 208, light: 0.5, lit: 0.3, open: 0.4, lean: -12, spread: 0.3, crest: 0.8 }, // it turns to go back, and cannot
-        { at: 32.4, x: 0, y: -16, z: 190, light: 0.16, lit: 0, open: 0.1, lean: -4, spread: 0.6, grow: 0.9, crest: 0.35 }, { at: 34.4, x: 0, y: -30, z: 176, light: 0.1, spread: 0.7, crest: 0.22 }, { at: 34.41, x: 0, y: 0, z: 0, grow: 1, turn: 318, lean: -7 }, // today it has turned away
+        { at: 6.75, cut: true, x: 4, y: 50, z: 330, grow: 0.36 }, { at: 9.4, x: 0, y: 44, z: 250, turn: 180, spread: 0.3 }, { at: 11, turn: 204 }, // far away another becomes a star
+        { at: 13, turn: 206, spread: 0.5, light: 2.7 }, { at: 14.4, light: 2.7 }, { at: 15.6, light: 1.1, spread: 0.2, turn: 200 }, { at: 17.2, x: -4, y: 48, z: 236, turn: 176 }, // it could too, and does not
+        { at: 17.25, cut: true, x: 6, y: 24, z: 160, grow: 0.64, turn: 180, spread: 0.12 }, { at: 20, x: 0, y: 20, z: 104, turn: 172 }, { at: 21.4, turn: 150, spread: 0.3 }, { at: 22.8, turn: 150 }, { at: 24.3, x: -2, y: 20, z: 80, turn: 180, spread: 0.12 },
+        { at: 24.35, cut: true, x: 0, y: 16, z: 6, grow: 0.86, turn: 190 }, { at: 26.6, x: 0, y: 14, z: 10, turn: 360, spread: 0.12 }, { at: 28.8, x: 0, y: 34, z: 176, light: 1.4, crest: 1.6 }, { at: 30.4, x: 0, y: 20, z: 208, light: 0.5, lit: 0.3, open: 0.4, lean: -12, spread: 0.3, crest: 0.8 }, // it turns to go back, and cannot
+        { at: 32.4, x: 0, y: -16, z: 190, light: 0.16, lit: 0, open: 0.1, lean: -4, spread: 0.6, grow: 0.9, crest: 0.35 }, { at: 34.4, x: 0, y: -30, z: 176, light: 0.1, spread: 0.7, crest: 0.22 }, { at: 34.41, cut: true, x: 0, y: 0, z: 0, grow: 1, turn: 318, lean: -7 }, // today it has turned away
         { at: 40.4, turn: 318, lean: -7, light: 0.1, crest: 0.22 }, { at: 41.4, crest: 0.9 }, { at: 42.6, crest: 2.1 }, { at: 44.4, turn: 360, lean: 0, light: 0.3, crest: 1.3 }, // it turns to me
         { at: 54.2, x: 0, y: 0, z: 0, lean: 0, light: 0.3, lit: 0.04, open: 0.14, crest: 1.3 }, { at: 58, x: 0, y: -4, z: 46, lean: -9, light: 1.5, lit: 1, open: 1, crest: 2, bow: 0.8 }, // it leans toward them, and flowers
         { at: 61.6, x: 0, y: -4, z: 46, lean: -9, light: 1.5 }, { at: 66, x: 0, y: 0, z: 14, lean: 0, bow: 0.45 }, { at: 68.4, light: 0.35, lit: 0.12, open: 0.6 }, { at: 70.4, x: 0, y: 0, z: 0, light: 0.03, lit: 0, crest: 0.8 }, { at: 73.6, light: 0, crest: 0, bow: 0.3 }, { at: 75, light: 0, crest: 0 },

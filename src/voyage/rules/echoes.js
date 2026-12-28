@@ -15,10 +15,10 @@ import { BLOSSOMS } from '../story.js';
 import { mix, smooth } from './math.js';
 import { SHELLS } from './map.js';
 
-/** A list of moments. Each says only what is new; the rest stays as it was. */
+/** The moments of one ship: whatever one of them does not say stays as it was. `cut`: it is there at once, instead of on the way since the one before. */
 export function moments(first, ...rest) {
   let last = { x: 0, y: 0, z: 0, turn: 0, lean: 0, spread: 0.1, lit: 1, open: 1, light: 1, frost: 0, burn: 0, ember: 0, ...first };
-  return Object.freeze([last, ...rest.map((next) => (last = { ...last, ...next }))].map(Object.freeze));
+  return Object.freeze([last, ...rest.map((next) => (last = { ...last, cut: false, ...next }))].map(Object.freeze));
 }
 export const shot = (at, eye, look, cut = false) => Object.freeze({ at, ex: eye[0], ey: eye[1], ez: eye[2], lx: look[0], ly: look[1], lz: look[2], cut });
 

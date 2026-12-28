@@ -28,7 +28,7 @@ test('the roots of every ship move smoothly through every scene, even after an h
         ship.tree.plan.rootSet.forEach((root, n) => {
           rootAt(root, 1, ship.tree.pose, now);
           // In lengths of the ship a second. Opening its roots quickly takes about ten.
-          if (i) assert.ok(now.distanceTo(before[n]) / STEP < 14, `${id}, ship ${k}, root ${n} at ${(i * STEP).toFixed(2)} s: ${(now.distanceTo(before[n]) / STEP).toFixed(1)}`);
+          if (i && !script.moments.some(({ at, cut }) => cut && at > (i - 1) * STEP && at <= i * STEP)) assert.ok(now.distanceTo(before[n]) / STEP < 14, `${id}, ship ${k}, root ${n} at ${(i * STEP).toFixed(2)} s: ${(now.distanceTo(before[n]) / STEP).toFixed(1)}`);
           before[n].copy(now);
         });
       }

@@ -147,7 +147,8 @@ export function createLivingShip({ size, blossoms, seed = 9, open = 0, wood = WO
       const time = SHARED.uTime.value;
       const dt = clamp(time - lastTime, 0, 0.2);
       group.position.set(x, y, z);
-      if (cut || time - lastTime > 0.3) { last.copy(group.position); trails.cut(); }
+      const leaps = last.distanceTo(group.position) > 40 * size * Math.max(dt, 0.004); // the picture was cut, and it is somewhere else
+      if (cut || leaps || time - lastTime > 0.3) { last.copy(group.position); trails.cut(); }
       lastTime = time;
       if (dt > 0) speed += (last.distanceTo(group.position) / dt / size - speed) * clamp(dt * 4);
       last.copy(group.position);
