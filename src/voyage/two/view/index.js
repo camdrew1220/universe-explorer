@@ -124,6 +124,7 @@ export function createChapterView() {
       const wanted = stage.on && stage.ring !== undefined && stage.id === 'center-heart' ? stage.ring : state.done.center ? (state.phase === 'fly' ? 0.8 : 0) : !state.done.stay ? 0 : isSung(state) ? 0.7 : 0.14 + 0.86 * (state.song.lights.mine ?? 0);
       ring += (wanted - ring) * Math.min(1, dt * 3);
       places.ring.set(ring);
+      stage.shown = ring;
       const gone = stage.crown ?? (state.done.slow ? 1 : 0);
       crowned = stage.crown !== null || Math.abs(gone - crowned) > 0.5 ? gone : crowned + (gone - crowned) * Math.min(1, dt);
       heavens.update({ camera, size, turned: state.slow.turned, rate: stage.on ? stage.wheel ?? 0 : 0.0016 * state.slow.fast, gone: crowned, dim });

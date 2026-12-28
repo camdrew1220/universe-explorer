@@ -202,8 +202,8 @@ export const TALES = deep({
         { at: 5.1, x: 8, y: 44, z: 330, turn: 190, grow: 0.28 }, { at: 9.4, x: 0, y: 30, z: 190, turn: 180, grow: 0.3 }, { at: 11, turn: 180, spread: 0.7, light: 1.7 }, // others become stars, and so could it
         { at: 13.2, light: 2.5, spread: 1 }, { at: 14.4, light: 2.3, spread: 0.7 }, { at: 16, turn: 360, light: 1.2, spread: 0.12 }, // it turns to the moon instead
         { at: 18.4, x: 0, y: 20, z: 120, turn: 360, grow: 0.5 }, { at: 20, turn: 250, spread: 0.7, light: 1.8 }, { at: 21.8, light: 2.7, spread: 1 }, { at: 23.6, turn: 360, light: 1.2, spread: 0.12 },
-        { at: 25, grow: 0.78, x: 0, y: 8, z: 0 }, { at: 27.4, x: 0, y: 18, z: 96, light: 1.4, crest: 1.6 }, { at: 29.6, x: 0, y: 4, z: 92, light: 0.5, lit: 0.3, open: 0.4, lean: -8, crest: 0.8 }, // it sets out, and cannot
-        { at: 32, x: 0, y: 0, z: 0, light: 0.16, lit: 0, open: 0.1, lean: 0, spread: 0.6, grow: 1, crest: 0.35 }, { at: 34.4, light: 0.1, spread: 0.7, crest: 0.22 }, { at: 34.41, turn: 318, lean: -7 }, // today it has turned away
+        { at: 25, grow: 0.78, x: 0, y: 8, z: 0 }, { at: 26.4, x: 0, y: 12, z: 0 }, { at: 28.6, x: 0, y: 34, z: 236, light: 1.4, crest: 1.6 }, { at: 30.2, x: 0, y: 16, z: 262, light: 0.5, lit: 0.3, open: 0.4, lean: -12, spread: 0.3, crest: 0.8 }, // it sets out, and cannot
+        { at: 32.4, x: 0, y: -26, z: 214, light: 0.16, lit: 0, open: 0.1, lean: -4, spread: 0.6, grow: 0.9, crest: 0.35 }, { at: 34.4, x: 0, y: -40, z: 180, light: 0.1, spread: 0.7, crest: 0.22 }, { at: 34.41, x: 0, y: 0, z: 0, grow: 1, turn: 318, lean: -7 }, // today it has turned away
         { at: 40.4, turn: 318, lean: -7, light: 0.1, crest: 0.22 }, { at: 41.4, crest: 0.9 }, { at: 42.6, crest: 2.1 }, { at: 44.4, turn: 360, lean: 0, light: 0.3, crest: 1.3 }, // it turns to me
         { at: 54.2, x: 0, y: 0, z: 0, lean: 0, light: 0.3, lit: 0.04, open: 0.14, crest: 1.3 }, { at: 58, x: 0, y: -4, z: 46, lean: -9, light: 1.5, lit: 1, open: 1, crest: 2, bow: 0.8 }, // it leans toward them, and flowers
         { at: 61.6, x: 0, y: -4, z: 46, lean: -9, light: 1.5 }, { at: 66, x: 0, y: 0, z: 14, lean: 0, bow: 0.45 }, { at: 68.4, light: 0.35, lit: 0.12, open: 0.6 }, { at: 70.4, x: 0, y: 0, z: 0, light: 0.03, lit: 0, crest: 0.8 }, { at: 73.6, light: 0, crest: 0, bow: 0.3 }, { at: 75, light: 0, crest: 0 },
@@ -214,7 +214,7 @@ export const TALES = deep({
     glimpses: [{ name: 'slept', of: 'moon-garden', at: 25.3, ship: 'seeds', glow: 1.25, from: 47.4, until: 50.4 }],
    
     /** It sends them all it has. The light gives out long before it reaches them. */
-    tries: { start: 26.8, end: 31.6, reach: 0.55 },
+    tries: { start: 27.8, end: 32, reach: 0.55 },
     moon: { x: 0, y: 40, z: 800, size: 92, lights: [[0, 1], [27, 0.8], [33, 0]] },
     suns: [
       { who: 'ageOne', at: [-240, 40, 60], rgb: BLOSSOMS.ring, size: 34, ship: { size: 6, turn: 0 }, fire: 10.9, moments: [[0, 0], [9, 0], [11, 0.5], [12.4, 1], [19.4, 1], [21.4, 0]] },
@@ -232,7 +232,7 @@ export const TALES = deep({
       shot(5, [148, 74, 30], [-40, 34, 176], true), shot(9.4, [132, 62, 30], [-50, 34, 150]), shot(13.4, [120, 60, 20], [-56, 34, 140]), shot(16.6, [96, 58, -40], [0, 40, 260]),
       shot(16.8, [-150, 66, 10], [60, 34, 70], true), shot(22, [-160, 66, 0], [62, 34, 60]), shot(24.4, [-120, 84, -170], [6, 34, 200]),
       shot(24.6, [170, 92, -250], [-8, 26, 170], true), shot(26.4, [174, 94, -254], [-8, 26, 172]),
-      shot(26.5, [560, 122, 120], [-10, 26, 330], true), shot(30.4, [570, 128, 110], [-6, 24, 320]), shot(34.2, [585, 118, 90], [0, 16, 285]), // from the side: how far it is, and how far its light goes
+      shot(26.5, [590, 130, 150], [-10, 26, 390], true), shot(30.4, [596, 134, 170], [-6, 24, 420]), shot(34.2, [610, 124, 160], [0, 12, 400]), // from the side: how far it is, and how far its light goes
       shot(34.6, [250, 62, 270], [0, 10, 80], true), shot(38, [230, 56, 268], [0, 14, 96]), // today: how large it is, and how small I am. It does not look at me
       shot(38.2, [30, 44, 136], [0, 25, 212], true), shot(40.2, [21, 38, 163], [0, 25, 213]), // from its side: two pale lights on me
       shot(40.4, [92, 44, 172], [4, 30, 26], true), shot(44.6, [62, 40, 178], [0, 27, 36]), // it sees them, and turns

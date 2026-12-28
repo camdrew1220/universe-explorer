@@ -115,6 +115,7 @@ It begins where Chapter 1 ends, in the far galaxy, with my ship as I grew it. It
 - **Names.** A small name shows beside a ship when I meet it, and the same name when it returns, under a short line of light in the ship's color.
 - **Traces.** Each returning ship brings back a trace of the music from where I first met it: the same few notes on the same instrument, in its scene, at the Center and as I leave (see “The music of Chapter 2”).
 - Every returning ship keeps its color, one unmistakable feature and its own way of humming.
+- **The sky tells how long ago it was.** In a scene that lies far back the sky is still full of stars. In the old ship's scene they go out while it waits, until the sky is the empty one I know.
 - Every scene has one clear choice, shows what the ship could have done instead, lasts about 30 to 40 seconds and ends on exactly what is in front of me.
 - **Memories**, in the pause menu, has every ship I have met, linked by lines of light where their stories connect. Whoever I point at comes forward, says its line and lets its trace be heard. Any scene can be played again. Ships I have not met are only dim points, without a word.
 - A **blind test** guards all this: somebody who sees only pictures from the game, in order, must be able to say who a ship is, whether they have seen it before, what it could have done, what it chose and why. The results are in `DECISIONS.md`.
@@ -128,7 +129,7 @@ It begins where Chapter 1 ends, in the far galaxy, with my ship as I grew it. It
 | The Small One | pink | one root, burned black by the lightning | the storm, then the Nursery |
 | The Last to Leave, later The One Who Saved Its Light | teal | a forked crest of two branches, with a lamp at every tip | the Dark Moon, then the dust |
 | The Two Who Slept | pale, nearly white | two closed shells side by side | the Dark Moon |
-| The Two Together | blue and green | never seen apart | the Twins |
+| The Two Together | blue and green | never seen apart, tied by a strand of light that tears once and is tied again | the Twins |
 | The One Who Wanted to Know | silver | one great round flower on its nose, like an eye | the Edge of Time |
 
 After the Dark Moon, two of my own flowers are always the color of the two sleeping seeds. The dead ships of the shore are strangers and have no names.
@@ -155,6 +156,7 @@ Each place has a figure of its own that follows what I do: the shore's tide fill
 - **Sail.** Near starlight my leaves open and catch it. Turning toward or away from the light changes how it carries me. It feels like flying downwind.
 - **Pull.** Stars and the black hole tug at me, and I can swing around them for speed.
 - **Growing.** I stay small through Chapter 1. In Chapter 2 I grow visibly with every place, and the camera stands farther back and I fly faster by as much, so flying feels the same. Only The One Who Saved Its Light stays enormous, because it is ancient.
+- **The last stage of growth** comes with its gift. Seven slender boughs rise from my back, and each opens a flower in the color and shape of somebody I have met. The pale pair of the two who slept is there already. No word ever says so. At the Center each ship rises out of its own flower.
 - An arch that has nothing to offer says so: every part is fully grown, or a part has grown here already.
 - Give, light, shelters, growth, the wave and hidden flowers stay as they are. No enemies and no game over.
 

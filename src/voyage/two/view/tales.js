@@ -192,6 +192,9 @@ export function createTales(cast) {
     floor.add(pool.mesh);
     return [id, pool];
   }));
+  const open = createPool(lightOf(BLOSSOMS.mine), 26, 6); // the free place
+  open.mesh.position.set(GAP, -9.4, 0);
+  floor.add(open.mesh);
   const free = { at: new THREE.Vector3(GAP, -9, 0), rgb: lightOf(BLOSSOMS.mine) };
   const spotOf = (id) => ({ at: new THREE.Vector3(ARC[id].x, low(id), ARC[id].z), rgb: lightOf(BLOSSOMS[COLORS[id]]) });
   const thread = createThread([[...['held', 'turned', 'small', 'know'].map(spotOf), free], [...['green', 'blue', 'slept', 'stayed'].map(spotOf), free]]);
@@ -345,6 +348,8 @@ export function createTales(cast) {
     thread.uniforms.uHead.value = chain * 1.03;
     thread.uniforms.uPower.value = (chain > 0 ? 0.8 : 0) * fade;
     stage.comes = {};
+    open.uniforms.uPower.value = 0.7 * (stage.shown ?? 0);
+    open.uniforms.uHum.value = pouredAt('center-heart', seconds);
     let brightest = 0;
     for (const [id, comes] of COMES) {
       const { x, y, z } = ARC[id];
