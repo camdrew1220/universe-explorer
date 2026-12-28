@@ -87,6 +87,7 @@ export const TALES = deep({
     seeds: [[0, 0], [30.6, 0], [35, 1]], cold: [[0, 1], [27.6, 1], [31, 0]],
     sparks: [{ from: 31, until: 42 }],
     names: [{ id: 'small', of: 0, from: 1, until: 6.2 }, { id: 'small', of: 0, from: 35.4, until: 41, says: 35.7 }],
+    tells: [{ from: 13.8, until: 17.4, words: 'The others flew on.' }, { from: 19, until: 23.6, words: 'These seeds were too cold to wake.' }],
     camera: [
       shot(0, [152, 8, 96], [60, 18, 156]), shot(2.4, [134, 14, 92], [42, 10, 112]), shot(6.4, [98, 30, 96], [4, 2, 0]), // its burned root, and then all of it
       shot(6.6, [150, 46, 165], [0, 6, 0], true), shot(13.2, [120, 38, 172], [0, 6, 0]),
@@ -137,6 +138,7 @@ export const TALES = deep({
     strand: [[0, 0], [10.6, 0], [11.6, 0.35], [13.2, 1], [25.6, 1], [28, 0]],
     sparks: [{ from: 34, until: 40 }],
     names: [{ id: 'twins', of: [0, 1], from: 1, until: 6 }, { id: 'twins', of: [0, 1], from: 34.8, until: 39.6, says: 35.4 }],
+    tells: [{ from: 10.4, until: 16.2, words: 'One was strong enough to become a star. The other was not.' }],
     camera: [
       shot(0, [96, 34, -196], [6, 32, -330]), shot(5.6, [70, 24, 150], [4, 0, 0]),
       shot(5.8, [16, 16, 172], [6, -2, 0], true), shot(12.2, [58, 22, 250], [22, -8, 0]), // the strong one begins, and the other falls back
@@ -171,7 +173,7 @@ export const TALES = deep({
     close: { spans: [[40.62, 42.61]], size: 1.1 },
     mine: { from: 35.4, moments: moments({ at: 0, x: -520, y: 176, z: 1110, turn: 0 }, { at: 35.4, x: -520, y: 176, z: 1110, turn: 0 }, { at: 38.6, x: -250, y: 88, z: 530, turn: 0 }, { at: 40.6, x: -140, y: 50, z: 300, turn: 0 }, { at: 42.6, x: -112, y: 39, z: 244, turn: 0 }, { at: 45.6, x: -78, y: 26, z: 168, turn: 0 }, { at: 49, x: -74, y: 24, z: 158, turn: 0 }) },
     names: [{ id: 'know', of: 0, from: 1, until: 5.6 }, { id: 'know', of: 0, from: 43.6, until: 48.2, says: 44 }],
-    tells: [{ from: 7.6, until: 12.4, words: 'The others dared go no closer.' }, { from: 19.4, until: 25.4, words: 'For it, only moments passed. Outside, whole ages went by.' }, { from: 27.4, until: 34, words: 'The stars went out. It looked like the end of everything.' }],
+    tells: [{ from: 7.6, until: 12.4, words: 'The others dared go no closer.' }, { from: 19.4, until: 25.4, words: 'For it, only moments passed. Outside, whole ages went by.' }, { from: 27.4, until: 34, words: 'The stars went out. It looked like the end of everything.' }, { from: 36.4, until: 41.4, words: 'Then someone new came.' }],
     camera: [
       shot(0, [590, 262, 600], [300, 122, 250]), shot(5.8, [452, 206, 420], [250, 108, 200]), // all of them, on the way to it
       shot(5.9, [196, 150, 84], [286, 112, 244], true), shot(9, [184, 146, 68], [280, 114, 240]), // it goes on

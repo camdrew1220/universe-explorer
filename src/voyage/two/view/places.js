@@ -150,8 +150,9 @@ export function createPlaces() {
   const shore = createShore();
   const heats = Array.from({ length: 4 }, createHeat);
 
-  const farFirst = drawnBefore([port.group, ...twins.map((one) => one.group), aurora.group], -2); // from inside the nebula, and from below the sea
-  const twinsFirst = drawnBefore([...twins.map((one) => one.group), aurora.group], -3); // from beyond the black hole, whose whirl covers them
+  const portFirst = drawnBefore([port.group], -2); // from inside the nebula, and from below the sea
+  const both = [...twins.map((one) => one.group), aurora.group];
+  const twinsFirst = [drawnBefore(both, -2), drawnBefore(both, -3)]; // from this side of the nebula, whose veils lie over them, or from beyond the black hole with its whirl
   const pinkFirst = drawnBefore([pink.group], -2);
   const pair = createPair();
   const gates = createGates();
@@ -200,11 +201,13 @@ export function createPlaces() {
       const toStar = Math.hypot(eye.x - STAR.x, eye.y - STAR.y, eye.z - STAR.z);
       pillars.group.visible = shown('nursery') && toStar < 4800;
       const toTwins = Math.hypot(eye.x - TWINS.center.x, eye.y - TWINS.center.y, eye.z - TWINS.center.z);
-      const veiled = (pillars.group.visible && toStar < 1900) || (shore.group.visible && eye.y < SEA);
-      const beyond = !veiled && toTwins > Math.hypot(eye.x - SLOW.center.x, eye.y - SLOW.center.y, eye.z - SLOW.center.z);
-      if (!veiled) farFirst(false); // each remembers the order it found, so one lets go before the other takes hold
-      twinsFirst(beyond);
-      farFirst(veiled);
+      const under = shore.group.visible && eye.y < SEA;
+      portFirst((pillars.group.visible && toStar < 1900) || under);
+      const beyond = toTwins > Math.hypot(eye.x - SLOW.center.x, eye.y - SLOW.center.y, eye.z - SLOW.center.z);
+      const veiled = !beyond && ((pillars.group.visible && toTwins > toStar) || under);
+      twinsFirst[veiled ? 1 : 0](false); // each remembers the order it found, so one lets go before the other takes hold
+      twinsFirst[0](veiled);
+      twinsFirst[1](beyond);
       pillars.uniforms.uShown.value = 1 - smooth(3600, 4800, toStar);
       pillars.uniforms.uShip.value.copy(stage.on ? stage.light : ship.position);
       pillars.uniforms.uShipRgb.value.setRGB(...(stage.on ? stage.rgb : [1, 0.62, 0.3])).multiplyScalar(stage.on ? 2.4 * stage.power : 0.5 + state.light / 200 + 0.4 * state.flock.filter(({ home }) => home === null).length);

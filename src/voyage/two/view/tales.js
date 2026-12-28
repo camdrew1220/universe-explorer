@@ -383,7 +383,7 @@ export function createTales(cast) {
         spot.divideScalar(list.length);
         size = TALES[id].ships[list[0]].size * grow;
         if (list.length > 1) size += 0.3 * apart(id, list, seconds); // under both, not across the lower one
-        if (id === 'slow-ship') size *= 1.7; // clear of its pale roots
+        if (id === 'slow-ship') size *= 2.3; // clear of its pale roots
         if (list.length > 1 && seconds > 33) size = 60; // two stars by now
         if (id === 'nursery-star' && seconds > 33) size = 34; // a star by now
         spot.applyAxisAngle(UP, stands[id].rotation.y).add(base);

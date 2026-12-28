@@ -108,7 +108,10 @@ const WALK = `${BLOCK}
       if (t < 190.0) deep += (textureLod(uNoise, TURN_A * p * 0.043, clamp(t * 0.011 - 0.6, 0.0, 3.0)).b - 0.4) * 9.0 * smoothstep(190.0, 60.0, t);
       float stride = (6.0 + t * 0.011) * wobble * (deep < -22.0 ? 1.8 : 1.0);
       // A cloud and not a rock: thin as breath at its edge, and only slowly dense.
-      float soft = smoothstep(-10.0, 34.0, deep), thick = soft * soft * 0.085 * (0.06 + 0.94 * smoothstep(20.0, 170.0, t));
+      // Toward the outside it frays into thin veils, so that from the other places the nebula has no cut-out edge.
+      vec3 q_ = p - uCenter;
+      float fray = smoothstep(560.0, 1120.0, length(q_ * vec3(1.0, 1.55, 1.0)) + 420.0 * (mid.b - 0.42));
+      float soft = smoothstep(-10.0, 34.0 + 110.0 * fray, deep), thick = soft * soft * 0.085 * (1.0 - 0.93 * fray) * (0.06 + 0.94 * smoothstep(20.0, 170.0, t));
       if (thick > 0.0003) {
         float open = 0.0;
         if (deep < 90.0) { // how much lies between this spot and the star: near by from its own folds, farther off from the block
