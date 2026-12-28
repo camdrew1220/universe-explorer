@@ -182,6 +182,7 @@ export function createTales(cast) {
   const heart = [new THREE.Vector3(), new THREE.Vector3()];
   const spot = new THREE.Vector3();
   const goal = new THREE.Vector3();
+  const beside = new THREE.Vector3();
   const who = { 'nursery-star': ['small'], 'twins-memory': ['blue', 'green'], 'slow-ship': ['know'], 'stay-ship': ['stayed'] };
   let was = null;
 
@@ -447,12 +448,14 @@ export function createTales(cast) {
       if (script.crown) stage.crown = trackAt(script.crown, seconds);
       if (script.wheel) stage.wheel = trackAt(script.wheel, seconds);
 
-      if (script.sky) { // up to where the crown stands, my ship low before it
+      if (script.sky) { // up to where the crown stands. My ship is small, low and to the side, and hides nothing of it
         stage.mine = true;
         const p = set(spot, state.ship.position);
         const pole = goal.set(CROWN.x, CROWN.y, CROWN.z);
-        stage.eye.copy(p).addScaledVector(pole, -30);
-        stage.eye.y += 9;
+        const size = shipView.shown.size;
+        const side = beside.set(-pole.z, 0, pole.x).normalize();
+        stage.eye.copy(p).addScaledVector(pole, -62 * size).addScaledVector(side, 21 * size);
+        stage.eye.y += 24 * size;
         stage.look.copy(stage.eye).addScaledVector(pole, 100);
         stage.light.copy(p);
         stage.power = 0.3;

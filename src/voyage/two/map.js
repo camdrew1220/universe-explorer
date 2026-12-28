@@ -165,13 +165,14 @@ export const GIANTS = Object.freeze([[-1950, -340, -150, 400, 0.71], [2050, -300
 /** The dark pillars, from foot to top. They hide the star's light, and with it the wind in my leaves. */
 export const PILLARS = Object.freeze((() => {
   const { center } = NURSERY;
-  // Around the middle, in degrees from the way in; far from it; how thick.
-  return [[24, 560, 95], [-30, 640, 120], [58, 470, 80], [-68, 500, 105], [96, 620, 135], [-104, 590, 110], [140, 560, 120], [-146, 640, 150], [180, 520, 105], [12, 900, 110], [-52, 960, 140], [66, 930, 125], [118, 1010, 170], [-122, 1030, 160], [172, 1000, 180]]
-    .map(([degrees, far, radius], i) => {
+  // Around the middle, in degrees from the way in; far from it; how thick; and how high its head is. They all lean a little the same way and
+  // toward the star, whose light has carved them. The highest stand behind it, for whoever comes in.
+  return [[24, 560, 105, 180], [-30, 640, 100, 330], [58, 470, 70, 200], [-68, 500, 85, 260], [96, 610, 128, 420], [-104, 590, 85, 210], [140, 560, 130, 590], [-146, 640, 165, 440], [180, 520, 75, 260], [12, 900, 110, -140], [-52, 960, 140, 380], [66, 930, 125, 110], [118, 1010, 170, 430], [-122, 1030, 160, 250], [172, 1000, 180, 470]]
+    .map(([degrees, far, radius, high], i) => {
       const way = Math.atan2(HUB.z - center.z, HUB.x - center.x) + (degrees * Math.PI) / 180;
-      const foot = add(center, vec(Math.cos(way) * far, -760, Math.sin(way) * far));
-      const tall = 1000 + 500 * ((i * 0.618) % 1);
-      return Object.freeze({ foot, tip: add(foot, vec(60 * Math.sin(i * 2.1), tall, 60 * Math.cos(i * 1.7))), radius });
+      const lean = 0.12 + 0.07 * Math.sin(i * 2.1);
+      const at = (y) => add(center, vec(Math.cos(way) * (far - 0.1 * y) + 0.6 * lean * y, y, Math.sin(way) * (far - 0.1 * y) - 0.8 * lean * y));
+      return Object.freeze({ foot: at(-760), tip: at(high), radius });
     });
 })());
 

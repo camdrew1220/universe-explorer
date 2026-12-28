@@ -9,7 +9,7 @@ import { TUNING as T } from '../../src/voyage/tuning.js';
 import { COURSE } from '../../src/voyage/two/course.js';
 import { createGame } from '../../src/voyage/two/game.js';
 import { at, GATES, gateWay, HOMES, PILLARS, PLACES, SLOW, THINGS } from '../../src/voyage/two/map.js';
-import { nearestOn, pitchOf, turnTo, yawOf } from '../../src/voyage/rules/math.js';
+import { clamp, nearestOn, pitchOf, turnTo, yawOf } from '../../src/voyage/rules/math.js';
 import { BEAMS, calmedOf, CHAIN, insideOf, pointOf, swungOf } from '../../src/voyage/two/beams.js';
 import { NOTES, ORDER, PHRASES } from '../../src/voyage/two/song.js';
 import { caughtOf, leap, RINGS, ROOTS, SEEDS } from '../../src/voyage/two/play.js';
@@ -156,19 +156,68 @@ test('the black hole hurries nobody: waiting costs no star', () => {
   assert.equal(game.state.sawGone, false);
 });
 
-test('after its scene only a swing gets me out, and nobody is held for good', () => {
+/** Beside the black hole, once its scene is over. `way`: which side of it I am on, `course`: where I look, in radians away from straight out. */
+function heldAt(way, course = 0) {
   const game = createGame({ start: 'slow' });
   game.state.gates = GATES.length;
   game.state.done.slow = true;
-  const { ship } = game.state;
-  place(game, addScaled(SLOW.center, vec(0, 0, 1), 380));
-  Object.assign(ship, { yaw: Math.PI, pitch: 0 }); // straight away from it
-  run(game, 10, { ...still, thrust: true });
-  assert.ok(distance(ship.position, SLOW.center) < 520, 'straight up it holds me');
+  const out = vec(Math.sin(way), 0, Math.cos(way));
+  place(game, addScaled(SLOW.center, out, 380));
+  Object.assign(game.state.ship, { yaw: yawOf(vec(Math.sin(way + course), 0, Math.cos(way + course))), pitch: 0 });
+  return { game, out };
+}
+const isOut = ({ sawGone, echo }) => sawGone || echo?.id === 'slow-after';
+
+test('nobody gets away from the black hole without flying around it', () => {
+  const tries = {
+    'straight on': () => ({ ...still, thrust: true, burst: true }),
+    'without the burst': () => ({ ...still, thrust: true }),
+    'weaving to and fro': ({ time }) => ({ ...still, thrust: true, burst: true, steerX: Math.sin(time * 0.9) }),
+    'always straight up': ({ ship }) => {
+      const up = sub(ship.position, SLOW.center);
+      return { steerX: clamp(-turnTo(ship.yaw, yawOf(up)) * 2.4, -1, 1), steerY: clamp((pitchOf(up) - ship.pitch) * 2.4, -1, 1), thrust: true, burst: true };
+    },
+  };
+  for (const [name, input] of Object.entries(tries)) {
+    for (const course of [0, 0.7, 1.5, -1.1]) {
+      const { game } = heldAt(course * 2, course);
+      let out = false;
+      run(game, 120, input, ({ state }) => { out ||= isOut(state); });
+      assert.ok(!out, `${name}, ${course} radians aside`);
+      assert.ok(game.state.light > 0 && game.state.phase === 'fly', 'and I never go out there');
+    }
+  }
+});
+
+test('once around the black hole, either way, and it flings me out', () => {
+  for (const sense of [1, -1]) {
+    const { game } = heldAt(0, sense * 1.5);
+    let out = null;
+    const last = { gone: 0, lid: 0 };
+    run(game, 60, ({ ship }) => { // always along it, a little outward
+      const up = normalize(sub(ship.position, SLOW.center));
+      const to = addScaled(vec(up.z * sense, 0, -up.x * sense), up, 0.25);
+      return { steerX: clamp(-turnTo(ship.yaw, yawOf(to)) * 2.4, -1, 1), steerY: clamp((pitchOf(to) - ship.pitch) * 2.4, -1, 1), thrust: true };
+    }, ({ state }) => {
+      assert.ok(state.climb.gone >= last.gone, 'nothing takes it back');
+      last.gone = state.climb.gone;
+      if (isOut(state)) out ??= state.time;
+    });
+    assert.ok(out !== null && out > 8 && out < 45, `${out} s`);
+  }
+  const { game } = heldAt(0);
   const bot = createAutoplay(game, { course: COURSE, order: ['slow', 'nursery', 'twins'] });
-  let out = null;
-  run(game, 40, () => bot(), ({ state }) => { if (state.sawGone || state.echo) out ??= state.time; });
-  assert.ok(out !== null, 'around it I get free');
+  let out = false;
+  run(game, 60, () => bot(), ({ state }) => { out ||= isOut(state); });
+  assert.ok(out, 'and the gleam leads around it');
+});
+
+test('whoever leaves the game down there is still down there', () => {
+  const { game } = heldAt(0);
+  game.state.arrived = true;
+  const { state } = createGame({ save: JSON.parse(JSON.stringify(game.save())) });
+  assert.ok(distance(state.ship.position, SLOW.center) < T.climb.holds);
+  assert.equal(state.climb.free, false);
 });
 
 test('the dust leads by a heartbeat, and thins with every root', () => {

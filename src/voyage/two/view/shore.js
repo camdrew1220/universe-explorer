@@ -45,6 +45,10 @@ const LIGHTS = `${GRAIN}
     return sum;
   }`;
 
+/** How much of the sea there is above or below a spot, 0 to 1: it thins out toward its rim. `broad` is its slowest noise there. */
+const SPREAD = `
+  vec4 broadAt(vec2 p) { return grain(vec3(p * 0.0011, 0.2 + uTime * 0.001)); }
+  float spreadAt(vec2 p, vec4 broad) { return 1.0 - smoothstep(0.52, 1.0, length(p - vec2(${SHORE.center.x.toFixed(1)}, ${(SHORE.center.z + 300).toFixed(1)})) / ${REACH.toFixed(1)} + 0.22 * (broad.r - 0.45)); }`;
 const VARY = 'varying vec3 vWorld, vN, vOwn, vMiddle; varying float vWide, vLuck;';
 const HOLE = 'vec3 holeOf(float luck) { return normalize(vec3(sin(luck * 40.0), cos(luck * 70.0), sin(luck * 90.0))); }';
 const holeOf = (luck) => new THREE.Vector3(Math.sin(luck * 40), Math.cos(luck * 70), Math.sin(luck * 90)).normalize();
@@ -78,7 +82,7 @@ const huskMaterial = (instanced) => new THREE.ShaderMaterial({
       vWorld = w.xyz;
       gl_Position = projectionMatrix * viewMatrix * w;
     }`,
-  fragmentShader: `${LIGHTS} ${VARY} ${HUSK} uniform float uOwnWarm;
+  fragmentShader: `${LIGHTS} ${SPREAD} ${VARY} ${HUSK} uniform float uOwnWarm;
     void main() {
       vec3 d = normalize(vOwn); vec4 broad;
       float torn = tornAt(d, vLuck, broad), open = ${instanced ? 'step(0.42, vLuck) * smoothstep(0.52, 0.56, torn)' : '0.0'};
@@ -92,6 +96,8 @@ const huskMaterial = (instanced) => new THREE.ShaderMaterial({
       float ash = smoothstep(0.3, 0.7, mid.b * 0.6 + fine.b * 0.4);
       vec3 c = mix(vec3(0.030, 0.028, 0.032), vec3(0.17, 0.15, 0.145), ash) * (0.55 + 0.7 * dust.r);
       vec3 light = lightAt(vWorld, n, 0.04);
+      float sea = spreadAt(vWorld.xz, broadAt(vWorld.xz)), high = vWorld.y - (${SEA.toFixed(1)});
+      light *= 1.0 - 0.55 * sea * smoothstep(10.0, -160.0, high); // little comes down through the dust
       if (inside) light *= 0.35;
       c *= light + vec3(0.040, 0.044, 0.075);
       // Embers: thin cracks, and the heat that is left inside. They breathe very slowly, each at its own pace.
@@ -110,7 +116,7 @@ const huskMaterial = (instanced) => new THREE.ShaderMaterial({
       c += uPortRgb * edge * max(0.0, dot(vN, toPort) + 0.25) * 0.75 / (1.0 + dot(uPort - vWorld, uPort - vWorld) / 700000.0);
       c += vec3(1.0, 0.5, 0.2) * uOwnWarm * (0.03 + 0.4 * edge + 1.6 * pow(smoothstep(0.66, 1.0, mid.a), 2.0) + 0.7 * pow(smoothstep(0.72, 1.0, fine.a), 2.0)); // it takes my light in through its cracks
       // Those that stand in the sea sink into its mist.
-      float mist = smoothstep(${(SEA + 46).toFixed(1)}, ${(SEA + 2).toFixed(1)}, vWorld.y + 30.0 * (broad.r - 0.45));
+      float mist = sea * smoothstep(46.0, 2.0, high + 30.0 * (broad.r - 0.45)) * smoothstep(-64.0, -14.0, high - 30.0 * (mid.r - 0.45));
       c = mix(c, (vec3(0.012, 0.013, 0.022) + 0.020 * lightAt(vWorld, vec3(0.0, 1.0, 0.0), 0.6)), mist);
       gl_FragColor = vec4(c, 1.0);
     }`,
@@ -135,46 +141,61 @@ function createSea() {
     const z = position.getZ(i);
     position.setXYZ(i, x * (0.45 + 0.55 * Math.abs(x)) * REACH, 0, z * (0.45 + 0.55 * Math.abs(z)) * REACH);
   }
+  const uShown = { value: 1 };
+  const vertexShader = `${GRAIN} varying vec3 vWorld; uniform float uTime;
+    float swell(vec2 p) { return 74.0 * (textureLod(uNoise, vec3(p * 0.00062, uTime * 0.0011), 0.0).r - 0.45) + 30.0 * (textureLod(uNoise, vec3(p.yx * 0.0019, 0.4 + uTime * 0.0016), 0.0).r - 0.45); }
+    void main() { vec4 w = modelMatrix * vec4(position, 1.0); w.y += swell(w.xz); vWorld = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
+  const head = `${LIGHTS} ${SPREAD} varying vec3 vWorld; uniform float uShown;
+    // It is whole near the middle of the shore, and in places worn so thin that light falls through.
+    float thinAt(vec2 p, vec4 broad) { return smoothstep(0.40, 0.66, 0.6 * broad.g + 0.4 * grain(vec3(p.yx * 0.0031 + broad.ba * 0.12, 0.7)).r); }
+    float coverAt(vec2 p, vec4 broad, float thin, float steep, float far) { return spreadAt(p, broad) * mix(0.80, 1.0, smoothstep(0.06, 0.5, 1.0 - steep)) * smoothstep(8.0, 150.0, far) * (cameraPosition.y < vWorld.y ? 1.0 - 0.72 * thin : 1.0) * uShown; }`;
   const mesh = new THREE.Mesh(geometry, new THREE.ShaderMaterial({
-    transparent: true, side: THREE.DoubleSide, uniforms: { ...uniforms, uShown: { value: 1 } }, depthWrite: false,
-    vertexShader: `${GRAIN} varying vec3 vWorld; varying vec2 vFlat; uniform float uTime;
-      float swell(vec2 p) { return 74.0 * (textureLod(uNoise, vec3(p * 0.00062, uTime * 0.0011), 0.0).r - 0.45) + 30.0 * (textureLod(uNoise, vec3(p.yx * 0.0019, 0.4 + uTime * 0.0016), 0.0).r - 0.45); }
-      void main() { vec4 w = modelMatrix * vec4(position, 1.0); vFlat = position.xz; w.y += swell(w.xz); vWorld = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `${LIGHTS} varying vec3 vWorld; varying vec2 vFlat; uniform float uShown;
+    transparent: true, side: THREE.DoubleSide, uniforms: { ...uniforms, uShown }, depthWrite: false, vertexShader,
+    fragmentShader: `${head}
       // Long ripples, combed by a wind that blew from the last star.
       float high(vec2 p) {
         vec4 a = grain(vec3(p * vec2(0.0016, 0.0031), uTime * 0.0014)), b = grain(vec3(p.yx * vec2(0.0095, 0.0042) + a.rg * 0.16, 0.3 + uTime * 0.0022));
         return a.r * 60.0 + b.r * 17.0 + grain(vec3(p * vec2(0.012, 0.031) + a.gb * 0.3, 0.6)).b * 5.0;
       }
+      // From below: the dust hangs down in round, soft folds.
+      float hangs(vec2 p) {
+        vec4 a = grain(vec3(p * 0.0013, 0.5 + uTime * 0.0012)), b = grain(vec3(p.yx * 0.0037 + a.rg * 0.2, 0.1 + uTime * 0.0018));
+        return a.r * 120.0 + b.r * 46.0 + grain(vec3(p * 0.013 + b.rg * 0.12, 0.8)).r * 9.0;
+      }
       void main() {
         vec3 to = cameraPosition - vWorld; float far = length(to); vec3 eye = to / far;
-        float above = smoothstep(-12.0, 45.0, to.y);
         vec2 p = vWorld.xz; float e = 1.5 + far * 0.004;
-        float h = high(p); vec3 n = normalize(vec3(h - high(p + vec2(e, 0.0)), e * 1.15, h - high(p + vec2(0.0, e))));
-        vec4 broad = grain(vec3(p * 0.0011, 0.2 + uTime * 0.001));
+        vec4 broad = broadAt(p); float thin = thinAt(p, broad);
         vec3 c = vec3(0.0065, 0.0075, 0.0155) * (0.5 + 1.1 * broad.r);
-        c += lightAt(vWorld, n, 0.12) * vec3(0.105, 0.088, 0.092) * (0.35 + broad.b);
-        // The road of light toward the last star, and one toward each that I woke.
-        vec3 sum = vec3(0.0);
-        for (int i = -1; i < ${WAKERS.length}; i++) {
-          vec3 at = i < 0 ? uPort : uWoken[i].xyz; float strong = i < 0 ? 1.0 : uWoken[i].w;
-          if (strong < 0.004) continue;
-          vec3 way = at - vWorld; float off = length(way); way /= off;
-          float shine = pow(max(0.0, dot(n, normalize(way + eye))), 90.0) + 0.16 * pow(max(0.0, dot(n, normalize(way + eye))), 14.0);
-          sum += (i < 0 ? uPortRgb : uWokenRgb[i]) * strong * shine * 2.6 / (1.0 + off * off / (i < 0 ? 900000.0 : 160000.0));
+        if (to.y < 0.0) {
+          e *= 2.0;
+          float h = hangs(p); vec3 n = normalize(vec3(h - hangs(p + vec2(e, 0.0)), -e * 0.8, h - hangs(p + vec2(0.0, e))));
+          vec3 through = lightAt(vWorld, vec3(0.0, 1.0, 0.0), 0.5); // what falls on it from above
+          float deep = smoothstep(60.0, 110.0, h); // the thickest folds stay dark
+          c = c * 1.6 + vec3(0.016, 0.012, 0.022) * (0.4 + 0.9 * max(0.0, 0.5 + 0.5 * n.x));
+          c += through * vec3(0.10, 0.062, 0.048) * (0.25 + 2.4 * thin * thin) * (1.0 - 0.75 * deep);
+          c += lightAt(vWorld, n, 0.35) * vec3(0.075, 0.062, 0.066) * (0.3 + broad.b); // and what shines on it down here
+        } else {
+          float h = high(p); vec3 n = normalize(vec3(h - high(p + vec2(e, 0.0)), e * 1.15, h - high(p + vec2(0.0, e))));
+          c += lightAt(vWorld, n, 0.12) * vec3(0.105, 0.088, 0.092) * (0.35 + broad.b);
+          // The road of light toward the last star, and one toward each that I woke.
+          vec3 sum = vec3(0.0);
+          for (int i = -1; i < ${WAKERS.length}; i++) {
+            vec3 at = i < 0 ? uPort : uWoken[i].xyz; float strong = i < 0 ? 1.0 : uWoken[i].w;
+            if (strong < 0.004) continue;
+            vec3 way = at - vWorld; float off = length(way); way /= off;
+            float shine = pow(max(0.0, dot(n, normalize(way + eye))), 90.0) + 0.16 * pow(max(0.0, dot(n, normalize(way + eye))), 14.0);
+            sum += (i < 0 ? uPortRgb : uWokenRgb[i]) * strong * shine * 2.6 / (1.0 + off * off / (i < 0 ? 900000.0 : 160000.0));
+          }
+          c += sum * (0.35 + 0.9 * pow(1.0 - max(0.0, eye.y), 3.0));
         }
-        float grazing = pow(1.0 - max(0.0, eye.y), 3.0);
-        c += sum * (0.35 + 0.9 * grazing);
-        // It thins out toward its rim, and right below me one looks into it.
-        float rim = 1.0 - smoothstep(0.52, 1.0, length(vFlat) / ${REACH.toFixed(1)} + 0.22 * (broad.r - 0.45));
-        float cover = rim * mix(0.80, 1.0, smoothstep(0.06, 0.5, 1.0 - eye.y)) * above * smoothstep(8.0, 150.0, far);
-        gl_FragColor = vec4(c, cover * uShown);
+        gl_FragColor = vec4(c, coverAt(p, broad, thin, abs(eye.y), far));
       }`,
   }));
-  mesh.position.set(SHORE.center.x, SEA, SHORE.center.z + 300);
   mesh.renderOrder = -2;
+  mesh.position.set(SHORE.center.x, SEA, SHORE.center.z + 300);
   mesh.frustumCulled = false;
-  return mesh;
+  return { mesh, uShown };
 }
 
 export function createShore() {
@@ -208,7 +229,7 @@ export function createShore() {
   const large = ({ size }) => size.x > 62;
   const dead = [make(list.filter(large), 16), make(list.filter((one) => !large(one)), 8), make(pieces, 2)];
   const sea = createSea();
-  group.add(...dead, sea);
+  group.add(...dead, sea.mesh);
   return {
     group,
     /** @param light how brightly I shine @param shown 0 to 1 */
@@ -216,7 +237,7 @@ export function createShore() {
       group.visible = shown > 0.004;
       WAKERS.forEach((one, i) => { uniforms.uWoken.value[i].w = wokenOf(state, one); });
       uniforms.uShip.value.set(ship.x, ship.y, ship.z, light);
-      sea.material.uniforms.uShown.value = shown;
+      sea.uShown.value = shown;
     },
   };
 }

@@ -36,6 +36,7 @@ export function leadOn(state, dt) {
 
 /** The next thing to do in a place, or null when it is finished. `by`: on the way there, fly through this point first (for the automatic player). */
 export function nextStep(state, place) {
+  if (holdsMe(state)) return wayOut(state); // whatever comes next, I have to get away first
   const awake = (id) => state.things[id].awake;
   const first = (...ids) => ids.find((id) => !awake(id));
   const near = (id, far) => distance(state.ship.position, BY_ID.get(id).position) < far;
@@ -59,7 +60,7 @@ export function nextStep(state, place) {
 /** Which place comes next: the shore, then the one that the ship is in or faces, then the last two. */
 export function goalOf(state) {
   const { ship, done } = state;
-  if (holdsMe(state)) return wayOut(state);
+  if (holdsMe(state)) return nextStep(state);
   if (!state.things['shore-shelter'].awake && !OPEN.some((place) => done[place] || state.place === place)) return nextStep(state, 'shore');
   const open = OPEN.filter((place) => !done[place]);
   // Which place of the song comes next nobody may be told: only where to look for them.
