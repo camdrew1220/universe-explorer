@@ -426,7 +426,7 @@ export function createTales(cast) {
         if (id === 'nursery-star' && seconds > 33) size = 34; // a star by now
         spot.applyAxisAngle(UP, stands[id].rotation.y).add(base);
       }
-      names.push({ id: name, share, voice, words, at: spot.clone(), under: size * 2.3 });
+      names.push({ id: name, share, voice, words, at: spot.clone(), under: size * (TALES[id].arc && Array.isArray(of) && of.length > 1 ? 3.4 : 2.3), above: Boolean(TALES[id].arc) }); // at the center my own ship is below them
     }
   }
 

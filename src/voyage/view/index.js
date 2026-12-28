@@ -403,7 +403,7 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
       const offered = state.phase === 'fly' && state.rest.at && !state.growing ? state.rest.buds ?? [] : [];
       return offered.map((part, i) => ({ part, chosen: i === state.rest.choice, side: Math.sign(i - (offered.length - 1) / 2), ...this.project(effects.budPlaces[part]) }));
     },
-    /** Which names show now, and where: `[{ id, x, y, share, voice }]`, each under its ship. */
+    /** Which names show now, and where: `[{ id, x, y, share, voice, above }]`, each under its ship, or above it. */
     names() {
       const list = [];
       let shown = (two?.group.visible ? two : memories).names;
@@ -412,12 +412,12 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
         const { position } = THINGS.find((thing) => thing.id === of);
         shown = [{ id, share, voice, words, under, at: new THREE.Vector3(position.x + x, position.y + y, position.z + z) }];
       }
-      for (const { id, share, voice, words, at, under } of shown) {
+      for (const { id, share, voice, words, at, under, above = false } of shown) {
         const spot = this.project(at);
         if (!spot) continue;
         const far = at.distanceTo(camera.position);
         const below = (under / far) * (size.height / 2 / Math.tan((camera.fov * Math.PI) / 360));
-        list.push({ id, share, voice, words, x: spot.x, y: Math.min(spot.y + below, size.height * 0.84) });
+        list.push({ id, share, voice, words, above, x: spot.x, y: above ? spot.y - below : Math.min(spot.y + below, size.height * 0.84) });
       }
       return list;
     },

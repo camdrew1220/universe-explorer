@@ -794,6 +794,8 @@ Cameron: “the cut scene in the dust with the one who stayed behind is not clea
 - **Names were hard to read over a star.** They stand on a soft patch of dark now, with a short line of light in the ship's color above, so that name and color are learned together.
 - **The Memories page is a night sky with the ships in it.** They are small pictures taken from the game's own ships (`tools/voyage-portraits.mjs`, about 0.7 MB in all), not drawn live: seven full ships at once would cost more than any scene. A first click calls a ship forward and plays its trace; a second one, or a button, plays the scene. Ships not met yet are dim points without a word, so the page gives nothing away.
 - **The choice of chapters is two pictures,** one from each chapter, which brighten under the pointer: my ship before the Sinking Star, and at the Edge of Time.
+- **At the Center the names stand above those who arrive,** because my own ship is right below them. A blind tester had noticed them lying on it.
+- **The last touches of the scenes can be heard too:** the light the old ship sends ahead climbs and runs dry, what it saved goes around me, my seven boughs open one note after another, and the thread of light at the Center comes from both ends and stops before the free place.
 - **Only for Chapter 2.** The hooks in `sound/conductor.js` do nothing in Chapter 1, whose recording is as loud as before (-22 to -32 dB, peak -3).
 - **Not checked:** nobody has listened to it, because only levels and notes can be measured here. Also Safari.
 
