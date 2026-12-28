@@ -104,7 +104,7 @@ if (portraits.length) {
 }
 
 // A chapter: my ship before one of its places, as the game shows it, without a word. Each stands in half of the window.
-const SCENES = { 'chapter-1': { at: 'star', seconds: 2 }, 'chapter-2': { at: 'twins', seconds: 2 } };
+const SCENES = { 'chapter-1': { at: 'star', seconds: 2 }, 'chapter-2': { at: 'slow', seconds: 10 } };
 for (const id of wanted.filter((one) => one in SCENES)) {
   const { at, seconds } = SCENES[id];
   const { page, problems, close } = await openVoyage(`voyage=${process.env.AT ?? at}&paused&quality=high`, { width: 960, height: 1080 });
