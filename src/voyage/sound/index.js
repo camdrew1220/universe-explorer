@@ -11,7 +11,7 @@ import { capacityOf } from '../rules/growth.js';
 import { clamp, smooth } from '../rules/math.js';
 import { createConductor } from './conductor.js';
 import { RATE, makeSamples } from './samples.js';
-import { mayPlay } from './score.js';
+import { mayPlay, SILENCE } from './score.js';
 import { createSinger } from './singer.js';
 
 /** How loud each instrument is, in the music and as an answer to something. */
@@ -21,13 +21,20 @@ const LOUD = {
 };
 const STRINGS = 0.05;
 const AIR = 0.95;
+const OPEN = ({ sampleRate }) => Math.min(19000, sampleRate * 0.48); // a filter that lets everything through
+const NOTHING = Object.freeze({ pedal: 0, organ: 0, choir: 0, glass: 0, vowel: 0, open: 0 });
 const LATE = 0.06; // seconds; whatever is later than this is left out, so a slow frame never ends in a clatter
 
 /** Everything that sounds, for one AudioContext. tools/voyage-sound.mjs uses it to record. */
 /** @param chapter what the conductor needs to know about a chapter other than the first */
 export function createPlayer(context, mixer, samples, chapter) {
   const conductor = createConductor({ chapter });
-  const music = createTitleMusic(context, mixer.music);
+  const { around: surround = null } = chapter ?? {}; // what else is around my ship: two/around.js
+  // In the dust and deep beside the black hole the music comes from behind a wall.
+  const wall = surround ? new BiquadFilterNode(context, { type: 'lowpass', frequency: OPEN(context), Q: -2 }) : null;
+  wall?.connect(mixer.music);
+  const stage = wall ?? mixer.music;
+  const music = createTitleMusic(context, stage);
   const bufferOf = (data) => {
     const buffer = new AudioBuffer({ length: data.length, sampleRate: RATE });
     buffer.copyToChannel(data, 0);
@@ -39,7 +46,7 @@ export function createPlayer(context, mixer, samples, chapter) {
   let song = null; // what is being sung
 
   // Struck, plucked and blown -------------------------------------------------
-  function strike({ tool, note, at, level, pan = 0, rate = 1, music: inMusic = false }) {
+  function strike({ tool, note, at, level, pan = 0, rate = 1, music: inMusic = false, out: own = null }) {
     if (note !== undefined && !mayPlay(note)) return;
     const list = tools[tool];
     const { note: tuned, buffer } = note === undefined ? list[0] : list.reduce((a, b) => (Math.abs(b.note - note) < Math.abs(a.note - note) ? b : a));
@@ -47,7 +54,7 @@ export function createPlayer(context, mixer, samples, chapter) {
     // High notes carry farther, so they are played more softly.
     const balance = note === undefined ? 1 : Math.min(1.25, 2 ** ((66 - note) / 36));
     const gain = new GainNode(context, { gain: level * balance * LOUD[tool][inMusic ? 0 : 1] });
-    const out = inMusic ? mixer.music : mixer.effects;
+    const out = own ?? (inMusic ? stage : mixer.effects);
     if (pan) source.connect(gain).connect(new StereoPannerNode(context, { pan })).connect(out);
     else source.connect(gain).connect(out);
     source.start(at);
@@ -68,7 +75,7 @@ export function createPlayer(context, mixer, samples, chapter) {
     source.onended = () => gain.disconnect();
   }
   /** Bowed: it swells, leans back and overlaps the next chord. */
-  function bow({ note, at, level, seconds }) {
+  function bow({ note, at, level, seconds, out = stage }) {
     const filter = new BiquadFilterNode(context, { type: 'lowpass', frequency: 420, Q: -1 });
     filter.frequency.setTargetAtTime(700 + 900 * level, at, seconds * 0.22);
     filter.frequency.setTargetAtTime(420, at + seconds * 0.7, 1);
@@ -77,7 +84,7 @@ export function createPlayer(context, mixer, samples, chapter) {
     gain.gain.setTargetAtTime(level * STRINGS, at, Math.min(1.1, seconds * 0.2));
     gain.gain.setTargetAtTime(level * STRINGS * 0.7, at + seconds * 0.55, 1.2);
     gain.gain.setTargetAtTime(0, at + seconds, 0.6);
-    filter.connect(gain).connect(mixer.music);
+    filter.connect(gain).connect(out);
     [[-8, -0.55], [7, 0.55], [1, 0]].forEach(([detune, pan], i) => {
       const source = new OscillatorNode(context, { type: 'sawtooth', frequency: frequency(note), detune });
       source.connect(new StereoPannerNode(context, { pan })).connect(filter);
@@ -92,13 +99,13 @@ export function createPlayer(context, mixer, samples, chapter) {
     const at = Math.max(one.at, context.currentTime);
     if (one.tool === 'song') {
       song = sing({ ...one, at });
-      song.output.connect(mixer.music);
+      song.output.connect(stage);
       song.shown = null;
       // The ship in the ice: a thin ring of glass on each note.
       if (one.glassy) { let when = at; for (const [note, seconds] of one.song) { strike({ tool: 'chime', note: note + 12 === 74 ? note : note + 12, at: when + 0.04, level: 0.22 * one.level, music: true }); when += seconds; } }
       return;
     }
-    if (one.tool === 'own') { sing({ song: [[one.note, one.seconds]], manner: 'own', at, level: one.level }).output.connect(mixer.music); return; }
+    if (one.tool === 'own') { sing({ song: [[one.note, one.seconds]], manner: 'own', at, level: one.level }).output.connect(stage); return; }
     if (one.tool === 'air') blow({ ...one, at });
     else if (one.tool === 'strings') bow({ ...one, at });
     else strike({ ...one, at });
@@ -140,25 +147,73 @@ export function createPlayer(context, mixer, samples, chapter) {
     wave.start();
     return one;
   });
+  const more = surround ? createSurround() : null;
+  /** Wind in open leaves, the light inside a beam, and the black hole: `surround` says how much of each. */
+  function createSurround() {
+    const glow = new GainNode(context, { gain: 0 });
+    glow.connect(mixer.effects);
+    const inside = [64, 69, 76, 81].map((note, i) => {
+      const one = tone('sine', note, glow);
+      one.gain.gain.value = [0.6, 0.6, 0.34, 0.2][i];
+      const wave = new OscillatorNode(context, { frequency: 0.9 + 0.37 * i });
+      wave.connect(new GainNode(context, { gain: 0.16 })).connect(one.gain.gain);
+      wave.start();
+      return one;
+    });
+    // Two low notes that are nearly the same: they beat against each other, faster the deeper I am.
+    const deep = [28, 28].map((note) => tone('triangle', note, mixer.effects));
+    return { glow, inside, deep, sail: loop(noise, 'bandpass', 700, 1.1), hole: loop(noise, 'lowpass', 70, 2) };
+  }
+  function follow(state, chord) {
+    const { sail, flutter, beam, deep, wall: behind } = surround(state);
+    glide(more.sail.gain.gain, 0.085 * sail * (0.82 + 0.18 * Math.sin(state.time * 1.7)) + 0.05 * flutter * (0.5 + 0.5 * Math.sin(state.time * 31)), 0.12);
+    glide(more.sail.filter.frequency, 420 + 760 * sail + 160 * Math.sin(state.time * 0.6), 0.3);
+    glide(more.glow.gain, 0.042 * beam, 0.35);
+    if (chord.tones.length > 1) more.inside.forEach(({ source }, i) => glide(source.frequency, frequency(nearest(chord, [64, 69, 76, 81][i])), 0.4));
+    glide(more.hole.gain.gain, 0.5 * deep ** 1.6, 0.6);
+    glide(more.hole.filter.frequency, 48 + 60 * deep, 0.8);
+    more.deep.forEach(({ source, gain }, i) => { glide(gain.gain, 0.1 * deep ** 1.4, 0.6); glide(source.detune, i ? 12 + 90 * deep : 0, 0.8); });
+    glide(wall.frequency, OPEN(context) * (420 / OPEN(context)) ** behind, 0.5);
+  }
   const last = new Map();
   function glide(param, value, seconds = 0.12) {
     if (Math.abs((last.get(param) ?? Infinity) - value) < 1e-4 * Math.max(1, Math.abs(value))) return;
     last.set(param, value);
     param.setTargetAtTime(value, context.currentTime, seconds);
   }
+  /** The note of a chord nearest to this one. Never a D. */
+  const nearest = (chord, note) => { for (let away = 0; away < 12; away++) for (const n of [note + away, note - away]) if (chord.tones.includes(((n % 12) + 12) % 12) && mayPlay(n, true)) return n; return note; };
   let tuned = null;
   /** The gift and the inflowing light take their notes from the chord that sounds. */
   function tune(chord) {
     if (chord === tuned || chord.tones.length < 2) return;
     tuned = chord;
-    const near = (note) => { for (let away = 0; away < 12; away++) for (const n of [note + away, note - away]) if (chord.tones.includes(((n % 12) + 12) % 12) && mayPlay(n, true)) return n; return note; };
+    const near = (note) => nearest(chord, note);
     const root = chord.pedal[0] % 12 === 2 ? 45 : chord.pedal[0] + 12; // never a D
     const notes = [root - 12, root, root + 0.08, near(root + 7), near(root + 12), near(root + 19), near(root + 24)];
     gift.forEach(({ source }, i) => glide(source.frequency, frequency(notes[i]), 0.18));
     flows.forEach(({ source }, i) => glide(source.frequency, frequency(near([57, 64, 69, 76][i])), 0.4));
   }
 
+  // The Memories page: the game is silent, and whoever I point at brings back a little of its music.
+  let recalled = null; // where the last one sounds, to fade out when another comes
+  function recall(who) {
+    const now = context.currentTime;
+    if (recalled) { const { out } = recalled; out.gain.setTargetAtTime(0, now, 0.22); setTimeout(() => out.disconnect(), 2500); recalled = null; }
+    for (const { gain } of [...Object.values(around), ...wood, ...gift, ...(more ? [...more.deep, more.sail, more.hole] : [])]) glide(gain.gain, 0, 0.1);
+    glide(filling.gain, 0);
+    if (more) { glide(more.glow.gain, 0); glide(wall.frequency, OPEN(context), 0.1); }
+    if (!who) { music.follow({ chord: SILENCE, levels: NOTHING }, 0.6); return; }
+    const out = new GainNode(context, { gain: 0.85 });
+    out.connect(mixer.music);
+    recalled = { out };
+    music.follow({ chord: who.chord, levels: { ...NOTHING, pedal: 0.2, organ: 0.12, choir: 0.16, glass: 0.16, vowel: 0.2, open: 0.2 } }, 0.8);
+    for (const one of who.notes) { if (one.tool === 'strings') bow({ ...one, at: now + 0.12 + one.at, out }); else strike({ ...one, at: now + 0.12 + one.at, music: true, out }); }
+    if (who.song) sing({ ...who.song, manner: 'alive', at: now + 0.5, level: 0.5 }).output.connect(out);
+  }
+
   return {
+    recall,
     get mood() { return conductor.mood; },
     /** @param ready can this be given light now? */
     update({ state, happened, ready }) {
@@ -167,6 +222,7 @@ export function createPlayer(context, mixer, samples, chapter) {
       now.play.forEach(play);
       if (song) glide(song.output.gain, now.voice.level, 0.4);
 
+      if (more) follow(state, now.chord);
       const { ship, weather } = state;
       const light = clamp(state.light / capacityOf(state));
       const speed = clamp((ship.speed ?? 0) / 130);
@@ -251,6 +307,18 @@ export function createSound(settings, chapter = undefined) {
         context.resume().catch(() => {});
         mixer.setVolumes({ ...settings.all(), ...(ending && { muted: true }) }, 0.25);
       }
+    },
+    /**
+     * While the game is paused: a trace of somebody's music (recallOf in two/band.js) and nothing else, or silence with null.
+     * The game's own sound comes back with `pause(false)`.
+     */
+    recall(who) {
+      if (!context || !held) return;
+      clearTimeout(sleeping);
+      player.recall(who);
+      if (!who) { this.pause(true); return; }
+      context.resume().catch(() => {});
+      mixer.setVolumes(settings.all(), 0.12);
     },
     /** Everything goes quiet for good, in about so many seconds. */
     fadeOut(seconds) { ending = true; mixer?.setVolumes({ ...settings.all(), muted: true }, seconds / 2.5); },

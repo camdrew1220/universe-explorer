@@ -782,6 +782,7 @@ Cameron: “the cut scene in the dust with the one who stayed behind is not clea
 - **The threads of the rings part before the opening and close behind it,** as a stream does around a stone. So the look itself leads the eye to where I must go. Only the next opening has a bright rim, as before.
 - **A torn world** goes around in a long bow under my way, never in it: its pieces fade right before me, because they are not solid.
 
+
 ### All six
 
 - **Each place is one picture that is found nowhere else in the game:** a dark sea under broken shells, a hall of cloud pillars, curtains of aurora, light wound around the dark, a raked garden of dust, a harp of light. And each has its own colors: ember and gold on black, rose against teal, blue and green with violet, white-gold to violet, silver with one teal light, gold with all the colors of the ships.
@@ -815,3 +816,19 @@ Cameron: “the cut scene in the dust with the one who stayed behind is not clea
 - **A harp of light:** one sheaf of threads for each of the eight places and one for mine. They were inspired by the long bright threads that radio telescopes see near the middle of our galaxy. When a note sounds its strings swing and shine, so the song can be read from far away. My own only shines and has no note.
 - **A little darkness lies around each ring,** or the bright threads would hide them.
 - **The heart of the galaxy** glows behind it all. On the other side is nothing.
+
+## Voyage: Chapter 2's music, sounds, names, Memories and the choice of chapters (Phase 2, 2026-12-28)
+
+- **A trace is a figure, not a theme.** Cameron asked that every returning ship bring back the music from where I first met it. A few notes on one instrument can be laid over any harmony, over each other at the Center and under a hum, and are known again after seconds. They bend to the chord of the moment, except the garden's tune and the two notes of the sleeping seeds, because exactly those are what is remembered.
+- **The figures tell the scenes too.** The Small One plays the storm's rocking two octaves up, because it carried it out of that storm. At the Twins one of two bells falls behind and stops. The old ship's tune breaks off each time it turns back, and reaches its end only as it gives its light away.
+- **Every place plays what I do,** so Chapter 2 can be heard to answer: light in my leaves, seeds caught, flying in step, depth, roots awake.
+- **The places are quieter than the stories.** Recorded, the places came out louder than the scenes, so they step back by about a quarter. Now all kinds of moments lie between -23 and -26 dB, with peaks at -7 dB.
+- **At the Center every arrival has the chord of the place where I met that ship.** While I play the song back nothing depends on hearing: the lights alone still give the order.
+- **No D anywhere,** checked note by note over two whole playthroughs, all scenes, all traces and the Memories page. The figures are filtered once more at the end, so a new one can't break the rule by accident.
+- **Sounds around the ship** (the wind in my leaves, a beam's glow, the black hole's rumble, music going dull behind rock) are made while playing and follow the same numbers as the picture.
+- **Names were hard to read over a star.** They stand on a soft patch of dark now, with a short line of light in the ship's color above, so that name and color are learned together.
+- **The Memories page is a night sky with the ships in it.** They are small pictures taken from the game's own ships (`tools/voyage-portraits.mjs`, about 0.7 MB in all), not drawn live: seven full ships at once would cost more than any scene. A first click calls a ship forward and plays its trace; a second one, or a button, plays the scene. Ships not met yet are dim points without a word, so the page gives nothing away.
+- **The choice of chapters is two pictures,** one from each chapter, which brighten under the pointer: my ship before the Sinking Star, and at the Edge of Time.
+- **Only for Chapter 2.** The hooks in `sound/conductor.js` do nothing in Chapter 1, whose recording is as loud as before (-22 to -32 dB, peak -3).
+- **Not checked:** nobody has listened to it, because only levels and notes can be measured here. Also Safari.
+

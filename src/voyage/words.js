@@ -3,6 +3,7 @@
 // an area on coming in, and the words at the end of the chapter.
 
 import { AREAS, LESSONS, LINES, NAMES, NOTHING_TO_GROW, PARTS_DO, PRESSING, RESTING, VOICES } from './story.js';
+import { lightOfName } from './page.js';
 import { TUNING as T } from './tuning.js';
 
 // Seconds: a word takes `word` to come up and starts `each` after the one before it, as if somebody
@@ -61,6 +62,7 @@ export function createWords(root, { over: ending }) {
   const tags = Object.fromEntries(Object.entries(NAMES).map(([id, name]) => {
     const tag = document.createElement('p');
     tag.className = 'ship-name';
+    tag.style.setProperty('--light', lightOfName(id));
     const says = document.createElement('q');
     says.textContent = VOICES[id] ?? '';
     tag.append(name, says);
@@ -72,6 +74,7 @@ export function createWords(root, { over: ending }) {
     for (const [id, { tag, says }] of Object.entries(tags)) {
       const now = names.find((one) => one.id === id);
       tag.style.opacity = now ? now.share.toFixed(3) : 0;
+      if (now) tag.style.setProperty('--shown', now.share.toFixed(3));
       says.style.display = now?.voice === null ? 'none' : ''; // its room is kept from the start, so that nothing jumps
       if (!now) continue;
       const text = VOICES[now.words ?? id] ?? '';

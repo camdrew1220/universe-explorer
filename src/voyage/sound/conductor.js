@@ -13,7 +13,10 @@ import {
   CYCLE, END_FROM, END_SONG, HARMONY, SINGS, STEPS, blazeMoment, dormantMoment, endMoment, growMoment, levelsOf, lostMoment, memoryMoment, moodOf, playBeat, stepAt,
 } from './score.js';
 
-/** What is particular to Chapter 1. two/music.js has the same for Chapter 2. */
+/**
+ * What is particular to Chapter 1. two/music.js has the same for Chapter 2, which also has `color`, to lean a moment to
+ * what happens in a place, and `createBand` for more players, asked once a beat (two/band.js).
+ */
 const FIRST = Object.freeze({
   things: THINGS, hums: THINGS.filter(({ kind }) => kind === 'lost'), moodOf, memoryOf: memoryMoment, sings: SINGS, manners: Object.freeze({}),
 });
@@ -52,6 +55,7 @@ export function createConductor({ seed = 11, chapter = FIRST } = {}) {
   const BY_ID = new Map(chapter.things.map((thing) => [thing.id, thing]));
   const LOST = chapter.hums;
   const random = createRandom(seed);
+  const band = chapter.createBand?.() ?? null;
   let mood = null;
   let next = { mood: null, since: 0 };
   let origin = null; // when the slow song began, on a whole second
@@ -127,7 +131,7 @@ export function createConductor({ seed = 11, chapter = FIRST } = {}) {
       const woken = place.length ? place.filter(({ id }) => state.things[id].awake).length / place.length : 0;
       const { grown } = state;
       /** The music at any time: also a little ahead, for the players. */
-      const at = (time) => {
+      const plain = (time) => {
         const later = time - now;
         if (mood === 'memory') return chapter.memoryOf(state.echo.id, state.echo.seconds + later);
         if (mood === 'blaze') return blazeMoment(state.since + later);
@@ -138,6 +142,7 @@ export function createConductor({ seed = 11, chapter = FIRST } = {}) {
         const slow = stepAt(Math.max(0, time - origin));
         return { chord: HARMONY[mood][slow.step], ...slow, ...levelsOf({ mood, grown, light, flow, share, woken, quiet, storm: state.weather.storm, fresh: fresh && now < fresh.until ? fresh.part : null }) };
       };
+      const at = chapter.color ? (time) => chapter.color(plain(time), { state, mood }) : plain;
       const moment = at(now);
 
       // The players write one beat at a time, a little ahead ---------------------------
@@ -147,6 +152,12 @@ export function createConductor({ seed = 11, chapter = FIRST } = {}) {
         const start = mood in HARMONY && beat >= origin ? beatOfStep(beat, origin) : mood === 'end' && then.step >= 0 ? { step: then.step, into: Math.floor(then.into + 0.01), long: [...END_SONG.map(([, seconds]) => seconds), 9][then.step] } : { step: null, into: 1 };
         for (const { at: after, ...one } of playBeat({ beat: Math.round(beat), ...start, chord: then.chord, players: then.players, grown, random })) {
           if (mood === 'end' && at(beat + after).step !== then.step) continue; // two notes of my song change between beats: nobody plays on in the old chord
+          play.push({ ...one, at: beat + after, music: true });
+        }
+        // More players, for as long as nobody has to be heard alone. A `D` never comes from them.
+        const seconds = mood === 'memory' ? state.echo.seconds + beat - now : mood === 'end' ? beat - dark : 0;
+        for (const { at: after, ...one } of band?.({ beat: Math.round(beat), ...start, chord: then.chord, mood, state, seconds, light, humming: Boolean(voice), panOf: (position) => panOf(ship, position) }) ?? []) {
+          if (mood === 'end' && at(beat + after).step !== then.step) continue;
           play.push({ ...one, at: beat + after, music: true });
         }
         beat += 1;

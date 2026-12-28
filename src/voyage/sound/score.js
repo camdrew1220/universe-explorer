@@ -342,7 +342,7 @@ export const dormantMoment = (seconds) => {
 
 const inOctave = (note, low) => low + ((((note - low) % 12) + 12) % 12);
 /** The notes of a chord between two heights, from low to high. */
-function ladder(chord, low, high) {
+export function ladder(chord, low, high) {
   const notes = [];
   for (let note = low; note <= high; note++) if (chord.tones.includes(note % 12) && mayPlay(note, chord.free)) notes.push(note);
   return notes;
