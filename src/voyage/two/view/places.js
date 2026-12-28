@@ -1,5 +1,5 @@
-// The surroundings of Chapter 2: burned-out stars, dark pillars, living stars, the black hole, and
-// what moves through them. Simple for now; Phase 2 makes each of them its own world.
+// The surroundings of Chapter 2, put together: the shore, the pillars, the living stars, the black hole,
+// the raked dust and the harp of light, each in a file of its own, and what moves through them.
 
 import * as THREE from 'three';
 import { BLOSSOMS } from '../../story.js';
@@ -225,7 +225,7 @@ export function createPlaces() {
       const toCenter = Math.hypot(eye.x - CENTER.center.x, eye.y - CENTER.center.y, eye.z - CENTER.center.z);
       const clear = state.done.stay ? 1 : 0.12;
       open = open === null ? clear : open + (clear - open) * toward(dt, 0.5);
-      harp.update({ state, dt, shown: shown('center') ? open * (1 - smooth(3000, 5600, toCenter)) : 0, mine: 0.6 * mine, all: stage.on || state.done.center ? 0.3 : 0 });
+      harp.update({ state, dt, shown: shown('center') ? (stage.on ? 0.7 : 1) * open * (1 - smooth(3000, 5600, toCenter)) : 0, mine: 0.6 * mine, all: stage.on ? 0.12 : state.done.center ? 0.3 : 0 });
       pair.update({ state, dt, camera, visible: !stage.on && near(eye, TWINS.center, 2600) });
 
       // Which star the light comes from gives it its color.

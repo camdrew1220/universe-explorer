@@ -137,7 +137,6 @@ export function createRaked() {
       uniforms.uBeat.value = beat;
       uniforms.uClear.value = clear;
       uniforms.uShown.value = shown * (1 - smooth(REACH, REACH + clear, far));
-      for (const stone of stones) stone.visible = true;
       const { uDrift, uEye, uColor } = flakes.material.uniforms;
       uDrift.value.y = (uDrift.value.y - 3.2 * dt + 150) % 150;
       uDrift.value.x = (uDrift.value.x + 0.8 * dt) % 150;

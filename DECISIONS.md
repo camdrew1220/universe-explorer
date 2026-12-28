@@ -781,3 +781,37 @@ Cameron: “the cut scene in the dust with the one who stayed behind is not clea
 - **The whirl** is a flat stream of light and dust in three thin sheets, followed along bent rays, so that its far side stands up around the dark. It winds from white and gold through embers and rose to violet. It leans toward the way in, so that whoever arrives looks down on it.
 - **The threads of the rings part before the opening and close behind it,** as a stream does around a stone. So the look itself leads the eye to where I must go. Only the next opening has a bright rim, as before.
 - **A torn world** goes around in a long bow under my way, never in it: its pieces fade right before me, because they are not solid.
+
+### All six
+
+- **Each place is one picture that is found nowhere else in the game:** a dark sea under broken shells, a hall of cloud pillars, curtains of aurora, light wound around the dark, a raked garden of dust, a harp of light. And each has its own colors: ember and gold on black, rose against teal, blue and green with violet, white-gold to violet, silver with one teal light, gold with all the colors of the ships.
+- **The surroundings point to what there is to do** and never compete with it: the golden road on the sea leads away from the last star, the raked rings lie around the old ship, and each sheaf of strings stands behind the place whose note it is.
+
+### The Dead Shore
+
+- **Burned-out stars are shells of ash,** many broken open in plates, with ribs and the last heat inside. Most are cold: when all had glowing cracks they looked like balls of lava.
+- **A sea of dust** lies under them, so that the shore is one. It is dark by itself and shows only light that falls on it, so it brightens around every star that I wake.
+- **Four giants** stand in it far to the sides. They give the shore its size and are never in the way. They are solid.
+- **Toward the dark there is nothing but the last star,** on purpose.
+
+### The Nursery
+
+- **Real clouds instead of stone:** pillars made from two baked blocks, one for shape and one for the light in them, drawn at half size like the Storm Giant's. The pink star lights them rose and gold from inside, and against that the sky is teal. All in pink, as at first, it was flat.
+- **My ship lights them too,** so that they do not feel painted.
+
+### The Twins
+
+- **Curtains of aurora wind out of the two stars** in their own colors and turn with them. They begin far outside of where I fly with the two, so nothing hangs in the way.
+- **Threads of light run between the two,** back and forth, because they give to each other.
+- **A wave of heat is torn lace,** bright at its rim. As a full shell it hid the stars.
+
+### The dust
+
+- **The heartbeat has combed the ground into rings** around the old ship, as in a raked garden, and each beat runs out along them as light. It still only shows where the heart is, as the pulse in the murk did, so the place is no easier by itself. Stones have rings of their own.
+- **When the dust clears, the whole garden is seen at once,** and behind it the golden light of the Center: the next place, seen first from here.
+
+### The Center
+
+- **A harp of light:** one sheaf of threads for each of the eight places and one for mine. They were inspired by the long bright threads that radio telescopes see near the middle of our galaxy. When a note sounds its strings swing and shine, so the song can be read from far away. My own only shines and has no note.
+- **A little darkness lies around each ring,** or the bright threads would hide them.
+- **The heart of the galaxy** glows behind it all. On the other side is nothing.
