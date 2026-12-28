@@ -897,3 +897,28 @@ This replaces what earlier headings say about the same scenes.
 - **Clouds veil what is in or behind them.** The pink star and the suns behind the nebula used to be cut off along a jagged line. Now each is dimmed by as much cloud as lies before it.
 - **Every place from every side.** From below, the sea of the Dead Shore vanished and left flat gray discs where stars stood in it. It is a rolling ceiling of dust now, and light falls through where it is thin. The ground of the Dust has an underside of the same kind, with the heartbeat in it. The aurora and the rings of torn light melt away at their ends instead of stopping in a hard line.
 - **The heart of the galaxy is gold, not white.** From above, its sea of stars washed out into cream-colored patches with sharp corners. It is dimmer now, with fine structure in it, and the coarse noise is read smoothly. The threads of the harp fade when I am right beside them, or they turn into wide bands.
+
+## Voyage: the final review of Chapter 2 (Phase 3, 2026-12-28)
+
+Six rounds of pictures of every place and scene, automatic play in all six orders (steady and clumsy: every run finishes in 13.6 to 15.9 minutes, light never below 40), and a new blind test.
+
+**What was weak and changed**
+
+- **The Two Together spun.** Their heading came from their motion at one instant, so where two movements met they turned at up to 1,200 degrees a second. It now comes from the way they fly over a third of a second. `tests/voyage/steady.test.js` fails if any ship in any scene turns faster than 170.
+- **“Those flowers…” means only the two pale ones.** My own orange blossoms close and dim while somebody looks at the pair.
+- **The Center is a bowl, not a line-up.** The ships rise and come nearer toward both ends, so that from anywhere they stand around the free place. Their places are flowers of light instead of metal rings, upright while they sing and lying down after it.
+- **The old ship's great roots** were bent pipes with a blunt start. They leave the tail inside its wood, sweep around, have knots, and finer roots leave them.
+- **The Nursery** has finer folds and edges. From afar its bank of cloud and its outer pillars fray into veils, because they used to end like cut paper; near by the pillars stay dense, since my ship can't fly through them.
+- **What lies behind is drawn behind:** the Twins and their aurora from beyond the black hole and from this side of the nebula. The aurora melts away where a fold turns, instead of ending in a straight line.
+- **Names keep clear of ships.** The companions at the Edge of Time fly like geese. A ribbon of light right before the camera fades.
+
+**The blind test.** Five fresh testers, one per scene, saw only stills with the words on screen, and for returning ships the earlier scene. All five told the story right (sure 7 to 8 of 10). Three details were unclear, and each got a few plain words. Three more fresh testers then named them all.
+
+- *The Small One:* nobody saw what the seeds needed, or that it could have flown on. Now “The others flew on.” and “These seeds were too cold to wake.”
+- *The Two Together:* the first blaze could be a vision or an accident. Now “One was strong enough to become a star. The other was not.”
+- *The One Who Wanted to Know:* the golden light at the end was a riddle. Now “Then someone new came.”
+- *The Last to Leave* and *the Center* needed nothing. What pouring light into the free place means stays open, on purpose.
+
+**Speed.** Cameron's Mac was offline. In the cloud's software renderer the Nursery takes about 5% longer than before and the Center the same. The clouds are drawn at 42% of the width instead of 45, which their sharpening makes up for.
+
+**Still weak:** passing right through one of the light rings at the black hole washes the view out for a moment; inside thick cloud the Nursery is plain; at the Center many names come one after another; that sharing its light costs the strong one of the Two anything hardly shows. **Not checked:** Safari, the frame rate on a real graphics card, sound by ear, how it feels in the hand.
