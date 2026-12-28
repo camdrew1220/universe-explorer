@@ -156,6 +156,14 @@ export function createConductor({ seed = 11, chapter = FIRST } = {}) {
       for (const { type, cue, id } of happened) if (type === 'cue' && chapter.sings[id] === cue) sing(play, now, id, 'alive', SONG, 0.9);
       // A ship that only says who it is: the first notes, in its own voice.
       for (const { type, hums } of happened) if (type === 'cue' && hums) play.push({ tool: 'song', at: now + AHEAD, song: SONG.slice(0, 4), manner: 'alive', low: hums === 'turned', glassy: hums === 'held', like: hums, level: 0.6 });
+      // One note of it, from the place of whoever hums it (two/song.js).
+      for (const { type, i, id } of happened) if (type === 'sings' || type === 'answers') {
+        const { note, seconds } = chapter.notes[i];
+        const { who, position } = BY_ID.get(id);
+        play.push({ tool: 'song', at: now + 0.02, song: [[note, seconds + 0.2]], manner: 'alive', low: who === 'turned', glassy: who === 'held', like: who === 'blue' || who === 'green' ? 'twins' : who, level: type === 'answers' ? 0.85 : 0.7, pan: panOf(ship, position) });
+        quietUntil = Math.max(quietUntil, now + seconds + HUM_REST);
+        nextHum = Math.max(nextHum, quietUntil);
+      }
       if (state.phase === 'blaze' && !blazeSung && state.since >= T.star.song - AHEAD) { blazeSung = true; sing(play, now, 'star', 'star', SONG, 1); }
       if (mood === 'end' && !endSung && now - dark >= END_FROM - AHEAD) { endSung = true; sing(play, now, 'mine', 'mine', END_SONG, 0.75); }
       if (state.phase === 'fly' && near && !state.growing && now >= nextHum && !voice && mood === 'lost' && now - next.since > 2.5) {
@@ -177,7 +185,7 @@ export function createConductor({ seed = 11, chapter = FIRST } = {}) {
       if (state.phase === 'fly' && !state.echo) {
         let closest = null;
         for (const { id, kind, position } of chapter.things) {
-          if (!ready(id) || state.things[id].awake) continue;
+          if (!ready(id) || state.things[id].awake || kind === 'ring') continue;
           const reach = kind === 'star' ? T.things.star.range : T.things[kind].range * 1.6;
           const nearness = 1 - distance(position, ship.position) / reach;
           if (nearness > 0 && (!closest || nearness > closest.nearness)) closest = { nearness, position };

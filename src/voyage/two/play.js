@@ -5,7 +5,7 @@
 // Nursery: seeds sleep in the shadow of the pillars. A seed that wakes plays tag: once caught it follows me for good.
 // Slow Place: rings of torn light with one opening each. Afterward only a swing gets me out again.
 // The One Who Saved Its Light: dust hides it, its heartbeat leads to it, and I wake its great roots in time with that.
-// Center: the rings of the others stand far apart, and the light of each carries me to the next (beams.js).
+// Center: the places of the others hum the song, and I give light to them in the same order (song.js).
 //
 // A lazy player who only holds W, presses Shift and flies straight must get through none of this
 // (tests/voyage/lazy.js).
@@ -13,7 +13,8 @@
 import { add, addScaled, cross, distance, dot, length, normalize, scale, sub, vec } from '../../core/vec3.js';
 import { TUNING as T } from '../tuning.js';
 import { clamp, facing, mix, smooth, toward } from '../rules/math.js';
-import { CHAINS, freshRide, nextOf, partnerOf } from './beams.js';
+import { CHAIN, freshRide, partnerOf } from './beams.js';
+import { freshSong, isSung, settleSong } from './song.js';
 import { at, GATES, gateWay, HOMES, RUNS, SLOW, STAY, THINGS } from './map.js';
 
 const of = (kind) => THINGS.filter((thing) => thing.kind === kind).map(({ id }) => id);
@@ -26,6 +27,7 @@ export const freshPlay = () => ({
   ride: freshRide(), // the beam I am in: beams.js
   flock: [], // the seeds that are awake, in the order in which I found them: { id, home: seconds or null, position }, and `run` while it plays and is not caught yet: { u, seconds }
   homing: 0, // seconds since the last one left me for the star
+  song: freshSong(), // at the center: song.js
   gates: 0, // how many rings of torn light are behind me
   torn: -9, // when a ring last threw me back
   murk: 0, // 0 to 1: dust around me
@@ -43,18 +45,18 @@ export const isPrepared = (state, id) => ({
   'nursery-star': () => caughtOf(state) === SEEDS.length && state.flock.every(({ home }) => home !== null),
   'slow-ship': () => state.gates >= GATES.length,
   'stay-ship': () => ROOTS.every((root) => awake(state, root)),
-  'center-heart': () => RINGS.every((ring) => awake(state, ring)),
+  'center-heart': () => isSung(state),
 })[id]?.() ?? true;
 
 /** How far I am with what there is to do here, `{ done, of }`, or null. */
 export function tallyOf(state) {
   const { inPlace, done } = state;
   if (state.echo || state.phase !== 'fly' || done[inPlace]) return null;
-  if (inPlace === 'shore' && !awake(state, 'shore-shelter') && awake(state, CHAINS.shore[0])) return { done: count(state, CHAINS.shore), of: CHAINS.shore.length };
+  if (inPlace === 'shore' && !awake(state, 'shore-shelter') && awake(state, CHAIN[0])) return { done: count(state, CHAIN), of: CHAIN.length };
   if (inPlace === 'nursery') return { done: caughtOf(state), of: SEEDS.length };
   if (inPlace === 'slow') return { done: state.gates, of: GATES.length };
   if (inPlace === 'stay' && ['nursery', 'twins', 'slow'].every((place) => done[place])) return { done: count(state, ROOTS), of: ROOTS.length };
-  if (inPlace === 'center' && done.stay) return { done: count(state, RINGS), of: RINGS.length };
+  if (inPlace === 'center' && done.stay) return { done: Math.max(count(state, RINGS), state.song.right), of: RINGS.length };
   return null;
 }
 
@@ -64,7 +66,7 @@ export function catchUp(state) {
   if (state.done.nursery) { SEEDS.forEach(wake); state.flock = SEEDS.map((id, i) => ({ id, home: 99, position: { ...HOMES[i] } })); }
   if (state.done.slow) state.gates = GATES.length;
   if (state.done.stay) ROOTS.forEach(wake);
-  if (state.done.center) RINGS.forEach(wake);
+  if (state.done.center) RINGS.forEach(wake); else settleSong(state);
   // What lights up beside another does so a moment later. Left in that moment, it would never.
   for (const { id } of THINGS) if (awake(state, id) && partnerOf(id)) wake(partnerOf(id));
   // Those that followed me still do. None can be awake and lost.
@@ -229,5 +231,4 @@ export function feelMurk(state, dt, emit) {
 }
 /** What stands before the great ship: the nearest sleeping root. */
 /** The next ring at the center. */
-export const nextRing = (state) => nextOf(state, 'center');
 export const nearestOf = (state, ids) => ids.filter((id) => !awake(state, id)).sort((a, b) => distance(at(a), state.ship.position) - distance(at(b), state.ship.position))[0] ?? null;

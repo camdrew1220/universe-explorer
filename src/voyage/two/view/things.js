@@ -25,7 +25,7 @@ function dead(entry) {
   ghost.add(ship.group);
   const glow = glowSprite(rgb, entry.radius * 3.2);
   const flare = createFlare(rgb, entry.radius);
-  const beam = BEAMS.shore.find(({ lit }) => lit === entry.id);
+  const beam = BEAMS.find(({ lit }) => lit === entry.id);
   object.add(ball, ghost, glow, ...flare.objects);
   let flares = 0;
   let shine = 0;

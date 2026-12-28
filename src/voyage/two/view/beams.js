@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { TUNING as T } from '../../tuning.js';
 import { mix, smooth, toward } from '../../rules/math.js';
 import { lightOf, NOISE, SHARED } from '../../view/materials.js';
-import { BEAMS, calmedOf, powerOf, wayOf } from '../beams.js';
+import { BEAMS, calmedOf, powerOf, swungOf, wayOf } from '../beams.js';
 import { THINGS } from '../map.js';
 import { colorOf } from './colors.js';
 
@@ -112,7 +112,7 @@ function createBeam(geometry, streaks, beam) {
       group.visible = power > 0.004;
       if (!group.visible) return;
       const { since } = state.things[beam.lit];
-      const { way, across } = wayOf(beam, since, calmedOf(state, beam));
+      const { way, across } = wayOf(beam, swungOf(state, beam), calmedOf(state, beam));
       uniforms.uWay.value.set(way.x, way.y, way.z);
       uniforms.uAcross.value.set(across.x, across.y, across.z);
       uniforms.uFront.value = Math.min((since - T.ride.opens) * T.ride.light, beam.long + T.ride.past * 0.6);
@@ -128,12 +128,13 @@ export function createBeams() {
   const group = new THREE.Group();
   const geometry = tube();
   const streaks = sparks();
-  const beams = Object.entries(BEAMS).flatMap(([place, list]) => list.map((beam) => ({ place, ...createBeam(geometry, streaks, beam) })));
+  const beams = BEAMS.map((beam) => createBeam(geometry, streaks, beam));
   for (const beam of beams) group.add(beam.group);
   return {
     group,
     update({ state, dt, visible }) {
-      for (const beam of beams) beam.update(state, dt, visible && (beam.place === 'shore' ? !state.things['shore-shelter'].awake || state.things['shore-shelter'].since < 5 : !state.done.center));
+      const shelter = state.things['shore-shelter'];
+      for (const beam of beams) beam.update(state, dt, visible && (!shelter.awake || shelter.since < 5));
     },
   };
 }

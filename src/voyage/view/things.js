@@ -294,7 +294,7 @@ function seed(entry) {
       let alive = now.still ? 0 : now.awake ? 0.8 : share * 0.7;
       let open = now.awake && !now.still ? 0.02 : 0;
       if (vigil >= 0 && !now.still) { alive = trackAt(script.glow[which], vigil); open = trackAt(script.open[which], vigil); }
-      if (past >= 0) alive = 0.16 * smooth(5, 9, past) * (1 - smooth(20, 24, past));
+      if (past >= 0) alive = Math.max(echo.glow ?? 0, 0.16 * smooth(5, 9, past) * (1 - smooth(20, 24, past)));
       shine += (alive - shine) * toward(dt, 4);
       parted += (open - parted) * toward(dt, 5);
       const time = SHARED.uTime.value;

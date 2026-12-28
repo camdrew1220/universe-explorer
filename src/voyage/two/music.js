@@ -6,6 +6,7 @@ import { TUNING as T } from '../tuning.js';
 import { ECHOES, trackAt } from '../rules/echoes.js';
 import { chordOf, memoryMoment, SILENCE, SINGS } from '../sound/score.js';
 import { THINGS } from './map.js';
+import { isSinging, NOTES } from './song.js';
 import { isTold, partOf, TALES } from './tales.js';
 
 /** Each ship's own way of humming: names of MANNERS in sound/singer.js. */
@@ -18,7 +19,8 @@ export function moodOf(state, { singing = false, beside = false } = {}) {
   if (state.phase === 'leaving' || state.phase === 'end') return 'end';
   if (state.echo && (state.echo.id in ECHOES || isTold(state.echo))) return 'memory';
   if (state.growing && state.growing.length >= T.growth.seconds) return 'grow';
-  if (singing || beside) return 'lost';
+  // At the center the places hum the song: until it has been played there is no D in the music either.
+  if (singing || beside || isSinging(state)) return 'lost';
   if (state.rest.at) return 'rest';
   return state.phase === 'arriving' ? 'shore' : state.inPlace ?? 'open';
 }
@@ -50,9 +52,9 @@ const SCORES = Object.fromEntries([
   })),
   scored('slow-after', () => ({ chords: [[-1, 'F#: F# A C#'], [6, 'F#: F# C#'], [10, null]], swell: [[-1, 0.05], [1.5, 0.3], [9, 0.08], [11, 0]], high: [[0, 0.5], [9, 0]] })),
   scored('stay-ship', (at) => ({
-    chords: [[-1, 'F#: F# C#'], [at('lastOne'), 'F#: F# A C#'], [at('bloom'), 'A: A C# E'], [at('turnsBack'), 'F#: F# C#'], [at('bloom', 1), 'E: E G B'], [at('turnsBack', 1), 'F#: F# C#'], [at('fliesOn'), 'E: E B'], [at('falter'), 'F#: F# C#'], [at('today'), 'F#: F#'], [at('pair'), 'A: A E'], [at('knows'), 'A: A C# E'], [at('humTogether'), 'E: E A B'], [at('offer') + 2, 'F#: F# A C#'], [at('rise'), 'E: E G B'], [at('peace'), 'A: A E'], [67.6, null]],
-    swell: [[-1, 0.08], [2, 0.25], [at('kindle'), 0.25], [at('bloom') + 1, 0.55], [at('turnsBack') + 1, 0.15], [at('bloom', 1) + 1, 0.55], [at('turnsBack', 1) + 1, 0.12], [at('fliesOn') + 1.4, 0.4], [at('falter') + 1, 0.05], [at('today'), 0.03], [at('pair'), 0.06], [at('knows') + 2, 0.4], [at('humTogether') + 2, 0.35], [at('offer'), 0.5], [at('rise') + 2, 1], [at('peace'), 0.45], [68, 0]],
-    high: [[at('lastOne'), 0.3], [at('falter'), 0.1], [at('today'), 0], [at('pair'), 0.1], [at('pair') + 1, 0.6], [at('peace'), 0.3], [68, 0]],
+    chords: [[-1, 'F#: F# C#'], [at('lastOne'), 'F#: F# A C#'], [at('bloom'), 'A: A C# E'], [at('turnsBack'), 'F#: F# C#'], [at('bloom', 1), 'E: E G B'], [at('turnsBack', 1), 'F#: F# C#'], [at('fliesOn'), 'E: E B'], [at('falter'), 'F#: F# C#'], [at('today'), 'F#: F#'], [at('pair'), 'A: A E'], [at('knows'), 'A: A C# E'], [at('lastOne', 1), 'F#: F# A C#'], [50.4, 'A: A C# E'], [at('humTogether'), 'E: E A B'], [at('offer') + 2, 'F#: F# A C#'], [at('rise'), 'E: E G B'], [at('peace'), 'A: A E'], [74.6, null]],
+    swell: [[-1, 0.08], [2, 0.25], [at('kindle'), 0.25], [at('bloom') + 1, 0.55], [at('turnsBack') + 1, 0.15], [at('bloom', 1) + 1, 0.55], [at('turnsBack', 1) + 1, 0.12], [at('fliesOn') + 1.4, 0.4], [at('falter') + 1, 0.05], [at('today'), 0.03], [at('pair'), 0.06], [at('knows') + 2, 0.25], [at('lastOne', 1), 0.3], [50.4, 0.45], [at('humTogether') + 2, 0.35], [at('offer'), 0.5], [at('rise') + 2, 1], [at('peace'), 0.45], [75, 0]],
+    high: [[at('lastOne'), 0.3], [at('falter'), 0.1], [at('today'), 0], [at('pair'), 0.1], [at('pair') + 1, 0.6], [at('peace'), 0.3], [75, 0]],
     players: { harp: [[at('knows'), 0], [at('knows') + 2, 0.4], [at('offer'), 0.6], [at('peace') - 0.5, 0.8], [at('peace') + 0.5, 0]], strings: [[at('offer'), 0], [at('rise'), 0.8], [at('peace') + 1, 0]] },
   })),
   scored('center-heart', (at) => ({
@@ -79,4 +81,4 @@ export function memoryOf(id, seconds) {
 }
 
 /** The same as FIRST in sound/conductor.js. */
-export const MUSIC = Object.freeze({ things: THINGS, hums: THINGS.filter(({ kind }) => kind === 'soul' || kind === 'elder'), moodOf, memoryOf, sings: SINGS_TWO, manners: HUMS });
+export const MUSIC = Object.freeze({ things: THINGS, hums: THINGS.filter(({ kind }) => kind === 'soul' || kind === 'elder'), moodOf, memoryOf, sings: SINGS_TWO, manners: HUMS, notes: NOTES });

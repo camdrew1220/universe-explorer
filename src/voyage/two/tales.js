@@ -12,7 +12,7 @@
 // `close`    when the camera is close to my own ship, and for which size of it: it stands back as my ship has grown.
 // `real`     how much is left of the things that stand there today, such as the star itself: `[[second, 0 to 1]]`.
 //
-// `glimpses` a moment of an earlier scene within this one, from which second of it.
+// `glimpses` a moment of an earlier scene within this one, from which second of it, and how brightly the two seeds `glow` there.
 //
 // Seconds below 0 belong to the remembering. Every scene has one choice, shows what else the ship could
 // have done, and ends in exactly what is in front of me. No words, but for the names and what each says at its end (`says`).
@@ -185,10 +185,10 @@ export const TALES = deep({
   },
 
   // The Last to Leave. Over ages it saves its light to go back for the two, and never becomes the star it could be. It never has
-  // enough. Today it sees their light on me.
+  // enough. Today it is nearly out and looks away. Then it sees two flowers on me that shine as those two did, and knows them.
   'stay-ship': {
     recall: { of: 'moon-garden', from: 19.1, seconds: 4, ship: 'last', size: 2.3, now: 26, turn: 0 }, hold: 5, name: 'leave', becomes: 'stayed',
-    seconds: 68, dusk: 34.4, ends: 'stay', tones: [[0, 'ages'], [34.4, 'dusk']],
+    seconds: 75, dusk: 34.4, ends: 'stay', tones: [[0, 'ages'], [34.4, 'dusk']],
     ships: [{
       size: 26, color: 'moon', seed: 77, hull: 0.1, crest: true,
       moments: moments(
@@ -198,39 +198,44 @@ export const TALES = deep({
         { at: 13.2, light: 2.5, spread: 1 }, { at: 14.4, light: 2.3, spread: 0.7 }, { at: 16, turn: 360, light: 1.2, spread: 0.12 }, // it turns to the moon instead
         { at: 18.4, x: 0, y: 20, z: 120, turn: 360, grow: 0.5 }, { at: 20, turn: 250, spread: 0.7, light: 1.8 }, { at: 21.8, light: 2.7, spread: 1 }, { at: 23.6, turn: 360, light: 1.2, spread: 0.12 },
         { at: 25, grow: 0.78, x: 0, y: 8, z: 0 }, { at: 27.6, x: 0, y: 16, z: 66, light: 1.1, crest: 1.2 }, { at: 29.4, x: 0, y: 4, z: 74, light: 0.5, lit: 0.3, open: 0.4, lean: -8, crest: 0.8 }, // it sets out, and cannot
-        { at: 32, x: 0, y: 0, z: 0, light: 0.16, lit: 0, open: 0.1, lean: 0, spread: 0.6, grow: 1, crest: 0.35 }, { at: 34.4, light: 0.1, spread: 0.7, crest: 0.22 },
-        { at: 44.6, light: 0.1, crest: 0.22 }, { at: 46.4, light: 0.2, crest: 1.1 }, { at: 48.6, light: 0.75, lit: 0.5, open: 0.5, crest: 1.7 }, { at: 52, light: 1.5, lit: 1, open: 1, crest: 2 },
-        { at: 55.4, light: 1.5 }, { at: 62, light: 0.35, lit: 0.12, open: 0.6 }, { at: 64.6, light: 0.03, lit: 0, crest: 0.8 }, { at: 67, light: 0, crest: 0 }, { at: 68, light: 0, crest: 0 },
+        { at: 32, x: 0, y: 0, z: 0, light: 0.16, lit: 0, open: 0.1, lean: 0, spread: 0.6, grow: 1, crest: 0.35 }, { at: 34.4, light: 0.1, spread: 0.7, crest: 0.22 }, { at: 34.41, turn: 318, lean: -7 }, // today it has turned away
+        { at: 40.4, turn: 318, lean: -7, light: 0.1, crest: 0.22 }, { at: 41.4, crest: 0.9 }, { at: 44.4, turn: 360, lean: 0, light: 0.3, crest: 1.3 }, // it turns to me
+        { at: 54.2, x: 0, y: 0, z: 0, lean: 0, light: 0.3, lit: 0.04, open: 0.14, crest: 1.3 }, { at: 58, x: 0, y: -4, z: 46, lean: -9, light: 1.5, lit: 1, open: 1, crest: 2 }, // it leans toward them, and flowers
+        { at: 61.6, x: 0, y: -4, z: 46, lean: -9, light: 1.5 }, { at: 66, x: 0, y: 0, z: 14, lean: 0 }, { at: 68.4, light: 0.35, lit: 0.12, open: 0.6 }, { at: 70.4, x: 0, y: 0, z: 0, light: 0.03, lit: 0, crest: 0.8 }, { at: 73.6, light: 0, crest: 0 }, { at: 75, light: 0, crest: 0 },
       ),
     }],
-    /** The small dark moon far off toward the dark, with two pale lights on it that go on glowing longer than anything. `again`: it thinks of them once more. */
-    moon: { x: 0, y: 40, z: 800, size: 92, lights: [[0, 1], [27, 0.8], [33, 0], [41, 0], [42.4, 1]], again: [42.6, 44.5] },
+    /** The small dark moon far off toward the dark, with two pale lights on it that go on glowing longer than anything. */
+    /** It thinks of them: the two as it left them, in the same light and side by side as my two flowers are. */
+    glimpses: [{ of: 'moon-garden', at: 25.3, ship: 'seeds', glow: 1.25, from: 47.4, until: 50.4 }],
+   
+    moon: { x: 0, y: 40, z: 800, size: 92, lights: [[0, 1], [27, 0.8], [33, 0]] },
     suns: [
       { who: 'ageOne', at: [-240, 40, 60], rgb: BLOSSOMS.ring, size: 34, ship: { size: 6, turn: 0 }, moments: [[0, 0], [9, 0], [11, 0.5], [12.4, 1], [19.4, 1], [21.4, 0]] },
       { who: 'ageTwo', at: [230, 70, -40], rgb: BLOSSOMS.storm, size: 40, ship: { size: 7, turn: 0 }, moments: [[0, 0], [18, 0], [20, 0.5], [21.4, 1], [28.6, 1], [31.6, 0]] },
     ],
     motes: [[4, 0], [6, 1], [28, 1], [31, 0]], // the light it gathers
-    pair: [[40.7, 0], [41.7, 1], [55, 1], [60, 0]], // how my two pale flowers shine, and its lamps in their color with them
-    close: { spans: [[40.6, 42.61]], size: 1.16 },
-    mine: { from: 34.4, moments: moments({ at: 0, x: 0, y: 22, z: 236, turn: 180 }, { at: 34.4, x: 0, y: 22, z: 236, turn: 180 }, { at: 40, z: 216 }, { at: 68, z: 212 }) },
-    gifts: [{ from: 0, to: 'mine', start: 55.6, end: 64, reach: 1 }],
-    names: [{ id: 'stayed', of: 0, from: 29.8, until: 34 }, { id: 'stayed', of: 0, from: 62.4, until: 67.2, says: 62.8 }],
+    pair: [[36, 0], [39, 0.7], [44.6, 0.7], [46, 1], [50.4, 1], [51.4, 1.6], [62, 1.4], [66, 0]], // how my two pale flowers shine
+    close: { spans: [[44.62, 47.4], [50.4, 53.4]], size: 1.16 },
+    mine: { from: 34.4, moments: moments({ at: 0, x: 0, y: 22, z: 236, turn: 180 }, { at: 34.4, x: 0, y: 22, z: 236, turn: 180 }, { at: 40, z: 216 }, { at: 75, z: 212 }) },
+    gifts: [{ from: 0, to: 'mine', start: 61.8, end: 70, reach: 1 }],
+    names: [{ id: 'stayed', of: 0, from: 29.8, until: 34 }, { id: 'stayed', of: 0, from: 40.9, until: 44.5, says: 41.2, words: 'flowers' }, { id: 'slept', of: 'seeds', from: 47.6, until: 50.4 }, { id: 'stayed', of: 0, from: 68.8, until: 74.2, says: 69.2 }],
     camera: [
       shot(0, [58, 92, 590], [22, 76, 690]), shot(4.8, [52, 92, 572], [18, 78, 680]), // it, and the two it leaves behind
       shot(5, [148, 74, 30], [-40, 34, 176], true), shot(9.4, [132, 62, 30], [-50, 34, 150]), shot(13.4, [120, 60, 20], [-56, 34, 140]), shot(16.6, [96, 58, -40], [0, 40, 260]),
       shot(16.8, [-150, 66, 10], [60, 34, 70], true), shot(22, [-160, 66, 0], [62, 34, 60]), shot(24.4, [-120, 84, -170], [6, 34, 200]),
       shot(24.6, [190, 70, -210], [0, 22, 130], true), shot(34.2, [230, 84, -230], [0, 6, 90]), // alone, and still turned to the moon
-      shot(34.6, [250, 62, 270], [0, 10, 80], true), shot(40.4, [214, 52, 268], [0, 14, 100]), // today: how large it is, and how small I am
-      shot(40.6, [9, 30.5, 203], [-0.6, 23.6, 217], true), shot(42.6, [7.4, 29, 205], [-0.6, 23.6, 216.4]), // two flowers in their color
-      shot(42.62, [6, 66, 612], [0, 108, 738], true), shot(44.5, [4, 70, 626], [0, 108, 738]), // and the two whose color it is
-      shot(44.52, [48, 58, 116], [0, 30, 40], true), shot(48.4, [58, 60, 142], [0, 24, 30]), // and its crest answers
-      shot(48.6, [200, 40, 190], [0, 14, 90], true), shot(55.2, [186, 44, 214], [0, 16, 100]),
-      shot(55.4, [150, 78, 250], [0, 16, 110], true), shot(63.8, [170, 84, 262], [0, 14, 100]), shot(68, [196, 88, 280], [0, 10, 80]),
+      shot(34.6, [250, 62, 270], [0, 10, 80], true), shot(38, [230, 56, 268], [0, 14, 96]), // today: how large it is, and how small I am. It does not look at me
+      shot(38.2, [30, 46, 92], [0, 26, 212], true), shot(40.2, [24, 42, 112], [0, 25, 213]), // from its side: two pale lights on me
+      shot(40.4, [92, 44, 172], [4, 30, 26], true), shot(44.6, [62, 40, 178], [0, 27, 36]), // it sees them, and turns
+      shot(44.62, [1.4, 31, 203.4], [0, 24.4, 213.6], true), shot(47.4, [0.4, 29.7, 207], [0, 25, 213.2]), // two flowers, side by side
+      shot(50.4, [0.4, 29.7, 207], [0, 25, 213.2], true), shot(53.4, [-0.4, 29.2, 207.9], [0, 25.1, 213.1]), // and again, once we know whose light it is
+      shot(53.6, [150, 46, 226], [0, 22, 120], true), shot(61.4, [138, 44, 236], [0, 22, 130]), // it leans down to them, and its own flowers open
+      shot(61.6, [150, 78, 250], [0, 16, 110], true), shot(70.2, [170, 84, 262], [0, 14, 100]), shot(75, [196, 88, 280], [0, 10, 80]),
     ],
     cues: [
       { at: 0.4, cue: 'together' }, { at: 3.4, cue: 'lastOne' }, { at: 9.4, cue: 'kindle' }, { at: 12, cue: 'bloom' }, { at: 14.8, cue: 'turnsBack' }, { at: 18.4, cue: 'kindle' }, { at: 21, cue: 'bloom' }, { at: 22.6, cue: 'turnsBack' },
-      { at: 26, cue: 'fliesOn' }, { at: 28, cue: 'falter' }, { at: 30, cue: 'starOut' }, { at: 35.2, cue: 'today' }, { at: 40.9, cue: 'pair' }, { at: 44.6, cue: 'knows' },
-      { at: 48.8, cue: 'humTogether' }, { at: 55.6, cue: 'offer' }, { at: 60, cue: 'rise' }, { at: 64.8, cue: 'peace' },
+      { at: 26, cue: 'fliesOn' }, { at: 28, cue: 'falter' }, { at: 30, cue: 'starOut' }, { at: 35.2, cue: 'today' }, { at: 38.4, cue: 'pair' }, { at: 41.2, cue: 'knows' }, { at: 47.4, cue: 'lastOne' },
+      { at: 54.4, cue: 'humTogether' }, { at: 61.8, cue: 'offer' }, { at: 66.2, cue: 'rise' }, { at: 71, cue: 'peace' },
     ],
   },
 
@@ -284,7 +289,7 @@ export function partOf(id, seconds) {
 /** The two seconds of another scene that show within this one: `{ name, of, seconds, ship }`, or null. */
 export function glimpseAt(id, seconds) {
   const one = TALES[id].glimpses?.find(({ from, until }) => seconds >= from && seconds < until);
-  return one ? { name: one.name, of: one.of, ship: one.ship, seconds: one.at + seconds - one.from } : null;
+  return one ? { name: one.name, of: one.of, ship: one.ship, glow: one.glow, seconds: one.at + seconds - one.from } : null;
 }
 /** 1 to 0: how much of the picture before can still be seen, just after a glimpse has begun or ended. */
 export function glimpseMelt(id, seconds) {

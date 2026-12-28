@@ -74,6 +74,8 @@ export function createWords(root, { over: ending }) {
       tag.style.opacity = now ? now.share.toFixed(3) : 0;
       says.style.display = now?.voice === null ? 'none' : ''; // its room is kept from the start, so that nothing jumps
       if (!now) continue;
+      const text = VOICES[now.words ?? id] ?? '';
+      if (says.textContent !== text) says.textContent = text;
       says.style.opacity = (now.voice ?? 0).toFixed(3);
       const wide = tag.offsetWidth / 2 + 16;
       const x = Math.min(innerWidth - wide, Math.max(wide, now.x));

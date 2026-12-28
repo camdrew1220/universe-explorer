@@ -39,12 +39,11 @@ export const ARC = Object.freeze({
   held: vec(-400, 26, -70), turned: vec(-288, 12, -34), small: vec(-182, 4, -10), know: vec(-88, 0, 0),
   stayed: vec(112, 2, -4), slept: vec(216, 0, -16), blue: vec(306, 10, -40), green: vec(392, 22, -72),
 });
-/** Where their rings wait at first: seven points of a star, each three steps on from the one before. The Two Together share one. */
-const POINTS = Object.freeze(Object.fromEntries(['held', 'turned', 'small', 'slept', 'know', 'blue', 'stayed'].flatMap((who, i) => {
-  const way = Math.PI / 2 + (i * 3 * Math.PI * 2) / 7;
-  const point = vec(Math.cos(way) * 780, [0, 90, -70, 110, -50, 80, 20][i], Math.sin(way) * 780);
-  return who === 'blue' ? [[who, add(point, vec(-34, 0, 0))], ['green', add(point, vec(34, 8, 0))]] : [[who, point]];
-})));
+/** Where their places stand at first: scattered before whoever comes, so that the song (song.js) leaps to and fro among them. My own is in the middle. */
+const POINTS = Object.freeze({
+  held: vec(-190, -110, 40), turned: vec(130, 150, -30), small: vec(-400, 20, -40), slept: vec(210, -100, 50),
+  know: vec(-110, 160, -50), blue: vec(410, 10, -30), green: vec(-300, 190, 20), stayed: vec(330, 180, 30),
+});
 /** From a place toward the shelter from which all three can be seen. */
 const back = (center, far, up = 0) => { const way = sub(HUB, center); return add(addScaled(center, normalize({ x: way.x, y: 0, z: way.z }), far), vec(0, up, 0)); };
 /** Beside the way in: `far` from the middle, `side` to the right of somebody who comes in. */
@@ -91,7 +90,7 @@ export const THINGS = Object.freeze([
   ...[[235, -60, 150], [-250, 40, 40], [120, 150, -250], [-140, -120, -270], [285, 20, -110]].map(([x, y, z], i) => ({ id: `stay-root-${i + 1}`, kind: 'root', place: 'stay', position: add(STAY.center, vec(x, y, z)) })),
   { id: 'stay-ship', kind: 'elder', place: 'stay', color: 'moon', position: STAY.center },
 
-  // Until all are lit they stand far apart, at the seven points of a star around the middle. Then each goes to its place in the arc.
+  // Until the song has been played they stand scattered around the middle. Then each goes to its place in the arc.
   ...Object.keys(ARC).map((who) => ({ id: `center-${who}`, kind: 'ring', place: 'center', who, position: add(CENTER.center, POINTS[who]) })),
   { id: 'center-heart', kind: 'gather', place: 'center', position: CENTER.center },
 ].map((thing) => Object.freeze({ stock: thing.kind === 'shelter' ? 1 : 0, ...thing })));
@@ -100,35 +99,24 @@ export const at = (id) => THINGS.find((thing) => thing.id === id).position;
 export const placeOf = (id) => THINGS.find((thing) => thing.id === id).place;
 
 /**
- * The beams to ride, one after the other (beams.js): each goes `from` a light `to` the next. `swing`: radians to each side of
+ * The beams to ride over the shore, one after the other (beams.js): each goes `from` a light `to` the next. `swing`: radians to each side of
  * the straight way, in so many `seconds` there and back, and `turn` is the side it begins on. `lean` tilts that, `bow` bends the
- * beam so many meters to the side at its middle, `wide` is half its width. The last on the shore are two that cross.
+ * beam so many meters to the side at its middle, `wide` is half its width. The last are two that cross.
  */
 const CROSSES = (() => { // where the last two meet: 500 m along the second, which bends 330 m to the side
   const way = sub(HUB, at('shore-5'));
   return addScaled(addScaled(at('shore-5'), normalize(way), 500), normalize(cross(way, vec(0, 1, 0))), -330 * Math.sin((Math.PI * 500) / distance(HUB, at('shore-5'))));
 })();
 const ahead = (from, to, beam) => ({ from, to, beams: [beam] });
-export const RIDES = Object.freeze({
-  shore: [
-    ahead('shore-1', 'shore-2', { swing: 0.5, seconds: 40, turn: 1, wide: 50, bow: -230 }),
-    ahead('shore-2', 'shore-3', { swing: 0.42, seconds: 38, turn: -1, wide: 46, bow: 270, lean: 0.35 }),
-    ahead('shore-3', 'shore-4', { swing: 0.46, seconds: 34, turn: 1, wide: 44, bow: -260, lean: -0.5 }),
-    { from: 'shore-4', to: 'shore-shelter', partner: 'shore-5', beams: [
-      { swing: 0.3, seconds: 34, turn: -1, wide: 48, bow: 190, end: CROSSES },
-      { swing: 0.24, seconds: 42, turn: 1, wide: 48, bow: -330, start: at('shore-5') },
-    ] },
-  ],
-  center: [
-    ahead('center-held', 'center-turned', { swing: 0.34, seconds: 36, turn: 1, wide: 100, bow: -440 }),
-    ahead('center-turned', 'center-small', { swing: 0.4, seconds: 34, turn: -1, wide: 100, bow: 440, lean: 0.3 }),
-    ahead('center-small', 'center-slept', { swing: 0.36, seconds: 34, turn: 1, wide: 95, bow: -440, lean: -0.3 }),
-    ahead('center-slept', 'center-know', { swing: 0.3, seconds: 44, turn: -1, wide: 100, bow: 450 }),
-    ahead('center-know', 'center-blue', { swing: 0.34, seconds: 32, turn: 1, wide: 95, bow: -450, lean: 0.4 }),
-    { ...ahead('center-blue', 'center-stayed', { swing: 0.36, seconds: 32, turn: -1, wide: 95, bow: 450, lean: -0.4 }), partner: 'center-green' },
-    { from: 'center-stayed', to: 'center-heart', beams: [] },
-  ],
-});
+export const RIDES = Object.freeze([
+  ahead('shore-1', 'shore-2', { swing: 0.5, seconds: 40, turn: 1, wide: 50, bow: -230 }),
+  ahead('shore-2', 'shore-3', { swing: 0.42, seconds: 38, turn: -1, wide: 46, bow: 270, lean: 0.35 }),
+  ahead('shore-3', 'shore-4', { swing: 0.46, seconds: 34, turn: 1, wide: 44, bow: -260, lean: -0.5 }),
+  { from: 'shore-4', to: 'shore-shelter', partner: 'shore-5', beams: [
+    { swing: 0.3, seconds: 34, turn: -1, wide: 48, bow: 190, end: CROSSES },
+    { swing: 0.24, seconds: 42, turn: 1, wide: 48, bow: -330, start: at('shore-5') },
+  ] },
+]);
 
 /** Which way each arch stands, as a yaw: it frames the way on. */
 export const FACES = Object.freeze(Object.fromEntries(Object.entries({
@@ -144,7 +132,7 @@ export const DEAD = Object.freeze((() => {
   const list = [];
   const keepClear = THINGS.filter(({ place }) => place === 'shore');
   // None in the way of a beam, wherever it swings.
-  const swept = RIDES.shore.flatMap(({ from, to, beams }) => beams.flatMap(({ start = at(from), end = at(to), swing, bow = 0, lean = 0 }) => {
+  const swept = RIDES.flatMap(({ from, to, beams }) => beams.flatMap(({ start = at(from), end = at(to), swing, bow = 0, lean = 0 }) => {
     const way = sub(end, start);
     const flat = normalize(cross(way, vec(0, 1, 0)));
     return [-0.75, -0.4, 0, 0.4, 0.75, 1].flatMap((share) => [0.12, 0.25, 0.38, 0.5, 0.62, 0.75, 0.88, 1].map((t) => {
