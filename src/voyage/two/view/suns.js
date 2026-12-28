@@ -22,13 +22,23 @@ export function createSun({ rgb, radius }) {
       void main() {
         vec3 d = normalize(vAt);
         float facing = max(0.0, dot(normalize(vN), normalize(vV))), slow = uTime * 0.006;
-        vec3 whirl = grain(d * 0.45 + slow).rgb - 0.5;
-        vec4 mid = grain(TURN_A * (d + whirl * 0.5) * 1.3 - slow);
-        vec4 fine = grain(TURN_B * (d + (mid.rgb - 0.5) * 0.12) * 4.6 + slow * 2.0);
-        float fire = smoothstep(0.25, 0.8, mid.r * 0.55 + fine.r * 0.45) + 0.6 * pow(smoothstep(0.7, 1.0, fine.a), 2.0);
-        vec3 c = mix(uColor * uColor * 0.9 + uColor * 0.3, mix(uColor, vec3(1.0, 0.95, 0.9), 0.55), 0.25 + 0.6 * fire);
-        c *= (0.75 + 1.5 * fire) * (0.45 + 0.55 * pow(facing, 0.6)) + 1.6 * pow(1.0 - facing, 3.0);
-        gl_FragColor = vec4(c * 1.7 * uLife, 1.0);
+        // Slow rivers of fire, cells that boil in them, and dark lanes between, where it has cooled.
+        vec3 whirl = grain(d * 0.42 + slow).rgb - 0.5;
+        vec3 e = d + whirl * 0.75;
+        vec4 mid = grain(TURN_A * e * 1.1 - slow);
+        vec4 fine = grain(TURN_B * (e + (mid.rgb - 0.5) * 0.2) * 3.7 + slow * 2.0);
+        vec4 cells = grain(TURN_A * (d + (fine.rgb - 0.5) * 0.05) * 9.5 - slow * 4.0);
+        float river = smoothstep(0.3, 0.72, mid.r * 0.5 + mid.b * 0.5);
+        float fire = river * 0.62 + 0.3 * smoothstep(0.3, 0.75, fine.r) + 0.28 * smoothstep(0.35, 0.8, cells.g) - 0.2;
+        float lane = smoothstep(0.42, 0.16, mid.b * 0.6 + fine.b * 0.4);
+        float flare = pow(smoothstep(0.72, 1.0, fine.a), 2.0) * river;
+        vec3 deep = uColor * uColor * uColor, body = uColor * uColor * 0.8 + uColor * 0.2, high = mix(uColor, vec3(1.0, 0.95, 0.9), 0.6);
+        vec3 c = mix(mix(deep * 0.8 + 0.02, body, smoothstep(0.0, 0.45, fire)), high * 1.5, smoothstep(0.42, 1.05, fire));
+        c *= 1.0 - 0.6 * lane;
+        c += high * 2.2 * flare;
+        c *= 0.35 + 0.65 * pow(facing, 0.55);
+        c += (uColor * 0.8 + 0.2) * 1.5 * pow(1.0 - facing, 3.5);
+        gl_FragColor = vec4(c * 2.5 * uLife, 1.0);
       }`,
   }));
   const crown = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
@@ -50,7 +60,13 @@ export function createSun({ rgb, radius }) {
         float streams = grain(vec3(way * 0.5, uTime * 0.007)).b * 0.6 + grain(vec3(way * 1.7, 0.4 - uTime * 0.012 + r * 0.04)).r * 0.4;
         float rays = pow(smoothstep(0.34, 0.72, streams), 2.0);
         float off = max(0.0, r - 1.0);
-        float k = exp(-off * 1.9) * (0.4 + 1.1 * rays) + exp(-off * 0.6) * (0.05 + 0.4 * rays) + 0.03;
+        float k = exp(-off * 2.4) * (0.6 + 1.2 * rays) + exp(-off * 0.75) * (0.02 + 0.42 * rays * rays) + 0.012;
+        // Loops of fire stand on its edge.
+        float a = atan(way.y, way.x) / 6.28318 * 11.0, own = fract(sin(floor(a) * 41.3) * 713.7), high_ = 0.05 + 0.26 * own * own;
+        vec2 loop = vec2((fract(a) - 0.5) * 0.571 * (0.85 + 0.15 * own), off - 0.01);
+        float bow = length(loop / vec2(0.05 + 0.15 * own, high_));
+        float torn = smoothstep(0.25, 0.7, grain(vec3(way * 2.6, off * 3.0 - uTime * 0.02)).r);
+        k += (exp(-pow((bow - 0.9) / 0.13, 2.0)) * 1.5 + 0.25 * smoothstep(1.0, 0.4, bow)) * torn * step(1.0, r) * smoothstep(0.35, 0.6, own) * uBall;
         k *= mix(0.6 + 0.4 * r * r, smoothstep(0.75, 1.0, r), uBall); // over the ball itself there is none
         k *= smoothstep(${CROWN.toFixed(1)}, 2.0, r);
         k *= 0.12 + 0.88 * smoothstep(0.3, 0.9, dot(normalize(vSeen), normalize(vStar))); // no fog of light for whoever looks away from it

@@ -10,11 +10,14 @@ import { createPod, podWood } from '../../view/garden.js';
 import { createVeil } from '../../view/grown/veil.js';
 import { glowSprite, lightOf, NOISE, SHARED } from '../../view/materials.js';
 import { cragGeometry, smoothTube } from '../../view/places/forms.js';
+import { GRAIN } from '../../view/places/grain.js';
 import { stoneMaterial } from '../../view/places/grown.js';
-import { at, CENTER, DEAD, GAP, NEST, PILLARS, PORT, SLOW, THINGS, twinAt, TWINS } from '../map.js';
+import { at, CENTER, DEAD, GAP, NEST, PORT, SLOW, THINGS, twinAt, TWINS } from '../map.js';
 import { starsOf } from '../sail.js';
 import { createPair } from './pair.js';
+import { createAurora } from './aurora.js';
 import { createBeams } from './beams.js';
+import { createPillars } from './pillars.js';
 import { createDustPlace, createGates } from './play.js';
 import { createFalling, createHole, createTorn } from './hole.js';
 import { seenAround, setLens } from './lens.js';
@@ -100,64 +103,6 @@ export function createNest() {
   };
 }
 
-/** A pillar of dark dust: a tall crumpled column whose edges glow where light touches them. */
-function createPillars() {
-  const material = new THREE.ShaderMaterial({
-    uniforms: { uTime: SHARED.uTime, uStar: { value: new THREE.Vector3(STAR.x, STAR.y, STAR.z) }, uStarRgb: { value: new THREE.Color(1, 0.42, 0.62) }, uShip: { value: new THREE.Vector3() }, uShipRgb: { value: new THREE.Color(1, 0.62, 0.3) } },
-    vertexShader: `${NOISE}
-      varying vec3 vWorld, vOut; varying float vUp;
-      void main() {
-        vUp = uv.y;
-        vec4 w = modelMatrix * vec4(position, 1.0);
-        vec3 out_ = normalize(mat3(modelMatrix) * normal);
-        float lumps = layers(w.xyz * 0.011) - 0.45, fine = layers(w.xyz * 0.04 + 9.0) - 0.45;
-        float r = length((modelMatrix * vec4(position.x, 0.0, position.z, 0.0)).xyz);
-        w.xyz += out_ * r * (1.15 * lumps + 0.34 * fine);
-        w.y += 70.0 * lumps * smoothstep(0.7, 1.0, vUp);
-        vWorld = w.xyz; vOut = out_;
-        gl_Position = projectionMatrix * viewMatrix * w;
-      }`,
-    fragmentShader: `${NOISE}
-      varying vec3 vWorld, vOut; varying float vUp; uniform vec3 uStar, uStarRgb, uShip, uShipRgb;
-      void main() {
-        vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
-        n = normalize(mix(vOut, n * sign(dot(n, vOut)), 0.3));
-        vec3 view = normalize(cameraPosition - vWorld);
-        float fine = layers(vWorld * 0.05), dust = layers(vWorld * vec3(0.02, 0.007, 0.02));
-        // Near me the dust shows folds of its own.
-        float close = exp(-length(cameraPosition - vWorld) / 170.0);
-        float folds = noise(vWorld * vec3(0.19, 0.07, 0.19) + 3.0) * 0.6 + noise(vWorld * 0.43) * 0.28 + noise(vWorld * 1.1) * 0.12;
-        vec3 px = dFdx(vWorld), py = dFdy(vWorld), rx = cross(py, n), ry = cross(n, px);
-        float det = dot(px, rx);
-        vec3 slope = sign(det) * (dFdx(folds) * rx + dFdy(folds) * ry);
-        n = normalize(abs(det) * n - slope * 5.0 * close);
-        fine = mix(fine, fine * (0.3 + 1.4 * smoothstep(0.25, 0.75, folds)), close);
-        float edge = pow(1.0 - abs(dot(n, view)), 2.5);
-        vec3 toStar = uStar - vWorld; float far = length(toStar);
-        float lit = max(0.0, dot(n, toStar / far) * 0.75 + 0.25) * 90000.0 / (far * far + 60000.0);
-        vec3 toShip = uShip - vWorld; float beside = length(toShip);
-        float mine = max(0.0, dot(n, toShip / beside) * 0.7 + 0.3) * 2600.0 / (beside * beside + 2200.0);
-        vec3 c = vec3(0.012, 0.007, 0.013) * (0.5 + dust);
-        c += uStarRgb * lit * (0.05 + 0.42 * fine * fine + 0.5 * edge);
-        c += uShipRgb * vec3(0.8, 0.62, 0.72) * mine * (0.05 + 0.5 * fine * fine + 0.12 * fine);
-        c += vec3(0.05, 0.014, 0.03) * edge * dust;
-        gl_FragColor = vec4(c, 1.0);
-      }`,
-  });
-  const group = new THREE.Group();
-  const up = new THREE.Vector3(0, 1, 0);
-  for (const { foot, tip, radius } of PILLARS) {
-    const way = new THREE.Vector3(tip.x - foot.x, tip.y - foot.y, tip.z - foot.z);
-    const long = way.length();
-    const line = Array.from({ length: 13 }, (_, i) => { const t = i / 12; return new THREE.Vector2(Math.max(0.5, radius * (1.25 - 0.55 * t) * Math.sqrt(1 - Math.max(0, (t - 0.86) / 0.14) ** 2)), t * long); });
-    line.unshift(new THREE.Vector2(radius * 1.9, -1500), new THREE.Vector2(radius * 1.4, -500)); // it comes up out of the dark
-    const mesh = new THREE.Mesh(new THREE.LatheGeometry(new THREE.SplineCurve(line).getPoints(170), 70), material);
-    mesh.quaternion.setFromUnitVectors(up, way.normalize());
-    group.add(place(mesh, foot));
-  }
-  return { group, uniforms: material.uniforms };
-}
-
 /** The burned-out stars that only stand there. */
 function createDead() {
   const geometry = new THREE.IcosahedronGeometry(1, 11);
@@ -176,11 +121,13 @@ function createHeat() {
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     uniforms: { uPower: { value: 0 }, uColor: { value: new THREE.Color() }, uTime: SHARED.uTime, uNoise: SHARED.uNoise },
     vertexShader: 'varying vec3 vN, vV, vAt; varying float vFar; void main() { vAt = position; vec4 p = modelViewMatrix * vec4(position, 1.0); vFar = length(p.xyz); vN = normalize(normalMatrix * normal); vV = normalize(-p.xyz); gl_Position = projectionMatrix * p; }',
-    fragmentShader: `${NOISE} varying vec3 vN, vV, vAt; varying float vFar; uniform float uPower, uTime; uniform vec3 uColor;
+    fragmentShader: `${GRAIN} varying vec3 vN, vV, vAt; varying float vFar; uniform float uPower, uTime; uniform vec3 uColor;
       void main() {
         float e = 1.0 - abs(dot(normalize(vN), normalize(vV)));
-        float t = layers(vAt * 7.0 + vec3(0.0, uTime * 0.5, 0.0)), u = layers(vAt * 19.0 - uTime * 0.3);
-        float k = (pow(e, 3.0) * smoothstep(1.0, 0.7, e) * 1.6 + 0.035) * (0.45 + 1.1 * smoothstep(0.25, 0.8, t)) * (0.5 + u);
+        // A thin skin of torn light: lace, with holes in it, and bright only where one looks along it.
+        vec4 broad = grain(TURN_A * vAt * 0.55 + uTime * 0.004), fine = grain(TURN_B * (vAt + (broad.rgb - 0.5) * 0.25) * 1.7 - uTime * 0.006);
+        float lace = pow(smoothstep(0.7, 1.0, fine.a), 2.0) + 0.12 * smoothstep(0.3, 0.75, fine.b);
+        float k = (pow(e, 6.0) * smoothstep(1.0, 0.9, e) * 1.6 + 0.035 + 0.10 * e * e) * (0.12 + 1.9 * lace) * smoothstep(0.25, 0.6, broad.r);
         k *= smoothstep(10.0, 160.0, vFar); // it goes past me as a breath, not as a wall
         gl_FragColor = vec4(uColor * k * uPower, 1.0);
       }`,
@@ -200,8 +147,9 @@ export function createPlaces() {
   place(pink.group, STAR);
   const nest = createNest();
   place(nest.group, STAR);
-  const pillars = createPillars();
+  const pillars = createPillars(STAR);
   const twins = ['blue', 'green'].map((who, i) => createSun({ rgb: BLOSSOMS[who], radius: TWINS.radii[i] }));
+  const aurora = createAurora();
   const hole = createHole();
   const falling = createFalling();
   const torn = createTorn();
@@ -227,10 +175,15 @@ export function createPlaces() {
   ring.add(circle, inside);
   place(ring, { ...CENTER.center, x: CENTER.center.x + GAP });
 
-  group.add(port.group, pink.group, nest.group, pillars.group, ...twins.map((one) => one.group), hole.group, falling, torn, dead, ...heats, pair.group, gates.group, beams.group, ...dust.objects, wind, ring);
+  group.add(port.group, pink.group, nest.group, pillars.group, ...twins.map((one) => one.group), aurora.group, hole.group, falling, torn, dead, ...heats, pair.group, gates.group, beams.group, ...dust.objects, wind, ring);
   const near = (p, center, far) => Math.hypot(p.x - center.x, p.y - center.y, p.z - center.z) < far;
   return {
-    group, twins, pink, nest, port, hole, ring: { set(k) { const beat = 0.8 + 0.2 * Math.sin(SHARED.uTime.value * 2.2); ring.visible = k > 0.004; circle.material.opacity = k * beat; inside.material.uniforms.uPower.value = 0.5 * k * beat; } },
+    group,
+    /** Once, before the game begins. */
+    make(renderer) { pillars.make(renderer); },
+    /** Clouds are drawn first, each on a picture of its own. */
+    paint(how) { if (pillars.group.visible) pillars.paint(how); },
+    twins, pink, nest, port, hole, ring: { set(k) { const beat = 0.8 + 0.2 * Math.sin(SHARED.uTime.value * 2.2); ring.visible = k > 0.004; circle.material.opacity = k * beat; inside.material.uniforms.uPower.value = 0.5 * k * beat; } },
     /** @param stage what is remembered now @param mask which of the real things a scene hides, `{ pink, twins, nest }` */
     update({ state, dt, camera, stage, mask, events, reducedMotion }) {
       const eye = camera.position;
@@ -241,7 +194,9 @@ export function createPlaces() {
       setLens(camera, shown('slow') ? 1 : 0);
       if (shown('shore')) port.set(1, camera); else port.group.visible = false;
       dead.visible = shown('shore') && near(eye, { x: 0, y: 0, z: -900 }, 4200);
-      pillars.group.visible = shown('nursery') && near(eye, STAR, 3600);
+      const toStar = Math.hypot(eye.x - STAR.x, eye.y - STAR.y, eye.z - STAR.z);
+      pillars.group.visible = shown('nursery') && toStar < 4800;
+      pillars.uniforms.uShown.value = 1 - smooth(3600, 4800, toStar);
       pillars.uniforms.uShip.value.copy(stage.on ? stage.light : ship.position);
       pillars.uniforms.uShipRgb.value.setRGB(...(stage.on ? stage.rgb : [1, 0.62, 0.3])).multiplyScalar(stage.on ? 2.4 * stage.power : 0.5 + state.light / 200 + 0.4 * state.flock.filter(({ home }) => home === null).length);
       pillars.uniforms.uStarRgb.value.setRGB(1, 0.42, 0.62).multiplyScalar(mask.pinkShare ?? 1);
@@ -252,6 +207,8 @@ export function createPlaces() {
         seenAround(place(one.group, twinAt(i, state.turned)).position, camera);
         if (mask.twins || !shown('twins')) one.group.visible = false; else one.set(1, camera);
       });
+      const toTwins = Math.hypot(eye.x - TWINS.center.x, eye.y - TWINS.center.y, eye.z - TWINS.center.z);
+      aurora.update(mask.twins || !shown('twins') ? 0 : 1 - smooth(3200, 5200, toTwins), state.turned);
       hole.group.visible = shown('slow');
       falling.visible = torn.visible = shown('slow') && near(eye, SLOW.center, 2600);
 
@@ -262,8 +219,8 @@ export function createPlaces() {
         place(mesh, twinAt(wave.from, state.turned));
         mesh.scale.setScalar(wave.radius);
         const [r, g, b] = lightOf(BLOSSOMS[wave.from ? 'green' : 'blue']);
-        mesh.material.uniforms.uColor.value.setRGB(r + 0.5, g * 0.8 + 0.2, b + 0.1);
-        mesh.material.uniforms.uPower.value = 0.75 * (1 - smooth(T.twins.dies * 0.55, T.twins.dies, wave.radius)) * smooth(TWINS.radii[0], TWINS.radii[0] * 1.5, wave.radius);
+        mesh.material.uniforms.uColor.value.setRGB(r + 0.22, g + 0.12, b + 0.1);
+        mesh.material.uniforms.uPower.value = 1.5 * (1 - smooth(T.twins.dies * 0.55, T.twins.dies, wave.radius)) * smooth(TWINS.radii[0], TWINS.radii[0] * 1.5, wave.radius);
       });
 
       gates.update({ state, dt, events, visible: !stage.on });
