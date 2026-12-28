@@ -67,7 +67,7 @@ export function createKin(look) {
         uniforms.uPower.value = (0.35 + 0.6 * light) * (1 + 1.4 * one.flare);
         uniforms.uFlare.value = one.flare;
         one.hair.uniforms.uPower.value = (0.2 + 0.7 * light) * smooth(1.6, LAST, level.value) * (1 + one.flare);
-        one.hair.uniforms.uRush.value = rush;
+        one.hair.rush(rush);
         one.hair.mesh.visible = level.value > 1.6;
       }
     },

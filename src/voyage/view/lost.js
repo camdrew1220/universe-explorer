@@ -137,6 +137,7 @@ export function createLivingShip({ size, blossoms, seed = 9, open = 0, wood = WO
   const last = new THREE.Vector3();
   let lastTime = 0;
   let speed = 0;
+  const clock = { leaves: 0, roots: 0 }; // each runs at its own speed, and never leaps when that changes
   return {
     group, trails: trails.mesh, look, tree, crest: antlers, petals, leaves,
     /** How fast it flies, 0 to 1. */
@@ -151,13 +152,15 @@ export function createLivingShip({ size, blossoms, seed = 9, open = 0, wood = WO
       if (dt > 0) speed += (last.distanceTo(group.position) / dt / size - speed) * clamp(dt * 4);
       last.copy(group.position);
       const rush = smooth(0.3, 6, speed);
+      clock.leaves += dt * (0.8 + rush);
+      clock.roots += dt * (0.7 + 1.2 * rush);
       group.rotation.set((lean * Math.PI) / 180, Math.PI + (turn * Math.PI) / 180, (lean * Math.PI) / 360);
       const wither = clamp(1 - light * 1.6);
       look.uWither.value = wither;
       look.uBroken.value = open * smooth(0.5, 1, wither);
       look.uFrost.value = frost;
       look.uFill.value = clamp(light * 1.05);
-      look.uFlow.value = clamp(light - 1) * 0.8;
+      look.uRun.value += dt * clamp(light - 1) * 0.8;
       look.uPower.value = (0.25 + 0.6 * Math.min(1.8, light)) * glare * smooth(0, 0.15, light);
       look.uLift.value.setRGB(...rgb).multiplyScalar(0.035 * light * glare);
       look.uRim.value.setRGB(0.2 + 0.3 * rgb[0] * light, 0.28 + 0.2 * rgb[1] * light - 0.1 * light, 0.4 - 0.25 * Math.min(1, light)).multiplyScalar(0.8 * glare);
@@ -174,12 +177,12 @@ export function createLivingShip({ size, blossoms, seed = 9, open = 0, wood = WO
       petals.uWither.value = wither;
       petals.uAmbient.value.setRGB(0.12, 0.13, 0.17);
       leaves.uniforms.uWither.value = wither;
-      leaves.uniforms.uClock.value = time * (0.8 + rush);
+      leaves.uniforms.uClock.value = clock.leaves;
       leaves.uniforms.uGust.value = 0.15 + 0.7 * rush;
       leaves.uniforms.uGlow.value.setRGB(0.55, 0.5, 0.4).multiplyScalar(light);
       leaves.uniforms.uVein.value.setRGB(...rgb).multiplyScalar(0.12 * light);
       tree.hinge.value = 1 - smooth(0.6, 1, spread);
-      Object.assign(pose, { spread, clock: time * (0.7 + 1.2 * rush), sway: (0.15 + 0.3 * rush) * (1 - wither) });
+      Object.assign(pose, { spread, clock: clock.roots, sway: (0.15 + 0.3 * rush) * (1 - wither) });
       const push = 0.9 * rush * Math.min(1, light) + 0.12 * light;
       tree.tip.setRGB(...rgb).multiplyScalar(push);
       tree.burn(burn, ember);

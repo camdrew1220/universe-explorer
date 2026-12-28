@@ -15,7 +15,7 @@ export function createLook({ wood = [0.36, 0.21, 0.12], sap = [1, 0.45, 0.1], co
     uSap: { value: new THREE.Color(...sap) },
     uFill: { value: 1 }, // how high the sap stands, 0 to 1
     uPower: { value: 1 }, // how brightly it shines
-    uFlow: { value: 0 }, // how fast it runs
+    uRun: { value: 0 }, // how far it has run, beyond its own slow pulse. Add to it; time times a speed that changes would leap
     uAge: { value: 1 }, // 0 a smooth young seed, 1 old bark
     uWither: { value: 0 },
     uFrost: { value: 0 }, // creeps from the roots to the nose
@@ -119,7 +119,7 @@ const PARTS = {
 const FRAGMENT_HEAD = `
   uniform sampler2D uBark, uRelief;
   uniform vec3 uWood, uSap, uRim, uLift, uLining;
-  uniform float uTime, uFill, uPower, uFlow, uAge, uWither, uFrost, uBroken;
+  uniform float uTime, uFill, uPower, uRun, uAge, uWither, uFrost, uBroken;
   uniform vec3 uTip; uniform float uSeam;
   #ifdef FINE
     uniform vec3 uCore;
@@ -224,11 +224,11 @@ export function grownMaterial(part, look, level, { rough = 0.82, side = THREE.Fr
         #endif
         // Sap shines in the creases, bright up to where the light stands, in slow beats toward the nose.
         float lit = smoothstep(uFill + 0.04, uFill - 0.05, vShade.z);
-        float beat = 0.68 + 0.32 * sin(vShade.z * 10.0 - uTime * (1.5 + 5.0 * uFlow));
+        float beat = 0.68 + 0.32 * sin(vShade.z * 10.0 - uTime * 1.5 - 5.0 * uRun);
         float top = exp(-pow((vShade.z - uFill) * 15.0, 2.0)) * step(0.01, uFill);
         float sap = lit * beat * (gSeam * 1.9 + gCrack * 0.22 * smoothstep(0.35, 0.7, patches)) + top * (gSeam * 2.0 + 0.12);
         #ifdef FINE
-          float pulse = 0.5 + 0.5 * sin(vShade.z * 11.0 - uTime * (0.9 + 5.0 * uFlow) + 4.0 * noise(vLocal * 0.7 + 3.0));
+          float pulse = 0.5 + 0.5 * sin(vShade.z * 11.0 - uTime * 0.9 - 5.0 * uRun + 4.0 * noise(vLocal * 0.7 + 3.0));
           pulse *= pulse;
           #ifdef GROWN_WOOD
             // The broad creases glow from deep inside; hair-thin threads run between them, each with its own light, here and there.
@@ -250,7 +250,7 @@ export function grownMaterial(part, look, level, { rough = 0.82, side = THREE.Fr
         // What has just grown is still full of light.
         totalEmissiveRadiance += mix(uSap, vec3(0.7, 1.0, 0.3), 0.3) * vFresh * 1.6;
         #ifdef GROWN_ROOT
-          float run = 0.5 + 0.5 * sin(vTip * 13.0 - uTime * (1.4 + 5.0 * uFlow) + vRootPhase * 3.0);
+          float run = 0.5 + 0.5 * sin(vTip * 13.0 - uTime * 1.4 - 5.0 * uRun + vRootPhase * 3.0);
           totalEmissiveRadiance *= 1.0 - vBurn;
           totalEmissiveRadiance += (1.0 - vBurn) * uTip * (pow(vTip, 3.0) * 1.8 * (0.55 + 0.45 * run) + 0.55 * gCrack * run * run * smoothstep(0.0, 0.3, vTip));
           // Embers in its cracks, brightest at the broken end.

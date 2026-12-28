@@ -100,7 +100,7 @@ export function createCast() {
         flower?.set(pose.eye ?? 1, light);
         const alive = smooth(0.02, 0.7, light) * (0.25 + 0.75 * lit);
         hair.uniforms.uPower.value = (0.1 + 1.0 * Math.min(1.5, light)) * alive;
-        hair.uniforms.uRush.value = ship.rush;
+        hair.rush(ship.rush);
         hair.mesh.visible = alive > 0.005;
         halo.mesh.position.set(pose.x ?? 0, pose.y ?? 0, pose.z ?? 0);
         halo.uniforms.uSize.value = Math.max(size * grow * 15, eyeAt * 0.04);

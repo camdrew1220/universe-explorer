@@ -97,7 +97,7 @@ export function createShipView() {
       body.position.z = 0.35 * shown.beat * calmer;
 
       look.uFill.value = light;
-      look.uFlow.value = shown.flow;
+      look.uRun.value += dt * shown.flow;
       look.uPower.value = (0.42 + 0.75 * vigor + 1.25 * flow + 2.6 * bloomed) * flicker;
       look.uAge.value = 0.2 + 0.8 * old;
       look.uRim.value.setRGB(0.6, 0.34, 0.14).multiplyScalar(0.12 + 0.5 * vigor + 0.7 * shown.flow);
