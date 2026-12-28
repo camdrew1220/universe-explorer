@@ -64,6 +64,7 @@ export const TUNING = {
   things: {
     shelter: { needs: 14, range: 125, returns: 24, glow: 135 },
     blossom: { needs: 9, range: 75, returns: 7, glow: 85 },
+    shard: { needs: 9, range: 85, returns: 4, glow: 150 }, // it keeps nothing: it only throws light on
     lamp: { needs: 11, range: 80, returns: 0, glow: 150 },
     lost: { needs: 22, range: 175, returns: 3, glow: 110 },
     garden: { needs: 30, range: 115, returns: 12, glow: 170 },
@@ -172,6 +173,18 @@ export const TUNING = {
   },
 
   moon: { drain: 1.45, lampSaves: 0.75 },
+  /** Bending the light on the Dark Moon (rules/glass.js). */
+  glass: {
+    range: 95, // so near a lit shard I can turn it
+    turns: 0.42, steers: 0.6, // seconds that the glass lags behind where I look, and how fast I turn meanwhile, times the usual
+    catches: 7.5, holds: 0.75, // degrees from my line of sight within which another shard draws the light, and seconds until it stays there
+    reach: 620, // meters that the light goes on into the open
+    spare: 5, // it has to stay so many meters clear of all glass and of the moon
+    costs: 0.8, // light a second
+    fills: 3.2, // seconds that the garden takes to wake in it
+    astray: 3.5, // seconds that it may fall on nothing until a few words say what to do
+    lamps: 1.1, // seconds until the rocks near by answer a new link, one after the other
+  },
 
   star: {
     drain: 2.6, // in the heat
@@ -202,7 +215,7 @@ export const TUNING = {
   gleam: { ahead: 950, near: 230, turn: 0.8 },
 
   /** Everything that sleeps and can be woken has the same slow warm heartbeat. From how far away it is seen. */
-  heartbeat: { blossom: 1500, shelter: 1300, lamp: 460, garden: 600, seed: 170, lost: 330, dead: 1500, memory: 1000, soul: 460, elder: 620, seedling: 330, root: 260, ring: 1 },
+  heartbeat: { blossom: 1500, shelter: 1300, shard: 900, lamp: 460, garden: 600, seed: 170, lost: 330, dead: 1500, memory: 1000, soul: 460, elder: 620, seedling: 330, root: 260, ring: 1 },
 
   /** How much brighter what comes next glows. */
   next: 0.6,

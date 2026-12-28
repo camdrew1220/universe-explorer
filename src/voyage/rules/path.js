@@ -5,6 +5,7 @@ import { distance, dot, normalize, sub } from '../../core/vec3.js';
 import { TUNING as T } from '../tuning.js';
 import { PLACES, REACH, CENTERS, RUNS, THINGS } from './map.js';
 import { facing } from './math.js';
+import { endOf, GARDEN, isDark, linksOf, nextShard, ROUTE } from './glass.js';
 import { isRacing, nextRun, startOf, wayOn } from './race.js';
 
 const BY_ID = new Map(THINGS.map((thing) => [thing.id, thing]));
@@ -38,7 +39,7 @@ export function nextStep(state, place) {
       return by ? { ...BY_ID.get(id), by } : BY_ID.get(from);
     }
   }
-  else if (place === 'moon') id = first('moon-shelter', 'moon-garden', 'moon-seed-1', 'moon-seed-2') ?? null;
+  else if (place === 'moon') id = first('moon-shelter') ?? (isDark(state) && endOf(state) !== GARDEN ? nextShard(state) : first(GARDEN, 'moon-seed-1', 'moon-seed-2') ?? null);
   return id && BY_ID.get(id);
 }
 
@@ -49,6 +50,7 @@ const inRings = (state) => FLOWERS.some((id) => state.things[id].awake || distan
 export function tallyOf(state) {
   if (state.phase !== 'fly' || state.echo || state.growing) return null;
   if (state.inPlace === 'storm' && state.things['storm-1'].awake && nextRun(state) !== null) return { done: nextRun(state), of: RUNS.length };
+  if (state.inPlace === 'moon' && state.things['moon-shelter'].awake && isDark(state)) return { done: linksOf(state), of: ROUTE.length - 1 };
   return null;
 }
 

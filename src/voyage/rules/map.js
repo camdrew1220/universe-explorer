@@ -2,7 +2,7 @@
 // lies along -Z, and +Z is the dark that every lost ship faces.
 
 import { add, addScaled, cross, distance, dot, normalize, scale, sub, vec } from '../../core/vec3.js';
-import { createRandom } from './math.js';
+import { createRandom, nearestOn } from './math.js';
 
 export const HUSK = Object.freeze({
   center: vec(0, 0, 0),
@@ -97,10 +97,19 @@ export const THINGS = Object.freeze([
   { id: 'moon-garden', kind: 'garden', place: 'moon', position: moonSpot(0, 90, 34) },
   { id: 'moon-seed-1', kind: 'seed', place: 'moon', position: beside(-46, -6.5) },
   { id: 'moon-seed-2', kind: 'seed', place: 'moon', position: beside(-46, 6.5) },
-  { id: 'moon-hidden', kind: 'blossom', place: 'moon', position: moonSpot(120, 40, 60), hidden: true },
+  { id: 'moon-hidden', kind: 'blossom', place: 'moon', position: moonSpot(-140, 40, 60), hidden: true },
 
   { id: 'star-shelter', kind: 'shelter', place: 'star', position: addScaled(STAR.center, towardHusk, STAR.haven), hidden: true },
   { id: 'star', kind: 'star', place: 'star', position: STAR.center },
+
+  // Shards of black glass that float over the moon (rules/glass.js), the first where the light of the star still comes.
+  { id: 'glass-1', kind: 'shard', place: 'moon', position: moonSpot(-62, 14, 62) },
+  { id: 'glass-2', kind: 'shard', place: 'moon', position: moonSpot(-9, 22, 62) },
+  { id: 'glass-3', kind: 'shard', place: 'moon', position: moonSpot(43, 26, 62) },
+  { id: 'glass-4', kind: 'shard', place: 'moon', position: moonSpot(94, 30, 62) },
+  { id: 'glass-5', kind: 'shard', place: 'moon', position: moonSpot(150, 49, 62) },
+  { id: 'glass-6', kind: 'shard', place: 'moon', position: moonSpot(-74, 48, 62) }, // these two stand nearer to the garden, but behind cliffs
+  { id: 'glass-7', kind: 'shard', place: 'moon', position: moonSpot(72, 59, 62) },
 ].map((thing) => Object.freeze({ stock: thing.kind === 'shelter' ? 1 : 0, ...thing })));
 
 /**
@@ -224,10 +233,24 @@ export const SHELLS = Object.freeze((() => {
   });
 })());
 
+/** Cliffs of black glass, in rows of great spires that touch: `{ foot, tip, radius }`. Neither ship nor light gets through. */
+export const CLIFFS = Object.freeze([
+  { from: [-112, 66], to: [-40, 65], count: 7, tall: 95, radius: 17 }, // between the sixth shard and the garden
+  { from: [24, 70], to: [112, 68], count: 8, tall: 95, radius: 16 }, // between the seventh and the garden
+  { from: [106, 25], to: [138, 33], count: 5, tall: 120, radius: 18 }, // these two are a canyon, from the fourth to the fifth
+  { from: [106, 49], to: [130, 59], count: 4, tall: 110, radius: 17 },
+].flatMap(({ from, to, count, tall, radius }) => Array.from({ length: count }, (_, i) => {
+  const [around, up] = [0, 1].map((n) => from[n] + ((to[n] - from[n]) * i) / (count - 1));
+  return Object.freeze({
+    foot: moonSpot(around, up, -12), tip: moonSpot(around + 2 * Math.sin(i * 5), up - 1.5 * Math.cos(i * 3), tall * (0.8 + 0.35 * Math.abs(Math.sin(i * 2.7 + from[0])))),
+    radius: radius * (0.85 + 0.3 * Math.abs(Math.sin(i * 1.9))),
+  });
+})));
+
 /** Spires of black glass on the moon, from foot to tip. */
 export const SPIRES = Object.freeze((() => {
   const random = createRandom(52);
-  const keepClear = THINGS.filter((thing) => thing.place === 'moon');
+  const keepClear = THINGS.filter((thing) => thing.place === 'moon' && thing.kind !== 'shard');
   const spires = [];
   while (spires.length < 90) {
     const around = random() * 360;
@@ -238,7 +261,11 @@ export const SPIRES = Object.freeze((() => {
     if (keepClear.some(({ position }) => distance(position, foot) < 66 || distance(position, tip) < 50) || SHELLS.some((shell) => distance(add(moonSpot(0, 90, 34), shell), foot) < 24)) continue;
     spires.push(Object.freeze({ foot, tip, radius: 4 + tall * 0.12 }));
   }
-  return spires;
+  // None stands in the way of the light, nor inside a cliff: there only the cliffs and the moon itself end it.
+  const shards = THINGS.filter(({ kind }) => kind === 'shard' || kind === 'garden').map(({ position }) => position);
+  const lines = shards.flatMap((a, i) => shards.slice(i + 1).filter((b) => distance(a, b) < 360).map((b) => [a, b]));
+  const inTheWay = ({ foot, tip, radius }) => lines.some(([a, b]) => Array.from({ length: 40 }, (_, k) => addScaled(a, sub(b, a), k / 39)).some((p) => distance(nearestOn(foot, tip, p), p) < radius + 9));
+  return spires.filter((spire) => !inTheWay(spire) && !CLIFFS.some(({ foot, radius }) => distance(foot, spire.foot) < radius + 14));
 })());
 
 /** Worlds nobody can fly through. */

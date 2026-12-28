@@ -39,6 +39,11 @@ export const LESSONS = Object.freeze({
   skim: ['✦', 'fly close along the clouds, and they carry you faster'],
   caught: ['✦', 'it caught you, and nothing is lost: go again'],
   through: ['✦', 'only the canyon leads here: go to the arch where your light flew'],
+  bend: ['Space', 'no light reaches the garden: hold beside the shining glass, and turn. Its light goes where you look'],
+  onward: ['✦', 'fly to the glass that caught the light, and send it on'],
+  again: ['✦', 'the light went another way. Any glass that shines can be turned again'],
+  astray: ['✦', 'look for another great piece of black glass, and hold the light on it'],
+  dark: ['✦', 'only the light of the star stays there: bring it, from glass to glass'],
   // Chapter 2
   sail: ['☼', 'the star behind you fills your leaves: keep it at your back, and its light carries you'],
   into: ['☼', 'you fly into its light, and it slows you: turn away from the star'],
@@ -68,7 +73,7 @@ export const LESSONS = Object.freeze({
 });
 
 /** These belong to the place I am in, so they don't wait for words that are still there. Those come back after them. */
-export const PRESSING = Object.freeze(['stop', 'race', 'skim', 'caught', 'through', 'into', 'lights', 'follow', 'behind', 'slowly', 'edge', 'ages', 'dead', 'ride', 'calm', 'cross', 'seeds', 'catch', 'bring', 'gates', 'climb', 'heartbeat', 'roots', 'listen', 'repeat', 'slip', 'place']);
+export const PRESSING = Object.freeze(['stop', 'race', 'skim', 'caught', 'through', 'bend', 'onward', 'again', 'astray', 'dark', 'into', 'lights', 'follow', 'behind', 'slowly', 'edge', 'ages', 'dead', 'ride', 'calm', 'cross', 'seeds', 'catch', 'bring', 'gates', 'climb', 'heartbeat', 'roots', 'listen', 'repeat', 'slip', 'place']);
 
 /** Shown each time I come into an area. */
 export const AREAS = Object.freeze({ husk: 'The Shell', ring: 'The Ringed World', storm: 'The Storm Giant', moon: 'The Dark Moon', star: 'The Dying Star',

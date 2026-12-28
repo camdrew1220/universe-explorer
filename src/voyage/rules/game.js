@@ -14,13 +14,15 @@ import { ECHOES } from './echoes.js';
 import { createCore, inSteps } from './core.js';
 import { sizeOf } from './growth.js';
 import { fly } from './flight.js';
-import { CENTERS, FACES, GROWS, HUSK, ICE, MOON, MOTES, PLACES, REACH, SOLID, SPIRES, STAR, STARTS, THINGS } from './map.js';
+import { CENTERS, CLIFFS, FACES, GROWS, HUSK, ICE, MOON, MOTES, PLACES, REACH, SOLID, SPIRES, STAR, STARTS, THINGS } from './map.js';
 import { clamp, facing, mix, nearestOn, pitchOf, smooth, toward, turnTo, yawOf } from './math.js';
 import { flowersOf, goalOf, isOver, nextStep, tallyOf } from './path.js';
 import { AWAKE } from './waking.js';
+import { endOf, freshGlass, GARDEN, isDark, moveGlass, restoreGlass } from './glass.js';
 import { freshRace, isRacing, moveRace, startOf } from './race.js';
 import { stormAt, windAt } from './weather.js';
 
+const SHARDS_AT = THINGS.filter(({ kind }) => kind === 'shard');
 const SEEDS = ['moon-seed-1', 'moon-seed-2'];
 
 export function createGame({ save = null, start = null, seed = 1842 } = {}) {
@@ -32,6 +34,8 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
       // What a lost ship remembers can be seen again.
       if (now.awake && (entry.kind === 'lost' || (entry.kind === 'garden' && state.done.moon))) return !g.isHeld() && !state.rest.at;
       if (entry.kind === 'star' && !finished()) return false;
+      if (entry.kind === 'shard') return isDark(state) && !now.awake; // one that shines is turned instead (glass.js)
+      if (entry.id === GARDEN && !now.awake) return isDark(state) && endOf(state) !== GARDEN;
       return undefined;
     },
     woke(_, entry) {
@@ -42,8 +46,13 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     },
     again: (_, entry) => remember(entry),
     // Of the canyon and the glass nothing more must be shown than what they show themselves.
-    isBusy: () => isRacing(state) || state.race.caught !== null,
-    waitsFor: (_, entry) => (entry.place === 'storm' && startOf(state, entry.id) ? [startOf(state, entry.id)] : entry.id === 'ring-lost' && flowersOf(state).missing > 0 ? flowersOf(state).asleep : entry.kind === 'seed' && !thing('moon-garden').awake ? ['moon-garden'] : null),
+    isBusy: () => isRacing(state) || state.race.caught !== null || Boolean(state.glass.turning),
+    waitsFor(_, { id, kind }) {
+      if (startOf(state, id)) return [startOf(state, id)];
+      if (id === 'ring-lost' && flowersOf(state).missing > 0) return flowersOf(state).asleep;
+      if (kind === 'seed' && isDark(state)) return [GARDEN];
+      return kind === 'shard' || id === GARDEN ? [endOf(state)] : null; // only what the star sends stays there
+    },
     passOn: (_, from, to) => passOn(from, to),
     drain(_, base, lamps) {
       const { weather } = state;
@@ -63,6 +72,7 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     strike: null, // { position, seconds, struck }
     nextStrike: 2,
     race: freshRace(), // through the storm: race.js
+    glass: freshGlass(), // the light on the Dark Moon: glass.js
   });
   Object.assign(ship.position, HUSK.center);
 
@@ -160,6 +170,8 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     for (const { center, radius } of SOLID) push(center, radius);
     if (state.place === 'ring') for (const { position, radius } of ICE) push(position, radius * 0.9);
     if (state.place === 'moon') {
+      for (const { foot, tip, radius } of CLIFFS) push(nearestOn(foot, tip, ship.position), radius * 0.85);
+      for (const { position } of SHARDS_AT) push(position, 13);
       for (const { foot, tip, radius } of SPIRES) {
         if (Math.abs(foot.x - ship.position.x) > 120 || Math.abs(foot.z - ship.position.z) > 120) continue;
         push(nearestOn(foot, tip, ship.position), radius * 0.7);
@@ -207,6 +219,7 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     const resting = g.rest(dt, input);
     const held = g.isHeld();
     const carry = moveRace(g, dt);
+    input = moveGlass(g, dt, input);
     if (state.race.caught !== null) { g.moveGleam(dt); return; } // the storm has me for a moment
     fly(state, held ? { ...input, thrust: false, brake: true, ...watch() } : input, dt, {
       resting, wind: state.weather.wind, carry,
@@ -216,7 +229,7 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     if (state.turned > 0.8) learned('steer');
     if (input.burst && !held && g.startBurst()) learned('burst');
     if (input.pulse && !held && g.startPulse()) learned('pulse');
-    g.giveLight(dt, input);
+    if (!input.holds) g.giveLight(dt, input);
     if (state.phase !== 'fly') return; // the star has everything now
     g.gatherMotes(dt);
     bump();
@@ -383,6 +396,7 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     state.rest.at = null;
     state.light = capacity();
   }
+  restoreGlass(state, save?.glass);
 
   return {
     state,
@@ -400,6 +414,7 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     save() {
       const kept = g.keep();
       kept.through = [...state.race.through];
+      kept.glass = { ...state.glass.aims };
       kept.hatched = state.phase !== 'husk';
       kept.ended = state.phase === 'end';
       return kept;

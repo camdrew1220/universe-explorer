@@ -546,7 +546,7 @@ export function createCore(chapter, { seed = 1842 } = {}) {
 
   const g = {
     state, ship, events, byId, random, emit, thing, capacity, size, finished, isHeld, mercy, push, tickThings, tickPulse, tickGrowing, remind, keep, restore,
-    setPhase, line, lesson, learned, takeBack, grow, goDormant, settle, spend, giveLight, lightHere, useLight, feelFull, gatherMotes, nameArea, rest, moveGleam, startBurst, startPulse, dormant,
+    setPhase, line, lesson, learned, takeBack, grow, goDormant, settle, spend, giveLight, lightHere, useLight, feelFull, gatherMotes, nameArea, rest, moveGleam, startBurst, startPulse, dormant, wake,
     /** @param entry a thing of the map */
     isReady,
   };
