@@ -23,7 +23,7 @@ import { createThings } from './things.js';
 import { createWorlds } from './worlds.js';
 import { createDrift } from './places/drift.js';
 import { bakeBark } from './grown/bark.js';
-import { makeGrain } from './places/grain.js';
+import { GRAIN, makeGrain } from './places/grain.js';
 import { createOrder } from './order.js';
 
 /**
@@ -109,14 +109,44 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
 
   // One picture that melts into the next: a scene from the past into what it left behind.
   const melting = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-    transparent: true, depthTest: false, depthWrite: false, uniforms: { uPicture: { value: null }, uShare: { value: 0 } },
+    transparent: true, depthTest: false, depthWrite: false, uniforms: { uPicture: { value: null }, uShare: { value: 0 }, uNoise: SHARED.uNoise, uTime: SHARED.uTime, uFrayed: { value: 0 }, uRgb: { value: new THREE.Color(1, 1, 1) } },
     vertexShader: 'varying vec2 vAt; void main() { vAt = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: 'varying vec2 vAt; uniform sampler2D uPicture; uniform float uShare; void main() { gl_FragColor = vec4(texture2D(uPicture, vAt).rgb, uShare); }',
+    // Frayed (Chapter 2): it comes apart like mist from the middle outward, and glows where it tears.
+    fragmentShader: `${GRAIN}
+      varying vec2 vAt; uniform sampler2D uPicture; uniform float uShare, uTime, uFrayed; uniform vec3 uRgb;
+      void main() {
+        vec2 p = (vAt - 0.5) * vec2(1.7, 1.0);
+        float mist = grain(TURN_A * vec3(p * 0.55, uTime * 0.03)).r * 0.6 + grain(TURN_B * vec3(p * 1.4 + 0.4, 0.3 - uTime * 0.04)).r * 0.28 + grain(TURN_A * vec3(p * 3.7, uTime * 0.05)).r * 0.12;
+        float left = smoothstep(-0.3, 0.3, uShare * 1.7 - 0.6 - 1.1 * (mist - 0.45) + 0.5 * (length(p) - 0.45));
+        left *= smoothstep(0.0, 0.12, uShare);
+        vec3 torn = uRgb * left * (1.0 - left) * 0.3 * smoothstep(1.0, 0.85, uShare);
+        vec3 c = texture2D(uPicture, vAt).rgb;
+        float a = mix(uShare, left, uFrayed);
+        gl_FragColor = vec4(c + torn * uFrayed / max(a, 0.05), a);
+      }`,
   }));
   melting.frustumCulled = false;
   melting.renderOrder = 99;
   melting.visible = false;
   scene.add(melting);
+  // What is remembered in Chapter 2 has soft edges, in the light of the ship it is about.
+  const haze = new THREE.Mesh(melting.geometry, new THREE.ShaderMaterial({
+    transparent: true, depthTest: false, depthWrite: false, uniforms: { uNoise: SHARED.uNoise, uTime: SHARED.uTime, uRgb: { value: new THREE.Color() }, uPower: { value: 0 } },
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    vertexShader: melting.material.vertexShader,
+    fragmentShader: `${GRAIN}
+      varying vec2 vAt; uniform vec3 uRgb; uniform float uPower, uTime;
+      void main() {
+        vec2 p = (vAt - 0.5) * 2.0;
+        float mist = grain(TURN_A * vec3(p * 0.33, uTime * 0.02)).r * 0.6 + grain(TURN_B * vec3(p * 0.85 + 0.6, 0.7 - uTime * 0.03)).r * 0.28 + grain(TURN_A * vec3(p * 2.2, uTime * 0.03)).r * 0.12;
+        float edge = smoothstep(0.78, 1.6, length(p * vec2(0.95, 0.92)) + 0.9 * (mist - 0.45));
+        gl_FragColor = vec4(uRgb * edge * (0.015 + 0.13 * mist * mist), 0.9 * edge) * uPower;
+      }`,
+  }));
+  haze.frustumCulled = false;
+  haze.renderOrder = 98;
+  haze.visible = false;
+  scene.add(haze);
   const copying = new THREE.Scene();
   const copy = new THREE.Mesh(melting.geometry, new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { uPicture: { value: null } }, vertexShader: melting.material.vertexShader, fragmentShader: 'varying vec2 vAt; uniform sampler2D uPicture; void main() { gl_FragColor = vec4(texture2D(uPicture, vAt).rgb, 1.0); }' }));
   copy.frustumCulled = false;
@@ -204,6 +234,8 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
 
   return {
     renderer, scene, camera, size,
+    /** The view of Chapter 2, for the tools. */
+    two,
     /** Prepare every shader ahead of time, so that nothing stutters on the way. */
     async prepare() {
       resize();
@@ -277,6 +309,10 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
       const melt = past?.melt ?? (chapter ? stage.melt : recalled?.melt) ?? 0;
       melting.visible = melt > 0.001 && Boolean(kept);
       melting.material.uniforms.uShare.value = melt;
+      const remembered = two && !past ? two.remembered(playing) : null; // the color of whoever is remembered, and how strongly the picture shows it
+      melting.material.uniforms.uFrayed.value = remembered ? 1 : 0;
+      haze.visible = Boolean(remembered && recalled);
+      if (remembered) { melting.material.uniforms.uRgb.value.setRGB(...remembered); haze.material.uniforms.uRgb.value.setRGB(...remembered); haze.material.uniforms.uPower.value = 1; }
       setTone(state, dt, chapter);
       rig.update({ state, dt, size: ship.shown.size, reducedMotion, aspect: size.width / size.height, stage });
       ship.root.visible = (!stage.on || Boolean(stage.mine)) && !this.spy;

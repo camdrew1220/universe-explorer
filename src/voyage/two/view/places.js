@@ -12,7 +12,7 @@ import { glowSprite, lightOf, NOISE, SHARED } from '../../view/materials.js';
 import { cragGeometry, smoothTube } from '../../view/places/forms.js';
 import { GRAIN } from '../../view/places/grain.js';
 import { stoneMaterial } from '../../view/places/grown.js';
-import { at, CENTER, DEAD, GAP, NEST, PORT, SLOW, THINGS, twinAt, TWINS } from '../map.js';
+import { at, CENTER, GAP, NEST, PORT, SLOW, THINGS, twinAt, TWINS } from '../map.js';
 import { starsOf } from '../sail.js';
 import { createPair } from './pair.js';
 import { createAurora } from './aurora.js';
@@ -21,6 +21,7 @@ import { createPillars } from './pillars.js';
 import { createDustPlace, createGates } from './play.js';
 import { createFalling, createHole, createTorn } from './hole.js';
 import { seenAround, setLens } from './lens.js';
+import { createShore } from './shore.js';
 import { createSun } from './suns.js';
 
 const place = (object, { x, y, z }) => { object.position.set(x, y, z); return object; };
@@ -103,18 +104,6 @@ export function createNest() {
   };
 }
 
-/** The burned-out stars that only stand there. */
-function createDead() {
-  const geometry = new THREE.IcosahedronGeometry(1, 11);
-  const mesh = new THREE.InstancedMesh(geometry, stoneMaterial({ tint: [0.05, 0.04, 0.042], pale: [0.17, 0.13, 0.12], rim: [0.09, 0.05, 0.05], ember: [0.05, 0.007, 0.002], scale: 2.2 }), DEAD.length);
-  const matrix = new THREE.Matrix4();
-  DEAD.forEach(({ position, radius, turn }, i) => {
-    mesh.setMatrixAt(i, matrix.compose(new THREE.Vector3(position.x, position.y, position.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(turn, turn * 2, 0)), new THREE.Vector3().setScalar(radius)));
-  });
-  mesh.frustumCulled = false;
-  return mesh;
-}
-
 /** A wave of heat that runs out from one of the twins. */
 function createHeat() {
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 40), new THREE.ShaderMaterial({
@@ -153,7 +142,7 @@ export function createPlaces() {
   const hole = createHole();
   const falling = createFalling();
   const torn = createTorn();
-  const dead = createDead();
+  const shore = createShore();
   const heats = Array.from({ length: 4 }, createHeat);
 
   const pair = createPair();
@@ -175,7 +164,7 @@ export function createPlaces() {
   ring.add(circle, inside);
   place(ring, { ...CENTER.center, x: CENTER.center.x + GAP });
 
-  group.add(port.group, pink.group, nest.group, pillars.group, ...twins.map((one) => one.group), aurora.group, hole.group, falling, torn, dead, ...heats, pair.group, gates.group, beams.group, ...dust.objects, wind, ring);
+  group.add(port.group, pink.group, nest.group, pillars.group, ...twins.map((one) => one.group), aurora.group, hole.group, falling, torn, shore.group, ...heats, pair.group, gates.group, beams.group, ...dust.objects, wind, ring);
   const near = (p, center, far) => Math.hypot(p.x - center.x, p.y - center.y, p.z - center.z) < far;
   return {
     group,
@@ -193,7 +182,10 @@ export function createPlaces() {
       const shown = (id) => !only || only === id;
       setLens(camera, shown('slow') ? 1 : 0);
       if (shown('shore')) port.set(1, camera); else port.group.visible = false;
-      dead.visible = shown('shore') && near(eye, { x: 0, y: 0, z: -900 }, 4200);
+      shore.update({
+        state, ship: ship.position, light: stage.on ? 0 : 0.5 + state.light / 200,
+        shown: shown('shore') ? 1 - smooth(2300, 3600, Math.hypot(eye.x, eye.y, eye.z + 900)) : 0,
+      });
       const toStar = Math.hypot(eye.x - STAR.x, eye.y - STAR.y, eye.z - STAR.z);
       pillars.group.visible = shown('nursery') && toStar < 4800;
       pillars.uniforms.uShown.value = 1 - smooth(3600, 4800, toStar);

@@ -40,16 +40,22 @@ function grow() {
 let grown = null;
 
 /** @param look the wood of the ship that wears it @param rgb the color of its lamps */
-export function createCrest(look, rgb) {
+export function createCrest(look, rgb, fine = null) {
   grown ??= grow();
   const group = new THREE.Group();
   const wood = new THREE.Mesh(grown.geometry, grownMaterial('wood', { ...look, uBroken: { value: 0 } }, { value: 3 }));
   wood.frustumCulled = false;
-  const lamps = createFlowers(grown.tips, { value: 3 }, rgb, { halo: 2.6 });
+  const lamps = createFlowers(grown.tips, { value: 3 }, rgb, { halo: fine ? 1.5 : 2.6, fine });
   lamps.uniforms.uLit.value = 1;
   group.add(wood, lamps.group);
   return {
-    group,
+    group, tips: grown.tips,
+    /** Bows forward around its foot. @param angle in radians */
+    bow(angle) {
+      const y = hullRadius(Z) * 0.86;
+      group.rotation.x = -angle;
+      group.position.set(0, y - y * Math.cos(angle) - Z * Math.sin(angle), Z - Z * Math.cos(angle) + y * Math.sin(angle));
+    },
     /** @param light of its lamps, 0 to about 2 */
     glow(light) {
       lamps.uniforms.uPower.value = light;

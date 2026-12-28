@@ -84,10 +84,11 @@ export function createChapterView() {
   }
   return {
     make: places.make, paint: places.paint,
-    group, heavens: heavens.group, things: things.things, stage, names: tales.names, source,
+    group, cast, heavens: heavens.group, things: things.things, stage, names: tales.names, source,
     recalled: tales.recalled,
     recalledName: tales.recalledName,
     showing: tales.showing,
+    remembered: tales.remembered,
     /** The far galaxy: whole and bright as I come, and dimmer when I leave. */
     galaxy(state) {
       const { phase, since } = state;

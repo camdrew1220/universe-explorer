@@ -3,19 +3,29 @@
 // burns, by those that I wake, and by me, so the shore lights up as I go on.
 
 import * as THREE from 'three';
+import { BLOSSOMS } from '../../story.js';
 import { lightOf, SHARED } from '../../view/materials.js';
 import { GRAIN } from '../../view/places/grain.js';
+import { smooth } from '../../rules/math.js';
+import { BEAMS, powerOf } from '../beams.js';
 import { DEAD, PORT, SHORE, THINGS } from '../map.js';
-import { colorOf } from './colors.js';
+import { WERE } from './colors.js';
+import { flareAt } from './play.js';
 
 export const SEA = -325; // meters: how high it stands
 const REACH = 2700;
 const three = ({ x, y, z }) => new THREE.Vector3(x, y, z);
-const WAKERS = THINGS.filter(({ kind, place }) => kind === 'dead' && place === 'shore');
+const WAKERS = THINGS.filter(({ kind }) => kind === 'dead');
+/** How brightly one that I woke shines on the others: its flare, then as long as its beam stands, and a last glow. */
+const wokenOf = (state, { id }) => {
+  const { awake, since } = state.things[id];
+  if (!awake) return 0;
+  return Math.max(flareAt(since), 0.7 * Math.max(0, ...BEAMS.filter(({ lit }) => lit === id).map((beam) => powerOf(state, beam))), 0.16 * smooth(0, 3, since));
+};
 const uniforms = {
   uTime: SHARED.uTime, uNoise: SHARED.uNoise, uPort: { value: three(PORT.center) }, uPortRgb: { value: new THREE.Color(1, 0.62, 0.3) },
   uWoken: { value: WAKERS.map(({ position }) => new THREE.Vector4(position.x, position.y, position.z, 0)) },
-  uWokenRgb: { value: WAKERS.map((one) => new THREE.Color(...lightOf(colorOf(one)))) },
+  uWokenRgb: { value: WAKERS.map((one) => new THREE.Color(...lightOf(BLOSSOMS[WERE[Number(one.id.split('-')[1]) - 1][0]]))) },
   uShip: { value: new THREE.Vector4() },
 };
 const LIGHTS = `${GRAIN}
@@ -43,7 +53,7 @@ const HUSK = `
     vec4 fine = grain(TURN_B * d * 0.9 + luck * 5.3);
     return broad.r * 0.75 + fine.r * 0.25 + 0.16 * dot(d, normalize(vec3(sin(luck * 40.0), cos(luck * 70.0), sin(luck * 90.0)))) ;
   }`;
-/** Ash and slag. @param woken this one can be given light, and is never broken */
+/** Ash and slag. @param instanced the many that only stand there; some of them are broken */
 const huskMaterial = (instanced) => new THREE.ShaderMaterial({
   side: instanced ? THREE.DoubleSide : THREE.FrontSide, uniforms: { ...uniforms, uLuck: { value: 0 }, uOwnWarm: { value: 0 } },
   vertexShader: `${GRAIN} ${VARY} uniform float uLuck;
@@ -168,10 +178,10 @@ export function createShore() {
   group.add(dead, sea);
   return {
     group,
-    /** @param woken how brightly each of the shore's stars burns now, 0 to 1 @param shown 0 to 1 */
-    update({ woken, ship, light, shown }) {
+    /** @param light how brightly I shine @param shown 0 to 1 */
+    update({ state, ship, light, shown }) {
       group.visible = shown > 0.004;
-      woken.forEach((power, i) => { uniforms.uWoken.value[i].w = power; });
+      WAKERS.forEach((one, i) => { uniforms.uWoken.value[i].w = wokenOf(state, one); });
       uniforms.uShip.value.set(ship.x, ship.y, ship.z, light);
       sea.material.uniforms.uShown.value = shown;
     },

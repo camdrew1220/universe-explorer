@@ -6,19 +6,18 @@ import { BLOSSOMS } from '../../story.js';
 import { smooth, toward } from '../../rules/math.js';
 import { createLivingShip } from '../../view/lost.js';
 import { glowSprite, lightOf } from '../../view/materials.js';
-import { stoneMaterial } from '../../view/places/grown.js';
 import { powerOf, BEAMS } from '../beams.js';
 import { WERE } from './colors.js';
 import { createFlare, placeRing, rootTip, seedling } from './play.js';
+import { createHusk } from './shore.js';
 
 function dead(entry) {
   const which = Number(entry.id.split('-')[1]) - 1;
   const [color, seed, size, turn, lean] = WERE[which];
   const rgb = lightOf(BLOSSOMS[color]);
   const object = new THREE.Group();
-  const stone = stoneMaterial({ tint: [0.05, 0.04, 0.042], pale: [0.17, 0.13, 0.12], rim: [0.1, 0.055, 0.05], ember: [0.05, 0.007, 0.002], scale: 2.2 });
-  const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 20), stone);
-  ball.scale.setScalar(entry.radius);
+  const husk = createHusk(0.05 + which * 0.07, entry.radius); // below 0.42: whole
+  const ball = husk.mesh;
   ball.rotation.set(which, which * 2, 0);
   const ship = createLivingShip({ size, blossoms: color, seed });
   const ghost = new THREE.Group();
@@ -56,6 +55,7 @@ function dead(entry) {
         ship.look.uLift.value.setRGB(...rgb).multiplyScalar(0.4 * beat);
       }
       glow.material.uniforms.uPower.value = 0.4 * beat + 0.16 * answered;
+      husk.warm = Math.min(1, answered * 1.4);
     },
   };
 }
