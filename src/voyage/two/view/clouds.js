@@ -40,14 +40,15 @@ export function createBlock({ cells: [x, y, z], uniforms, head, code }) {
 
 /**
  * @param head GLSL with `vec4 walk(vec3 eye, vec3 way, float uneven, out float far)`: the light and the cover (0 to 1) along
- *   one ray, and how far away the cloud is that one sees. `uneven` is from 0 to 1, for steps that never line up.
+ *   one ray, and how far away the cloud is that one sees. It may set `inFront`, the share of light from `behind` (see there) that comes through. `uneven` is from 0 to 1, for steps that never line up.
  * @param share of the picture's width it is drawn with, by quality
  */
 export function createClouds({ uniforms, head, share = { low: 0.42, medium: 0.45, high: 0.45 }, order = -2 }) {
   const own = { uNoise: SHARED.uNoise, uTime: SHARED.uTime, uBack: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, ...uniforms };
   const march = full({
     uniforms: own,
-    fragmentShader: `precision highp float; precision highp sampler3D; in vec2 vUv; layout(location = 0) out vec4 outColor; layout(location = 1) out vec4 outFar;
+    fragmentShader: `precision highp float; precision highp sampler3D; in vec2 vUv; layout(location = 0) out vec4 outColor; layout(location = 1) out vec4 outFar; layout(location = 2) out vec4 outFront;
+      float inFront = 1.0;
       ${GRAIN} uniform mat4 uBack; uniform vec3 uEye; uniform float uTime; ${head}
       void main() {
         vec4 a = uBack * vec4(vUv * 2.0 - 1.0, 1.0, 1.0);
@@ -56,12 +57,14 @@ export function createClouds({ uniforms, head, share = { low: 0.42, medium: 0.45
         float far = 1e5;
         outColor = walk(uEye, normalize(a.xyz / a.w), (float(int[9](1, 6, 4, 8, 3, 0, 5, 2, 7)[cell]) + 0.5) / 9.0, far);
         outFar = vec4(far);
+        outFront = vec4(inFront);
       }`,
   });
-  const picture = new THREE.WebGLRenderTarget(4, 4, { count: 2, type: THREE.HalfFloatType, depthBuffer: false });
+  const picture = new THREE.WebGLRenderTarget(4, 4, { count: 3, type: THREE.HalfFloatType, depthBuffer: false });
   picture.textures[1].type = THREE.FloatType;
   picture.textures[1].format = THREE.RedFormat;
   picture.textures[1].minFilter = picture.textures[1].magFilter = THREE.NearestFilter;
+  picture.textures[2].format = THREE.RedFormat;
   const look = { uPicture: { value: picture.textures[0] }, uFar: { value: picture.textures[1] }, uTexel: { value: new THREE.Vector2() }, uBack2: own.uBack, uAhead: { value: new THREE.Vector3() }, uDepth: { value: new THREE.Vector2() } };
   const quad = (material) => { const mesh = new THREE.Mesh(TRIANGLE, material); mesh.frustumCulled = false; return mesh; };
   const vertexShader = 'varying vec2 vUv2; void main() { vUv2 = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }';
@@ -87,19 +90,49 @@ export function createClouds({ uniforms, head, share = { low: 0.42, medium: 0.45
   // What shines behind a thick cloud must not shine through it.
   const wall = quad(new THREE.ShaderMaterial({
     transparent: true, colorWrite: false, uniforms: look, vertexShader,
-    fragmentShader: `${depth} void main() { if (texture2D(uPicture, vUv2).a < 0.55) discard; gl_FragColor = vec4(0.0); setDepth(texture2D(uFar, vUv2).r); }`,
+    fragmentShader: `${depth} void main() {
+      float hides = 0.0; for (int i = 0; i < 4; i++) hides += texture2D(uPicture, vUv2 + uTexel * (vec2(float(i % 2), float(i / 2)) * 1.6 - 0.8)).a;
+      if (hides < 2.4) discard; gl_FragColor = vec4(0.0); setDepth(texture2D(uFar, vUv2).r); }`,
   }));
   over.renderOrder = order;
   wall.renderOrder = order + 0.01;
   const group = new THREE.Group();
   group.add(over, wall);
+  const front = { uFront: { value: picture.textures[2] }, uScreen: { value: new THREE.Vector2(1, 1) } };
+  let away = null; // what is drawn before the clouds now, and its own order
   return {
     group, uniforms: own,
+    /** A star in the midst of the clouds shines through them as much as they let it, not cut off at an edge. Once, before its shaders are made. */
+    within(object) {
+      let i = 0;
+      object.traverse((one) => {
+        if (!one.material) return;
+        const { material } = one;
+        if (!material.transparent) Object.assign(material, { transparent: true, blending: THREE.NormalBlending });
+        const added = material.blending === THREE.AdditiveBlending;
+        const end = material.fragmentShader.lastIndexOf('}');
+        material.fragmentShader = `uniform sampler2D uFront; uniform vec2 uScreen; ${material.fragmentShader.slice(0, end)}
+          float comes_ = 0.0; vec2 dot_ = 1.1 / vec2(textureSize(uFront, 0));
+          for (int i = 0; i < 9; i++) comes_ += texture2D(uFront, gl_FragCoord.xy / uScreen + dot_ * vec2(float(i % 3) - 1.0, float(i / 3) - 1.0)).r / 9.0;
+          gl_FragColor.${added ? 'rgb' : 'a'} *= comes_;
+        }`;
+        Object.assign(material.uniforms, front);
+        one.renderOrder = order + 0.001 + 0.0005 * i++; // over the clouds, before they hide what is behind them
+      });
+    },
+    /** What is far behind all of the clouds is drawn before them, so that they veil it softly. @param objects groups, or null for none */
+    before(objects) {
+      if (Boolean(objects) === Boolean(away)) return;
+      if (away) for (const [one, own] of away) one.renderOrder = own;
+      away = objects && [];
+      for (const object of objects ?? []) object.traverse((one) => { if (one.isMesh || one.isPoints) { away.push([one, one.renderOrder]); if (one.renderOrder > order) one.renderOrder = order - 0.5 + one.renderOrder * 0.01; } });
+    },
     /** Before everything else is drawn. @param width of the whole picture, in its own pixels */
     paint({ renderer, camera, width, height, quality }) {
       const k = share[quality] ?? share.medium;
       const w = Math.max(4, Math.round(width * k));
       const h = Math.max(4, Math.round(height * k));
+      front.uScreen.value.set(width, height);
       if (picture.width !== w || picture.height !== h) picture.setSize(w, h);
       own.uBack.value.copy(camera.matrixWorld).setPosition(0, 0, 0).multiply(camera.projectionMatrixInverse); // directions only, for sharpness
       own.uEye.value.copy(camera.position);

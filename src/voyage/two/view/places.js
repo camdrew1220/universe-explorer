@@ -139,6 +139,7 @@ export function createPlaces() {
   const nest = createNest();
   place(nest.group, STAR);
   const pillars = createPillars(STAR);
+  pillars.within(pink.group);
   const twins = ['blue', 'green'].map((who, i) => createSun({ rgb: BLOSSOMS[who], radius: TWINS.radii[i] }));
   const aurora = createAurora();
   const hole = createHole();
@@ -194,6 +195,7 @@ export function createPlaces() {
       });
       const toStar = Math.hypot(eye.x - STAR.x, eye.y - STAR.y, eye.z - STAR.z);
       pillars.group.visible = shown('nursery') && toStar < 4800;
+      pillars.before(pillars.group.visible && toStar < 1900 ? [...twins.map((one) => one.group), aurora.group, port.group] : null);
       pillars.uniforms.uShown.value = 1 - smooth(3600, 4800, toStar);
       pillars.uniforms.uShip.value.copy(stage.on ? stage.light : ship.position);
       pillars.uniforms.uShipRgb.value.setRGB(...(stage.on ? stage.rgb : [1, 0.62, 0.3])).multiplyScalar(stage.on ? 2.4 * stage.power : 0.5 + state.light / 200 + 0.4 * state.flock.filter(({ home }) => home === null).length);
