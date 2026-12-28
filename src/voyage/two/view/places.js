@@ -18,12 +18,13 @@ import { createPair } from './pair.js';
 import { createAurora } from './aurora.js';
 import { createHarp } from './harp.js';
 import { createBeams } from './beams.js';
+import { drawnBefore } from './clouds.js';
 import { createPillars } from './pillars.js';
 import { createDustPlace, createGates } from './play.js';
 import { createThread } from './thread.js';
 import { createFalling, createHole, createTorn } from './hole.js';
 import { seenAround, setLens } from './lens.js';
-import { createShore } from './shore.js';
+import { createShore, SEA } from './shore.js';
 import { createSun } from './suns.js';
 
 const place = (object, { x, y, z }) => { object.position.set(x, y, z); return object; };
@@ -148,6 +149,8 @@ export function createPlaces() {
   const shore = createShore();
   const heats = Array.from({ length: 4 }, createHeat);
 
+  const farFirst = drawnBefore([port.group, ...twins.map((one) => one.group), aurora.group], -2); // from inside the nebula, and from below the sea
+  const pinkFirst = drawnBefore([pink.group], -2);
   const pair = createPair();
   const gates = createGates();
   const thread = createThread();
@@ -195,7 +198,7 @@ export function createPlaces() {
       });
       const toStar = Math.hypot(eye.x - STAR.x, eye.y - STAR.y, eye.z - STAR.z);
       pillars.group.visible = shown('nursery') && toStar < 4800;
-      pillars.before(pillars.group.visible && toStar < 1900 ? [...twins.map((one) => one.group), aurora.group, port.group] : null);
+farFirst((pillars.group.visible && toStar < 1900) || (shore.group.visible && eye.y < SEA));
       pillars.uniforms.uShown.value = 1 - smooth(3600, 4800, toStar);
       pillars.uniforms.uShip.value.copy(stage.on ? stage.light : ship.position);
       pillars.uniforms.uShipRgb.value.setRGB(...(stage.on ? stage.rgb : [1, 0.62, 0.3])).multiplyScalar(stage.on ? 2.4 * stage.power : 0.5 + state.light / 200 + 0.4 * state.flock.filter(({ home }) => home === null).length);

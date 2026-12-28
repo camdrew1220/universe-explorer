@@ -15,6 +15,17 @@ const full = (options) => {
   return { scene: new THREE.Scene().add(mesh), material: mesh.material };
 };
 
+/** Draws what shines behind clouds or dust before them, or in its own order again, so that they veil it softly. @param order of the clouds @returns `set(on)` */
+export function drawnBefore(objects, order) {
+  let own = null;
+  return (on) => {
+    if (on === Boolean(own)) return;
+    if (own) for (const [one, was] of own) one.renderOrder = was;
+    own = on ? [] : null;
+    if (on) for (const object of objects) object.traverse((one) => { if (one.isMesh || one.isPoints) { own.push([one, one.renderOrder]); one.renderOrder = order - 0.5 + one.renderOrder * 0.01; } });
+  };
+}
+
 /** A block of space worked out once, as four numbers from 0 to 1 a cell. @param code sets `vec4 value` from `vec3 at`, 0 to 1 in the block */
 export function createBlock({ cells: [x, y, z], uniforms, head, code }) {
   const target = new THREE.WebGL3DRenderTarget(x, y, z, { type: THREE.UnsignedByteType, depthBuffer: false });
@@ -99,7 +110,6 @@ export function createClouds({ uniforms, head, share = { low: 0.42, medium: 0.45
   const group = new THREE.Group();
   group.add(over, wall);
   const front = { uFront: { value: picture.textures[2] }, uScreen: { value: new THREE.Vector2(1, 1) } };
-  let away = null; // what is drawn before the clouds now, and its own order
   return {
     group, uniforms: own,
     /** A star in the midst of the clouds shines through them as much as they let it, not cut off at an edge. Once, before its shaders are made. */
@@ -119,13 +129,6 @@ export function createClouds({ uniforms, head, share = { low: 0.42, medium: 0.45
         Object.assign(material.uniforms, front);
         one.renderOrder = order + 0.001 + 0.0005 * i++; // over the clouds, before they hide what is behind them
       });
-    },
-    /** What is far behind all of the clouds is drawn before them, so that they veil it softly. @param objects groups, or null for none */
-    before(objects) {
-      if (Boolean(objects) === Boolean(away)) return;
-      if (away) for (const [one, own] of away) one.renderOrder = own;
-      away = objects && [];
-      for (const object of objects ?? []) object.traverse((one) => { if (one.isMesh || one.isPoints) { away.push([one, one.renderOrder]); if (one.renderOrder > order) one.renderOrder = order - 0.5 + one.renderOrder * 0.01; } });
     },
     /** Before everything else is drawn. @param width of the whole picture, in its own pixels */
     paint({ renderer, camera, width, height, quality }) {
