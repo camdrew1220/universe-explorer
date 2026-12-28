@@ -109,7 +109,7 @@ export const THINGS = Object.freeze([
   { id: 'glass-4', kind: 'shard', place: 'moon', position: moonSpot(94, 30, 62) },
   { id: 'glass-5', kind: 'shard', place: 'moon', position: moonSpot(150, 49, 62) },
   { id: 'glass-6', kind: 'shard', place: 'moon', position: moonSpot(-74, 48, 62) }, // these two stand nearer to the garden, but behind cliffs
-  { id: 'glass-7', kind: 'shard', place: 'moon', position: moonSpot(72, 59, 62) },
+  { id: 'glass-7', kind: 'shard', place: 'moon', position: moonSpot(79, 58, 62) },
 ].map((thing) => Object.freeze({ stock: thing.kind === 'shelter' ? 1 : 0, ...thing })));
 
 /**

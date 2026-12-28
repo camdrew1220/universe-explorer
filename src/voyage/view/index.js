@@ -215,6 +215,8 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
   function setLamps(state, dt, chapter) {
     const lit = (chapter ?? things).things.filter(({ made, far, entry }) => made.light > 0.02 && far < 900 && entry.kind !== 'star')
       .sort((a, b) => a.far - b.far).slice(0, LAMPS);
+    const fall = chapter ? null : worlds.worlds.moon.fall; // starlight that I throw on black glass: the last of them goes along with it
+    if (fall?.power > 0.02) lit.length = Math.min(lit.length, LAMPS - 1);
     for (const lamp of lamps) if (lamp.one && !lit.includes(lamp.one)) lamp.leaving = true;
     for (const one of lit) {
       if (lamps.some((lamp) => lamp.one === one)) { lamps.find((lamp) => lamp.one === one).leaving = false; continue; }
@@ -230,6 +232,10 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
       if (lamp.leaving && lamp.power < 0.01) { lamp.one = null; lamp.leaving = false; lamp.power = 0; }
       const grand = { garden: 1.7, shelter: 0.45, lamp: 1.4, lost: 0.8, seed: 0.5, blossom: 0.35, soul: 1.2, elder: 1.4 }[lamp.one?.entry.kind] ?? 1;
       lamp.light.intensity = 520 * lamp.power * grand;
+    }
+    if (fall?.power > 0.02) {
+      const free = lamps.find((lamp) => !lamp.one);
+      if (free) { free.light.position.copy(fall.position); free.light.color.setRGB(1, 0.6, 0.3); free.light.intensity = 700 * fall.power; }
     }
   }
 

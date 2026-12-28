@@ -178,9 +178,10 @@ export const TUNING = {
     range: 95, // so near a lit shard I can turn it
     turns: 0.42, steers: 0.6, // seconds that the glass lags behind where I look, and how fast I turn meanwhile, times the usual
     catches: 7.5, holds: 0.75, // degrees from my line of sight within which another shard draws the light, and seconds until it stays there
+    stands: [32, 30], glides: 1.1, // meters behind the glass and beside it where I stand meanwhile, and how fast I glide there
     reach: 620, // meters that the light goes on into the open
     spare: 5, // it has to stay so many meters clear of all glass and of the moon
-    costs: 0.8, // light a second
+    costs: 0.8, flows: 0.12, // light a second, and how strongly it is seen to flow from me, 0 to 1
     fills: 3.2, // seconds that the garden takes to wake in it
     astray: 3.5, // seconds that it may fall on nothing until a few words say what to do
     lamps: 1.1, // seconds until the rocks near by answer a new link, one after the other

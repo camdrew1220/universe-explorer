@@ -82,6 +82,11 @@ export const ANSWERS = {
   cloud: () => [air(700, 150, 0.9, 0.2, 0.8), hit('thud', 0.24, 0.6)],
   swallowed: () => [hit('thunder', 0.85, 0.42), hit('thud', 0.8, 0.45), air(900, 60, 1.3, 0.5, 0.7), note('bass', 33, 0, 0.45)],
   escaped: ({ left = false }, { tones }) => (left ? [air(600, 180, 1.4, 0.12)] : [hit('bowl', 0.5, 0.9), air(1200, 160, 2.2, 0.26), ...row('harp', tuned([57, 64, 69, 73, 76, 81], tones), 0.07, 0.46), ...row('bell', tuned([69, 76, 81], tones), 0.14, 0.3, 0.2)]),
+  // Bending the light: it touches another glass, and stays there. Each link on the way to the garden is a step higher.
+  meets: (_, { tones }) => [note('chime', tuned([81], tones)[0], 0, 0.2), hit('bowl', 0.12, 1.9)],
+  bent: ({ i = 0, on = true }, { tones }) => (on
+    ? [hit('bowl', 0.5, 1.3 - 0.08 * Math.min(5, i)), air(500, 2600, 1.3, 0.12, 1.6), ...row('harp', tuned([[57, 64, 69], [59, 66, 71], [61, 69, 73], [64, 71, 76], [66, 73, 78], [69, 76, 81]][Math.min(5, i)], tones), 0.08, 0.44), ...row('chime', tuned([[81, 85], [83, 88], [85, 90], [88, 93], [90, 95], [93, 97]][Math.min(5, i)], tones), 0.12, 0.28, 0.2)]
+    : [hit('bowl', 0.34, 1.1), ...row('chime', tuned([81, 76], tones), 0.14, 0.24)]),
   // Chapter 2: heat, a swing around a star, the two lights, and a burned-out star for one heartbeat
   heatWave: () => [air(70, 320, 3.2, 0.2, 0.8)],
   heatHit: ({ hit: struck, force = 0.5 }) => (struck ? [air(300, 1600, 1.4, 0.2 + 0.3 * force, 0.8), hit('thud', 0.3 + 0.4 * force, 0.7)] : [air(300, 900, 1.6, 0.08, 1)]),

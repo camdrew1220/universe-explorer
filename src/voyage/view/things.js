@@ -23,6 +23,7 @@ import { cragGeometry } from './places/forms.js';
 import { glassMaterial } from './places/glass.js';
 import { stoneMaterial } from './places/grown.js';
 import { iceGeometry, iceMaterial } from './places/ice.js';
+import { shard } from './places/mirrors.js';
 
 /** The light in the arch of each place. */
 const ARCH_LIGHT = { husk: [1, 0.62, 0.28], ring: [1, 0.76, 0.42], storm: [1, 0.66, 0.44], moon: [1, 0.7, 0.4], star: [1, 0.6, 0.3] };
@@ -345,12 +346,12 @@ function lost(entry) {
   };
 }
 
-const MAKERS = { shelter, blossom, lamp, garden, seed, lost };
+const MAKERS = { shelter, blossom, lamp, garden, seed, lost, shard };
 /** The heartbeat of what sleeps: how large it glows, and where. */
 const BEATS = {
-  shelter: { size: 26 }, blossom: { size: 46, ray: 230 }, lamp: { size: 30, up: 6 }, garden: { size: 44, up: -14 }, seed: { size: 15 }, lost: { size: 90, up: 4, over: true },
+  shelter: { size: 26 }, blossom: { size: 46, ray: 230 }, lamp: { size: 30, up: 6 }, garden: { size: 44, up: -14 }, seed: { size: 15 }, shard: { size: 40 }, lost: { size: 90, up: 4, over: true },
 };
-const DRAWN_WITHIN = { shelter: 2600, blossom: 1700, lamp: 1200, garden: 1500, seed: 700, lost: 1900 };
+const DRAWN_WITHIN = { shelter: 2600, blossom: 1700, lamp: 1200, garden: 1500, seed: 700, shard: 2600, lost: 1900 };
 
 /** @param things where they are, `faces` which way arches look, and `more` kinds of things: those of Chapter 1 unless told */
 export function createThings({ things: list = THINGS, faces = FACES, more = {} } = {}) {
@@ -404,7 +405,7 @@ export function createThings({ things: list = THINGS, faces = FACES, more = {} }
         one.answer += (stirs - one.answer) * toward(dt, 2.5);
         // It fades in from far off, and is never smaller on the screen than a bright star.
         one.called = Math.max(0, one.called - dt / T.ring.called);
-        one.sleeping += ((!now.awake && ready(entry.id) ? 1 : 0) - one.sleeping) * toward(dt, 1.5);
+        one.sleeping += (((entry.kind === 'shard' ? now.awake && entry.id === state.gleam.goal && !state.glass.turning : !now.awake && ready(entry.id)) ? 1 : 0) - one.sleeping) * toward(dt, 1.5);
         // What comes next is seen from anywhere, and a little brighter: that is how I know where to go.
         one.next += ((entry.id === state.gleam.goal ? 1 : 0) - one.next) * toward(dt, 1.2);
         const seen = T.heartbeat[entry.kind];

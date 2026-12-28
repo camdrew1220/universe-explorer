@@ -100,6 +100,7 @@ export function createGame({ save = null, start = null, seed = 1842 } = {}) {
     state.give.spent = true;
     emit('passed', { from, to });
     if (from.startsWith('storm-')) { takeBack('through'); lesson('through'); return; }
+    if (from.startsWith('glass-') || from === GARDEN) { takeBack('dark'); lesson('dark'); return; }
     if (from !== 'ring-lost') return;
     if (state.seen.lessons.flowers === 'learned') delete state.seen.lessons.flowers;
     lesson('flowers');

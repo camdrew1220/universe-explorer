@@ -4,7 +4,7 @@
 //
 // Nothing here hurries, and nothing is lost: any shard in the light can be turned again.
 
-import { addScaled, distance, dot, normalize, scale, sub } from '../../core/vec3.js';
+import { add, addScaled, cross, distance, dot, normalize, scale, sub } from '../../core/vec3.js';
 import { TUNING as T } from '../tuning.js';
 import { CLIFFS, MOON, STAR, THINGS } from './map.js';
 import { clamp, facing, nearestOn, toward } from './math.js';
@@ -156,8 +156,14 @@ export function moveGlass(g, dt, input) {
   glass.astray = whom ? 0 : glass.astray + dt;
   if (glass.astray > G.astray) { learned('bend'); lesson('astray'); }
 
+  // Meanwhile I glide behind the glass and to the side of it, so that I see where its light goes.
+  const right = normalize(cross(ahead, { x: 0, y: 1, z: 0 }));
+  turning.side ??= dot(sub(ship.position, from), right) < 0 ? -1 : 1;
+  const stand = add(from, add(scale(ahead, -G.stands[0]), scale(right, turning.side * G.stands[1])));
+  ship.position = addScaled(ship.position, sub(stand, ship.position), toward(dt, G.glides));
+
   // The same light goes from me into the glass, a little of it.
-  Object.assign(give, { on: true, target: id, bud: null, held: give.held + dt, flow: Math.min(1, give.flow + dt / T.give.swell), rate: G.costs });
+  Object.assign(give, { on: true, target: id, bud: null, held: give.held + dt, flow: Math.min(G.flows, give.flow + dt / T.give.swell), rate: G.costs });
   g.spend(Math.min(G.costs * dt, Math.max(0, state.light - 1)));
   if (whom && turning.seconds >= G.holds) {
     const isNew = glass.aims[id] !== whom;
@@ -173,6 +179,8 @@ export function moveGlass(g, dt, input) {
       emit('save');
       learned('bend');
       takeBack('astray');
+      takeBack('dark');
+      takeBack('again');
       if (whom !== GARDEN) { if (linksOf(state) > was) lesson('onward'); else lesson('again'); }
       if (linksOf(state) > was) glass.lamps += 1;
       if (linksOf(state) > 1) learned('onward');
