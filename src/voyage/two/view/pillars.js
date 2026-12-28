@@ -20,6 +20,7 @@ const BLOCK = `
 /** How many meters deep in the dust a spot is. The rules know plain leaning columns: folds may only grow about a third out of them. */
 const SHAPE = `${BLOCK}
   uniform vec4 uFoot[${PILLARS.length}]; uniform vec3 uTip[${PILLARS.length}];
+  float column; // the same for the pillars alone, which stay dense where the bank of cloud frays
   float melt(float a, float b, float k) { float h = max(0.0, k - abs(a - b)) / k; return max(a, b) + h * h * k * 0.25; }
   float deepAt(vec3 p) {
     vec3 q = p - uCenter;
@@ -37,6 +38,7 @@ const SHAPE = `${BLOCK}
       d = max(d, wide * 0.2 - length(off - way / length(way) * 60.0 - vec3(sin(float(i) * 2.4), 0.0, cos(float(i) * 2.4)) * wide * 0.34) * 0.62 + wide * 0.8 * lumps);
       deep = melt(deep, d, 46.0);
     }
+    column = deep;
     // The bank of cloud they stand in: heaped up around them, higher toward its rim, and in tatters below.
     float out_ = length(q.xz) + 380.0 * (broad.b - 0.42) + 150.0 * (mid.b - 0.42), rim = smoothstep(620.0, 1220.0, out_);
     float top = -470.0 + 300.0 * smoothstep(560.0, 1080.0, out_) + 520.0 * (broad.g - 0.5) + 360.0 * (mid.r - 0.46) + 110.0 * (fine.r - 0.46);
@@ -81,7 +83,8 @@ const WALK = `${BLOCK}
       if (i >= uSteps || t > until || left < 0.02) break;
       if (passed < 0.5) { inFront = pow(max(0.0, left - 0.05) / 0.95, 1.4); passed = step(toMiddle, t); }
       vec3 p = eye + way * t, cell = cellOf(p);
-      float deep = (textureLod(uShape, cell, 0.0).r * 2.0 - 1.0) * DEEP;
+      vec2 shape = (textureLod(uShape, cell, 0.0).rg * 2.0 - 1.0) * DEEP;
+      float deep = shape.x;
       vec4 lit = textureLod(uLight, cell, 0.0);
       vec3 toStar = uStar - p; float away = length(toStar); toStar /= away;
       float strong = 90000.0 / (away * away + 52000.0), ahead = max(0.0, dot(way, toStar));
@@ -100,11 +103,19 @@ const WALK = `${BLOCK}
       float calm = 0.45 + 0.55 * smoothstep(-420.0, -180.0, p.y); // the bank below is smoother
       float folds = ((mid.r - 0.46) * 84.0 - mid.b * 10.0 + 4.0) * calm; // wall_ below has the same
       deep += folds;
-      if (t < 620.0) deep += (textureLod(uNoise, TURN_B * p * 0.0145, clamp(t * 0.004 - 0.6, 0.0, 4.0)).r - 0.46) * 30.0 * smoothstep(620.0, 160.0, t);
-      if (t < 190.0) deep += (textureLod(uNoise, TURN_A * p * 0.043, clamp(t * 0.011 - 0.6, 0.0, 3.0)).b - 0.4) * 9.0 * smoothstep(190.0, 60.0, t);
+      float fine = 0.46;
+      if (t < 1150.0 && deep > -34.0) { // ragged edges and small heads, down to what one pixel can show; farther out they could not reach the cloud
+        fine = textureLod(uNoise, TURN_B * p * 0.0145, clamp(t * 0.0032 - 0.6, 0.0, 3.0)).r;
+        deep += (fine - 0.46) * mix(30.0, 44.0, smoothstep(160.0, 420.0, t)) * smoothstep(1150.0, 700.0, t) * calm;
+      }
+      if (t < 190.0 && deep > -18.0) deep += (textureLod(uNoise, TURN_A * p * 0.043, clamp(t * 0.011 - 0.6, 0.0, 3.0)).b - 0.4) * 9.0 * smoothstep(190.0, 60.0, t);
       float stride = (6.0 + t * 0.011) * wobble * (deep < -22.0 ? 1.8 : 1.0);
       // A cloud and not a rock: thin as breath at its edge, and only slowly dense.
-      float soft = smoothstep(-16.0, 46.0, deep), thick = soft * soft * 0.085 * (0.06 + 0.94 * smoothstep(20.0, 170.0, t));
+      // Toward the outside the bank frays into thin veils, so that from the other places the nebula has no cut-out edge.
+      // The pillars only do from afar: they are solid for my ship, so near by they have to look it.
+      vec3 q_ = p - uCenter;
+      float fray = smoothstep(560.0, 1120.0, length(q_ * vec3(1.0, 1.55, 1.0)) + 420.0 * (mid.b - 0.42)) * (1.0 - 0.9 * smoothstep(-60.0, -5.0, shape.y) * smoothstep(1900.0, 800.0, t));
+      float soft = smoothstep(-10.0, 34.0 + 110.0 * fray, deep), thick = soft * soft * 0.085 * (1.0 - 0.93 * fray) * (0.06 + 0.94 * smoothstep(20.0, 170.0, t));
       if (thick > 0.0003) {
         float open = 0.0;
         if (deep < 90.0) { // how much lies between this spot and the star: near by from its own folds, farther off from the block
@@ -120,7 +131,7 @@ const WALK = `${BLOCK}
         vec4 kind = textureLod(uNoise, p * 0.0011 + 0.6, 0.0);
         vec3 dust = mix(vec3(0.50, 0.13, 0.20), vec3(1.0, 0.48, 0.17), smoothstep(0.36, 0.60, kind.b)) * (0.28 + 0.9 * smoothstep(0.30, 0.66, kind.r)); // with dark lanes
         c += star * light * dust * (0.3 + 1.0 * mid.r) * (0.25 + 0.75 * lit.b) * 1.05;
-        c += star * light * skin * skin * mix(vec3(1.5, 0.66, 0.30), vec3(3.0, 2.0, 1.15), smoothstep(0.15, 0.8, light)) * (0.5 + 1.0 * mid.r);
+        c += star * light * skin * skin * mix(vec3(1.5, 0.66, 0.30), vec3(3.0, 2.0, 1.15), smoothstep(0.15, 0.8, light)) * (0.5 + 1.0 * mid.r) * (0.42 + 1.7 * fine);
         c += star * vec3(1.6, 1.0, 0.7) * light * skin * 2.0 * pow(ahead, 5.0); // edges burn before the star
         vec3 toShip = p - uShip;
         c += uShipRgb * vec3(1.0, 0.72, 0.62) * (0.10 * skin + 0.02) * 4200.0 / (dot(toShip, toShip) + 2600.0) * (0.3 + 1.2 * mid.r * mid.r);
@@ -141,7 +152,7 @@ export function createPillars(star) {
   const uCenter = { value: new THREE.Vector3(NURSERY.center.x, NURSERY.center.y - 60, NURSERY.center.z) };
   const uStar = { value: three(star) };
   const shape = createBlock({
-    cells: [200, 128, 200], head: SHAPE, code: 'value = vec4(deepAt(uCenter + (at * 2.0 - 1.0) * HALF) / DEEP * 0.5 + 0.5);',
+    cells: [200, 128, 200], head: SHAPE, code: 'value = vec4(deepAt(uCenter + (at * 2.0 - 1.0) * HALF) / DEEP * 0.5 + 0.5); value.g = column / DEEP * 0.5 + 0.5;',
     uniforms: { uCenter, uFoot: { value: PILLARS.map(({ foot, radius }) => new THREE.Vector4(foot.x, foot.y, foot.z, radius)) }, uTip: { value: PILLARS.map(({ tip }) => three(tip)) } },
   });
   const light = createBlock({

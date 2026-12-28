@@ -139,8 +139,9 @@ export function createShipView() {
       // Blossoms go out one after another.
       const open = byLevel(FLOWERS, shown.blossoms);
       petals.uLit.value = light * 1.15 * Math.max(1, open) + 40 * picked.blossoms;
-      petals.uOpen.value = 0.35 + 0.65 * vigor;
-      petals.uPower.value = (0.8 + 1.2 * bloomed + 0.7 * picked.blossoms) * flicker + 0.6 * flow;
+      petals.uOpen.value = (0.35 + 0.65 * vigor) * (1 - 0.95 * clamp(1.6 * (shown.pair ?? 0)));
+      const step = 1 - 0.94 * clamp(1.6 * (shown.pair ?? 0)); // while somebody looks at the two pale ones, my own stand back
+      petals.uPower.value = step * ((0.8 + 1.2 * bloomed + 0.7 * picked.blossoms) * flicker + 0.6 * flow);
       petals.uFlare.value = clamp(flow + 0.5 * bloomed);
 
       // The two never go out, not even when all my own have.

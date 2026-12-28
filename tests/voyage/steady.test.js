@@ -9,7 +9,7 @@ const three = new URL('../../vendor/three/three.module.js', import.meta.url).hre
 register(`data:text/javascript,${encodeURIComponent(`export const resolve = (name, context, next) => (name === 'three' ? { url: '${three}', shortCircuit: true } : next(name, context));`)}`);
 const THREE = await import('three');
 const { ECHOES, shipAt } = await import('../../src/voyage/rules/echoes.js');
-const { TALES } = await import('../../src/voyage/two/tales.js');
+const { poseOf, TALES } = await import('../../src/voyage/two/tales.js');
 const { rootAt } = await import('../../src/voyage/view/grown/roots.js');
 const { createLivingShip } = await import('../../src/voyage/view/lost.js');
 const { SHARED } = await import('../../src/voyage/view/materials.js');
@@ -24,13 +24,27 @@ test('the roots of every ship move smoothly through every scene, even after an h
       const now = new THREE.Vector3();
       for (let i = 0; i * STEP < seconds; i++) {
         SHARED.uTime.value = 3600 + i * STEP;
-        ship.pose(shipAt(script, i * STEP), i === 0);
+        ship.pose(id in TALES ? poseOf(id, k, i * STEP) : shipAt(script, i * STEP), i === 0);
         ship.tree.plan.rootSet.forEach((root, n) => {
           rootAt(root, 1, ship.tree.pose, now);
           // In lengths of the ship a second. Opening its roots quickly takes about ten.
           if (i && !script.moments.some(({ at, cut }) => cut && at > (i - 1) * STEP && at <= i * STEP)) assert.ok(now.distanceTo(before[n]) / STEP < 14, `${id}, ship ${k}, root ${n} at ${(i * STEP).toFixed(2)} s: ${(now.distanceTo(before[n]) / STEP).toFixed(1)}`);
           before[n].copy(now);
         });
+      }
+    }
+  }
+});
+
+test('no ship whips around: whoever turns can be followed with the eye', () => {
+  for (const [id, { ships, seconds }] of Object.entries(TALES)) {
+    for (const [k, { moments }] of ships.entries()) {
+      let last = poseOf(id, k, 0);
+      for (let t = 0.1; t < seconds; t += 0.1) {
+        const now = poseOf(id, k, t);
+        const turned = Math.abs(((((now.turn - last.turn) % 360) + 540) % 360) - 180) / 0.1;
+        if (!moments.some(({ at, cut }) => cut && at > t - 0.11 && at <= t + 0.01)) assert.ok(turned < 170, `${id}, ship ${k} at ${t.toFixed(1)} s: ${turned.toFixed(0)} degrees a second`);
+        last = now;
       }
     }
   }

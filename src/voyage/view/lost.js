@@ -132,7 +132,7 @@ export function createLivingShip({ size, blossoms, seed = 9, open = 0, wood = WO
   const petals = flowers.uniforms;
   // Light that its roots leave behind when it flies. Kept beside it, in the place of the scene.
   const RIBBONS = 9;
-  const trails = createTrails({ count: RIBBONS, points: 30, every: 0.05, wide: 0.055 * size, rgb: rgb.map((c, i) => 0.6 * c + [0.4, 0.26, 0.12][i]), late: rgb.map((c) => c * c * 0.8) });
+  const trails = createTrails({ count: RIBBONS, points: 44, every: 0.034, wide: 0.055 * size, rgb: rgb.map((c, i) => 0.6 * c + [0.4, 0.26, 0.12][i]), late: rgb.map((c) => c * c * 0.8) });
   const tips = Array.from({ length: RIBBONS }, () => ({ p: new THREE.Vector3(), light: 0 }));
   const last = new THREE.Vector3();
   let lastTime = 0;

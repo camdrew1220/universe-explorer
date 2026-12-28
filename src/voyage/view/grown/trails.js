@@ -40,7 +40,7 @@ export function createTrails({ count, points = 16, every = 0.017, rgb = [1, 0.62
         vec2 across = length(along.xy) > 1e-5 ? normalize(vec2(-along.y, along.x)) : vec2(1.0, 0.0);
         // Never finer than a pixel or so; what is added in width is taken from its light.
         float wide = uWide * (1.0 + 1.6 * more.y), least = -at.z * 0.0016;
-        vMore.z *= clamp(wide / least, 0.25, 1.0);
+        vMore.z *= clamp(wide / least, 0.25, 1.0) * smoothstep(0.16, 0.05, wide / max(0.01, -at.z)); // right before the eye it would be a broad gray sheet
         at.xy += across * more.x * max(wide, least);
         gl_Position = projectionMatrix * at;
       }`,

@@ -148,12 +148,14 @@ export function createFlock({ count: grown, size, rgb, moves, young = null, path
     // 'beside': three to the left of the one who leads, three to the right, up to the edge. There they stop in a line, and shrink back a little.
     if (kind === 'beside') {
       const side = i % 2 ? 1 : -1;
-      const wide = side * (36 + 27 * (i >> 1)) * mix(0.8, 1, smooth(0, 5, t));
+      const row = (i >> 1) + 1; // like geese: the farther to the side, the farther back
+      const wide = side * (20 + 26 * row + 9 * own) * mix(0.8, 1, smooth(0, 5, t));
+      const back = 15 * row + (side > 0 ? 9 : 0) + 8 * own;
       const lag = smooth(-4 + 0.25 * own, 5.6 + 0.5 * own, t);
       const shy = 12 * smooth(6.4 + own, 8.6 + own, t);
       const { from, edge } = path;
       out.set(mix(from.x, edge.x, lag), mix(from.y, edge.y, lag), mix(from.z, edge.z, lag));
-      return out.add(other.set(0.76 * wide + 0.5 * (8 + 16 * own + shy), 14 * Math.sin(i * 2.4) + 10 * (i >> 1) - 6 + 1.6 * Math.sin(t * 1.3 + i), -0.65 * wide + 0.8 * (8 + 16 * own + shy)));
+      return out.add(other.set(0.76 * wide + 0.62 * (back + shy), [18, -20, -15, 27, 34, -4][i % 6] + 1.6 * Math.sin(t * 1.3 + i), -0.65 * wide + 0.74 * (back + shy)));
     }
     // 'away': they turn around, each to its own side, and go back the way they came.
     go('beside', i, 9.6, out);

@@ -382,7 +382,8 @@ export function createTales(cast) {
         for (const each of list) { const now = poseOf(id, each, seconds); grow = now.grow ?? 1; spot.add(goal.set(now.x, now.y, now.z)); }
         spot.divideScalar(list.length);
         size = TALES[id].ships[list[0]].size * grow;
-        if (id === 'slow-ship') size *= 1.7; // clear of its pale roots
+        if (list.length > 1) size += 0.3 * apart(id, list, seconds); // under both, not across the lower one
+        if (id === 'slow-ship') size *= 2.3; // clear of its pale roots
         if (list.length > 1 && seconds > 33) size = 60; // two stars by now
         if (id === 'nursery-star' && seconds > 33) size = 34; // a star by now
         spot.applyAxisAngle(UP, stands[id].rotation.y).add(base);
@@ -390,6 +391,9 @@ export function createTales(cast) {
       names.push({ id: name, share, voice, words, at: spot.clone(), under: size * (TALES[id].arc && Array.isArray(of) && of.length > 1 ? 3.4 : 2.3), above: Boolean(TALES[id].arc) }); // at the center my own ship is below them
     }
   }
+
+  /** How far the first two of these ships are from each other. */
+  const apart = (id, [one, two], seconds) => { const a = poseOf(id, one, seconds); const b = poseOf(id, two, seconds); return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z); };
 
   /** The name of whoever has come, for the moment of another scene that shows meanwhile. */
   const glimpsed = (echo, { ship }) => namesOf(echo.id, echo.seconds).map((one) => ({ ...one, of: ship }));

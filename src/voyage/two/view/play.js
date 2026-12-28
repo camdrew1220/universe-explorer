@@ -15,6 +15,7 @@ import { ARC, at, GATES, gateWay, SLOW, standsAt, STAY, THINGS } from '../map.js
 import { ROOTS, SEEDS } from '../play.js';
 import { flareAt } from '../sail.js';
 import { isMyTurn, isSung, shineOf } from '../song.js';
+import { createPool } from './circle.js';
 import { colorOf } from './colors.js';
 import { createRaked } from './raked.js';
 import { LENS, LENS_UNIFORMS, R } from './lens.js';
@@ -200,15 +201,37 @@ function createRoots() {
   const bark = barkMaterial({ tint: [0.21, 0.155, 0.12], rim: [0.07, 0.085, 0.09] });
   const roots = ROOTS.map((id, k) => {
     const tip = vec3(at(id)).sub(vec3(STAY.center));
-    const tail = new THREE.Vector3(8 * Math.sin(k * 1.26), 8 * Math.cos(k * 1.26), -74);
-    const out = new THREE.Vector3(tip.x * 0.42, tip.y * 0.42, -150 - 22 * (k % 2));
-    const side = new THREE.Vector3(tip.z, 0, -tip.x).normalize();
-    const curve = new THREE.CatmullRomCurve3([tail, tail.clone().lerp(out, 0.45).add(new THREE.Vector3(0, 0, -16)), out, out.clone().lerp(tip, 0.5).addScaledVector(side, 26 * (k % 2 ? 1 : -1)).add(new THREE.Vector3(0, 14, 0)), tip]);
-    const points = curve.getPoints(110);
-    points.forEach((p, i) => { const t = i / 110; p.x += 4 * t * Math.sin(i * 0.17 + k); p.y += 4 * t * Math.cos(i * 0.21 + k * 2); });
-    const thick = (t) => 9.5 * (1 - t) ** 0.8 + 1.3 * Math.min(1, (1 - t) * 14);
-    const wood = new THREE.Mesh(smoothTube(points, thick, 12), bark);
-    const light = new THREE.Mesh(smoothTube(points, (t) => thick(t) * 1.05 + 0.3, 12), new THREE.ShaderMaterial({
+    // Out of the ship's tail, on backward, and then around in one long sweep. It begins thin, inside the wood of the tail.
+    const out = new THREE.Vector3(Math.sin(k * 1.26), Math.cos(k * 1.26), 0);
+    const tail = out.clone().multiplyScalar(4).add(new THREE.Vector3(0, 0, -44));
+    const reach = tip.distanceTo(tail);
+    const side = new THREE.Vector3(tip.x, tip.y * 0.4, 0).normalize();
+    const curve = new THREE.CubicBezierCurve3(tail, tail.clone().addScaledVector(out, 12).addScaledVector(side, 0.1 * reach).add(new THREE.Vector3(0, 0, -0.62 * reach)),
+      tip.clone().addScaledVector(side, 0.12 * reach).add(new THREE.Vector3(0, 0.16 * reach * (k % 2 ? 1 : -0.6), -0.36 * reach)), tip);
+    const points = curve.getPoints(150);
+    const wander = (p, t, i, much) => { // as a root winds, wide and slow with small knees in it
+      const grown = much * Math.min(1, t * 4) * Math.min(1, (1 - t) * 7);
+      p.x += grown * (7 * Math.sin(i * 0.085 + k * 1.7) + 2.2 * Math.sin(i * 0.31 + k));
+      p.y += grown * (6 * Math.cos(i * 0.097 + k * 2.3) + 2 * Math.sin(i * 0.27 + k * 3));
+      p.z += grown * 2.4 * Math.sin(i * 0.23 + k * 5);
+    };
+    points.forEach((p, i) => wander(p, i / 150, i, 1));
+    const knots = (t) => 1 + 0.1 * Math.sin(t * 41 + k * 2) + 0.07 * Math.sin(t * 97 + k);
+    const thick = (t) => (0.5 + 8.4 * (1 - t) ** 1.15 + 0.5 * Math.min(1, (1 - t) * 14)) * knots(t) * (0.25 + 0.75 * smooth(0, 0.09, t));
+    const wood = new THREE.Mesh(smoothTube(points, thick, 14), bark);
+    // Finer roots leave it on the way, each bending off to its own side.
+    for (let n = 0; n < 7; n++) {
+      const from = 38 + n * 15;
+      const start = points[from];
+      const ahead = points[from + 6].clone().sub(start).normalize();
+      const away = new THREE.Vector3(Math.sin(n * 2.4 + k), Math.cos(n * 2.4 + k), 0.4 * Math.sin(n * 5 + k)).projectOnPlane(ahead).normalize();
+      const long = (54 + 26 * Math.sin(n * 3.1 + k * 2)) * (1 - 0.35 * n / 7);
+      const twig = new THREE.QuadraticBezierCurve3(start, start.clone().addScaledVector(ahead, long * 0.5).addScaledVector(away, long * 0.12), start.clone().addScaledVector(ahead, long * 0.85).addScaledVector(away, long * 0.62)).getPoints(28);
+      twig.forEach((p, i) => { const t = i / 28; p.x += 2.6 * t * Math.sin(i * 0.4 + n); p.y += 2.6 * t * Math.cos(i * 0.36 + n * 2); });
+      const base = thick(from / 150) * 0.46;
+      wood.add(new THREE.Mesh(smoothTube(twig, (t) => base * (1 - t) ** 0.8 + 0.08, 8), bark));
+    }
+    const light = new THREE.Mesh(smoothTube(points, (t) => thick(t) * 1.05 + 0.3, 14), new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       uniforms: { uTime: SHARED.uTime, uNoise: SHARED.uNoise, uLit: { value: 0 }, uBeat: { value: 0 }, uRgb: { value: new THREE.Color(...lightOf(BLOSSOMS.moon)) } },
       vertexShader: 'attribute float along; attribute vec3 fiber; varying float vT; varying vec3 vF, vN, vV; void main() { vT = along; vF = fiber; vec4 p = modelViewMatrix * vec4(position, 1.0); vN = normalMatrix * normal; vV = -p.xyz; gl_Position = projectionMatrix * p; }',
@@ -288,7 +311,7 @@ export function placeRing(entry) {
   const rgb = lightOf(colorOf(entry));
   const object = new THREE.Group();
   const wide = who === 'stayed' ? 40 : who === 'slept' ? 30 : 26;
-  const circle = new THREE.Mesh(new THREE.TorusGeometry(wide, 0.7, 8, 90), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const circle = createPool(rgb, wide, 5 + (Object.keys(ARC).indexOf(who) * 3) % 5); // the same flower of light that lies under it at the end
   const glow = glowSprite(rgb, wide * 1.7);
   const flash = glowSprite(rgb, 150, { depthTest: false });
   const wave = glowSprite(rgb, 60, { ring: 1, thin: 0.05, depthTest: false }); // runs out from it with each note
@@ -301,8 +324,8 @@ export function placeRing(entry) {
     fragmentShader: 'uniform float uPower; varying vec2 vAt; void main() { float d = length(vAt); gl_FragColor = vec4(0.004, 0.004, 0.006, uPower * smoothstep(1.0, 0.35, d)); }',
   }));
   hush.renderOrder = 2;
-  circle.renderOrder = glow.renderOrder = 3;
-  object.add(hush, circle, glow, flash, wave, mark);
+  circle.mesh.renderOrder = glow.renderOrder = 3;
+  object.add(hush, circle.mesh, glow, flash, wave, mark);
   const low = -(who === 'stayed' ? 16 : who === 'slept' ? 24 : 9);
   const from = vec3(entry.position);
   const to = vec3(standsAt(who));
@@ -332,10 +355,13 @@ export function placeRing(entry) {
       shine += (wanted - shine) * toward(dt, wanted > shine ? 14 : 4);
       // Upright and larger while the song is played; then it lies down.
       const size = 1.45 - 0.45 * t;
-      circle.scale.setScalar(size);
-      circle.rotation.x = (Math.PI / 2) * t;
-      circle.position.y = glow.position.y = low * t;
-      circle.material.color.setRGB(...rgb).multiplyScalar(2.2 * shine + 0.75 * there);
+      circle.mesh.scale.setScalar((wide / 0.36) * size);
+      const { x, y, z } = state.ship.position;
+      const away = Math.hypot(x - object.position.x, z - object.position.z);
+      circle.mesh.rotation.set(-(Math.PI / 2) * t - Math.atan2(y - object.position.y, away) * (1 - t), Math.atan2(x - object.position.x, z - object.position.z) * (1 - t), 0, 'YXZ'); // it looks at me until it lies down
+      circle.mesh.position.y = glow.position.y = low * t;
+      circle.uniforms.uPower.value = 1.7 * shine + 0.55 * there;
+      circle.uniforms.uHum.value = shine;
       hush.material.uniforms.uPower.value = 0.5 * there * (1 - 0.8 * shine) * (1 - t);
       hush.material.uniforms.uSize.value = wide * size * 1.75;
       glow.material.uniforms.uSize.value = wide * 1.7 * size;

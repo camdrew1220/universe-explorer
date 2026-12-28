@@ -31,11 +31,11 @@ try {
       if (!replay || replay.clip !== scene || replay.at > second || second - replay.at > lead + 3) voyage.look(scene, second - lead);
       while (voyage.replay && second - voyage.replay.at > 1e-3) {
         const left = second - voyage.replay.at;
-        voyage.step(Math.min(1 / 30, left), fine || left < 0.12 || Math.round(left * 30) % 6 === 0);
+        voyage.step(Math.min(1 / 30, left), fine || left < 0.12 || (left < lead && Math.round(left * 30) % 6 === 0));
       }
     }, { scene, second, lead: old ? 2.2 : 1.2, fine: 'fine' in options });
     const file = `${out}/${options.name ?? scene}-${second.toFixed(1).padStart(5, '0')}.jpg`;
-    await page.screenshot({ path: file, type: 'jpeg', quality: 90 });
+    await page.screenshot({ path: file, type: 'jpeg', quality: 90, timeout: 120000 });
     files.push([file, second]);
   }
   for (const [i, view] of (scene === 'cast' ? asked : []).entries()) {
