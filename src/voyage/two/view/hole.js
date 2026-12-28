@@ -133,7 +133,7 @@ export function createHole() {
 /** Sparks of torn light that wind down into the hole. Those behind it are seen around it. */
 export function createFalling() {
   const COUNT = 1100;
-  const STEPS = 12;
+  const STEPS = 40; // near the dark one bends a third of the way around, and fewer show as corners
   const geometry = new THREE.InstancedBufferGeometry();
   const at = [];
   const index = [];
