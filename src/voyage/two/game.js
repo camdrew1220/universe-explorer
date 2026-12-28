@@ -2,7 +2,7 @@
 // each ship remembers. No Three.js, sound or page here. Everything it shares with Chapter 1 is in
 // rules/core.js; `createGame` returns the same as the one in rules/game.js, and takes the same input.
 
-import { addScaled, distance, length, normalize, scale, sub, vec } from '../../core/vec3.js';
+import { addScaled, cross, distance, dot, length, normalize, scale, sub, vec } from '../../core/vec3.js';
 import { TUNING as T } from '../tuning.js';
 import { createCore, inSteps, KEEP } from '../rules/core.js';
 import { between, ECHOES, trackAt } from '../rules/echoes.js';
@@ -15,7 +15,7 @@ import { freshSail, freshSwing, pull, sail, starsOf } from './sail.js';
 import { beforeOf, isTold, pouredAt, TALES } from './tales.js';
 import { goalOf, leadOn, lightsAt, nextStep } from './path.js';
 import { anchorOf, carried, CHAIN, drift, feelBeams, isNext, isRiding, partnerOf } from './beams.js';
-import { catchUp, caughtOf, crossRings, drinks, feelMurk, follow, freshPlay, holdsMe, isPrepared, keepTime, leap, nearestOf, PLAYED, ROOTS, SEEDS, tallyOf } from './play.js';
+import { catchUp, caughtOf, crossRings, drinks, feelMurk, follow, freshClimb, freshPlay, holdsMe, isPrepared, keepTime, leap, nearestOf, PLAYED, ROOTS, SEEDS, tallyOf } from './play.js';
 import { answer, isMyTurn, isSinging, ORDER, PHRASES, singOn } from './song.js';
 
 const MINE = [...KEEP, 'gone', 'sawGone', 'turned', 'arrived', ...PLAYED];
@@ -127,7 +127,7 @@ export function createGame({ save = null, start = null, before = null, seed = 27
       if (part) g.grow(part, T.growth.seconds);
     }
     state.light = Math.max(state.light, capacity());
-    if (place === 'slow') state.swing = freshSwing(); // I begin my way out at rest
+    if (place === 'slow') Object.assign(state, { swing: freshSwing(), climb: freshClimb() }); // I begin my way out at rest
     emit('finished', { place });
     emit('save');
   }
@@ -190,7 +190,7 @@ export function createGame({ save = null, start = null, before = null, seed = 27
     slow.depth = 1 - smooth(T.slow.to, T.slow.from, far);
     slow.fast = 1 + (T.slow.most - 1) * slow.depth ** 3.2;
     slow.turned += state.echo ? 0 : dt * T.slow.wheel * slow.fast;
-    if (state.done.slow && !state.sawGone && far > T.slow.outside && state.phase === 'fly' && !g.isHeld() && !state.rest.at) remember('slow-after');
+    if (state.done.slow && !state.sawGone && far > T.slow.outside && (far > T.slow.latest || Math.acos(clamp(dot(scale(sub(SLOW.center, p), 1 / far), CROWN), -1, 1)) > T.slow.clear) && state.phase === 'fly' && !g.isHeld() && !state.rest.at) remember('slow-after');
 
     feelBeams(state, dt, emit);
     singOn(state, dt, emit);
@@ -280,6 +280,7 @@ export function createGame({ save = null, start = null, before = null, seed = 27
     if (input.pulse && !held && g.startPulse()) learned('pulse');
     if (!held && !resting) state.light = Math.min(capacity(), state.light + (T.sail.fills * state.sail.power * (1 - state.ride.inside) + T.ride.fills * state.ride.inside) * dt);
     if (isRiding(state)) state.light = Math.max(state.light, capacity() * T.ride.ember); // nobody goes out between two beams
+    if (holdsMe(state)) state.light = Math.max(state.light, capacity() * T.climb.ember); // nor on the way out of the black hole
     if (isSinging(state)) state.light = Math.max(state.light, capacity() * T.song.keeps);
     teach(dt);
     g.giveLight(dt, state.heart.pours > 0 || state.song.pours > 0 ? { ...input, give: true } : input); // beside a root or a place of the song a short press is enough
@@ -464,6 +465,11 @@ export function createGame({ save = null, start = null, before = null, seed = 27
     if (state.arrived) {
       state.phase = 'fly';
       if (state.safe) settle(state.safe); else ship.position = { ...(anchorOf(state) && thing(CHAIN[0]).awake ? addScaled(anchorOf(state), vec(0, 0.35, 1), 75) : FIRST) };
+      if (state.done.slow && !state.sawGone) { // still down there, whatever shelter I rested at last
+        const out = normalize(sub(at('slow-ship'), SLOW.center));
+        Object.assign(ship, { position: addScaled(SLOW.center, out, T.climb.low), velocity: vec(), yaw: yawOf(cross(vec(0, 1, 0), out)), pitch: 0, roll: 0 });
+        state.place = 'slow';
+      }
       state.light = Math.max(state.light, capacity() * 0.4);
     }
   }

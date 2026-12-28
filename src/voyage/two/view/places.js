@@ -20,6 +20,7 @@ import { createHarp } from './harp.js';
 import { createBeams } from './beams.js';
 import { createPillars } from './pillars.js';
 import { createDustPlace, createGates } from './play.js';
+import { createThread } from './thread.js';
 import { createFalling, createHole, createTorn } from './hole.js';
 import { seenAround, setLens } from './lens.js';
 import { createShore } from './shore.js';
@@ -148,6 +149,7 @@ export function createPlaces() {
 
   const pair = createPair();
   const gates = createGates();
+  const thread = createThread();
   const beams = createBeams();
   const dust = createDustPlace();
   const harp = createHarp();
@@ -168,7 +170,7 @@ export function createPlaces() {
   ring.add(circle, inside);
   place(ring, { ...CENTER.center, x: CENTER.center.x + GAP });
 
-  group.add(port.group, pink.group, nest.group, pillars.group, ...twins.map((one) => one.group), aurora.group, hole.group, falling, torn, shore.group, ...heats, pair.group, gates.group, beams.group, ...dust.objects, harp.group, wind, ring);
+  group.add(port.group, pink.group, nest.group, pillars.group, ...twins.map((one) => one.group), aurora.group, hole.group, falling, torn, shore.group, ...heats, pair.group, gates.group, thread.mesh, beams.group, ...dust.objects, harp.group, wind, ring);
   const near = (p, center, far) => Math.hypot(p.x - center.x, p.y - center.y, p.z - center.z) < far;
   return {
     group,
@@ -220,6 +222,7 @@ export function createPlaces() {
       });
 
       gates.update({ state, dt, events, visible: !stage.on });
+      thread.update({ state, dt, visible: !stage.on || stage.id === 'slow-after' });
       beams.update({ state, dt, visible: !stage.on });
       dust.update({ state, dt, camera, stage });
       const toCenter = Math.hypot(eye.x - CENTER.center.x, eye.y - CENTER.center.y, eye.z - CENTER.center.z);

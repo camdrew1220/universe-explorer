@@ -3,7 +3,7 @@
 //
 // Shore: burned-out stars that I give light send out beams that swing through the dark, and I ride them (beams.js).
 // Nursery: seeds sleep in the shadow of the pillars. A seed that wakes plays tag: once caught it follows me for good.
-// Edge of Time: rings of torn light with one opening each. Afterward only a swing gets me out again.
+// Edge of Time: rings of torn light with one opening each. Afterward it holds me, and only once around it gets me out again.
 // The One Who Saved Its Light: dust hides it, its heartbeat leads to it, and I wake its great roots in time with that.
 // Center: the places of the others hum the song, and I give light to them in the same order (song.js).
 //
@@ -22,6 +22,8 @@ export const SEEDS = Object.freeze(of('seedling'));
 export const ROOTS = Object.freeze(of('root'));
 export const RINGS = Object.freeze(of('ring'));
 
+/** `gone`: how much of the way around I have flown, 0 to 1. `axis`: around which axis. `from`: how high I could rise at first. `far`: how high I am. `free`: it has let me go. */
+export const freshClimb = () => ({ gone: 0, axis: vec(), from: 0, far: 0, free: false });
 export const freshPlay = () => ({
   calm: 0, // 0 to 1: I am out of the light, and the dark holds me
   ride: freshRide(), // the beam I am in: beams.js
@@ -30,6 +32,7 @@ export const freshPlay = () => ({
   song: freshSong(), // at the center: song.js
   gates: 0, // how many rings of torn light are behind me
   torn: -9, // when a ring last threw me back
+  climb: freshClimb(), // my way out of the black hole
   murk: 0, // 0 to 1: dust around me
   heart: { wait: 1, since: 9, near: 0, pours: 0, held: false }, // the old ship's: seconds until and since a beat, how near it is, and seconds that a root still drinks from a press in time
 });
@@ -51,6 +54,7 @@ export const isPrepared = (state, id) => ({
 /** How far I am with what there is to do here, `{ done, of }`, or null. */
 export function tallyOf(state) {
   const { inPlace, done } = state;
+  if (holdsMe(state) && !state.climb.free) return { done: Math.floor(state.climb.gone * 4), of: 4 }; // the quarters of the way around
   if (state.echo || state.phase !== 'fly' || done[inPlace]) return null;
   if (inPlace === 'shore' && !awake(state, 'shore-shelter') && awake(state, CHAIN[0])) return { done: count(state, CHAIN), of: CHAIN.length };
   if (inPlace === 'nursery') return { done: caughtOf(state), of: SEEDS.length };
@@ -182,12 +186,42 @@ export function crossRings(state, dt, size, emit) {
     return;
   }
   if (!holdsMe(state)) return;
+  goAround(state, dt, emit);
+  // It never pulls me back down: it only lets me rise no higher than I have earned.
+  const { climb } = state;
+  const C = T.climb;
+  climb.from ||= clamp(far + 20, C.low, C.most);
+  const lid = mix(climb.from, C.holds - 30, climb.gone);
+  const most = climb.free ? C.rises : clamp((lid - far) * C.soft, 0, C.rises);
   const rises = dot(ship.velocity, out);
-  const most = mix(T.gates.free[0], T.gates.free[1], smooth(0.3, 0.75, state.swing.charge));
   if (rises > most) ship.velocity = addScaled(ship.velocity, out, most - rises);
+  if (climb.free) return;
+  const top = Math.max(lid, Math.min(far, climb.far));
+  if (far > top) ship.position = addScaled(SLOW.center, out, top); // my own push has carried me a little farther
+  climb.far = Math.min(far, top);
 }
-/** After the scene, deep down: only a swing sets me free. */
-export const holdsMe = (state) => state.done.slow && !state.sawGone && !state.echo && distance(state.ship.position, SLOW.center) < T.gates.holds;
+/** After the scene, deep down: only flying around it sets me free. */
+export const holdsMe = (state) => state.done.slow && !state.sawGone && !state.echo && distance(state.ship.position, SLOW.center) < T.climb.holds;
+
+/** Either way around the black hole counts, but not weaving to and fro: that unwinds what I have. */
+function goAround(state, dt, emit) {
+  const { ship, climb } = state;
+  const C = T.climb;
+  if (climb.free) return;
+  const away = sub(ship.position, SLOW.center);
+  const turning = scale(cross(away, ship.velocity), dt / dot(away, away));
+  const step = length(turning) / C.around;
+  if (step < 1e-8) return;
+  const same = length(climb.axis) === 0 || dot(climb.axis, turning) >= 0;
+  climb.gone = clamp(climb.gone + (same ? step : -step * C.unwinds));
+  climb.axis = climb.gone === 0 ? vec() : same ? normalize(addScaled(climb.axis, normalize(turning), length(climb.axis) ? toward(dt, 1.5) : 1)) : climb.axis;
+  if (climb.gone < 1) return;
+  climb.free = true;
+  const out = normalize(away);
+  ship.velocity = addScaled(addScaled(ship.velocity, normalize(ship.velocity), C.flings), out, C.flings * 0.6);
+  state.swing.charge = 1;
+  emit('swing', { around: 'slow', out: true });
+}
 
 /** Where to fly at the black hole: to an opening and through it, or around until I am flung out. */
 export function wayIn(state) {
@@ -205,8 +239,7 @@ export function wayOut(state) {
   const { velocity } = state.ship;
   const sense = away.z * velocity.x - away.x * velocity.z > 0 ? 1 : -1; // on around the same way
   const turn = 0.55 * sense;
-  const free = state.swing.charge > 0.6;
-  const reach = free ? T.gates.holds + 220 : Math.max(330, Math.min(far + 10, 430));
+  const reach = state.climb.free ? T.climb.holds + 220 : Math.max(T.climb.low - 60, far);
   return { id: 'slow-out', kind: 'gate', position: addScaled(SLOW.center, normalize(vec(x * Math.cos(turn) + z * Math.sin(turn), y * 0.6, z * Math.cos(turn) - x * Math.sin(turn))), reach) };
 }
 

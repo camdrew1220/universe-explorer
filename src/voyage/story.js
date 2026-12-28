@@ -53,7 +53,7 @@ export const LESSONS = Object.freeze({
   catch: ['✦', 'it is awake, and wants to play: chase it around the pillars, and catch it'],
   bring: ['✦', 'they all follow you: bring them to the pink star'],
   gates: ['◌', 'each ring of torn light has one opening: fly to it, and dive through'],
-  climb: ['☼', 'the black hole holds you: fly around it, faster and faster, until it flings you out'],
+  climb: ['☼', 'the black hole holds you: fly once all the way around it, and it flings you out'],
   heartbeat: ['♥', 'something still lives in this dust: follow its heartbeat'],
   roots: ['Space', 'stay still beside the tip of a great root, and press with each heartbeat'],
   listen: ['✦', 'their places hum the song: stand back, see them all, and watch the order'],

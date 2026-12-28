@@ -253,8 +253,14 @@ export const TUNING = {
   tag: { speed: 0.84, tires: 0.6, after: [4, 13], waits: [130, 210], reach: 17, free: 1.3, quick: 2.6 },
   /** Waking a great root in time with the heart: presses for `each` root, how many seconds beside the beat still count, how long a press pours, seconds between two beats there, and how slow I must be to stay `still` enough beside it. */
   beat: { each: 3, close: 0.34, pours: 0.42, every: 1.9, still: 34 },
-  /** The rings of torn light: how fast they throw me back, and the share of my speed along them that they leave me. And after the scene: how quickly the black hole lets me go without a swing, and with one. */
-  gates: { back: 26, keeps: 0.9, words: 1130, holds: 610, free: [5, 190] },
+  /** The rings of torn light: how fast they throw me back, and the share of my speed along them that they leave me. */
+  gates: { back: 26, keeps: 0.9, words: 1130 },
+  /**
+   * After the scene the black hole holds me until I have flown once `around` it (radians). I can rise no higher than `low` meters at first, and ever
+   * higher the farther around I am; at `holds` I am out. `soft`: how gently I come to a stop below that, a second. `rises`: the fastest way up.
+   * `unwinds`: how many times faster what I have goes when I fly back. `flings`: the speed it gives me at the end.
+   */
+  climb: { around: 6.0, low: 440, most: 520, holds: 610, soft: 0.9, rises: 190, unwinds: 3, flings: 45, ember: 0.3 },
   /** The dust around The One Who Saved Its Light: how far it reaches, what each root takes of it, and its heartbeat: seconds between two, far off and near. */
   murk: { from: 1010, to: 780, each: 0.13, beats: [3.4, 1.7] },
   /** Every star and the black hole tug, and swinging around one gives speed. */
@@ -274,7 +280,9 @@ export const TUNING = {
     to: 330, // and where it is slowest: where The One Who Wanted to Know is
     most: 420, // how many times faster everything outside goes then
     wheel: 0.0016, // radians a second the sky turns out here
-    outside: 640, // so far out again, it shows which stars are gone
+    outside: 640, // so far out again, it shows which stars are gone,
+    clear: 0.62, // once the black hole stands so many radians beside them,
+    latest: 1500, // or I am so far away
     words: { from: 0.08, seconds: 5 }, // how slow it must be until words say so, and how long they stay
   },
   twins: {
