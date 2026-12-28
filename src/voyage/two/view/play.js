@@ -162,6 +162,7 @@ export function createGates() {
           float past = length(cross(normalize(vP), (viewMatrix * vec4(uHole, 1.0)).xyz));
           float behind = step(length(uHole - cameraPosition), far) * smoothstep(${(2.75 * R).toFixed(1)}, ${(2.5 * R).toFixed(1)}, past);
           vec3 tint = mix(uTint, vec3(0.62, 0.34, 0.95), 0.75 * smoothstep(0.2, 0.95, abs(line)) * smoothstep(0.75, 0.3, thread)); // ember in the middle, violet toward its poles
+          streak *= smoothstep(0.0, 0.3, abs(dot(normalize(vN), normalize(vP)))); // it melts away at its rim, or it would end in a hard line
           vec3 c = tint * streak * hole * (0.05 + 0.34 * edge) * close + vec3(1.0, 0.84, 0.54) * 1.35 * uNow * rim * (0.75 + 0.25 * sin(uTime * 2.4));
           gl_FragColor = vec4(c * uPower * smoothstep(4.0, 110.0, far) * (1.0 + uHit) * (1.0 - behind), 1.0);
         }`,
