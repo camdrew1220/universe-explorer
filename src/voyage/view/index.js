@@ -389,7 +389,7 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
       veil.material.uniforms.uEdge.value += ((['fly', 'dormant'].includes(state.phase) && !stage.on ? low : 0) - veil.material.uniforms.uEdge.value) * toward(dt, 1.8);
       veil.material.uniforms.uAspect.value = size.width / size.height;
 
-      sky.update({ camera, dim: tone.dim * (1 - 0.6 * blazing), state, galaxy: chapter ? chapter.galaxy(state) : undefined });
+      sky.update({ camera, dim: tone.dim * (1 - 0.6 * blazing), state, galaxy: chapter ? chapter.galaxy(state) : undefined, dark: chapter?.dark(camera) });
 
       order.update(camera);
       const how = { renderer, scene, camera, width: target.width, height: target.height, quality: settings.get('quality') };

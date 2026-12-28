@@ -61,7 +61,7 @@ const SCORES = Object.fromEntries([
   })),
   // Each comes with the chord of the place where I met it.
   scored('center-heart', (at) => ({
-    chords: [[-1, 'A: A E'], ...[['E: E G B', 1], ['A: A C# E', 2], ['F#: F# A C#', 3], ['E: E A B', 4], ['F#: F# C#', 6], ['A: A C# E', 7]].map(([text, n]) => [at('comes', n), text]), [at('turns'), 'F#: F# C#'], [at('turns', 4), 'F#: F# A C#'], [at('choir'), 'E: E A B'], [at('empty'), 'A: A E'], [58, null], [at('pours'), 'A: A E'], [at('pullsBack') + 1.4, null]],
+    chords: [[-1, 'A: A E'], ...[['E: E G B', 1], ['A: A C# E', 2], ['F#: F# A C#', 3], ['E: E A B', 4], ['F#: F# C#', 6], ['A: A C# E', 7]].map(([text, n]) => [at('comes', n), text]), [at('turns'), 'F#: F# C#'], [at('turns', 4), 'F#: F# A C#'], [at('choir'), 'E: E A B'], [at('empty'), 'A: A E'], [at('empty') + 0.4, null], [at('pours'), 'A: A E'], [at('pullsBack') + 1.4, null]],
     swell: [[-1, 0.1], [at('comes'), 0.2], [at('comes', 7) + 2, 0.55], [at('turns'), 0.3], [at('choir'), 0.4], [at('choir') + 3, 0.8], [at('empty') - 0.6, 0.6], [at('empty') + 1.5, 0.1], [at('pours') + 0.5, 0], [at('pullsBack') - 0.1, 0.55], [at('pullsBack') + 1.2, 0]],
     high: [[at('comes'), 0.4], [at('turns'), 0.3], [at('empty'), 0.3], [at('empty') + 2, 0]],
     players: { harp: [[at('comes'), 0], [at('comes') + 1, 0.4], [at('turns') - 1, 0.7], [at('turns'), 0.2], [at('choir'), 0]] },

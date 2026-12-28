@@ -33,41 +33,31 @@ import { facingOf, twirled } from './twirl.js';
 
 const deep = (value) => { if (value && typeof value === 'object') Object.values(value).forEach(deep); return Object.freeze(value); };
 
-/** Where my ship is while they come: on the side of the galaxy, looking past the empty place into the dark. */
-export const HERE = Object.freeze({ x: 12, y: 8, z: -190 });
 /**
- * How they come to the center: one after another out of my own ship. `at` is the second, `glimpse` the two seconds that show
- * once more what each chose: [scene, from which second, which ship of it]. Then it stands in its place and faces me.
+ * Where my ship is while they come: on the side I came from, looking past the empty place into the dark on the other side. All of the
+ * Center is given as if that dark lay toward +Z, like everywhere else, and then turned half around (`turned` in map.js).
  */
+export const HERE = Object.freeze({ x: 12, y: 8, z: -190 });
+/** How they come to the center: one after another out of my own ship, each to its place, where it stops and faces me. `at` is the second. */
 const COMING = deep([
-  { who: ['held'], name: 'held', at: 3.6, glimpse: ['ring-lost', 17.4, 0] },
-  { who: ['turned'], name: 'turned', at: 9.4, glimpse: ['storm-lost', 14.3, 0] },
-  { who: ['small'], name: 'small', at: 15.2, glimpse: ['nursery-star', 27, 0] },
-  { who: ['know'], name: 'know', at: 21, glimpse: ['slow-ship', 11.8, 0] },
-  { who: ['blue', 'green'], name: 'twins', at: 26.8, glimpse: ['twins-memory', 22.8, [0, 1]] },
-  { who: ['slept'], name: 'slept', at: 32.6, glimpse: ['moon-garden', 25.4, 'seeds'] },
-  { who: ['stayed'], name: 'stayed', at: 37.4, glimpse: ['stay-ship', 14.5, 0] },
+  { who: ['held'], name: 'held', at: 3.6 }, { who: ['turned'], name: 'turned', at: 10 }, { who: ['small'], name: 'small', at: 15.4 }, { who: ['know'], name: 'know', at: 20.8 },
+  { who: ['blue', 'green'], name: 'twins', at: 26.4 }, { who: ['slept'], name: 'slept', at: 32.2 }, { who: ['stayed'], name: 'stayed', at: 37.2 },
 ]);
-const RISES = 1.9; // seconds from my ship toward its place, before the glimpse
-const GLIMPSE = 2.2;
-const ALL = 43.6; // everyone stands
+const ALL = 43; // everyone stands
 /** The ships of the center, in the order in which they appear, and the second in which they do. */
 export const COMES = deep(COMING.flatMap(({ who, at }) => who.map((id, i) => [id, at + 0.5 * i])));
 /** One after another they spread their roots and turn to the dark. */
 const TURNS = Object.freeze(Object.fromEntries(['held', 'turned', 'small', 'know', 'stayed', 'slept', 'blue', 'green'].map((id, i) => [id, ALL + 4 + 0.95 * i])));
-const RING = 57.6; // the empty place begins to shine
-/** The way each of them is seen as it rises from my ship, and then in its place. */
-const arrivals = COMING.flatMap(({ who, at }) => {
+const RING = ALL + 14; // the empty place begins to shine
+/** One long flight along all their places, without a cut: at each it waits until the name and the words are read. */
+const arrivals = COMING.flatMap(({ who, at }, i) => {
   const [x, y, z] = ['x', 'y', 'z'].map((axis) => who.reduce((sum, id) => sum + ARC[id][axis], 0) / who.length);
   const far = Math.hypot(x - HERE.x, z - HERE.z);
   const [dx, dz] = [(x - HERE.x) / far, (z - HERE.z) / far];
-  const from = (along, up, side) => [HERE.x + dx * along - dz * side, HERE.y + up, HERE.z + dz * along + dx * side];
-  const near = { blue: 200, stayed: 220, slept: 140, know: 170 }[who[0]] ?? 130;
-  const back = (away, side) => [x - dx * away - dz * side, y + 0.2 * away, z - dz * away + dx * side];
-  return [
-    shot(at, from(-190, 52, -70), from(30, 12, 10), true), shot(at + RISES, from(-150, 48, -60), from(far * 0.6, 16, 0)), // out of my ship
-    shot(at + RISES + 0.01, back(near, 0.5 * near), [x, y - 0.1 * near, z], true), shot(at + 5.8, back(near * 0.88, 0.42 * near), [x, y - 0.1 * near, z]),
-  ];
+  const near = { blue: 200, stayed: 215, slept: 140, know: 165 }[who[0]] ?? 130;
+  const back = (away) => [x - dx * away, y + 0.42 * away, z - dz * away];
+  const look = [x, y + 0.13 * near, z]; // it stands low in the picture, with room for its words above
+  return [shot(at + (i ? 2.7 : 3.2), back(near), look), shot((COMING[i + 1]?.at ?? ALL) - 0.3, back(near * 0.9), look)];
 });
 
 /** The way to the edge of the black hole, for the one who goes in and for those who came along: they fly it together. */
@@ -266,34 +256,33 @@ export const TALES = deep({
     ],
   },
 
-  // The empty place takes my light, and one after another they rise out of my own ship, with what each chose. They face me. Then,
-  // one by one, they spread their roots and turn to the dark, together. One place beside them is mine. They look back at me,
-  // I drift to it, my light begins to pour out, and I pull back.
+  // The empty place takes my light, and one after another they rise out of my own ship, each to its place, with its name and its words.
+  // They face me. Then, one by one, they spread their roots and turn to the dark ahead, together. One place beside them is mine. They
+  // look back at me, I drift to it, my light begins to pour out, and I pull back.
   'center-heart': {
-    seconds: 74, ends: 'center', tones: [[0, 'heart']], arc: true, ships: [],
-    mine: { from: 0, moments: moments({ at: 0, ...HERE }, { at: 60.4, ...HERE }, { at: 66, z: -96 }, { at: 67.4, z: -92 }, { at: 71, z: -160 }, { at: 74, z: -170 }) },
+    seconds: RING + 16.4, ends: 'center', tones: [[0, 'heart']], arc: true, ships: [],
+    mine: { from: 0, moments: moments({ at: 0, ...HERE }, { at: RING + 2.8, ...HERE }, { at: RING + 8.4, z: -96 }, { at: RING + 9.8, z: -92 }, { at: RING + 13.4, z: -160 }, { at: RING + 16.4, z: -170 }) },
     /** The empty place, and how much of my light has gone into it. */
-    ring: [[0, 0.7], [3.4, 0.7], [5, 0.22], [RING, 0.22], [RING + 1.6, 1], [74, 1]],
-    pours: { track: [[62, 0], [66.8, 0.86], [68, 0.86], [71.4, 0]], start: 61.6, end: 69 },
+    ring: [[0, 0.7], [3.4, 0.7], [5, 0.22], [RING, 0.22], [RING + 1.6, 1], [RING + 16.4, 1]],
+    pours: { track: [[RING + 4.4, 0], [RING + 9.2, 0.86], [RING + 10.4, 0.86], [RING + 13.8, 0]], start: RING + 4, end: RING + 11.4 },
     /** When the thread of light runs from both ends to the free place. */
     ties: [ALL + 9, RING + 0.4],
-    glimpses: COMING.map(({ name, at, glimpse: [of, from, ship] }) => ({ name, of, at: from, ship, from: at + RISES, until: at + RISES + GLIMPSE })),
     /** How far they turn back to look at me, 0 to 1. */
-    looks: [[0, 0], [58.8, 0], [61, 0.86], [69.4, 0.86], [72.4, 0]],
-    names: COMING.map(({ who, name, at }, i) => ({ id: name, of: who, from: at + 0.5, until: (COMING[i + 1]?.at ?? ALL) - 0.02, ...(name in VOICES ? { says: at + RISES } : {}) })),
+    looks: [[0, 0], [RING + 1.2, 0], [RING + 3.4, 0.86], [RING + 11.8, 0.86], [RING + 14.8, 0]],
+    names: COMING.map(({ who, name, at }, i) => ({ id: name, of: who, from: at + (i ? 1.7 : 2.4), until: (COMING[i + 1]?.at ?? ALL) - 0.02, ...(name in VOICES ? { says: at + (i ? 2.1 : 2.8) } : {}) })),
     camera: [
-      shot(0, [70, 176, -400], [12, -6, -50]), shot(3.5, [48, 150, -370], [12, -4, -50]), // my light goes into the empty place
+      shot(0, [70, 176, -400], [12, -6, -50]), shot(3.8, [48, 150, -370], [12, -4, -50]), // my light goes into the empty place
       ...arrivals,
       shot(ALL, [20, 350, -620], [2, -20, -30], true), shot(ALL + 3.9, [14, 296, -560], [2, -16, -30]), // all of them look at me
       shot(ALL + 4, [-150, 34, -200], [-250, 6, -30], true), shot(ALL + 7.8, [-60, 34, -214], [-120, 4, -10]), // and turn, one by one
       shot(ALL + 7.9, [40, 176, 470], [2, -16, -40], true), shot(RING, [22, 126, 390], [8, -8, -40]), // seen from the dark; I am behind them, where a place is free
-      shot(RING + 0.1, [40, 170, -390], [12, -4, -40], true), shot(61.8, [28, 146, -360], [12, -4, -40]), // the free place, and all who look at me
-      shot(61.9, [84, 70, 190], [12, 0, -70], true), shot(67.4, [58, 52, 130], [12, 0, -56]), // my light pours out
-      shot(67.5, [30, 130, -320], [12, -4, -40], true), shot(74, [22, 120, -330], [12, 4, -40]),
+      shot(RING + 0.1, [40, 170, -390], [12, -4, -40], true), shot(RING + 4.2, [28, 146, -360], [12, -4, -40]), // the free place, and all who look at me
+      shot(RING + 4.3, [84, 70, 190], [12, 0, -70], true), shot(RING + 9.8, [58, 52, 130], [12, 0, -56]), // my light pours out
+      shot(RING + 9.9, [30, 130, -320], [12, -4, -40], true), shot(RING + 16.4, [22, 120, -330], [12, 4, -40]),
     ],
     cues: [{ at: 0.4, cue: 'heart' }, ...COMING.flatMap(({ who, at }, k) => who.map((id, i) => ({ at: at + 0.5 * i, cue: 'comes', i: i + COMING.slice(0, k).reduce((sum, one) => sum + one.who.length, 0), ...(id === 'green' ? {} : { hums: id === 'blue' ? 'twins' : id }) }))),
-      ...Object.values(TURNS).map((at, i) => ({ at, cue: 'turns', i })), { at: 53.4, cue: 'choir' }, { at: RING, cue: 'empty' }, { at: 62, cue: 'pours' }, { at: 67.4, cue: 'pullsBack' }].sort((one, two) => one.at - two.at),
-    line: { at: 49, id: 'are' },
+      ...Object.values(TURNS).map((at, i) => ({ at, cue: 'turns', i })), { at: ALL + 9.8, cue: 'choir' }, { at: RING, cue: 'empty' }, { at: RING + 4.4, cue: 'pours' }, { at: RING + 9.8, cue: 'pullsBack' }].sort((one, two) => one.at - two.at),
+    line: { at: ALL + 5.4, id: 'are' },
   },
 });
 /** When a ship of the center turns to the dark. */
@@ -316,7 +305,7 @@ export function partOf(id, seconds) {
   if (seconds < 0) return { part: 'present', seconds: seconds + hold, melt: recall ? 1 - smooth(0, T.recall.melt, seconds + hold) : 0 };
   return { part: seconds < tale.seconds ? 'scene' : 'after', seconds, melt: 0 };
 }
-/** The two seconds of another scene that show within this one: `{ name, of, seconds, ship }`, or null. */
+/** The moment of another scene that shows within this one: `{ name, of, seconds, ship }`, or null. */
 export function glimpseAt(id, seconds) {
   const one = TALES[id].glimpses?.find(({ from, until }) => seconds >= from && seconds < until);
   return one ? { name: one.name, of: one.of, ship: one.ship, glow: one.glow, seconds: one.at + seconds - one.from } : null;

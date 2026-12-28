@@ -304,7 +304,7 @@ export const TUNING = {
   recall: { lead: 1.1, melt: 1.7, blink: 0.45, glimpse: 0.45 },
   /** I drift past the last star, my leaves open in its light, and the camera swings from the two of us to the way ahead. */
   arriving: { from: 400, speed: [12, 58], seconds: 12.5, line: 1.2, opens: 2.2, turns: [4.6, 10], galaxy: [9, 13.8], words: 10 },
-  leaving: { from: 300, fades: [7, 15], seconds: 27, line: 5, turns: [1, 9], push: 26, most: 85 },
+  leaving: { from: 300, seconds: 27, line: 5, turns: [1, 9], push: 26, most: 85 },
   /** The short look back for whoever has not played Chapter 1: seconds each scene melts into the next. */
   back: { melt: 1.1 },
 

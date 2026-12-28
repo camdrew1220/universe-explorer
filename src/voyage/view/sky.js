@@ -41,21 +41,21 @@ export function createSky(bent = { uniforms: {}, head: '', came: 'd' }) {
     side: THREE.BackSide, depthWrite: false, depthTest: false,
     uniforms: {
       uSky: { value: painted.texture }, uTint: { value: new THREE.Color(0.02, 0.01, 0.012) }, uGas: { value: new THREE.Color(0.02, 0.01, 0.012) },
-      uWarm: { value: new THREE.Color(0.05, 0.015, 0.008) }, uDim: { value: 1 }, ...bent.uniforms,
+      uWarm: { value: new THREE.Color(0.05, 0.015, 0.008) }, uDim: { value: 1 }, uSide: { value: 1 }, ...bent.uniforms,
     },
     vertexShader: 'varying vec3 vAt; void main() { vAt = position; gl_Position = projectionMatrix * vec4(mat3(modelViewMatrix) * position, 1.0); }',
     fragmentShader: `
-      varying vec3 vAt; uniform samplerCube uSky; uniform vec3 uTint, uGas, uWarm; uniform float uDim;${bent.head}
+      varying vec3 vAt; uniform samplerCube uSky; uniform vec3 uTint, uGas, uWarm; uniform float uDim, uSide;${bent.head}
       void main() {
         vec3 d = normalize(vAt);
         d = ${bent.came};
-        float away = smoothstep(0.72, -0.55, d.z); // nothing at all toward the dark
+        float away = smoothstep(0.72, -0.55, d.z * uSide); // nothing at all toward the dark
         vec4 sky = textureCube(uSky, vec3(-d.x, d.y, d.z));
         vec3 c = uTint * (0.12 + 1.5 * sky.r + 2.2 * sky.g) + uGas * (1.5 * sky.b + 1.6 * sky.g * sky.b);
         c *= away * (1.0 - 0.8 * sky.a);
         // The star's own light on the dust around it.
         float near = max(0.0, dot(d, normalize(vec3(0.0, 0.07, -1.0))));
-        c += uWarm * (pow(near, 5.0) * (0.25 + 1.5 * sky.r + 1.8 * sky.g) * (1.0 - 0.65 * sky.a) + 0.9 * pow(near, 40.0));
+        c += max(0.0, uSide) * uWarm * (pow(near, 5.0) * (0.25 + 1.5 * sky.r + 1.8 * sky.g) * (1.0 - 0.65 * sky.a) + 0.9 * pow(near, 40.0));
         gl_FragColor = vec4(c * uDim, 1.0);
       }`,
   }));
@@ -137,10 +137,11 @@ export function createSky(bent = { uniforms: {}, head: '', came: 'd' }) {
       ball.material.dispose();
     },
     dome: dome.material.uniforms,
-    /** @param dim 0 to 1 @param galaxy in Chapter 2: `{ share, size, power, way }` of the far galaxy, or null; the stars are drawn elsewhere then */
-    update({ camera, dim, state, galaxy: other }) {
+    /** @param dim 0 to 1 @param galaxy in Chapter 2: `{ share, size, power, way }` of the far galaxy, or null; the stars are drawn elsewhere then @param dark 1 when no star is toward +Z, -1 when that is so toward -Z */
+    update({ camera, dim, state, galaxy: other, dark = 1 }) {
       group.position.copy(camera.position);
       dome.material.uniforms.uDim.value = dim;
+      dome.material.uniforms.uSide.value = dark;
       stars.material.uniforms.uFade.value = dim;
       stars.points.visible = dim > 0.01 && other === undefined;
       galaxy.scale.setScalar(5200 * (other?.size ?? 1));

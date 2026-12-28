@@ -61,11 +61,11 @@ export function createChapterView() {
     const t = phase === 'end' ? 1 : smooth(first, last, since);
     const around = 2.86 * t;
     const { x, y, z } = ship.position;
-    if (phase === 'end') parted.z += 9 * dt; else parted.set(x, y, z);
+    if (phase === 'end') parted.z -= 9 * dt; else parted.set(x, y, z);
     const away = size * (22 + 26 * t);
     stage.watch = phase === 'end' ? 1 : smooth(0, first + 1, since);
-    stage.eye.set(parted.x + Math.sin(around) * away, parted.y + size * (6 - 2.5 * t), parted.z - Math.cos(around) * away);
-    stage.look.copy(parted).lerp(from.set(parted.x - 60 * t, parted.y + 260 * t, parted.z + (t < 0.5 ? 1 : -1) * 900 * Math.abs(2 * t - 1)), 0.05);
+    stage.eye.set(parted.x + Math.sin(around) * away, parted.y + size * (6 - 2.5 * t), parted.z + Math.cos(around) * away);
+    stage.look.copy(parted).lerp(from.set(parted.x - 60 * t, parted.y + 260 * t, parted.z + (t < 0.5 ? -1 : 1) * 900 * Math.abs(2 * t - 1)), 0.05);
   }
   /** As I arrive the camera sees me in front of the last star, with my leaves opening in its light, and then swings around to look where I fly. */
   let welcomed = null; // seconds of it
@@ -96,13 +96,14 @@ export function createChapterView() {
     dress(shipView) { kin = createKin(shipView.look); shipView.body.add(kin.group); tales.wear(kin); },
     /** My ship has this size at once. */
     settle() { settled = true; },
-    /** The far galaxy: whole and bright as I come, and dimmer when I leave. */
+    /** The far galaxy, whole and bright as I come. */
     galaxy(state) {
       const { phase, since } = state;
       if (phase === 'arriving') return { share: 1 - smooth(...T.arriving.galaxy, since), size: 1.7 + 0.12 * since, power: 1.5, way: { x: 0.1, y: 0.16, z: -1 } };
-      if (phase === 'leaving' || phase === 'end') { const t = since + (phase === 'end' ? 100 : 0); return { share: smooth(1.5, 9, t), size: 3.6 - 2.5 * smooth(2, 27, t), power: 0.42, way: { x: -0.06, y: 0.1, z: -1 } }; }
-      return null;
+      return null; // when I leave, its heart lies there itself, with every place I have been behind it
     },
+    /** Where no star is: toward +Z as everywhere, 1, or at the center on the other side, -1. */
+    dark: (camera) => 1 - 2 * smooth(-8250, -9150, camera.position.z),
     tone(state) {
       if (stage.tone) return TONES[stage.tone];
       if (['arriving', 'leaving', 'end'].includes(state.phase)) return TONES[state.phase === 'arriving' ? 'shore' : 'away'];
@@ -128,7 +129,7 @@ export function createChapterView() {
       stage.shown = ring;
       const gone = stage.crown ?? (state.done.slow ? 1 : 0);
       crowned = stage.crown !== null || Math.abs(gone - crowned) > 0.5 ? gone : crowned + (gone - crowned) * Math.min(1, dt);
-      heavens.update({ camera, size, turned: state.slow.turned, rate: stage.on ? stage.wheel ?? 0 : 0.0016 * state.slow.fast, gone: crowned, dim });
+      heavens.update({ camera, size, turned: state.slow.turned, rate: stage.on ? stage.wheel ?? 0 : 0.0016 * state.slow.fast, gone: crowned, dim, dark: this.dark(camera) });
       // The nearest star lights what is solid.
       const eye = stage.on ? stage.light : from.set(state.ship.position.x, state.ship.position.y, state.ship.position.z);
       let best = 0;
@@ -139,7 +140,7 @@ export function createChapterView() {
         if (power > best) { best = power; source.way.set(center.x - eye.x, center.y - eye.y, center.z - eye.z).normalize(); source.rgb = rgb; }
       }
       source.power = Math.min(2.6, best * 1.5);
-      if (stage.on && stage.id === 'center-heart') source.way.set(CENTER.center.x - 40, 300, -300).normalize();
+      if (stage.on && stage.id === 'center-heart') source.way.set(CENTER.center.x - 40, 300, 300).normalize();
     },
   };
 }

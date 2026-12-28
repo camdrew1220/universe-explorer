@@ -3,19 +3,20 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
-import { distance, vec } from '../../src/core/vec3.js';
+import { distance, dot, normalize, sub, vec } from '../../src/core/vec3.js';
 import { createAutoplay } from '../../src/voyage/autoplay.js';
 import { cameraAt, ECHOES, shipAt } from '../../src/voyage/rules/echoes.js';
-import { createRandom } from '../../src/voyage/rules/math.js';
+import { createRandom, facing } from '../../src/voyage/rules/math.js';
 import { createReplay } from '../../src/voyage/replay.js';
 import { createSaves } from '../../src/voyage/saves.js';
 import { LESSONS, LINES, NAMES, VOICES } from '../../src/voyage/story.js';
 import { TUNING as T } from '../../src/voyage/tuning.js';
 import { COURSE } from '../../src/voyage/two/course.js';
 import { createGame, placeMine } from '../../src/voyage/two/game.js';
-import { ARC, CENTERS, NEST, OPEN, PLACES, placeOf, SLOW, STARTS, THINGS, TWINS } from '../../src/voyage/two/map.js';
+import { ARC, CENTERS, NEST, OPEN, PLACES, placeOf, SLOW, standsAt, STARTS, THINGS, TWINS } from '../../src/voyage/two/map.js';
+import { AWAY } from '../../src/voyage/two/path.js';
 import { sail, starsOf, freshSail } from '../../src/voyage/two/sail.js';
-import { beforeOf, COMES, glimpseAt, glowAt, namesOf, partOf, pouredAt, sunAt, TALES, turnsAt } from '../../src/voyage/two/tales.js';
+import { beforeOf, COMES, glowAt, namesOf, partOf, pouredAt, sunAt, TALES, turnsAt } from '../../src/voyage/two/tales.js';
 
 const ORDERS = [
   ['nursery', 'twins', 'slow'], ['nursery', 'slow', 'twins'], ['twins', 'nursery', 'slow'],
@@ -344,15 +345,30 @@ test('at the center everybody comes, one after another they turn to the dark, an
   assert.ok(Object.values(ARC).every(({ x, z }) => Math.hypot(x, z) > 40), 'nobody stands in the middle');
 });
 
-test('at the center each brings a glimpse of its choice, and my light begins to fill the empty place', () => {
+test('at the center nothing interrupts: one long look at each with its name, and my light begins to fill the empty place', () => {
   const tale = TALES['center-heart'];
-  const shown = new Set();
-  for (let t = 0; t < tale.seconds; t += 0.05) { const one = glimpseAt('center-heart', t); if (one) { shown.add(one.of); assert.ok(t < 44); } }
-  assert.deepEqual([...shown].sort(), ['moon-garden', 'nursery-star', 'ring-lost', 'slow-ship', 'stay-ship', 'storm-lost', 'twins-memory']);
+  assert.equal(tale.glimpses, undefined);
+  for (const { from, until } of tale.names) assert.ok(until - from > 3.2, 'long enough to read');
   const poured = Array.from({ length: Math.ceil(tale.seconds * 10) }, (_, i) => pouredAt('center-heart', i / 10));
   assert.ok(Math.max(...poured) > 0.5 && Math.max(...poured) < 1, 'I begin, and do not finish');
   assert.equal(poured[0], 0);
   assert.ok(poured.at(-1) < 0.1);
+});
+
+test('the dark they face, and into which I sail, is not where I came from', () => {
+  const game = createGame({ start: 'center' });
+  const { state } = game;
+  const come = normalize(sub(CENTERS.center, CENTERS.stay));
+  play(game, {}, () => state.done.center);
+  const ahead = normalize(sub(AWAY.position, CENTERS.center));
+  assert.ok(dot(come, ahead) > 0.9);
+  // I stand on the side I came from and look past them; the free place lies between them, before me.
+  const { ship } = state;
+  assert.ok(dot(normalize(sub(ship.position, CENTERS.center)), come) < -0.5, 'on the side I came from');
+  assert.ok(dot(facing(ship.yaw, ship.pitch), ahead) > 0.9, 'facing them and the dark behind them');
+  assert.ok(Math.abs(standsAt(null).x - CENTERS.center.x) < 30);
+  play(game, {}, () => state.phase === 'end');
+  assert.ok(dot(normalize(sub(ship.position, CENTERS.center)), ahead) > 0.95, 'and there I sail');
 });
 
 test('everybody says one thing, at the end of its scene and again at the center', () => {

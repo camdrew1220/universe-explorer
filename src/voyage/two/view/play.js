@@ -11,7 +11,7 @@ import { glowSprite, lightOf, NOISE, SHARED } from '../../view/materials.js';
 import { cragGeometry, smoothTube } from '../../view/places/forms.js';
 import { GRAIN } from '../../view/places/grain.js';
 import { barkMaterial, stoneMaterial } from '../../view/places/grown.js';
-import { ARC, at, CENTER, GATES, gateWay, SLOW, STAY, THINGS } from '../map.js';
+import { ARC, at, GATES, gateWay, SLOW, standsAt, STAY, THINGS } from '../map.js';
 import { ROOTS, SEEDS } from '../play.js';
 import { flareAt } from '../sail.js';
 import { isMyTurn, isSung, shineOf } from '../song.js';
@@ -304,7 +304,7 @@ export function placeRing(entry) {
   object.add(hush, circle, glow, flash, wave, mark);
   const low = -(who === 'stayed' ? 16 : who === 'slept' ? 24 : 9);
   const from = vec3(entry.position);
-  const to = vec3(ARC[who]).add(vec3(CENTER.center));
+  const to = vec3(standsAt(who));
   const which = Object.keys(ARC).indexOf(who);
   const lampAt = new THREE.Vector3(from.x, from.y + 6, from.z);
   let shine = 0;
