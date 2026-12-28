@@ -65,10 +65,12 @@ export const ANSWERS = {
   rest: ({ first }) => (first ? [...row('harp', [57, 64, 69, 73], 0.15, 0.4), air(700, 200, 1.6, 0.05)] : []),
   leave: () => [air(200, 700, 0.9, 0.05, 1)],
   choose: () => [note('bell', 76, 0, 0.2), note('harp', 64, 0, 0.16)],
-  grow({ big }, { tones }) {
+  grow({ big, part }, { tones }) {
     if (!big) return [hit('creak', 0.24, 1.3), ...row('harp', tuned([57, 64, 69, 73, 76, 81], tones), 0.12, 0.45), ...row('chime', tuned([81, 85, 88], tones), 0.2, 0.26, 0.7)];
     // It climbs from the root to the last blossom while the new part unfolds.
-    return [hit('creak', 0.4, 0.8), hit('bowl', 0.5, 0.75), air(110, 900, 5, 0.16), ...row('harp', [52, 55, 59, 64, 67, 71, 69, 73, 76, 81, 85, 88].map((pitch) => pitch), 0.36, 0.5, 0.1), ...row('bell', [69, 73, 76, 81], 0.36, 0.3, 2.62), hit('thud', 0.6, 0.6, 2.5)];
+    return [hit('creak', 0.4, 0.8), hit('bowl', 0.5, 0.75), air(110, 900, 5, 0.16), ...row('harp', [52, 55, 59, 64, 67, 71, 69, 73, 76, 81, 85, 88].map((pitch) => pitch), 0.36, 0.5, 0.1), ...row('bell', [69, 73, 76, 81], 0.36, 0.3, 2.62), hit('thud', 0.6, 0.6, 2.5),
+      // The last stage: seven boughs rise, and on each opens a flower of somebody I have met (two/view/kin.js).
+      ...(part === 'whole' ? [hit('creak', 0.26, 1.1, 3.6), hit('creak', 0.2, 1.4, 5.2), ...[69, 76, 81, 85, 88, 93, 97].flatMap((pitch, i) => [{ ...note('chime', pitch, 7 + 0.48 * i, 0.26), pan: 0.7 * Math.sin(i * 2.4) }, note('harp', pitch - 12, 7 + 0.48 * i, 0.3)])] : [])];
   },
 
   // What happens to me
@@ -115,7 +117,8 @@ export const CUES = {
   flee: () => [air(130, 800, 5.6, 0.45, 0.6), hit('thunder', 0.35, 0.6)],
   // Between the Two Together a strand of light is drawn out, and tears.
   falter: ({ id }) => [...row('bell', [69, 64, 57], 0.55, 0.3), ...(id === 'twins-memory' ? [air(500, 2600, 1.4, 0.07, 4), hit('crack', 0.24, 1.9, 1.4), ...row('chime', [93, 88, 81], 0.07, 0.24, 1.42)] : [])],
-  offer: () => [air(260, 1000, 3.4, 0.1, 1), ...row('harp', [57, 61, 64, 69, 73, 76], 0.42, 0.42)],
+  // What the old ship saved goes around mine in petals of light, and sinks into it.
+  offer: ({ id }) => [air(260, 1000, 3.4, 0.1, 1), ...row('harp', [57, 61, 64, 69, 73, 76], 0.42, 0.42), ...(id === 'stay-ship' ? [88, 85, 81, 90, 88, 85, 93, 90, 88, 85, 81, 78].map((pitch, i) => ({ ...note('chime', pitch, 2.1 + 0.36 * i, 0.2 - 0.01 * i), pan: 0.85 * Math.sin(i * 1.05) })) : [])],
   starOut: () => [hit('thud', 1, 0.42), air(500, 45, 3.4, 0.36), note('bass', 33, 0, 0.7)],
   close: () => [hit('creak', 0.6, 0.62), air(420, 120, 2.4, 0.14)],
   freeze: () => [air(2600, 5200, 6, 0.035, 5), ...[0.2, 1.3, 2.6, 3.7, 4.9].map((at, i) => hit('crack', 0.12 + 0.02 * i, 2 + 0.2 * i, at)), ...row('chime', [85, 88, 93, 97, 90, 100], 0.9, 0.12)],
@@ -136,7 +139,8 @@ export const CUES = {
   grown: () => row('harp', [45, 52, 57, 61, 64, 69, 73, 76], 0.16, 0.42),
   gather: () => [air(160, 900, 3.4, 0.16), ...row('chime', [76, 81, 85, 88, 90, 93], 0.34, 0.2)],
   hum: () => [],
-  fliesOn: () => [air(180, 1300, 3.6, 0.24), ...row('harp', [59, 64, 67, 71, 76], 0.16, 0.36)],
+  // In the dust the old ship also sends all its light ahead, and it runs dry on the way.
+  fliesOn: ({ id }) => [air(180, 1300, 3.6, 0.24), ...row('harp', [59, 64, 67, 71, 76], 0.16, 0.36), ...(id === 'stay-ship' ? [air(500, 2200, 2.2, 0.08, 2, 1.8), ...[76, 78, 81, 83, 85, 88, 90].map((pitch, i) => ({ ...note('chime', pitch, 1.8 + 0.36 * i + 0.03 * i * i, 0.3 * 0.72 ** i), pan: -0.5 + 0.16 * i }))] : [])],
   seeds: () => row('bell', [66, 61], 0.8, 0.26),
   kindle: () => [air(60, 420, 3.2, 0.22), hit('bowl', 0.4, 0.5), ...row('harp', [45, 52, 57, 64], 0.4, 0.34)],
   bloom: () => [hit('bowl', 0.7, 0.75), hit('thud', 0.5, 0.5), air(120, 1700, 3.4, 0.34), ...row('harp', [57, 61, 64, 69, 73, 76, 81, 85], 0.1, 0.5), ...row('chime', [81, 85, 88, 93, 97], 0.2, 0.28, 0.5)],
@@ -162,7 +166,8 @@ export const CUES = {
   heart: () => [hit('bowl', 0.5, 0.5), air(60, 300, 5, 0.2)],
   comes: ({ i = 0 }, { tones }) => [hit('bowl', 0.2, 1), ...row('chime', tuned([69, 76, 81, 85], tones), 0.12, 0.28), note('harp', [57, 59, 61, 64, 66, 67, 69, 73][i % 8], 0, 0.42)],
   turns: ({ i = 0 }) => [hit('creak', 0.2, 0.7), note('bass', [33, 40, 42, 45, 47, 49, 52, 54][i % 8], 0, 0.34)],
-  choir: () => [],
+  // A thread of light runs through all of them, from both ends to the place that is free, and stops there.
+  choir: () => [air(300, 1500, 4.4, 0.06, 2), ...[-1, 1].flatMap((side) => [57, 64, 69, 76, 81, 88].map((pitch, i) => ({ ...note('chime', pitch + (side > 0 ? 12 : 0), 0.35 + 0.72 * i + (side > 0 ? 0.36 : 0), 0.1 + 0.025 * i), pan: side * (0.9 - 0.17 * i) })))],
   empty: () => [hit('heart', 0.6), hit('heart', 0.4, 0.92, 0.26), note('bell', 57, 0.4, 0.2)],
   pours: () => [air(260, 900, 5, 0.14, 1), ...row('harp', [76, 73, 69, 64, 61, 57], 0.6, 0.36)],
   pullsBack: () => [air(900, 160, 2.6, 0.2), hit('heart', 0.7), hit('heart', 0.45, 0.92, 0.26), hit('creak', 0.3, 0.9)],
