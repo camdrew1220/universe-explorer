@@ -10,7 +10,8 @@ import { createEvents } from '../engine/events.js';
 import { createSettings } from '../engine/settings.js';
 import { createLoop } from '../engine/loop.js';
 import { createControls } from './controls.js';
-import { chooseChapter, createMemoriesPage } from './chooser.js';
+import { chooseChapter } from './chooser.js';
+import { createMemoriesPage } from './memories-page.js';
 import { createMenu } from './menu.js';
 import { createLookBack, createReplay } from './replay.js';
 import { createSaves } from './saves.js';
@@ -145,6 +146,14 @@ export async function startVoyage({ canvas, root, boot, params }) {
     met: () => journey.met,
     replay(id) { backTo = id; page.hide(); sound.pause(false); look(createReplay([[id]], { two, game })); },
     back: () => { page.hide(); menu.show(); },
+    // Whoever is pointed at brings back a trace of its music.
+    async listen(who) {
+      sound.recall(null);
+      if (!who) return;
+      const { recallOf } = await import('./two/band.js');
+      if (page.open) sound.recall(recallOf(who));
+    },
+    calm: () => settings.get('reducedMotion'),
   });
 
   const controls = createControls(canvas, {

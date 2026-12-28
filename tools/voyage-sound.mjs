@@ -1,5 +1,6 @@
 // Records Voyage while it plays itself, faster than real time, and checks loudness and the song.
-// Usage: node tools/voyage-sound.mjs [file.wav] [at=husk|ring|storm|moon|star] [order=ring,storm,moon] [from=0] [to=600] [only=music|effects]
+// Usage: node tools/voyage-sound.mjs [file.wav] [at=husk|ring|storm|moon|star, or a place of Chapter 2] [order=ring,storm,moon] [from=0] [to=600] [only=music|effects]
+//   chapter=2 plays Chapter 2; order=nursery,twins,slow does too. scene=stay-ship records one of its scenes.
 //   Prints how loud each kind of moment is. The file holds everything between `from` and `to` seconds.
 import { writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -9,6 +10,8 @@ const args = process.argv.slice(2);
 const options = Object.fromEntries(args.filter((arg) => arg.includes('=')).map((arg) => arg.split('=')));
 const file = args.find((arg) => !arg.includes('='));
 const RATE = 32000;
+const SECOND = ['shore', 'nursery', 'twins', 'slow', 'stay', 'center'];
+const chapter = options.chapter === '2' || SECOND.some((id) => [options.at, ...(options.order ?? '').split(','), options.scene?.split('-')[0]].includes(id)) ? 2 : 1;
 const { chromium } = createRequire(import.meta.url)('playwright');
 const server = await serve(0);
 const browser = await chromium.launch();
@@ -19,14 +22,25 @@ page.on('console', (message) => { if (['error', 'warning'].includes(message.type
 // Only the modules are needed, not the game on the page.
 await page.goto(`${server.url}src/voyage/story.js`);
 const base = new URL('.', server.url).href;
-const report = await page.evaluate(async ({ base, rate, at, order, from, to, only }) => {
+const report = await page.evaluate(async ({ base, rate, at, order, from, to, only, chapter, scene }) => {
   const load = (path) => import(`${base}src/${path}`);
   const [{ createMixer }, { createPlayer }, { makeSamples }, { createGame }, { createAutoplay }, { DEFAULT_SETTINGS }] = await Promise.all(
     ['audio/mixer.js', 'voyage/sound/index.js', 'voyage/sound/samples.js', 'voyage/rules/game.js', 'voyage/autoplay.js', 'engine/settings.js'].map(load));
+  const two = chapter === 2 ? Object.assign({}, ...await Promise.all(['game', 'map', 'course', 'tales', 'music'].map((name) => load(`voyage/two/${name}.js`)))) : null;
   const setUp = () => {
-    const game = createGame({ start: at });
-    return { game, bot: createAutoplay(game, { order: order?.split(',') }) };
+    const game = (two?.createGame ?? createGame)({ start: at });
+    return { game, bot: createAutoplay(game, { course: two?.COURSE, order: order?.split(',') }) };
   };
+  if (scene) { // straight to its remembering
+    const { createReplay } = await load('voyage/replay.js');
+    const { game } = setUp();
+    const replay = createReplay([[scene]], { two, game });
+    const seconds = (two?.TALES[scene] ?? (await load('voyage/rules/echoes.js')).ECHOES[scene]).seconds + 3;
+    return record(seconds, (step) => {
+      const { state, happened } = replay.done ? { state: game.state, happened: [] } : replay.step(step);
+      return { state, happened, ready: () => false };
+    });
+  }
   const STEP = 1 / 30;
   // Once without sound, to know how long it takes.
   let { game, bot } = setUp();
@@ -35,40 +49,46 @@ const report = await page.evaluate(async ({ base, rate, at, order, from, to, onl
   ({ game, bot } = setUp());
   while (game.state.time < from) { game.step(STEP, bot()); game.events.length = 0; }
 
-  const context = new OfflineAudioContext(2, Math.ceil(rate * (seconds - from)), rate);
-  const mixer = createMixer(context);
-  const volumes = { ...DEFAULT_SETTINGS };
-  if (only === 'music') volumes.effectsVolume = 0;
-  if (only === 'effects') volumes.musicVolume = 0;
-  mixer.setVolumes(volumes);
-  const player = createPlayer(context, mixer, makeSamples());
-  const moods = [];
-  const events = [];
-  const step = (time) => {
+  return record(seconds - from, (_, time) => {
     while (game.state.time < from + time && !game.isOver()) game.step(STEP, bot());
-    const happened = game.events.splice(0);
-    for (const { type, id, kind, cue, phase, part, on } of happened) if (!['lesson', 'learned', 'save'].includes(type)) events.push([time, [type, id ?? kind ?? part ?? phase ?? '', cue ?? on ?? ''].join(' ')]);
-    player.update({ state: game.state, happened, ready: game.isReady });
-    if (moods.at(-1)?.[1] !== player.mood) moods.push([time, player.mood]);
-  };
-  step(0);
-  for (let i = 1; i * STEP < seconds - from; i++) context.suspend(i * STEP).then(() => { step(i * STEP); context.resume(); });
-  const buffer = await context.startRendering();
-  const [left, right] = [buffer.getChannelData(0), buffer.getChannelData(1)];
-  globalThis.recorded = [left, right];
-  const decibels = (value) => 20 * Math.log10(Math.max(value, 1e-9));
-  const every = [];
-  let peak = 0;
-  for (let i = 0; i < left.length; i += rate) {
-    let sum = 0;
-    let most = 0;
-    const end = Math.min(left.length, i + rate);
-    for (let k = i; k < end; k++) { sum += (left[k] ** 2 + right[k] ** 2) / 2; most = Math.max(most, Math.abs(left[k]), Math.abs(right[k])); }
-    every.push([decibels(Math.sqrt(sum / (end - i))), decibels(most)]);
-    peak = Math.max(peak, most);
+    return { state: game.state, happened: game.events.splice(0), ready: game.isReady };
+  });
+
+  async function record(seconds, next) {
+    const context = new OfflineAudioContext(2, Math.ceil(rate * seconds), rate);
+    const mixer = createMixer(context);
+    const volumes = { ...DEFAULT_SETTINGS };
+    if (only === 'music') volumes.effectsVolume = 0;
+    if (only === 'effects') volumes.musicVolume = 0;
+    mixer.setVolumes(volumes);
+    const player = createPlayer(context, mixer, makeSamples(), two?.MUSIC);
+    const moods = [];
+    const events = [];
+    const step = (time) => {
+      const { state, happened, ready } = next(1 / 30, time);
+      for (const { type, id, kind, cue, phase, part, on } of happened) if (!['lesson', 'learned', 'save'].includes(type)) events.push([time, [type, id ?? kind ?? part ?? phase ?? '', cue ?? on ?? ''].join(' ')]);
+      player.update({ state, happened, ready });
+      if (moods.at(-1)?.[1] !== player.mood) moods.push([time, player.mood]);
+    };
+    step(0);
+    for (let i = 1; i / 30 < seconds; i++) context.suspend(i / 30).then(() => { step(i / 30); context.resume(); });
+    const buffer = await context.startRendering();
+    const [left, right] = [buffer.getChannelData(0), buffer.getChannelData(1)];
+    globalThis.recorded = [left, right];
+    const decibels = (value) => 20 * Math.log10(Math.max(value, 1e-9));
+    const every = [];
+    let peak = 0;
+    for (let i = 0; i < left.length; i += rate) {
+      let sum = 0;
+      let most = 0;
+      const end = Math.min(left.length, i + rate);
+      for (let k = i; k < end; k++) { sum += (left[k] ** 2 + right[k] ** 2) / 2; most = Math.max(most, Math.abs(left[k]), Math.abs(right[k])); }
+      every.push([decibels(Math.sqrt(sum / (end - i))), decibels(most)]);
+      peak = Math.max(peak, most);
+    }
+    return { every, moods, events, peak: decibels(peak), seconds };
   }
-  return { every, moods, events, peak: decibels(peak), seconds: seconds - from };
-}, { base, rate: RATE, at: options.at ?? null, order: options.order, from: Number(options.from ?? 0), to: Number(options.to ?? 3600), only: options.only });
+}, { base, rate: RATE, at: options.at ?? null, order: options.order, from: Number(options.from ?? 0), to: Number(options.to ?? 3600), only: options.only, chapter, scene: options.scene ?? null });
 
 if (file) {
   const size = await page.evaluate(() => recorded[0].length);

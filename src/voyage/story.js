@@ -112,21 +112,22 @@ export const VOICES = Object.freeze({
 });
 
 /**
- * The Memories page. `ships`: where each stands on it (percent), and its scenes: [id, what the scene is called, whose words end it].
- * `links`: whose stories connect. At the end of Chapter 2 all of them are linked to the empty place in the middle.
+ * The Memories page. `ships`: where each stands on it (percent; `tall` in a window that is higher than wide), and its scenes: [id, what the
+ * scene is called, whose words end it]. `links`: whose stories connect, from the one that gave. At the end of Chapter 2 all of them are linked
+ * to the empty place in the middle.
  */
 export const MEMORIES = Object.freeze({
   ships: {
-    held: { at: [16, 34], color: 'ring', scenes: [['ring-lost', 'in the ice', 'held']] },
-    turned: { at: [33, 21], color: 'storm', scenes: [['storm-lost', 'in the storm', 'turned']] },
-    small: { at: [43, 41], color: 'sheltered', scenes: [['storm-lost', 'in the storm'], ['nursery-star', 'today, a star', 'small']] },
-    leave: { at: [64, 40], color: 'moon', becomes: 'stayed', scenes: [['moon-garden', 'on the Dark Moon', 'leave'], ['stay-ship', 'today, in the dust', 'stayed']] },
-    slept: { at: [80, 24], color: 'seeds', scenes: [['moon-garden', 'on the Dark Moon']] },
-    twins: { at: [27, 66], color: 'green', scenes: [['twins-memory', 'two stars', 'twins']] },
-    know: { at: [75, 67], color: 'know', scenes: [['slow-ship', 'at the black hole', 'know']] },
+    held: { at: [12, 39], tall: [25, 17], color: 'ring', scenes: [['ring-lost', 'in the ice', 'held']] },
+    turned: { at: [32, 23], tall: [74, 14], color: 'storm', scenes: [['storm-lost', 'in the storm', 'turned']] },
+    small: { at: [50, 38], tall: [58, 30], color: 'sheltered', scenes: [['storm-lost', 'in the storm'], ['nursery-star', 'today, a star', 'small']] },
+    leave: { at: [69, 23], tall: [28, 40], color: 'moon', becomes: 'stayed', scenes: [['moon-garden', 'on the Dark Moon', 'leave'], ['stay-ship', 'today, in the dust', 'stayed']] },
+    slept: { at: [88, 39], tall: [76, 47], color: 'seeds', scenes: [['moon-garden', 'on the Dark Moon']] },
+    twins: { at: [26, 60], tall: [24, 63], color: 'green', scenes: [['twins-memory', 'two stars', 'twins']] },
+    know: { at: [74, 60], tall: [76, 67], color: 'know', scenes: [['slow-ship', 'at the black hole', 'know']] },
   },
   links: [['turned', 'small'], ['leave', 'slept']],
-  all: { at: [51, 72], scenes: [['center-heart', 'together']] },
+  all: { at: [50, 65], tall: [50, 55], scenes: [['center-heart', 'together']] },
 });
 
 /** The part of the sky with no stars in it. Every lost ship faces it. */

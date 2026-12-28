@@ -113,7 +113,8 @@ export const ANSWERS = {
 export const CUES = {
   arrive: () => [air(180, 1300, 5.4, 0.3), ...row('chime', [69, 73, 76, 81, 85, 88], 0.4, 0.22, 0.4)],
   flee: () => [air(130, 800, 5.6, 0.45, 0.6), hit('thunder', 0.35, 0.6)],
-  falter: () => row('bell', [69, 64, 57], 0.55, 0.3),
+  // Between the Two Together a strand of light is drawn out, and tears.
+  falter: ({ id }) => [...row('bell', [69, 64, 57], 0.55, 0.3), ...(id === 'twins-memory' ? [air(500, 2600, 1.4, 0.07, 4), hit('crack', 0.24, 1.9, 1.4), ...row('chime', [93, 88, 81], 0.07, 0.24, 1.42)] : [])],
   offer: () => [air(260, 1000, 3.4, 0.1, 1), ...row('harp', [57, 61, 64, 69, 73, 76], 0.42, 0.42)],
   starOut: () => [hit('thud', 1, 0.42), air(500, 45, 3.4, 0.36), note('bass', 33, 0, 0.7)],
   close: () => [hit('creak', 0.6, 0.62), air(420, 120, 2.4, 0.14)],
@@ -121,7 +122,7 @@ export const CUES = {
   lampOut: ({ i = 5 }) => [note('bell', [73, 71, 69, 66, 64, 57][i] ?? 57, 0, 0.36), air(900, 200, 0.7, 0.04, 1)],
   bolt: ({ hit: struck }) => [hit('thunder', struck ? 1 : 0.75, struck ? 1 : 1.15), hit('thud', struck ? 1 : 0.6, 0.6)],
   shield: () => [hit('bowl', 0.8, 0.75), hit('thud', 0.8, 0.5), air(90, 460, 2, 0.4), ...row('harp', [45, 52, 57, 64, 69], 0.1, 0.5)],
-  rise: () => [air(200, 1600, 3.5, 0.24), ...row('harp', [57, 61, 64, 69, 73, 76, 81], 0.2, 0.45), ...row('chime', [81, 85, 88, 93], 0.4, 0.26, 1)],
+  rise: ({ id }) => [...(id === 'twins-memory' ? row('chime', [76, 81, 88, 81], 0.12, 0.3) : []), air(200, 1600, 3.5, 0.24), ...row('harp', [57, 61, 64, 69, 73, 76, 81], 0.2, 0.45), ...row('chime', [81, 85, 88, 93], 0.4, 0.26, 1)],
   // The garden, and the two seeds
   past: () => [air(1500, 200, 1.8, 0.16, 1.4)],
   dawn: () => [air(90, 700, 8, 0.2), ...row('bell', [52, 59, 64, 67, 71], 1.3, 0.24)],
@@ -156,7 +157,7 @@ export const CUES = {
   today: () => [hit('creak', 0.4, 0.4)],
   pair: () => row('bell', [61, 64], 0.9, 0.36), // what the two seeds answered with
   knows: () => [...row('bell', [61, 64], 0.9, 0.3, 0.2), hit('creak', 0.36, 0.5), ...row('harp', [45, 52, 57, 61, 64], 0.3, 0.34, 0.6)],
-  humTogether: () => [],
+  humTogether: () => [hit('creak', 0.16, 0.55, 0.8), air(240, 620, 3.2, 0.06, 1, 0.6)], // the old ship bows its flowers to mine
   peace: () => [hit('bowl', 0.4, 0.5), ...row('bell', [69, 64, 57, 52, 45], 0.55, 0.28), air(400, 60, 3.6, 0.1)],
   heart: () => [hit('bowl', 0.5, 0.5), air(60, 300, 5, 0.2)],
   comes: ({ i = 0 }, { tones }) => [hit('bowl', 0.2, 1), ...row('chime', tuned([69, 76, 81, 85], tones), 0.12, 0.28), note('harp', [57, 59, 61, 64, 66, 67, 69, 73][i % 8], 0, 0.42)],
