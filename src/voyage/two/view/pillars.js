@@ -60,7 +60,7 @@ const WALK = `${BLOCK}
     float off = smoothstep(1250.0, 2300.0, length(eye - uCenter));
     vec3 shade = mix(vec3(0.010, 0.085, 0.110), vec3(0.040, 0.026, 0.075), off);
     for (int i = 0; i < 112; i++) {
-      if (i >= uSteps || t > until || left < 0.012) break;
+      if (i >= uSteps || t > until || left < 0.025) break;
       vec3 p = eye + way * t, cell = cellOf(p);
       float deep = (textureLod(uShape, cell, 0.0).r * 2.0 - 1.0) * DEEP;
       vec4 lit = textureLod(uLight, cell, 0.0);
@@ -85,15 +85,18 @@ const WALK = `${BLOCK}
       if (t < 300.0) deep -= (1.0 - textureLod(uNoise, TURN_A * p * 0.093, clamp(t * 0.011 - 0.6, 0.0, 3.0)).g) * 8.0 * smoothstep(300.0, 90.0, t) - 2.0;
       float thread = textureLod(uNoise, vec3(p.x, p.y * 0.16, p.z) * 0.021 + 0.4, clamp(t * 0.003 - 0.5, 0.0, 4.0)).b; // fine streaks, worn by the light
       thread = smoothstep(0.28, 0.72, thread);
-      float stride = (4.6 + t * 0.0085) * wobble * (deep < -14.0 ? 2.0 : 1.0);
+      float stride = (5.0 + t * 0.011) * wobble * (deep < -14.0 ? 2.0 : 1.0);
       float thick = smoothstep(-2.0, 9.0, deep) * 0.12 * (0.1 + 0.9 * smoothstep(20.0, 120.0, t));
       if (thick > 0.0004) {
         float k = 1.0 - exp(-(thick + mist) * stride);
         // How much lies between this spot and the star: near by from its own folds, farther off from the block.
-        vec3 q = p + toStar * 22.0;
-        float wall_ = (textureLod(uShape, cellOf(q), 0.0).r * 2.0 - 1.0) * DEEP + (textureLod(uNoise, foldAt(q), 0.0).r - 0.44) * 74.0 - mid.b * 14.0 + 5.0;
-        float ridge = (textureLod(uShape, cellOf(p + toStar * 70.0), 0.0).r * 2.0 - 1.0) * DEEP;
-        float open = exp(-max(0.0, wall_ + 9.0) * 0.12 - max(0.0, ridge + 40.0) * 0.024) * textureLod(uLight, cellOf(p + toStar * 40.0), 0.0).r;
+        float open = 0.0;
+        if (deep < 36.0) {
+          vec3 q = p + toStar * 22.0;
+          float wall_ = (textureLod(uShape, cellOf(q), 0.0).r * 2.0 - 1.0) * DEEP + (textureLod(uNoise, foldAt(q), 0.0).r - 0.44) * 74.0 - mid.b * 14.0 + 5.0;
+          float ridge = (textureLod(uShape, cellOf(p + toStar * 70.0), 0.0).r * 2.0 - 1.0) * DEEP;
+          open = exp(-max(0.0, wall_ + 9.0) * 0.12 - max(0.0, ridge + 40.0) * 0.024) * textureLod(uLight, cellOf(p + toStar * 40.0), 0.0).r;
+        }
         float skin = exp(-max(0.0, deep) * 0.12);
         float light = open * strong, hot = smoothstep(0.10, 0.55, light);
         // Night blue in the shade, rose and ocher where light falls, and white gold where it eats the dust away.

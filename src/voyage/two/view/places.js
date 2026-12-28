@@ -188,7 +188,7 @@ export function createPlaces() {
       if (shown('shore')) port.set(1, camera); else port.group.visible = false;
       shore.update({
         state, ship: ship.position, light: stage.on ? 0 : 0.5 + state.light / 200,
-        shown: shown('shore') ? 1 - smooth(2300, 3600, Math.hypot(eye.x, eye.y, eye.z + 900)) : 0,
+        shown: shown('shore') ? 1 - smooth(1900, 2500, Math.hypot(eye.x, eye.y, eye.z + 900)) : 0,
       });
       const toStar = Math.hypot(eye.x - STAR.x, eye.y - STAR.y, eye.z - STAR.z);
       pillars.group.visible = shown('nursery') && toStar < 4800;

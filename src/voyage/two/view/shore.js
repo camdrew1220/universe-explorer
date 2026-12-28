@@ -205,7 +205,8 @@ export function createShore() {
     mesh.frustumCulled = false;
     return mesh;
   };
-  const dead = [make(list, 17), make(pieces, 3)];
+  const large = ({ size }) => size.x > 62;
+  const dead = [make(list.filter(large), 16), make(list.filter((one) => !large(one)), 8), make(pieces, 2)];
   const sea = createSea();
   group.add(...dead, sea);
   return {

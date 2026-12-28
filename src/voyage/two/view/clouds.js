@@ -43,7 +43,7 @@ export function createBlock({ cells: [x, y, z], uniforms, head, code }) {
  *   one ray, and how far away the cloud is that one sees. `uneven` is from 0 to 1, for steps that never line up.
  * @param share of the picture's width it is drawn with, by quality
  */
-export function createClouds({ uniforms, head, share = { low: 0.42, medium: 0.5, high: 0.5 }, order = -2 }) {
+export function createClouds({ uniforms, head, share = { low: 0.42, medium: 0.45, high: 0.45 }, order = -2 }) {
   const own = { uNoise: SHARED.uNoise, uTime: SHARED.uTime, uBack: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, ...uniforms };
   const march = full({
     uniforms: own,
