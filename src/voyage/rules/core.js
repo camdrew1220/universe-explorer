@@ -197,8 +197,9 @@ export function createCore(chapter, { seed = 1842 } = {}) {
       const far = length(away);
       if (far > T.things[entry.kind].range) continue;
       const inLine = far < 12 ? 1 : dot(away, ahead) / far;
-      if (inLine < T.give.lineUp - 0.5 * (state.give.target === entry.id ? 1 : 0) && far > 30) continue;
-      const score = far * (1.6 - inLine) + (thing(entry.id).awake ? 1e4 : 0); // sleepers first
+      const song = entry.kind === 'ring'; // of its places (two/song.js) the one I point at counts, near or far
+      if (inLine < (song ? T.song.aims : T.give.lineUp - 0.5 * (state.give.target === entry.id ? 1 : 0)) && (song || far > 30)) continue;
+      const score = song ? 1 - inLine : far * (1.6 - inLine) + (thing(entry.id).awake ? 1e4 : 0); // sleepers first
       if (!best || score < best.score) best = { id: entry.id, score };
     }
     return best?.id ?? null;
@@ -237,6 +238,7 @@ export function createCore(chapter, { seed = 1842 } = {}) {
       const { needs } = T.things[entry.kind];
       if (entry.kind === 'star') amount = Math.min(amount, Math.max(0, state.light - T.star.spare));
       learned('give');
+      if (now.awake && entry.kind === 'ring') return; // a note of the song costs nothing (two/song.js)
       if (now.awake) { // a lost ship, once more
         now.again = (now.again ?? 0) + amount;
         spend(amount);

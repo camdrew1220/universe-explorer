@@ -202,7 +202,7 @@ export const trackAt = (track, seconds) => between(track.map(([at, value]) => ({
 /** The value of a list like `[[second, name], ...]` that holds now. */
 export const latest = (list, seconds) => list.findLast(([at]) => at <= seconds)?.[1] ?? list[0][1];
 /** Whose names show now: `[{ id, of, share, voice }]`, `share` from 0 to 1, and `voice` how clearly its words show with it, or null. */
-export const namesAt = (script, seconds) => (script.names ?? []).map(({ id, of, from, until, says = null }) => ({ id, of, share: smooth(from, from + 0.7, seconds) * (1 - smooth(until - 0.7, until, seconds)), voice: says && smooth(says, says + 0.7, seconds) })).filter(({ share }) => share > 0);
+export const namesAt = (script, seconds) => (script.names ?? []).map(({ id, of, from, until, says = null, words = id }) => ({ id, of, words, share: smooth(from, from + 0.7, seconds) * (1 - smooth(until - 0.7, until, seconds)), voice: says && smooth(says, says + 0.7, seconds) })).filter(({ share }) => share > 0);
 /** Seconds into the moment with the two seeds, or -1. */
 export const vigilAt = (echo) => (echo && ECHOES[echo.id]?.present ? Math.max(0, echo.seconds) : -1);
 

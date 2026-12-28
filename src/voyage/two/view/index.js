@@ -8,6 +8,7 @@ import { TUNING as T } from '../../tuning.js';
 import { lightOf } from '../../view/materials.js';
 import { createThings } from '../../view/things.js';
 import { at, CENTER, FACES, PORT, SLOW, THINGS, twinAt } from '../map.js';
+import { isSung } from '../song.js';
 import { curtainAt } from '../tales.js';
 import { createCast } from './cast.js';
 import { createHeavens } from './heavens.js';
@@ -109,7 +110,7 @@ export function createChapterView() {
       places.update({ state, dt, camera, stage, mask: stage.hides, events, reducedMotion });
       things.update({ state, dt, ready, events });
       things.group.visible = !stage.on || stage.id === 'nursery-star' || stage.id === 'slow-after';
-      const wanted = stage.on && stage.ring !== undefined && stage.id === 'center-heart' ? stage.ring : state.done.center ? (state.phase === 'fly' ? 0.8 : 0) : state.done.stay ? 0.7 : 0;
+      const wanted = stage.on && stage.ring !== undefined && stage.id === 'center-heart' ? stage.ring : state.done.center ? (state.phase === 'fly' ? 0.8 : 0) : !state.done.stay ? 0 : isSung(state) ? 0.7 : 0.14 + 0.86 * (state.song.lights.mine ?? 0);
       ring += (wanted - ring) * Math.min(1, dt * 3);
       places.ring.set(ring);
       const gone = stage.crown ?? (state.done.slow ? 1 : 0);

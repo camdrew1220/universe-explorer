@@ -108,7 +108,7 @@ export function createAutoplay(game, { course = FIRST_CHAPTER, order = course.pl
     if (direct && far - near < stopping) input.brake = speed > 4;
     else input.thrust = facingIt || speed < 12;
     if (direct && far < near) { input.thrust = false; input.brake = true; }
-    if (state.give.target === step.id && far < (T.things[step.kind]?.range ?? 0) * 0.95 && !state.things[step.id].awake) input.give = course.gives?.(state, step) ?? true;
+    if (state.give.target === step.id && far < (T.things[step.kind]?.range ?? 0) * 0.95 && (!state.things[step.id].awake || step.kind === 'ring')) input.give = course.gives?.(state, step) ?? true;
     if (facingIt && far > 420 && ship.burstRest <= 0 && state.light > 45 && skill > 0.5) input.burst = true;
     if (state.things[step.id]?.hidden && far < 420 && state.time - pulsed > 3) { input.pulse = true; pulsed = state.time; }
     return input;

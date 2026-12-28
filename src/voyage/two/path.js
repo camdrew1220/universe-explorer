@@ -5,6 +5,7 @@ import { TUNING as T } from '../tuning.js';
 import { clamp, facing, smooth } from '../rules/math.js';
 import { CENTER, CENTERS, danceAt, GATES, OPEN, REACH, THINGS } from './map.js';
 import { nextOf, rideAim } from './beams.js';
+import { isMyTurn, isSung, nextNote, STAND } from './song.js';
 import { holdsMe, isPrepared, nearestOf, ROOTS, runAt, SEEDS, wayIn, wayOut } from './play.js';
 
 const BY_ID = new Map(THINGS.map((thing) => [thing.id, thing]));
@@ -38,8 +39,8 @@ export function nextStep(state, place) {
   const awake = (id) => state.things[id].awake;
   const first = (...ids) => ids.find((id) => !awake(id));
   const near = (id, far) => distance(state.ship.position, BY_ID.get(id).position) < far;
-  if (place === 'shore') return awake('shore-shelter') ? null : { ...BY_ID.get(nextOf(state, 'shore') ?? 'shore-shelter'), by: rideAim(state) };
-  if (place === 'center') return state.done.center ? AWAY : { ...BY_ID.get(isPrepared(state, 'center-heart') ? 'center-heart' : nextOf(state, 'center') ?? 'center-heart'), by: rideAim(state) };
+  if (place === 'shore') return awake('shore-shelter') ? null : { ...BY_ID.get(nextOf(state) ?? 'shore-shelter'), by: rideAim(state) };
+  if (place === 'center') return state.done.center ? AWAY : isSung(state) ? BY_ID.get('center-heart') : isMyTurn(state) ? BY_ID.get(nextNote(state)) : { id: 'song', kind: 'song', position: distance(state.ship.position, CENTER.center) < T.song.stands + 20 ? STAND : CENTER.center };
   if (state.done[place]) return null;
   if (place === 'twins') {
     if (awake('twins-memory')) return { ...BY_ID.get('twins-memory'), position: state.dance.position };
@@ -61,6 +62,8 @@ export function goalOf(state) {
   if (holdsMe(state)) return wayOut(state);
   if (!state.things['shore-shelter'].awake && !OPEN.some((place) => done[place] || state.place === place)) return nextStep(state, 'shore');
   const open = OPEN.filter((place) => !done[place]);
+  // Which place of the song comes next nobody may be told: only where to look for them.
+  if (!open.length && done.stay && !isSung(state)) return { id: 'song', kind: 'song', position: CENTER.center };
   if (!open.length) return nextStep(state, done.stay ? 'center' : 'stay');
   const here = open.find((place) => distance(ship.position, CENTERS[place]) < REACH[place]);
   if (here) return nextStep(state, here);

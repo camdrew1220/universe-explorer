@@ -233,7 +233,7 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
       let [state, ready, finished] = [playing, isReady, isFinished];
       if (recalled) {
         if (!past) pastAt ??= createPast();
-        state = past?.state ?? pastAt(recalled.id, recalled.seconds);
+        state = past?.state ?? pastAt(recalled.id, recalled.seconds, undefined, recalled.glow);
         ready = () => false;
         finished = true;
       }
@@ -371,16 +371,16 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
       const list = [];
       let shown = (two?.group.visible ? two : memories).names;
       if (recalledName) {
-        const { id, share, voice, x, y, z, of, under } = recalledName;
+        const { id, share, voice, words, x, y, z, of, under } = recalledName;
         const { position } = THINGS.find((thing) => thing.id === of);
-        shown = [{ id, share, voice, under, at: new THREE.Vector3(position.x + x, position.y + y, position.z + z) }];
+        shown = [{ id, share, voice, words, under, at: new THREE.Vector3(position.x + x, position.y + y, position.z + z) }];
       }
-      for (const { id, share, voice, at, under } of shown) {
+      for (const { id, share, voice, words, at, under } of shown) {
         const spot = this.project(at);
         if (!spot) continue;
         const far = at.distanceTo(camera.position);
         const below = (under / far) * (size.height / 2 / Math.tan((camera.fov * Math.PI) / 360));
-        list.push({ id, share, voice, x: spot.x, y: Math.min(spot.y + below, size.height * 0.84) });
+        list.push({ id, share, voice, words, x: spot.x, y: Math.min(spot.y + below, size.height * 0.84) });
       }
       return list;
     },

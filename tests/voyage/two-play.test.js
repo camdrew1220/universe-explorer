@@ -10,7 +10,8 @@ import { COURSE } from '../../src/voyage/two/course.js';
 import { createGame } from '../../src/voyage/two/game.js';
 import { at, GATES, gateWay, HOMES, PILLARS, PLACES, SLOW, THINGS } from '../../src/voyage/two/map.js';
 import { nearestOn, pitchOf, turnTo, yawOf } from '../../src/voyage/rules/math.js';
-import { BEAMS, calmedOf, CHAINS, insideOf, pointOf } from '../../src/voyage/two/beams.js';
+import { BEAMS, calmedOf, CHAIN, insideOf, pointOf, swungOf } from '../../src/voyage/two/beams.js';
+import { NOTES, ORDER, PHRASES } from '../../src/voyage/two/song.js';
 import { caughtOf, leap, RINGS, ROOTS, SEEDS } from '../../src/voyage/two/play.js';
 
 const still = { steerX: 0, steerY: 0 };
@@ -38,40 +39,75 @@ function beside() {
   const game = createGame();
   game.state.phase = 'fly';
   Object.assign(game.state.things['shore-1'], { awake: true, given: T.things.dead.needs, since: T.ride.opens + 1.5 });
-  return { game, beam: BEAMS.shore[0] };
+  return { game, beam: BEAMS[0] };
 }
 
 test('a beam carries whoever turns with it, without any key, and rests on its goal so that they arrive', () => {
   const { game, beam } = beside();
   const { state } = game;
   const { ship } = state;
-  place(game, pointOf(beam, 90, state.things['shore-1'].since));
+  place(game, pointOf(beam, 90, swungOf(state, beam)));
   ship.yaw = yawOf(insideOf(state, beam, ship.position).way);
   let fastest = 0;
   // Only steering: always at the middle of the beam a little farther on.
   run(game, 18, () => {
     if (distance(ship.position, at('shore-2')) < 110) return { ...still };
     const { along } = insideOf(state, beam, ship.position);
-    const to = sub(pointOf(beam, along + 80, state.things['shore-1'].since, calmedOf(state, beam)), ship.position);
+    const to = sub(pointOf(beam, along + 80, swungOf(state, beam), calmedOf(state, beam)), ship.position);
     return { steerX: -turnTo(ship.yaw, yawOf(to)) * 2.4, steerY: (pitchOf(to) - ship.pitch) * 2.4 };
   }, () => { fastest = Math.max(fastest, length(ship.velocity)); });
   assert.ok(fastest > 45, `${fastest}`);
   assert.ok(distance(ship.position, at('shore-2')) < 250, 'it brought me to the next star');
 });
 
-test('outside a beam no key gets me on: I drift back to the last light, and lose nothing', () => {
+/** Rides the first beam for some seconds, and then lets go of it with a turn to the side. */
+function fallOut(seconds) {
   const { game, beam } = beside();
   const { state } = game;
-  place(game, addScaled(pointOf(beam, 380, 5), beam.side, 300));
-  Object.assign(state.things['shore-1'], { since: 5 });
-  let caught = false;
-  const before = distance(state.ship.position, at('shore-1'));
-  run(game, 9, ({ ride, ship }) => { caught ||= ride.inside > 0.3; return { steerX: -turnTo(ship.yaw, yawOf(sub(at('shore-2'), ship.position))) * 2, steerY: 0, thrust: true, burst: true }; });
-  assert.ok(caught || distance(state.ship.position, at('shore-1')) < before - 60);
-  // However long I stay out there, the light never goes out.
-  run(game, 90, still);
+  place(game, pointOf(beam, 90, swungOf(state, beam)));
+  state.ship.yaw = yawOf(insideOf(state, beam, state.ship.position).way);
+  const bot = createAutoplay(game, { course: COURSE });
+  run(game, 5, () => bot());
+  assert.ok(state.ride.inside > 0.5);
+  const before = length(state.ship.velocity);
+  let least = Infinity; // of the speed in the first two seconds outside
+  let out = 0;
+  run(game, seconds, () => ({ steerX: out < 0.8 ? -1 : 0, steerY: 0, thrust: true }), () => { if (state.ride.touches < 0.05) { out += 1 / 30; if (out < 2) least = Math.min(least, length(state.ship.velocity)); } });
+  assert.ok(state.ride.touches < 0.05, 'it is outside');
+  return { game, beam, before, least };
+}
+const backInto = ({ ship, ride }) => ({ steerX: -turnTo(ship.yaw, yawOf(ride.back)) * 2.4, steerY: (pitchOf(ride.back) - ship.pitch) * 2.4, thrust: true });
+
+test('whoever falls out of a beam glides on, is not pulled anywhere, and is soon back in', () => {
+  for (const seconds of [2.5, 4, 7]) {
+    const { game, before, least } = fallOut(seconds);
+    const { state } = game;
+    assert.ok(least > before * 0.4, `still fast: ${least} of ${before}`);
+    let took = 0;
+    run(game, 14, (now) => (now.ride.touches > 0.6 ? still : backInto(now)), () => { if (!took && state.ride.touches > 0.6) took = state.time; });
+    assert.ok(took, `out for ${seconds} s, and back in`);
+    assert.ok(state.ride.lost < 8);
+  }
+  // Without a key nothing moves me for some seconds.
+  const { game } = fallOut(3);
+  const { state } = game;
+  state.ship.velocity = vec();
+  const from = { ...state.ship.position };
+  run(game, 4, still);
+  assert.ok(distance(state.ship.position, from) < 5, 'no pull');
+});
+
+test('only somebody who stays lost in the dark is carried back, gently, and loses nothing', () => {
+  const { game, beam } = beside();
+  const { state } = game;
+  place(game, addScaled(pointOf(beam, 380, 5), beam.side, 420));
+  state.ship.yaw = yawOf(beam.side);
+  let fastest = 0;
+  let before = { ...state.ship.position };
+  run(game, 90, still, () => { fastest = Math.max(fastest, distance(before, state.ship.position) * 30); before = { ...state.ship.position }; });
+  assert.ok(fastest < 40, `${fastest}`);
   assert.equal(state.phase, 'fly');
-  assert.ok(distance(state.ship.position, at('shore-1')) < T.ride.haven[1] + 60);
+  assert.ok(distance(state.ship.position, at('shore-1')) < 420);
   assert.ok(state.light >= 1);
 });
 
@@ -151,7 +187,7 @@ test('the dust leads by a heartbeat, and thins with every root', () => {
 
 test('a save from the moment before the helper lights up still has its beam', () => {
   const { game } = beside();
-  for (const id of CHAINS.shore) game.state.things[id].awake = true;
+  for (const id of CHAIN) game.state.things[id].awake = true;
   game.state.arrived = true;
   const { state } = createGame({ save: JSON.parse(JSON.stringify(game.save())) });
   assert.ok(state.things['shore-5'].awake);
@@ -171,8 +207,53 @@ test('a save from before all this goes on where it was', () => {
   assert.ok(RINGS.every((id) => !state.things[id].awake));
 });
 
+test('the song is played back note by note: a slip plays the phrase again, and what is finished stays', () => {
+  const game = createGame({ start: 'center' });
+  const { state } = game;
+  const wait = (part) => { for (let t = 0; t < 40 && state.song.part !== part; t += 1 / 30) game.step(1 / 30, still); assert.equal(state.song.part, part); };
+  const press = (id) => { // in front of a place, pointing at it
+    place(game, addScaled(at(id), vec(0, 0, 1), 90));
+    Object.assign(state.ship, { yaw: 0, pitch: 0 });
+    game.step(1 / 30, still);
+    assert.equal(state.give.target, id);
+    game.step(1 / 30, { ...still, give: true });
+    game.step(1 / 30, still);
+  };
+  for (const [k, many] of PHRASES.entries()) {
+    game.events.length = 0;
+    wait('mine');
+    assert.deepEqual(game.events.filter(({ type }) => type === 'sings').map(({ id }) => id), ORDER.slice(0, many), 'it is heard first');
+    press(ORDER[0]);
+    press(ORDER[2]); // wrong
+    assert.equal(state.song.part, 'slips');
+    assert.equal(ORDER.filter((id) => state.things[id].awake).length, [0, ...PHRASES][k], 'nothing finished is lost');
+    wait('mine');
+    for (const id of ORDER.slice(0, many)) press(id);
+    assert.equal(ORDER.filter((id) => state.things[id].awake).length, many);
+  }
+  run(game, 8, still); // they go to their places first
+  assert.ok(game.isReady('center-heart'));
+  assert.equal(NOTES.length, 8, 'the ninth is missing');
+});
+
+test('nobody has to hurry with the song: it plays again by itself, and forgets nothing meanwhile', () => {
+  const game = createGame({ start: 'center' });
+  const { state } = game;
+  for (let t = 0; t < 40 && state.song.part !== 'mine'; t += 1 / 30) game.step(1 / 30, still);
+  state.song.right = 2;
+  run(game, 60, still);
+  assert.equal(state.song.right, 2);
+  assert.ok(game.events.filter(({ type }) => type === 'sings').length >= 9);
+  // Left in the middle of a phrase, a save begins that phrase again.
+  state.things[ORDER[3]].awake = true;
+  for (const id of ORDER.slice(0, 3)) state.things[id].awake = true;
+  state.arrived = true;
+  const again = createGame({ save: JSON.parse(JSON.stringify(game.save())) });
+  assert.deepEqual(ORDER.map((id) => again.state.things[id].awake), [true, true, true, false, false, false, false, false]);
+});
+
 test('what to do in a place is said in few words, at once', () => {
-  for (const id of ['dead', 'ride', 'calm', 'cross', 'seeds', 'catch', 'bring', 'gates', 'climb', 'heartbeat', 'roots', 'circle', 'carry']) {
+  for (const id of ['dead', 'ride', 'calm', 'cross', 'seeds', 'catch', 'bring', 'gates', 'climb', 'heartbeat', 'roots', 'listen', 'repeat', 'slip']) {
     assert.ok(PRESSING.includes(id), id);
     assert.ok(LESSONS[id][1].length < 90, id);
   }

@@ -14,8 +14,9 @@ import { at, CENTER, CENTERS, CROWN, FACES, FIRST, GATES, GROWS, MOTES, OPEN, PI
 import { freshSail, freshSwing, pull, sail, starsOf } from './sail.js';
 import { beforeOf, isTold, pouredAt, TALES } from './tales.js';
 import { goalOf, leadOn, lightsAt, nextStep } from './path.js';
-import { anchorOf, carried, CHAINS, drift, feelBeams, isNext, partnerOf, rideOf } from './beams.js';
+import { anchorOf, carried, CHAIN, drift, feelBeams, isNext, isRiding, partnerOf } from './beams.js';
 import { catchUp, caughtOf, crossRings, drinks, feelMurk, follow, freshPlay, holdsMe, isPrepared, keepTime, leap, nearestOf, PLAYED, ROOTS, SEEDS, tallyOf } from './play.js';
+import { answer, isMyTurn, isSinging, ORDER, PHRASES, singOn } from './song.js';
 
 const MINE = [...KEEP, 'gone', 'sawGone', 'turned', 'arrived', ...PLAYED];
 /** The ship of whoever has not played Chapter 1. */
@@ -47,16 +48,17 @@ export function createGame({ save = null, start = null, before = null, seed = 27
     finished: ({ done }) => Boolean(done.stay), // nothing sleeps after that
     size: ({ done }) => (done.stay ? T.grownSize.whole : T.grownSize.open[OPEN.filter((place) => done[place]).length]),
     goal: () => goalOf(state),
-    isBusy() { // the beam itself shows the way, or in the dust the heartbeat
-      if (rideOf(state) && (state.ride.inside > 0.2 || state.calm > 0.3)) return true;
+    isBusy() { // the beam itself shows the way, or in the dust the heartbeat, or my own memory of a song
+      if (isRiding(state) && (state.ride.inside > 0.2 || state.ride.heads > 0.5)) return true;
+      if (isMyTurn(state)) return true;
       const root = state.murk > 0.1 ? nearestOf(state, ROOTS) : null;
       return Boolean(root) && distance(byId.get(root).position, ship.position) > 170;
     },
     isReady(_, entry, now) {
       if (entry.kind === 'dead') return !g.isHeld() && isNext(state, entry);
-      if (entry.kind === 'gather' && !state.done.stay) return false;
+      if (entry.kind === 'gather' && (!state.done.stay || thing(ORDER.at(-1)).since < T.song.gathers)) return false; // first they go to their places in the arc
       if (['elder', 'root'].includes(entry.kind) && !openDone(state)) return false;
-      if (entry.kind === 'ring' && !(state.done.stay && isNext(state, entry))) return false;
+      if (entry.kind === 'ring') return !g.isHeld() && isMyTurn(state);
       if (!now.awake && !isPrepared(state, entry.id)) return false;
       if (entry.kind === 'soul' && now.awake) return !g.isHeld() && !state.rest.at; // it can be remembered again
       return undefined;
@@ -68,13 +70,13 @@ export function createGame({ save = null, start = null, before = null, seed = 27
       if (entry.kind === 'seedling') { leap(state, entry.id); emit('leaps', { i: state.flock.length - 1 }); }
       if (entry.kind === 'root') emit('stirs', { i: ROOTS.filter((id) => thing(id).awake).length - 1 });
       if (entry.id === 'shore-shelter' && !before && !save) lesson('burst');
-      if (partnerOf(entry.id) && !thing(partnerOf(entry.id)).awake) state.passes = { id: partnerOf(entry.id), seconds: entry.kind === 'dead' ? T.ride.opens + 1.2 : 0.35 };
+      if (partnerOf(entry.id) && !thing(partnerOf(entry.id)).awake) state.passes = { id: partnerOf(entry.id), seconds: T.ride.opens + 1.2 };
     },
     again: (_, entry) => remember(entry.id),
     waitsFor: () => null,
     passOn() {},
-    takes: (_, entry) => (entry.kind === 'root' ? drinks(state, entry) : Infinity),
-    goesBackTo: () => { const from = rideOf(state) === 'shore' && thing(CHAINS.shore[0]).awake ? anchorOf(state) : null; return from && { position: addScaled(from, vec(0, 0.35, 1), 75), yaw: 0 }; },
+    takes: (_, entry) => (entry.kind === 'root' ? drinks(state, entry) : entry.kind === 'ring' ? 0 : Infinity),
+    goesBackTo: () => { const from = thing(CHAIN[0]).awake ? anchorOf(state) : null; return from && { position: addScaled(from, vec(0, 0.35, 1), 75), yaw: 0 }; },
     drain: (_, base) => base,
     isFarOut: (position) => distance(position, vec(0, 0, -4700)) > T.light.farOut,
   }, { seed });
@@ -190,7 +192,8 @@ export function createGame({ save = null, start = null, before = null, seed = 27
     slow.turned += state.echo ? 0 : dt * T.slow.wheel * slow.fast;
     if (state.done.slow && !state.sawGone && far > T.slow.outside && state.phase === 'fly' && !g.isHeld() && !state.rest.at) remember('slow-after');
 
-    feelBeams(state, dt, g.size(), emit);
+    feelBeams(state, dt, emit);
+    singOn(state, dt, emit);
     feelMurk(state, dt, emit);
 
     // Until their time has come, a wind out of the last two places turns the ship away.
@@ -267,7 +270,7 @@ export function createGame({ save = null, start = null, before = null, seed = 27
     const resting = g.rest(dt, input);
     const held = g.isHeld();
     const carry = carried(state, sail(state, dt, stars, { held }));
-    if (!held) keepTime(state, dt, input.give, emit);
+    if (!held) { keepTime(state, dt, input.give, emit); answer(state, input.give, emit); }
     fly(state, held ? { ...input, thrust: false, brake: true, ...watch() } : input, dt, { resting, wind: state.weather.wind, carry: held ? null : carry, haste: g.size() ** T.grownSize.faster });
     if (!held && !resting) drift(state, dt);
     if (ship.thrust > 0.5) learned('fly');
@@ -276,9 +279,10 @@ export function createGame({ save = null, start = null, before = null, seed = 27
     if (input.burst && !held && g.startBurst()) learned('burst');
     if (input.pulse && !held && g.startPulse()) learned('pulse');
     if (!held && !resting) state.light = Math.min(capacity(), state.light + (T.sail.fills * state.sail.power * (1 - state.ride.inside) + T.ride.fills * state.ride.inside) * dt);
-    if (rideOf(state) && anchorOf(state)) state.light = Math.max(state.light, capacity() * T.ride.ember); // nobody goes out between two beams
+    if (isRiding(state)) state.light = Math.max(state.light, capacity() * T.ride.ember); // nobody goes out between two beams
+    if (isSinging(state)) state.light = Math.max(state.light, capacity() * T.song.keeps);
     teach(dt);
-    g.giveLight(dt, state.heart.pours > 0 ? { ...input, give: true } : input); // a short press beside a root is enough
+    g.giveLight(dt, state.heart.pours > 0 || state.song.pours > 0 ? { ...input, give: true } : input); // beside a root or a place of the song a short press is enough
     g.gatherMotes(dt);
     if (!state.echo) { bump(); if (state.place === 'slow') crossRings(state, dt, g.size(), emit); }
     follow(state, dt, g.size(), emit);
@@ -300,7 +304,7 @@ export function createGame({ save = null, start = null, before = null, seed = 27
 
   function teach(dt) {
     const { lessons } = state.seen;
-    const onBeams = rideOf(state) && anchorOf(state) && (thing(CHAINS.shore[0]).awake || state.inPlace !== 'shore');
+    const onBeams = isRiding(state) && thing(CHAIN[0]).awake;
     if (state.inPlace === 'shore' && !onBeams && !state.echo && state.sail.light > 0.4 && state.time > T.arriving.words && lessons.steer !== 'shown' && lessons.fly !== 'shown' && lessons.into !== 'shown' && state.sail.turn > 0) { if (!lessons.sail) state.sail.good = 0; lesson('sail'); }
     if (lessons.sail === 'shown' && state.sail.good > T.sail.learned) learned('sail'); // never before the words were there
     if (state.inPlace === 'shore' && !onBeams && state.sail.wrong > T.sail.wrong && lessons.sail && !lessons.into) { takeBack('sail'); lesson('into'); }
@@ -308,7 +312,7 @@ export function createGame({ save = null, start = null, before = null, seed = 27
     twinWords(dt);
     slowWords(dt);
     playWords(dt);
-    if (state.inPlace === 'center' && state.done.stay && !thing('center-heart').awake) { if (isPrepared(state, 'center-heart')) { learned('circle'); learned('carry'); lesson('place'); } }
+    if (state.inPlace === 'center' && state.done.stay && !thing('center-heart').awake) { if (isPrepared(state, 'center-heart')) { learned('listen'); learned('repeat'); lesson('place'); } }
     if (thing('center-heart').awake) learned('place');
     if (state.swing.charge > 0.75 && lessons.swing) learned('swing');
     if (state.give.target && state.light > 12) lesson('give');
@@ -336,29 +340,32 @@ export function createGame({ save = null, start = null, before = null, seed = 27
   let ridden = 0; // seconds in beams
   function rideWords(dt) {
     const { lessons } = state.seen;
-    const place = rideOf(state);
-    if (!place) { for (const id of ['dead', 'ride', 'calm', 'cross', 'circle', 'carry']) takeBack(id); return; }
+    if (!isRiding(state)) { for (const id of ['dead', 'ride', 'calm', 'cross']) takeBack(id); return; }
     const { ride } = state;
     if (ride.inside > 0.5) ridden += dt;
-    if (place === 'shore') {
-      const first = thing(CHAINS.shore[0]).awake;
-      if (!first && distance(ship.position, at(CHAINS.shore[0])) < 330) lesson('dead');
-      if (first) { for (const id of ['dead', 'sail', 'into']) learned(id); lesson('ride'); }
-      if (ridden > 9) learned('ride');
-      const crosses = thing('shore-5').awake && thing('shore-4').awake;
-      if (crosses) { learned('ride'); lesson('cross'); }
-    } else {
-      const any = thing(CHAINS.center[0]).awake;
-      if (!any) lesson('circle'); else { learned('circle'); lesson('carry'); }
-      if (CHAINS.center.filter((id) => thing(id).awake).length > 2) learned('carry');
-    }
+    const first = thing(CHAIN[0]).awake;
+    if (!first && distance(ship.position, at(CHAIN[0])) < 330) lesson('dead');
+    if (first) { for (const id of ['dead', 'sail', 'into']) learned(id); lesson('ride'); }
+    if (ridden > 9) learned('ride');
+    if (thing('shore-5').awake && thing('shore-4').awake) { learned('ride'); lesson('cross'); }
     if (state.calm > 0.7 && ride.fell && state.time - ride.fell < 4) lesson('calm');
+    if (ride.inside > 0.5 && lessons.calm === 'shown') learned('calm');
     if (state.calm < 0.05 && lessons.calm === 'shown') takeBack('calm');
+  }
+  /** The song at the center: first listen, then repeat it. */
+  function songWords() {
+    const { part, again } = state.song;
+    const far = part === 'waits' && distance(ship.position, CENTER.center) > T.song.near; // first come nearer
+    if (!isSinging(state)) { takeBack('listen'); takeBack('repeat'); takeBack('slip'); return; }
+    if (part === 'slips') { takeBack('repeat'); lesson('slip'); } else if (part === 'mine') takeBack('slip');
+    if (part === 'mine') { takeBack('listen'); lesson('repeat'); } else if (!again && !far && part !== 'slips' && part !== 'rings') { takeBack('repeat'); lesson('listen'); }
+    if (thing(ORDER[PHRASES[0]]).awake) { learned('repeat'); if (part === 'mine') learned('listen'); }
   }
   function playWords(dt) {
     const { lessons } = state.seen;
     const { inPlace, done } = state;
     rideWords(dt);
+    songWords();
     const here = inPlace === 'nursery' && !done.nursery && !state.rest.at;
     const runs = state.flock.some(({ run }) => run);
     const all = caughtOf(state) === SEEDS.length;
@@ -456,7 +463,7 @@ export function createGame({ save = null, start = null, before = null, seed = 27
     catchUp(state);
     if (state.arrived) {
       state.phase = 'fly';
-      if (state.safe) settle(state.safe); else ship.position = { ...(anchorOf(state) && thing(CHAINS.shore[0]).awake ? addScaled(anchorOf(state), vec(0, 0.35, 1), 75) : FIRST) };
+      if (state.safe) settle(state.safe); else ship.position = { ...(anchorOf(state) && thing(CHAIN[0]).awake ? addScaled(anchorOf(state), vec(0, 0.35, 1), 75) : FIRST) };
       state.light = Math.max(state.light, capacity() * 0.4);
     }
   }
@@ -469,6 +476,7 @@ export function createGame({ save = null, start = null, before = null, seed = 27
       const wake = (place) => { state.done[place] = true; for (const { id, place: where, kind } of THINGS) if (where === place && kind !== 'blossom') thing(id).awake = true; };
       if (start === 'stay' || start === 'center') { for (const place of OPEN) wake(place); state.gone = 1; state.sawGone = true; }
       if (start === 'center') { wake('stay'); for (const part of PARTS) state.grown[part] = T.growth.most; }
+      for (const now of Object.values(state.things)) if (now.awake) now.since = 1000;
       catchUp(state);
       const target = at(STARTS[start]);
       const from = start === 'center' ? vec(0, 0.02, 1) : normalize({ ...sub(at('shore-shelter'), target), y: 0 });

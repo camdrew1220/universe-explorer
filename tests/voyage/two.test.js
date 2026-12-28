@@ -303,7 +303,7 @@ test('every returning ship is first remembered as it was, under the name it had'
   }
   // The name of the old ship changes from the one to the other, and never back.
   const shown = [];
-  for (let t = -beforeOf(TALES['stay-ship']); t < TALES['stay-ship'].seconds; t += 0.05) for (const { id } of namesOf('stay-ship', t)) if (shown.at(-1) !== id) shown.push(id);
+  for (let t = -beforeOf(TALES['stay-ship']); t < TALES['stay-ship'].seconds; t += 0.05) for (const { id } of namesOf('stay-ship', t)) if (id !== 'slept' && shown.at(-1) !== id) shown.push(id);
   assert.deepEqual(shown, ['leave', 'stayed']);
 });
 
@@ -312,6 +312,8 @@ test('every scene has a name, its time, and cameras that are never inside anybod
     if (tale.sky) continue;
     assert.ok(tale.names.length || tale.recall, id);
     for (const { id: name } of tale.names) assert.ok(NAMES[name], name);
+    // The seeds stand only in the glimpse of their garden: outside it there is nothing to hang their name under.
+    for (const { of, from, until } of tale.names) if (of === 'seeds' && !tale.arc) assert.ok(tale.glimpses.some((one) => from >= one.from && until <= one.until), id);
     const long = tale.seconds;
     assert.ok(id === 'stay-ship' || id === 'center-heart' ? long <= 75 : long >= 30 && long <= 42, `${id}: ${long} s`);
     for (const { at } of tale.cues) assert.ok(at >= 0 && at < long, id);

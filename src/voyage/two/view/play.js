@@ -11,8 +11,9 @@ import { glowSprite, lightOf, NOISE, SHARED } from '../../view/materials.js';
 import { cragGeometry, smoothTube } from '../../view/places/forms.js';
 import { barkMaterial, stoneMaterial } from '../../view/places/grown.js';
 import { ARC, at, CENTER, GATES, gateWay, SLOW, STAY, THINGS } from '../map.js';
-import { isPrepared, ROOTS, SEEDS } from '../play.js';
+import { ROOTS, SEEDS } from '../play.js';
 import { flareAt } from '../sail.js';
+import { isMyTurn, isSung, shineOf } from '../song.js';
 import { colorOf } from './colors.js';
 
 const vec3 = ({ x, y, z }) => new THREE.Vector3(x, y, z);
@@ -258,38 +259,68 @@ export function rootTip(entry) {
   };
 }
 
-/** Where one of the others will stand at the center: a dark ring, until I light it in its color. Once all are lit, each goes to its place in the arc. */
+/**
+ * Where one of the others will stand at the center. While the song is played (../song.js) it is a dark ring that stands
+ * upright, and shines in its own color with its note. Once all shine, each lies down and goes to its place in the arc.
+ */
 export function placeRing(entry) {
   const { who } = entry;
   const rgb = lightOf(colorOf(entry));
   const object = new THREE.Group();
   const wide = who === 'stayed' ? 40 : who === 'slept' ? 30 : 26;
   const circle = new THREE.Mesh(new THREE.TorusGeometry(wide, 0.7, 8, 90), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-  circle.rotation.x = Math.PI / 2;
   const glow = glowSprite(rgb, wide * 1.7);
-  object.add(circle, glow);
-  circle.position.y = glow.position.y = -(who === 'stayed' ? 16 : who === 'slept' ? 24 : 9);
+  const flash = glowSprite(rgb, 150, { depthTest: false });
+  const wave = glowSprite(rgb, 60, { ring: 1, thin: 0.05, depthTest: false }); // runs out from it with each note
+  const mark = glowSprite([1, 0.86, 0.62], 60, { ring: 1, thin: 0.03, depthTest: false }); // I point at this one
+  for (const one of [flash, wave, mark]) one.renderOrder = 6;
+  object.add(circle, glow, flash, wave, mark);
+  const low = -(who === 'stayed' ? 16 : who === 'slept' ? 24 : 9);
   const from = vec3(entry.position);
   const to = vec3(ARC[who]).add(vec3(CENTER.center));
   const which = Object.keys(ARC).indexOf(who);
   const lampAt = new THREE.Vector3(from.x, from.y + 6, from.z);
   let shine = 0;
+  let there = 0;
+  let marked = 0;
+  let since = 9; // seconds since its last note
+  let before = 0;
   let goes = 0; // seconds since all are lit
   return {
     object, rgb, lampAt,
-    get light() { return 0.7 * shine; },
-    update({ now, share, answer, dt, state }) {
-      const there = state.done.stay && !state.done.center;
-      goes = !isPrepared(state, 'center-heart') ? 0 : now.since > 900 ? 99 : goes + dt;
-      const t = smooth(0.8 + 0.25 * which, 5 + 0.25 * which, goes);
+    get light() { return 0.7 * Math.min(1, shine); },
+    update({ now, dt, state }) {
+      const sung = isSung(state);
+      const note = state.song.lights[entry.id] ?? 0;
+      since = note > before + 0.3 ? 0 : since + dt;
+      before = note;
+      goes = !sung ? 0 : now.since > 900 ? 99 : goes + dt;
+      const t = smooth(1.6 + 0.25 * which, 5.8 + 0.25 * which, goes);
       object.position.copy(from).lerp(to, t);
       object.position.y += 90 * Math.sin(Math.PI * t);
       lampAt.copy(object.position).setY(object.position.y + 6);
-      shine += ((there ? (now.awake ? 1 : 0.6 * share) : 0) - shine) * toward(dt, 3);
-      const asleep = there ? 0.16 + 0.12 * answer : 0;
-      circle.material.color.setRGB(...rgb).multiplyScalar(1.5 * shine + asleep);
+      there += ((state.done.stay && !state.done.center ? 1 : 0) - there) * toward(dt, 3);
+      const wanted = there * (sung ? Math.max(1, note) : shineOf(state, entry.id));
+      shine += (wanted - shine) * toward(dt, wanted > shine ? 14 : 4);
+      // Upright and larger while the song is played; then it lies down.
+      const size = 1.45 - 0.45 * t;
+      circle.scale.setScalar(size);
+      circle.rotation.x = (Math.PI / 2) * t;
+      circle.position.y = glow.position.y = low * t;
+      circle.material.color.setRGB(...rgb).multiplyScalar(1.7 * shine + 0.2 * there);
+      glow.material.uniforms.uSize.value = wide * 1.7 * size;
       glow.material.uniforms.uPower.value = 0.45 * shine;
-      object.visible &&= shine + asleep > 0.01;
+      const bright = smooth(T.song.held, 1, shine) * (1 - t);
+      flash.material.uniforms.uPower.value = 1.15 * bright;
+      wave.material.uniforms.uSize.value = wide * size * (1.4 + 2.6 * since);
+      wave.material.uniforms.uPower.value = 1.5 * (1 - t) * Math.exp(-2.6 * since) * smooth(1.6, 1.2, since);
+      marked += ((state.give.target === entry.id && isMyTurn(state) ? 1 : 0) - marked) * toward(dt, 9);
+      mark.material.uniforms.uSize.value = wide * size * (1.9 - 0.35 * marked);
+      mark.material.uniforms.uPower.value = 1.1 * marked;
+      flash.visible = bright > 0.01;
+      wave.visible = since < 1.6;
+      mark.visible = marked > 0.01;
+      object.visible &&= there > 0.01;
     },
   };
 }

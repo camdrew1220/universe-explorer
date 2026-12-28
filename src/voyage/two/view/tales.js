@@ -369,7 +369,7 @@ export function createTales(cast) {
         ship.group.visible = seconds < start + 0.6 && come > 0;
         ship.pose({ x: sun.at[0] * (1.9 - 0.9 * come), y: sun.at[1] + 60 * (1 - come), z: sun.at[2] + 160 * (1 - come), turn: 180 + 180 * smooth(start - 4, start - 2.4, seconds), spread: smooth(start - 3, start - 1, seconds), lit: 1, open: 1, light: 1.3 + smooth(start - 2, start, seconds) });
       });
-      moon.visible = seconds < tale.dusk || (seconds >= tale.moon.again[0] && seconds < tale.moon.again[1]);
+      moon.visible = seconds < tale.dusk;
       const theirs = trackAt(tale.moon.lights, seconds);
       for (const { pod, light } of sleepers) { pod.pose(0); light.material.uniforms.uPower.value = 0.75 * theirs * (0.85 + 0.15 * Math.sin(SHARED.uTime.value * 1.3)); light.material.uniforms.uSize.value = Math.max(34, 0.045 * light.getWorldPosition(spot).distanceTo(stage.eye)); }
       silk.userData.uniforms.uThrough.value.setRGB(1.05, 0.75, 0.42).multiplyScalar(theirs);
@@ -456,7 +456,7 @@ export function createTales(cast) {
   /** @param list whose names, unless it is those of the scene itself */
   function nameThem(id, seconds, list = namesOf(id, seconds)) {
     names.length = 0;
-    for (const { id: name, of, share, voice = null } of list) {
+    for (const { id: name, of, share, voice = null, words } of list) {
       let size = 9;
       const base = stands[id].position;
       if (of === 'recall') continue; // hangs under the ship of the earlier scene; see `recalled`
@@ -478,7 +478,7 @@ export function createTales(cast) {
         if (id === 'nursery-star' && seconds > 33) size = 34; // a star by now
         spot.applyAxisAngle(UP, stands[id].rotation.y).add(base);
       }
-      names.push({ id: name, share, voice, at: spot.clone(), under: size * 2.3 });
+      names.push({ id: name, share, voice, words, at: spot.clone(), under: size * 2.3 });
     }
   }
 
@@ -494,7 +494,7 @@ export function createTales(cast) {
       const { echo } = state;
       if (!echo) return null;
       const glimpse = glimpseAt(echo.id, echo.seconds);
-      if (glimpse) return glimpse.of in ECHOES ? { id: glimpse.of, seconds: glimpse.seconds, melt: glimpseMelt(echo.id, echo.seconds) } : null;
+      if (glimpse) return glimpse.of in ECHOES ? { id: glimpse.of, seconds: glimpse.seconds, glow: glimpse.glow, melt: glimpseMelt(echo.id, echo.seconds) } : null;
       const now = partOf(echo.id, echo.seconds);
       return now.part === 'recall' ? { id: TALES[echo.id].recall.of, seconds: now.seconds } : null;
     },
@@ -505,7 +505,7 @@ export function createTales(cast) {
         const [one] = glimpsed(state.echo, glimpse);
         if (!one) return null;
         const { of, ship, seconds } = glimpse;
-        return ship === 'seeds' ? { ...one, x: 39, y: -21, z: -23, of, under: 11 } : { ...one, ...shipAt(ECHOES[of].ships[ship], seconds), of, under: ECHOES[of].ships[ship].size * 2.3 };
+        return ship === 'seeds' ? { ...one, x: 39, y: -21, z: -23, of, under: 17 } : { ...one, ...shipAt(ECHOES[of].ships[ship], seconds), of, under: ECHOES[of].ships[ship].size * 2.3 };
       }
       const [shown] = namesOf(state.echo.id, state.echo.seconds);
       const { recall } = TALES[state.echo.id];
@@ -613,7 +613,7 @@ export function createTales(cast) {
       stage.rgb = cast.get(who[id][0]).rgb;
       stage.power = poses[0].light * (0.25 + 0.75 * poses[0].lit);
       if (id === 'stay-ship') { // its light, saved and never used, glows deep in its wood
-        const inside = smooth(tale.dusk, tale.dusk + 0.1, seconds) * (1 - smooth(60, 65, seconds));
+        const inside = smooth(tale.dusk, tale.dusk + 0.1, seconds) * (1 - smooth(tale.gifts[0].start + 4.4, tale.gifts[0].end + 1, seconds));
         const { look: wood } = cast.get('stayed').ship;
         wood.uFill.value = Math.max(wood.uFill.value, inside);
         wood.uPower.value = Math.max(wood.uPower.value, 0.34 * inside);

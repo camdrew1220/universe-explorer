@@ -77,7 +77,7 @@ export const TUNING = {
     gather: { needs: 10, range: 230, returns: 0, glow: 0 },
     seedling: { needs: 6, range: 95, returns: 0, glow: 0 }, // a seed asleep among the pillars
     root: { needs: 9, range: 120, returns: 0, glow: 0 }, // the tip of a great root
-    ring: { needs: 5, range: 260, returns: 3, glow: 200 }, // where one of the others will stand
+    ring: { needs: 5, range: 1000, returns: 3, glow: 200 }, // where one of the others will stand
   },
 
   rest: {
@@ -179,7 +179,7 @@ export const TUNING = {
   gleam: { ahead: 950, near: 230, turn: 0.8 },
 
   /** Everything that sleeps and can be woken has the same slow warm heartbeat. From how far away it is seen. */
-  heartbeat: { blossom: 1500, shelter: 1300, lamp: 460, garden: 600, seed: 170, lost: 330, dead: 1500, memory: 1000, soul: 460, elder: 620, seedling: 330, root: 260, ring: 2200 },
+  heartbeat: { blossom: 1500, shelter: 1300, lamp: 460, garden: 600, seed: 170, lost: 330, dead: 1500, memory: 1000, soul: 460, elder: 620, seedling: 330, root: 260, ring: 1 },
 
   /** How much brighter what comes next glows. */
   next: 0.6,
@@ -203,7 +203,7 @@ export const TUNING = {
   },
   /** A burned-out star that I give light gathers it, and then flares. In seconds. */
   flare: { after: 1.7, rises: 0.5, holds: 2.5, fades: 3 },
-  /** The beams I ride over the shore and to the center, and the dark beside them (two/beams.js). */
+  /** The beams I ride over the shore, and the dark beside them (two/beams.js). */
   ride: {
     opens: 1.7, // seconds until the beam comes out
     light: 620, // meters a second: how fast it reaches out
@@ -216,13 +216,33 @@ export const TUNING = {
     fills: 5, // light a second
     from: -330, to: -400, // where the dark of the shore begins (z)
     haven: [130, 190], // so near a star the dark leaves me alone
-    larger: 1.75, // times that at the center, where I am large
-    grand: 0.74, // and times the speed: the beams there are wide, and nobody is in a hurry
-    crawl: 0.03, // what is left of my speed out in the dark
     closes: 1.15, // how quickly it closes around me when I fall out of a beam: smaller forgives more
-    drag: 1.9, // how firmly it holds
-    back: [18, 75, 0.14], // meters a second back to the last light: at least, at most, and for each meter away
+    glides: 3.5, earns: 0.7, // seconds after a fall in which my speed is still mine, at most, and for each second of riding before
+    drag: 1.5, // how quickly the speed goes of somebody who flies on into the dark
+    returns: 0.85, // times my speed, flying back into the light
+    crawl: [0.5, 0.1], // and flying anywhere else out there: near where the light brought me, and farther on than that
+    beside: [170, 300], // or so many meters from its edge
+    heads: [0.5, 0.8], // what counts as flying back: as the cosine of the angle
+    ahead: 230, // and so far past where I last rode it a beam may be entered
+    waits: [6, 10], // seconds that a beam stands nearly still for somebody who fell out of it
+    lost: [8, 13, 90], back: 24, // after so many seconds of neither light nor turning back to it, so many meters from its edge, the dark carries me to the last star, at so many meters a second
     ember: 0.22, // share of my light that the dark never takes
+  },
+  /** The song at the Center (two/song.js). In seconds and meters. */
+  song: {
+    from: 1000, near: 640, // as long as I am so near it goes on, and from so near they are large enough to watch
+    beat: 1.2, least: 0.9, // how long a beat of it is, and the shortest note
+    stands: 270, sees: 0.85, after: 1.2, waits: 14, // a phrase begins when I am `near`, stand so far off and look at them (cosine), after so long; or anyhow
+    silence: 2, // after the eighth note, where the last one is missing
+    repeats: 11, // it plays again when I have done nothing for so long
+    slips: 1.6, // after a wrong one, until it plays once more
+    rings: 2.2, // all of them ring together when a phrase is done
+    gathers: 6, // seconds after the last one until mine can take light
+    fades: 1.5, // how quickly a light goes out again
+    held: 0.55, stays: 0.3, // how brightly those shine that I have lit in this phrase, and in those before
+    aims: 0.9, // how well I must point at a place: as the cosine of the angle
+    pours: 0.45, // how long the light of a press flows
+    keeps: 0.5, // share of my light that is always there for it
   },
   /** Seeds that follow me: how far from my nose they fly, how quickly they swing after me in a turn, how near the star they leave me for it and how soon after one another, and the seconds until they are there. */
   flock: { apart: 14, quick: 2.6, home: 330, each: 0.55, settles: 3.2 },
