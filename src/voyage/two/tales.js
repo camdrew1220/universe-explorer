@@ -25,7 +25,7 @@
 
 import { BLOSSOMS, VOICES } from '../story.js';
 import { TUNING as T } from '../tuning.js';
-import { cameraAt, ease, ECHOES, moments, namesAt, shipAt, shot, trackAt } from '../rules/echoes.js';
+import { cameraAt, ease, ECHOES, moments, namesAt, shipAt, shot, tellsOf, trackAt } from '../rules/echoes.js';
 import { add, addScaled, normalize, scale } from '../../core/vec3.js';
 import { mix, smooth } from '../rules/math.js';
 import { ARC, NEST, TWINS } from './map.js';
@@ -380,10 +380,7 @@ export function namesOf(id, seconds) {
   return namesAt(tale, seconds);
 }
 /** The plain words that show now, `{ words, share }`, or null. */
-export function tellsAt(id, seconds) {
-  const one = TALES[id]?.tells?.find(({ from, until }) => seconds >= from && seconds < until);
-  return one ? { words: one.words, share: smooth(one.from, one.from + 0.9, seconds) * (1 - smooth(one.until - 0.8, one.until, seconds)) } : null;
-}
+export const tellsAt = (id, seconds) => tellsOf(TALES[id], seconds);
 /** How far `who` is a star at a moment of a tale. */
 export const sunAt = (id, who, seconds) => { const sun = TALES[id].suns?.find((one) => one.who === who); return sun ? trackAt(sun.moments, seconds) : null; };
 /** How my two pale flowers shine in a tale, for whoever plays it again. */

@@ -59,7 +59,7 @@ export function createCamera() {
       now.up += (up - now.up) * ease(2);
       let fov = C.fov;
       if (!reducedMotion) {
-        fov += C.fovSpeed * smooth(0.3, 1.3, speed) + C.fovBurst * clamp(ship.burst * 2.5);
+        fov += C.fovSpeed * smooth(0.3, 1.3, speed) + C.fovBurst * clamp(ship.burst * 2.5) + C.fovDraft * (state.race?.draft ?? 0);
         fov += give.on && (give.target || give.bud) ? C.fovGive * give.flow : 0;
       }
       now.fov += (fov - now.fov) * ease(3.2);

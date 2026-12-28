@@ -6,6 +6,8 @@ import { addScaled, cross, distance, dot, length, normalize, sub } from '../core
 import { TUNING as T } from './tuning.js';
 import { ICE, PLACES, SOLID, THINGS } from './rules/map.js';
 import { clamp, createRandom, pitchOf, turnTo, yawOf } from './rules/math.js';
+import { aimOf } from './rules/glass.js';
+import { isRacing } from './rules/race.js';
 import { AWAKE } from './rules/waking.js';
 
 const NOTHING = { steerX: 0, steerY: 0, thrust: false, brake: false, give: false, burst: false, pulse: false };
@@ -39,7 +41,7 @@ const FIRST_CHAPTER = {
   /** How near to go, and how much light it takes. */
   near: ({ kind }) => (kind === 'star' ? 1170 : Math.min(30, T.things[kind].range * 0.5)),
   reserve: ({ kind }) => (kind === 'star' ? 75 : kind === 'garden' ? 32 : kind === 'seed' ? 14 : 8),
-  solids: (state) => [...SOLID.map((one) => ({ ...one, room: 60 })), ...(state.place === 'ring' ? ICE.map(({ position, radius }) => ({ center: position, radius, room: 9 })) : [])],
+  solids: (state) => [...SOLID.map((one) => ({ ...one, room: isRacing(state) ? 25 : 60 })), ...(state.place === 'ring' ? ICE.map(({ position, radius }) => ({ center: position, radius, room: 9 })) : [])],
 };
 
 /**
@@ -82,7 +84,17 @@ export function createAutoplay(game, { course = FIRST_CHAPTER, order = course.pl
       if (!full) return input;
     }
 
+    if (state.time > wander.until) wander = { x: (random() - 0.5) * 2 * (1 - skill), y: (random() - 0.5) * 2 * (1 - skill), until: state.time + 0.4 + random() };
+    // Beside a shard that shines: turn its light to the next one.
+    if (step.kind === 'shard' && state.things[step.id].awake && distance(ship.position, step.position) < T.glass.range * 0.8) {
+      const to = sub(course.safe(aimOf(step.id)).position, ship.position);
+      const across = turnTo(ship.yaw, yawOf(to));
+      const up = pitchOf(to) - ship.pitch;
+      return { ...input, brake: true, steerX: clamp(-across * 2.4 + 0.5 * wander.x, -1, 1), steerY: clamp(up * 2.4 + 0.5 * wander.y, -1, 1), give: ship.speed < 25 && !state.give.spent };
+    }
+
     // Where to: the next step, or back to the last shelter if the light would not last.
+    const racing = Boolean(state.race) && isRacing(state);
     let goal = step.by ?? step.position;
     let near = step.by ? 1 : course.near(step);
     const reserve = course.reserve(step);
@@ -90,7 +102,7 @@ export function createAutoplay(game, { course = FIRST_CHAPTER, order = course.pl
     const home = safe ? distance(safe.position, ship.position) : Infinity;
     const low = state.light < reserve && home < 1100;
     const passing = state.light < game.capacity() * 0.85 && home < 170; // a warm place right here: stay a moment
-    if ((low || passing) && skill > 0.4 && !state.give.target && (step.kind !== 'star' || state.things.star.given === 0)) { goal = safe.position; near = 12; }
+    if ((low || passing) && !racing && skill > 0.4 && !state.give.target && (step.kind !== 'star' || state.things.star.given === 0)) { goal = safe.position; near = 12; }
 
     const aim = around(ship.position, goal, course.solids(state));
     const direct = aim === goal;
@@ -98,17 +110,17 @@ export function createAutoplay(game, { course = FIRST_CHAPTER, order = course.pl
     const to = sub(aim, addScaled(ship.position, ship.velocity, 0.25));
     const across = turnTo(ship.yaw, yawOf(to));
     const up = pitchOf(to) - ship.pitch;
-    if (state.time > wander.until) wander = { x: (random() - 0.5) * 2 * (1 - skill), y: (random() - 0.5) * 2 * (1 - skill), until: state.time + 0.4 + random() };
     input.steerX = clamp(-across * 2.4 + wander.x, -1, 1);
     input.steerY = clamp(up * 2.4 + wander.y, -1, 1);
     const far = distance(goal, ship.position);
     const speed = length(ship.velocity);
     const facingIt = Math.abs(across) < 0.6 && Math.abs(up) < 0.6;
     const stopping = speed / T.flight.brake + 4;
-    if (direct && far - near < stopping) input.brake = speed > 4;
+    if (racing) input.thrust = Math.abs(across) + Math.abs(up) < 1; // the storm is behind me: never stop, only let go of W in a sharp turn
+    else if (direct && far - near < stopping) input.brake = speed > 4;
     else input.thrust = facingIt || speed < 12;
-    if (direct && far < near) { input.thrust = false; input.brake = true; }
-    if (state.give.target === step.id && far < (T.things[step.kind]?.range ?? 0) * 0.95 && (!state.things[step.id].awake || step.kind === 'ring')) input.give = course.gives?.(state, step) ?? true;
+    if (direct && far < near && !racing) { input.thrust = false; input.brake = true; }
+    if ((state.give.target === step.id || (step.kind === 'seed' && state.things[state.give.target]?.awake === false)) && far < (T.things[step.kind]?.range ?? 0) * 0.95 && (!state.things[step.id].awake || step.kind === 'ring')) input.give = course.gives?.(state, step) ?? true;
     if (facingIt && far > 420 && ship.burstRest <= 0 && state.light > 45 && skill > 0.5) input.burst = true;
     if (state.things[step.id]?.hidden && far < 420 && state.time - pulsed > 3) { input.pulse = true; pulsed = state.time; }
     return input;

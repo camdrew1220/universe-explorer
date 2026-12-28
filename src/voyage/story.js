@@ -35,6 +35,15 @@ export const LESSONS = Object.freeze({
   found: ['✿', 'a hidden flower: wake it, and a part of you grows'],
   gift: ['S', 'stop beside the flower to grow a part'],
   aside: ['✦', 'a light at the edge of the picture: turn that way to go on'],
+  race: ['W', 'the storm closes in behind you: race to the next arch'],
+  skim: ['✦', 'fly close along the clouds, and they carry you faster'],
+  caught: ['✦', 'it caught you, and nothing is lost: go again'],
+  through: ['✦', 'only the canyon leads here: go to the arch where your light flew'],
+  bend: ['Space', 'hold beside the shining glass, and turn: its light goes where you look'],
+  onward: ['✦', 'send the light on, from glass to glass, until it reaches the garden'],
+  again: ['✦', 'the light went another way. Any glass that shines can be turned again'],
+  astray: ['✦', 'look for another great piece of black glass, and hold the light on it'],
+  dark: ['✦', 'only the light of the star stays there: bring it, from glass to glass'],
   // Chapter 2
   sail: ['☼', 'the star behind you fills your leaves: keep it at your back, and its light carries you'],
   into: ['☼', 'you fly into its light, and it slows you: turn away from the star'],
@@ -64,7 +73,7 @@ export const LESSONS = Object.freeze({
 });
 
 /** These belong to the place I am in, so they don't wait for words that are still there. Those come back after them. */
-export const PRESSING = Object.freeze(['stop', 'into', 'lights', 'follow', 'behind', 'slowly', 'edge', 'ages', 'dead', 'ride', 'calm', 'cross', 'seeds', 'catch', 'bring', 'gates', 'climb', 'heartbeat', 'roots', 'listen', 'repeat', 'slip', 'place']);
+export const PRESSING = Object.freeze(['stop', 'race', 'skim', 'caught', 'through', 'bend', 'onward', 'again', 'astray', 'dark', 'into', 'lights', 'follow', 'behind', 'slowly', 'edge', 'ages', 'dead', 'ride', 'calm', 'cross', 'seeds', 'catch', 'bring', 'gates', 'climb', 'heartbeat', 'roots', 'listen', 'repeat', 'slip', 'place']);
 
 /** Shown each time I come into an area. */
 export const AREAS = Object.freeze({ husk: 'The Shell', ring: 'The Ringed World', storm: 'The Storm Giant', moon: 'The Dark Moon', star: 'The Dying Star',

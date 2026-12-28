@@ -305,7 +305,7 @@ export function createCore(chapter, { seed = 1842 } = {}) {
   /** Whoever flies on beside an arch that could still make them grow is told to stop there. */
   let passing = 0; // seconds beside it
   function tellToStop(dt) {
-    const near = !state.rest.at && !isHeld() && things.some(({ id, kind, position }) => kind === 'shelter' && thing(id).awake && thing(id).stock > 0 && distance(position, ship.position) < T.rest.radius * 1.5)
+    const near = !state.rest.at && !isHeld() && !chapter.isBusy?.(g) && things.some(({ id, kind, position }) => kind === 'shelter' && thing(id).awake && thing(id).stock > 0 && distance(position, ship.position) < T.rest.radius * 1.5)
       && PARTS.some((part) => canStrengthen(state, part));
     passing = near ? passing + dt : 0;
     if (passing > T.rest.tell && state.seen.lessons.slow === 'learned') lesson('stop');
@@ -546,7 +546,7 @@ export function createCore(chapter, { seed = 1842 } = {}) {
 
   const g = {
     state, ship, events, byId, random, emit, thing, capacity, size, finished, isHeld, mercy, push, tickThings, tickPulse, tickGrowing, remind, keep, restore,
-    setPhase, line, lesson, learned, takeBack, grow, goDormant, settle, spend, giveLight, lightHere, useLight, feelFull, gatherMotes, nameArea, rest, moveGleam, startBurst, startPulse, dormant,
+    setPhase, line, lesson, learned, takeBack, grow, goDormant, settle, spend, giveLight, lightHere, useLight, feelFull, gatherMotes, nameArea, rest, moveGleam, startBurst, startPulse, dormant, wake,
     /** @param entry a thing of the map */
     isReady,
   };

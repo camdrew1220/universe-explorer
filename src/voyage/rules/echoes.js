@@ -5,6 +5,7 @@
 // `names` says whose name shows from one second to another, and under what: a ship of the scene, by its
 // number, the one that stays in the garden ('last') or the two seeds ('seeds'). `says` is the second from
 // which its own words show under it (VOICES in story.js): near the end, once I have seen what it did.
+// `tells` are a few plain words low in the picture, one short sentence at a time: what happens here, never what it means.
 //
 // Places are in meters from the lost ship, and +Z is the dark. `turn` is where a ship faces, in
 // degrees: 0 is the dark, 180 away from it. `spread` opens its roots, `lit` is the share of its
@@ -75,6 +76,7 @@ export const ECHOES = Object.freeze({
         { at: 21, lit: 1, frost: 0.08 }, { at: 27, lit: 0, frost: 1, light: 0.06, open: 0.12 }, { at: 29, light: 0, lit: 0, frost: 1 },
       ),
     }],
+    tells: [{ from: 7.9, until: 11.4, words: 'Far away, a star was going out.' }, { from: 13.6, until: 18.8, words: 'It began to give its light. Then it took it back.' }],
     names: [{ id: 'held', of: 0, from: 1.4, until: 7 }, { id: 'held', of: 0, from: 23.2, until: 28.4, says: 23.6 }],
     // The star far behind it: how bright, 0 to 1. It falters twice before it goes.
     star: { x: -400, y: 420, z: -1900, size: 210, moments: [[0, 1], [7, 1], [8.2, 0.55], [9.6, 0.8], [12, 0.4], [13.4, 0.55], [15.4, 0.12], [16.4, 0]] },
@@ -113,6 +115,7 @@ export const ECHOES = Object.freeze({
         { at: 26, x: -60, y: 150, z: -520, light: 2 }, { at: 28, x: -190, y: 520, z: -1500, light: 2.4 },
       ),
     }],
+    tells: [{ from: 8.9, until: 13, words: 'It could have flown on. It turned back.' }, { from: 18.2, until: 22.6, words: 'It gave the small one all its light.' }],
     names: [{ id: 'turned', of: 0, from: 0.7, until: 5.2 }, { id: 'small', of: 1, from: 0.7, until: 8 }, { id: 'small', of: 1, from: 22.9, until: 26.8 }, { id: 'turned', of: 0, from: 28.2, until: 32.2, says: 28.4 }],
     gifts: [{ from: 0, to: 1, start: 17.6, end: 23, reach: 1 }],
     shield: [[13.2, 0], [14.2, 1], [19, 1], [23, 0]], // held up in front of it, toward the dark
@@ -139,6 +142,7 @@ export const ECHOES = Object.freeze({
     seconds: 30.5, lead: 6.4, // the lights come out over the moon first
     tones: [[0, 'night'], [3, 'dawn'], [21, 'night']], music: [4, 20],
     ships: [], young: true,
+    tells: [{ from: 1.6, until: 6.4, words: 'Long ago, a star rose over this garden.' }, { from: 25.7, until: 30, words: 'The others woke. These two slept on.' }],
     names: [{ id: 'leave', of: 'last', from: 18.5, until: 24.4, says: 19.9 }, { id: 'slept', of: 'seeds', from: 18.5, until: 25.5 }],
     star: {
       x: 900, y: 420, z: -1900, size: 230, sun: true,
@@ -164,6 +168,7 @@ export const ECHOES = Object.freeze({
     open: [[[0, 0.02], [5, 0.2], [5.8, 0.2], [9.2, 0]], [[0, 0.02], [5.2, 0.17], [6.4, 0.17], [11.8, 0]]],
     hope: [[0, 0], [5, 1], [6, 1], [9, 0]], // how much the open shells light up with them
     hush: [[0, 0], [6, 0], [11.8, 1], [13.6, 1], [16.6, 0]], // how far every light on the moon goes down for them
+    tells: [{ from: 8.9, until: 13, words: 'They had waited too long.' }],
     names: [{ id: 'slept', of: 'seeds', from: 1.2, until: 5.6 }],
     spark: { rgb: BLOSSOMS.seeds, from: [[0, 0, 0], [6.35, 0, 11.34]] },
     camera: [],
@@ -203,6 +208,11 @@ export const trackAt = (track, seconds) => between(track.map(([at, value]) => ({
 export const latest = (list, seconds) => list.findLast(([at]) => at <= seconds)?.[1] ?? list[0][1];
 /** Whose names show now: `[{ id, of, share, voice }]`, `share` from 0 to 1, and `voice` how clearly its words show with it, or null. */
 export const namesAt = (script, seconds) => (script.names ?? []).map(({ id, of, from, until, says = null, words = id }) => ({ id, of, words, share: smooth(from, from + 0.7, seconds) * (1 - smooth(until - 0.7, until, seconds)), voice: says && smooth(says, says + 0.7, seconds) })).filter(({ share }) => share > 0);
+/** The plain words of a scene that show now, `{ words, share }`, or null. */
+export function tellsOf(script, seconds) {
+  const one = script?.tells?.find(({ from, until }) => seconds >= from && seconds < until);
+  return one ? { words: one.words, share: smooth(one.from, one.from + 0.9, seconds) * (1 - smooth(one.until - 0.8, one.until, seconds)) } : null;
+}
 /** Seconds into the moment with the two seeds, or -1. */
 export const vigilAt = (echo) => (echo && ECHOES[echo.id]?.present ? Math.max(0, echo.seconds) : -1);
 

@@ -2,10 +2,12 @@
 // same glass standing on it. It gives no light and keeps none. Only what I bring, or wake, stands in it.
 
 import * as THREE from 'three';
-import { MOON, SPIRES } from '../../rules/map.js';
+import { CLIFFS, MOON, SPIRES } from '../../rules/map.js';
+import { isStaged } from '../../rules/echoes.js';
 import { createRandom, smooth } from '../../rules/math.js';
 import { merge } from '../shapes.js';
 import { glassMaterial } from './glass.js';
+import { createBeam } from './mirrors.js';
 
 const R = MOON.radius;
 const three = ({ x, y, z }) => new THREE.Vector3(x, y, z);
@@ -70,20 +72,27 @@ export function createMoon() {
   const turn = new THREE.Quaternion();
   const own = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0);
-  const spires = Array.from({ length: KINDS }, (_, kind) => {
-    const mesh = new THREE.InstancedMesh(shardGeometry(kind + 1), glass, Math.ceil(SPIRES.length / KINDS));
-    mesh.frustumCulled = false;
-    mesh.count = 0;
-    object.add(mesh);
-    return mesh;
-  });
-  SPIRES.forEach(({ foot, tip, radius }, i) => {
-    const mesh = spires[i % KINDS];
-    const a = three(foot);
-    const along = three(tip).sub(a);
-    turn.setFromUnitVectors(up, along.clone().normalize()).multiply(own.setFromAxisAngle(up, i * 2.4));
-    mesh.setMatrixAt(mesh.count++, matrix.compose(a.sub(object.position), turn, new THREE.Vector3(radius * 1.15, along.length() * 1.05, radius * 1.15)));
-  });
+  const stand = (list, seed) => {
+    const meshes = Array.from({ length: KINDS }, (_, kind) => {
+      const mesh = new THREE.InstancedMesh(shardGeometry(kind + seed), glass, Math.ceil(list.length / KINDS));
+      mesh.frustumCulled = false;
+      mesh.count = 0;
+      object.add(mesh);
+      return mesh;
+    });
+    list.forEach(({ foot, tip, radius }, i) => {
+      const mesh = meshes[i % KINDS];
+      const a = three(foot);
+      const along = three(tip).sub(a);
+      turn.setFromUnitVectors(up, along.clone().normalize()).multiply(own.setFromAxisAngle(up, i * 2.4));
+      mesh.setMatrixAt(mesh.count++, matrix.compose(a.sub(object.position), turn, new THREE.Vector3(radius * 1.15, along.length() * 1.05, radius * 1.15)));
+    });
+    return meshes;
+  };
+  const spires = stand(SPIRES, 1);
+  const cliffs = stand(CLIFFS, 6);
+  const beam = createBeam();
+  object.add(beam.group);
   // From afar: a hole in the stars, with the thinnest line of light where its edge catches the fire.
   const edge = new THREE.Mesh(new THREE.SphereGeometry(R * 1.02, 96, 64), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uPower: { value: 1 } },
@@ -99,11 +108,13 @@ export function createMoon() {
   }));
   object.add(ball, edge);
   return {
-    object, center: MOON.center, size: MOON.radius * 1.3, within: 9000,
-    update({ state, far }) {
+    object, fall: beam.fall, center: MOON.center, size: MOON.radius * 1.3, within: 9000,
+    update({ state, dt, far }) {
       edge.material.uniforms.uPower.value = (1 - 0.6 * state.weather.dark) * smooth(R * 1.25, R * 2.2, far);
       edge.visible = edge.material.uniforms.uPower.value > 0.01;
       for (const mesh of spires) mesh.visible = far < 2600;
+      for (const mesh of cliffs) mesh.visible = far < 4000 && !isStaged(state.echo); // the garden's past looks out over open ground
+      beam.update({ state, dt });
     },
   };
 }

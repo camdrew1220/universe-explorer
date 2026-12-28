@@ -20,6 +20,7 @@ import { createVoyageView } from './view/index.js';
 import { createBar } from './bar.js';
 import { createEdge } from './edge.js';
 import { createWords } from './words.js';
+import { ECHOES, tellsOf } from './rules/echoes.js';
 import { createGame } from './rules/game.js';
 import { OVER } from './story.js';
 import { TUNING as T } from './tuning.js';
@@ -214,7 +215,7 @@ export async function startVoyage({ canvas, root, boot, params }) {
     if (over !== null && over > fade + wait + card + leaves) finish();
     voyage.frame?.(dt);
   }
-  const tellsIn = ({ echo }) => (two && echo ? two.tellsAt(echo.id, echo.seconds) : null);
+  const tellsIn = ({ echo }) => (!echo ? null : echo.id in ECHOES ? tellsOf(ECHOES[echo.id], echo.seconds) : two?.tellsAt(echo.id, echo.seconds) ?? null);
   const replaySize = () => (replay?.clip in (two?.TALES ?? {}) ? two.sizeIn(replay.clip) : game.size());
   /** One frame of a scene that is played again. */
   function again(dt, draw) {

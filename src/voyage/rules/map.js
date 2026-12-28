@@ -1,8 +1,8 @@
 // Where everything in Chapter 1 is. Pure data, in meters: +Y is up, the Sinking Star
 // lies along -Z, and +Z is the dark that every lost ship faces.
 
-import { add, addScaled, cross, distance, normalize, scale, sub, vec } from '../../core/vec3.js';
-import { createRandom } from './math.js';
+import { add, addScaled, cross, distance, dot, normalize, scale, sub, vec } from '../../core/vec3.js';
+import { createRandom, nearestOn } from './math.js';
 
 export const HUSK = Object.freeze({
   center: vec(0, 0, 0),
@@ -46,6 +46,9 @@ export function stormSpot(degrees, right, height) {
   return addScaled(STORM.center, direction, r + height);
 }
 
+/** The same from a flat map of its top: meters to the right, and meters toward the star. */
+export const stormFlat = (right, on, height) => stormSpot((on / (STORM.radius + 90)) * (180 / Math.PI), right, height);
+
 /** A spot over the moon: degrees around from the side that faces the Husk, degrees up, height. */
 const moonU = flat(sub(HUSK.center, MOON.center));
 const moonV = cross(vec(0, 1, 0), moonU);
@@ -80,6 +83,7 @@ export const THINGS = Object.freeze([
 
   { id: 'storm-1', kind: 'shelter', place: 'storm', position: stormSpot(-47, 0, 95) },
   { id: 'storm-2', kind: 'shelter', place: 'storm', position: stormSpot(-4, 170, 80) },
+  { id: 'storm-4', kind: 'shelter', place: 'storm', position: stormFlat(-560, 130, 90), stock: 0 },
   { id: 'storm-3', kind: 'shelter', place: 'storm', position: stormSpot(36, -90, 90) },
   { id: 'storm-lost', kind: 'lost', place: 'storm', position: stormSpot(43, 60, 70) },
   { id: 'storm-hidden', kind: 'blossom', place: 'storm', position: stormSpot(17, -240, 50), hidden: true },
@@ -93,11 +97,65 @@ export const THINGS = Object.freeze([
   { id: 'moon-garden', kind: 'garden', place: 'moon', position: moonSpot(0, 90, 34) },
   { id: 'moon-seed-1', kind: 'seed', place: 'moon', position: beside(-46, -6.5) },
   { id: 'moon-seed-2', kind: 'seed', place: 'moon', position: beside(-46, 6.5) },
-  { id: 'moon-hidden', kind: 'blossom', place: 'moon', position: moonSpot(120, 40, 60), hidden: true },
+  { id: 'moon-hidden', kind: 'blossom', place: 'moon', position: moonSpot(-140, 40, 60), hidden: true },
 
   { id: 'star-shelter', kind: 'shelter', place: 'star', position: addScaled(STAR.center, towardHusk, STAR.haven), hidden: true },
   { id: 'star', kind: 'star', place: 'star', position: STAR.center },
+
+  // Shards of black glass that float over the moon (rules/glass.js), the first where the light of the star still comes.
+  { id: 'glass-1', kind: 'shard', place: 'moon', position: moonSpot(-62, 14, 62) },
+  { id: 'glass-2', kind: 'shard', place: 'moon', position: moonSpot(-9, 22, 62) },
+  { id: 'glass-3', kind: 'shard', place: 'moon', position: moonSpot(43, 26, 62) },
+  { id: 'glass-4', kind: 'shard', place: 'moon', position: moonSpot(94, 30, 62) },
+  { id: 'glass-5', kind: 'shard', place: 'moon', position: moonSpot(150, 49, 62) },
+  { id: 'glass-6', kind: 'shard', place: 'moon', position: moonSpot(-74, 48, 62) }, // these two stand nearer to the garden, but behind cliffs
+  { id: 'glass-7', kind: 'shard', place: 'moon', position: moonSpot(79, 58, 62) },
 ].map((thing) => Object.freeze({ stock: thing.kind === 'shelter' ? 1 : 0, ...thing })));
+
+/**
+ * The canyon of cloud that winds through the storm from arch to arch, in three runs, each tighter than the one before (rules/race.js).
+ * `points`: every few meters `{ position, s, wide, ahead, right }`, `s` meters from its start and `wide` from its middle to the cloud.
+ * `bends`: where it turns, `{ s, side, wall, inside }`: `side` is 1 for a turn to the left, then a spot in the wall just around the corner, where the light burns that shows the way, and one close to the wall on the short side.
+ */
+export const RUNS = Object.freeze([
+  { from: 'storm-1', to: 'storm-2', wide: 80, way: [[0, -977, 95], [110, -820, 90], [255, -690, 85], [295, -520, 110], [130, -415, 120], [-85, -335, 90], [-120, -165, 75], [30, -60, 85], [170, -83, 80]] },
+  { from: 'storm-2', to: 'storm-4', wide: 67, way: [[170, -83, 80], [305, 60, 80], [245, 230, 100], [45, 255, 125], [-95, 115, 105], [-270, 70, 80], [-345, -110, 85], [-505, -170, 115], [-650, -50, 110], [-560, 130, 90]] },
+  { from: 'storm-4', to: 'storm-3', wide: 55, way: [[-560, 130, 90], [-650, 300, 85], [-540, 445, 110], [-370, 390, 130], [-250, 285, 95], [-130, 420, 80], [-270, 560, 100], [-420, 690, 125], [-290, 830, 110], [-90, 748, 90]] },
+].map(({ from, to, wide, way }) => {
+  const EACH = 8;
+  const bend = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3);
+  const dense = [];
+  for (let i = 0; i < way.length - 1; i++) for (let k = 0; k < 40; k++) {
+    const [a, b, c, d] = [-1, 0, 1, 2].map((n) => way[Math.min(way.length - 1, Math.max(0, i + n))]);
+    dense.push(stormFlat(...[0, 1, 2].map((n) => bend(a[n], b[n], c[n], d[n], k / 40))));
+  }
+  dense.push(stormFlat(...way.at(-1)));
+  const points = [{ position: dense[0], s: 0 }];
+  let s = 0;
+  for (let i = 1; i < dense.length; i++) {
+    const part = distance(dense[i - 1], dense[i]);
+    while (points.length * EACH <= s + part) points.push({ position: addScaled(dense[i - 1], sub(dense[i], dense[i - 1]), (points.length * EACH - s) / part), s: points.length * EACH });
+    s += part;
+  }
+  const long = s;
+  points.forEach((point, i) => {
+    point.ahead = normalize(sub(points[Math.min(points.length - 1, i + 2)].position, points[Math.max(0, i - 2)].position));
+    point.right = normalize(cross(point.ahead, sub(point.position, STORM.center)));
+    const end = Math.min(point.s, long - point.s);
+    point.wide = wide + (112 - wide) * (1 - Math.min(1, Math.max(0, (end - 60) / 110)));
+  });
+  // It turns most sharply where the way 40 meters on leads farthest from the way 40 meters back.
+  const turn = points.map((_, i) => { const [a, b] = [points[Math.max(0, i - 5)], points[Math.min(points.length - 1, i + 5)]]; return dot(cross(a.ahead, b.ahead), normalize(sub(points[i].position, STORM.center))); });
+  const bends = [];
+  points.forEach((point, i) => {
+    const near = turn.slice(Math.max(0, i - 7), i + 8).map(Math.abs);
+    if (Math.abs(turn[i]) < 0.4 || Math.abs(turn[i]) < Math.max(...near) || point.s < 90 || long - point.s < 110) return;
+    const side = Math.sign(turn[i]); // to the left is positive
+    const beyond = points[Math.min(points.length - 1, i + 19)];
+    bends.push(Object.freeze({ s: point.s, side, wall: addScaled(beyond.position, beyond.right, side * beyond.wide * 1.1), inside: addScaled(point.position, point.right, -side * point.wide * 0.8) }));
+  });
+  return Object.freeze({ from, to, wide, long, points: Object.freeze(points.map(Object.freeze)), bends: Object.freeze(bends) });
+}));
 
 /**
  * Which way each arch stands, as a yaw. It never moves, so it frames the same view from wherever I come.
@@ -106,7 +164,7 @@ export const THINGS = Object.freeze([
  */
 export const FACES = Object.freeze(Object.fromEntries(Object.entries({
   'husk-shelter': STAR.center, 'ring-shelter': 90, 'ring-far-shelter': STAR.center,
-  'storm-1': -35, 'storm-2': 'storm-3', 'storm-3': STAR.center, 'moon-shelter': -95, 'star-shelter': STAR.center,
+  'storm-1': -35, 'storm-2': -42, 'storm-4': 25, 'storm-3': STAR.center, 'moon-shelter': -95, 'star-shelter': STAR.center,
 }).map(([id, to]) => {
   if (typeof to === 'number') return [id, (to * Math.PI) / 180];
   const at = (name) => THINGS.find((thing) => thing.id === name).position;
@@ -139,9 +197,14 @@ export const MOTES = Object.freeze((() => {
   trail(at('moon-shelter'), at('ring-shelter'), 14, 40, 0.2);
   for (const id of ['ring-far-shelter', 'moon-garden']) trail(at(id), at('star-shelter'), 18, 34, 0.1);
   trail(at('storm-3'), at('star-shelter'), 7, 26, 0.15);
-  // In the storm a few sparks hang off the straight way, for the brave.
-  trail(stormSpot(-42, 20, 100), stormSpot(-9, 160, 90), 5, 60);
-  trail(stormSpot(2, 150, 90), stormSpot(31, -70, 95), 5, 60);
+  // In the storm they lead around each bend, close to the wall on its short side: that is the quickest way.
+  for (const { bends, points } of RUNS) for (const { s, inside, side } of bends) {
+    motes.push(inside);
+    for (const [on, share] of [[-52, 0.42], [44, 0.58], [88, 0.2]]) {
+      const point = points[Math.min(points.length - 1, Math.round((s + on) / points[1].s))];
+      motes.push(addScaled(point.position, point.right, -side * point.wide * share));
+    }
+  }
   // Gold dust in the rings.
   for (let i = 0; i < 26; i++) motes.push(ringSpot(8 + random() * 145, 640 + random() * 300, (random() - 0.5) * 90));
   return motes.map((position) => Object.freeze({ ...position }));
@@ -176,10 +239,24 @@ export const SHELLS = Object.freeze((() => {
   });
 })());
 
+/** Cliffs of black glass, in rows of great spires that touch: `{ foot, tip, radius }`. Neither ship nor light gets through. */
+export const CLIFFS = Object.freeze([
+  { from: [-112, 66], to: [-40, 65], count: 7, tall: 95, radius: 17 }, // between the sixth shard and the garden
+  { from: [24, 70], to: [112, 68], count: 8, tall: 95, radius: 16 }, // between the seventh and the garden
+  { from: [106, 25], to: [138, 33], count: 5, tall: 120, radius: 18 }, // these two are a canyon, from the fourth to the fifth
+  { from: [106, 49], to: [130, 59], count: 4, tall: 110, radius: 17 },
+].flatMap(({ from, to, count, tall, radius }) => Array.from({ length: count }, (_, i) => {
+  const [around, up] = [0, 1].map((n) => from[n] + ((to[n] - from[n]) * i) / (count - 1));
+  return Object.freeze({
+    foot: moonSpot(around, up, -12), tip: moonSpot(around + 2 * Math.sin(i * 5), up - 1.5 * Math.cos(i * 3), tall * (0.8 + 0.35 * Math.abs(Math.sin(i * 2.7 + from[0])))),
+    radius: radius * (0.85 + 0.3 * Math.abs(Math.sin(i * 1.9))),
+  });
+})));
+
 /** Spires of black glass on the moon, from foot to tip. */
 export const SPIRES = Object.freeze((() => {
   const random = createRandom(52);
-  const keepClear = THINGS.filter((thing) => thing.place === 'moon');
+  const keepClear = THINGS.filter((thing) => thing.place === 'moon' && thing.kind !== 'shard');
   const spires = [];
   while (spires.length < 90) {
     const around = random() * 360;
@@ -190,7 +267,11 @@ export const SPIRES = Object.freeze((() => {
     if (keepClear.some(({ position }) => distance(position, foot) < 66 || distance(position, tip) < 50) || SHELLS.some((shell) => distance(add(moonSpot(0, 90, 34), shell), foot) < 24)) continue;
     spires.push(Object.freeze({ foot, tip, radius: 4 + tall * 0.12 }));
   }
-  return spires;
+  // None stands in the way of the light, nor inside a cliff: there only the cliffs and the moon itself end it.
+  const shards = THINGS.filter(({ kind }) => kind === 'shard' || kind === 'garden').map(({ position }) => position);
+  const lines = shards.flatMap((a, i) => shards.slice(i + 1).filter((b) => distance(a, b) < 360).map((b) => [a, b]));
+  const inTheWay = ({ foot, tip, radius }) => lines.some(([a, b]) => Array.from({ length: 40 }, (_, k) => addScaled(a, sub(b, a), k / 39)).some((p) => distance(nearestOn(foot, tip, p), p) < radius + 9));
+  return spires.filter((spire) => !inTheWay(spire) && !CLIFFS.some(({ foot, radius }) => distance(foot, spire.foot) < radius + 14));
 })());
 
 /** Worlds nobody can fly through. */

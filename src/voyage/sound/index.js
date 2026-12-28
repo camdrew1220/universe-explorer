@@ -240,8 +240,9 @@ export function createPlayer(context, mixer, samples, chapter) {
         glide(gain.gain, awake * fade * (0.02 + 0.05 * ship.thrust * (0.4 + 0.6 * speed)) * [1, 0.5][i] * (0.4 + 0.6 * light), 0.2);
       });
       const gust = 0.5 + 0.5 * Math.sin(state.time * 0.7) * Math.sin(state.time * 0.43 + 1);
-      glide(around.wind.gain.gain, 0.2 * weather.storm * (0.55 + 0.45 * gust) * fade, 0.4);
-      glide(around.wind.filter.frequency, 280 + 420 * gust, 0.4);
+      const chased = state.race?.run != null ? smooth(190, 20, state.race.s - state.race.front) : 0; // the storm roars behind me, and louder the nearer it is
+      glide(around.wind.gain.gain, (0.2 * weather.storm * (0.55 + 0.45 * gust) + 0.34 * chased) * fade, 0.25);
+      glide(around.wind.filter.frequency, (280 + 420 * gust) * (1 - 0.6 * chased), 0.4);
       glide(around.whistle.gain.gain, 0.1 * weather.storm * gust ** 2 * fade, 0.3);
       glide(around.whistle.filter.frequency, 640 + 520 * gust, 0.5);
       glide(around.fire.gain.gain, state.phase === 'dark' || state.phase === 'end' ? 0 : state.phase === 'blaze' ? 0.8 * smooth(T.star.blaze, T.star.song - 1, state.since) + 0.12 : 0.26 * weather.heat, state.phase === 'dark' ? 1.2 : 0.4);

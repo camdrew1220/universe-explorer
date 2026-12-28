@@ -215,6 +215,8 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
   function setLamps(state, dt, chapter) {
     const lit = (chapter ?? things).things.filter(({ made, far, entry }) => made.light > 0.02 && far < 900 && entry.kind !== 'star')
       .sort((a, b) => a.far - b.far).slice(0, LAMPS);
+    const fall = chapter ? null : worlds.worlds.moon.fall; // starlight that I throw on black glass: the last of them goes along with it
+    if (fall?.power > 0.02) lit.length = Math.min(lit.length, LAMPS - 1);
     for (const lamp of lamps) if (lamp.one && !lit.includes(lamp.one)) lamp.leaving = true;
     for (const one of lit) {
       if (lamps.some((lamp) => lamp.one === one)) { lamps.find((lamp) => lamp.one === one).leaving = false; continue; }
@@ -230,6 +232,10 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
       if (lamp.leaving && lamp.power < 0.01) { lamp.one = null; lamp.leaving = false; lamp.power = 0; }
       const grand = { garden: 1.7, shelter: 0.45, lamp: 1.4, lost: 0.8, seed: 0.5, blossom: 0.35, soul: 1.2, elder: 1.4 }[lamp.one?.entry.kind] ?? 1;
       lamp.light.intensity = 520 * lamp.power * grand;
+    }
+    if (fall?.power > 0.02) {
+      const free = lamps.find((lamp) => !lamp.one);
+      if (free) { free.light.position.copy(fall.position); free.light.color.setRGB(1, 0.6, 0.3); free.light.intensity = 700 * fall.power; }
     }
   }
 
@@ -294,7 +300,8 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
         if (event.type === 'crack') rig.shake(0.7);
         if (event.type === 'hatch') rig.shake(1.6);
         if (event.type === 'bump') rig.shake(event.force * 1.4);
-        if (event.type === 'strike') rig.shake(event.hit ? 2 : 0.6);
+        if (event.type === 'strike') rig.shake(event.hit ? 2 : event.shows ? 0.25 : 0.6);
+        if (event.type === 'swallowed') rig.shake(2.2);
         if (event.type === 'burst') rig.shake(0.3);
         if (event.type === 'flares') rig.shake(0.9 * event.near);
         if (event.type === 'torn') rig.shake(0.5 + 0.5 * event.force);
@@ -382,8 +389,9 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
       if (state.phase === 'dormant') dark = smooth(fade * 0.45, fade, state.since) * (1 - smooth(fade + drift, fade + drift + wake * 0.8, state.since));
       if (state.phase === 'husk') dark = Math.max(1 - smooth(0.3, 3.6, state.time), waking?.closed ?? 0);
       if (state.phase === 'end') dark = smooth(T.finale.flies, T.finale.flies + T.finale.fade, state.since);
+      if (state.race && state.race.caught !== null && state.race.caught < T.race.takes) dark = Math.max(dark, smooth(T.race.takes * 0.3, T.race.takes * 0.9, state.race.caught));
       dark = Math.max(dark, stage.curtain);
-      black = Math.max(dark, black - dt / (waking ? 0.4 : 1.6));
+      black = Math.max(dark, black - dt / (waking || state.race?.tries ? 0.4 : 1.6));
       veil.material.uniforms.uBlack.value = black;
       const low = 1 - smooth(0.03, T.light.low, state.light / capacityOf(state));
       veil.material.uniforms.uEdge.value += ((['fly', 'dormant'].includes(state.phase) && !stage.on ? low : 0) - veil.material.uniforms.uEdge.value) * toward(dt, 1.8);

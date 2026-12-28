@@ -64,6 +64,7 @@ export const TUNING = {
   things: {
     shelter: { needs: 14, range: 125, returns: 24, glow: 135 },
     blossom: { needs: 9, range: 75, returns: 7, glow: 85 },
+    shard: { needs: 9, range: 85, returns: 4, glow: 150 }, // it keeps nothing: it only throws light on
     lamp: { needs: 11, range: 80, returns: 0, glow: 150 },
     lost: { needs: 22, range: 175, returns: 3, glow: 110 },
     garden: { needs: 30, range: 115, returns: 12, glow: 170 },
@@ -148,7 +149,43 @@ export const TUNING = {
     strikePush: 34,
   },
 
+  /** The race through the storm (rules/race.js). Lists are by run. Distances off the middle of the canyon are shares of its half width. */
+  race: {
+    mouth: [70, 150], // meters into the canyon where a run begins
+    head: [140, 125, 112], // how far behind me the storm starts,
+    speed: [0.84, 0.91, 0.96], // how fast it is, as a share of my own top speed there,
+    leash: [225, 195, 170], // and the farthest that it ever falls behind
+    catches: 12, // meters before it reaches me that it has me
+    eases: 0.07, least: 0.7, // slower by this share each time it has caught me, and the least of its speed that stays
+    skims: [0.52, 1.12], // so near the wall the air carries me
+    carries: 0.32, // times faster then
+    gathers: 0.45, fades: 1.5, // seconds until it does, and until it no longer does
+    inCloud: [1.05, 1.5], // from where the cloud slows me to where it slows me most
+    slow: 0.45, drags: 0.3, pushes: 34, // what is left of my top speed there, how quickly the rest goes, and how hard it holds me to the open way
+    counts: 1.35, // farther out than this I get no farther along
+    high: 135, deep: 80, // half its height: up to where it is open over the way, and below it
+    leaves: 400, // meters over the ground where I am out of the storm
+    arrives: 104, // so near the next arch I am safe
+    shows: 235, // lightning strikes in the wall of a bend when I am so many meters before it
+    looks: 0.95, // seconds that the automatic player looks ahead
+    drain: 0.35, wind: 0.3, spare: 20, // share of the storm's drain and of its gusts there, and the light that a run never takes
+    takes: 0.75, wakes: 0.35, // seconds that being caught lasts, and until I fly on
+  },
+
   moon: { drain: 1.45, lampSaves: 0.75 },
+  /** Bending the light on the Dark Moon (rules/glass.js). */
+  glass: {
+    range: 95, // so near a lit shard I can turn it
+    turns: 0.42, steers: 0.6, // seconds that the glass lags behind where I look, and how fast I turn meanwhile, times the usual
+    catches: 7.5, holds: 0.75, // degrees from my line of sight within which another shard draws the light, and seconds until it stays there
+    stands: [32, 30], glides: 1.1, // meters behind the glass and beside it where I stand meanwhile, and how fast I glide there
+    reach: 620, // meters that the light goes on into the open
+    spare: 5, // it has to stay so many meters clear of all glass and of the moon
+    costs: 0.8, flows: 0.12, // light a second, and how strongly it is seen to flow from me, 0 to 1
+    fills: 3.2, // seconds that the garden takes to wake in it
+    astray: 3.5, // seconds that it may fall on nothing until a few words say what to do
+    lamps: 1.1, // seconds until the rocks near by answer a new link, one after the other
+  },
 
   star: {
     drain: 2.6, // in the heat
@@ -179,7 +216,7 @@ export const TUNING = {
   gleam: { ahead: 950, near: 230, turn: 0.8 },
 
   /** Everything that sleeps and can be woken has the same slow warm heartbeat. From how far away it is seen. */
-  heartbeat: { blossom: 1500, shelter: 1300, lamp: 460, garden: 600, seed: 170, lost: 330, dead: 1500, memory: 1000, soul: 460, elder: 620, seedling: 330, root: 260, ring: 1 },
+  heartbeat: { blossom: 1500, shelter: 1300, shard: 900, lamp: 460, garden: 600, seed: 170, lost: 330, dead: 1500, memory: 1000, soul: 460, elder: 620, seedling: 330, root: 260, ring: 1 },
 
   /** How much brighter what comes next glows. */
   next: 0.6,
@@ -325,6 +362,7 @@ export const TUNING = {
     fov: 58,
     fovSpeed: 9, // wider at top speed
     fovBurst: 11,
+    fovDraft: 9, // carried along a wall of cloud
     fovGive: -7, // closer while giving
     shake: 0.16,
     starFar: 27, // behind the ship in the star's last blaze, times its size

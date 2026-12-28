@@ -44,7 +44,7 @@ export const ANSWERS = {
   passed: (_, { tones }) => [air(300, 1400, 1.8, 0.12, 1.2), ...row('chime', tuned([73, 76, 81, 85, 88], tones), 0.2, 0.26)],
   full: () => row('bell', [69, 73, 76, 81], 0.14, 0.34),
   dormant: () => [...row('bell', [64, 59, 57, 52], 0.62, 0.34), air(500, 60, 3.4, 0.16), hit('thud', 0.35, 0.5, 2.6)],
-  moved: () => row('bell', [57, 64], 0.9, 0.2, 0.7),
+  moved: ({ quick = false }) => (quick ? [air(260, 1100, 0.9, 0.12, 1), ...row('harp', [57, 64], 0.12, 0.34, 0.1)] : row('bell', [57, 64], 0.9, 0.2, 0.7)),
 
   // What wakes
   wake({ kind, id }, { tones }) {
@@ -76,6 +76,17 @@ export const ANSWERS = {
   // What happens to me
   bump: ({ force }) => [hit('thud', 0.35 + 0.6 * force, 0.9), hit('creak', 0.3 * force, 1.2), hit('crack', 0.25 * force, 1.3)],
   warning: () => [air(1800, 4200, T.storm.warning, 0.07, 5), { tool: 'air', hz: 90, to: 160, seconds: T.storm.warning, level: 0.2, q: 1.2, at: 0 }],
+  // The race through the storm: it closes in behind me, a wall of cloud carries me, I am in the cloud, it has me, I am through
+  race: (_, { tones }) => [hit('thunder', 0.8, 0.5), hit('thud', 0.7, 0.5), air(70, 620, 2.6, 0.4, 0.8), ...row('harp', tuned([45, 52, 57, 64, 69], tones), 0.08, 0.42, 0.1)],
+  skim: ({ side = 1 }, { tones }) => [{ ...air(420, 2300, 1.1, 0.2, 1.1), pan: 0.6 * side }, ...row('chime', tuned([76, 81, 88], tones), 0.06, 0.2)],
+  cloud: () => [air(700, 150, 0.9, 0.2, 0.8), hit('thud', 0.24, 0.6)],
+  swallowed: () => [hit('thunder', 0.85, 0.42), hit('thud', 0.8, 0.45), air(900, 60, 1.3, 0.5, 0.7), note('bass', 33, 0, 0.45)],
+  escaped: ({ left = false }, { tones }) => (left ? [air(600, 180, 1.4, 0.12)] : [hit('bowl', 0.5, 0.9), air(1200, 160, 2.2, 0.26), ...row('harp', tuned([57, 64, 69, 73, 76, 81], tones), 0.07, 0.46), ...row('bell', tuned([69, 76, 81], tones), 0.14, 0.3, 0.2)]),
+  // Bending the light: it touches another glass, and stays there. Each link on the way to the garden is a step higher.
+  meets: (_, { tones }) => [note('chime', tuned([81], tones)[0], 0, 0.2), hit('bowl', 0.12, 1.9)],
+  bent: ({ i = 0, on = true }, { tones }) => (on
+    ? [hit('bowl', 0.5, 1.3 - 0.08 * Math.min(5, i)), air(500, 2600, 1.3, 0.12, 1.6), ...row('harp', tuned([[57, 64, 69], [59, 66, 71], [61, 69, 73], [64, 71, 76], [66, 73, 78], [69, 76, 81]][Math.min(5, i)], tones), 0.08, 0.44), ...row('chime', tuned([[81, 85], [83, 88], [85, 90], [88, 93], [90, 95], [93, 97]][Math.min(5, i)], tones), 0.12, 0.28, 0.2)]
+    : [hit('bowl', 0.34, 1.1), ...row('chime', tuned([81, 76], tones), 0.14, 0.24)]),
   // Chapter 2: heat, a swing around a star, the two lights, and a burned-out star for one heartbeat
   heatWave: () => [air(70, 320, 3.2, 0.2, 0.8)],
   heatHit: ({ hit: struck, force = 0.5 }) => (struck ? [air(300, 1600, 1.4, 0.2 + 0.3 * force, 0.8), hit('thud', 0.3 + 0.4 * force, 0.7)] : [air(300, 900, 1.6, 0.08, 1)]),

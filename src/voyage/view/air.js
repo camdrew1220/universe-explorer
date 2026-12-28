@@ -157,9 +157,9 @@ export function createAir() {
       const { uDrift, uEye, uStreak, uColor } = dust.material.uniforms;
       uDrift.value.copy(drift);
       uEye.value.copy(camera.position);
-      const streak = reducedMotion ? 0.004 : 0.045 + 0.03 * storm;
+      const streak = reducedMotion ? 0.004 : 0.045 + 0.03 * storm + 0.05 * (state.race?.draft ?? 0);
       uStreak.value.set(-(ship.velocity.x - wind.x * 2) * streak, -(ship.velocity.y - wind.y * 2) * streak, -(ship.velocity.z - wind.z * 2) * streak);
-      uColor.value.copy(tone.dust).multiplyScalar(0.55 + 0.6 * smooth(8, 60, ship.speed ?? 0) + 0.9 * clamp(ship.burst * 2));
+      uColor.value.copy(tone.dust).multiplyScalar(0.55 + 0.6 * smooth(8, 60, ship.speed ?? 0) + 0.9 * clamp(ship.burst * 2) + 1.1 * (state.race?.draft ?? 0));
 
       for (const event of events) {
         if (event.type === 'cue' && event.cue === 'bolt') { // in a memory
