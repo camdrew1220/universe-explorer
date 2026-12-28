@@ -21,7 +21,7 @@ import * as more from './things.js';
 const TONES = {
   shore: { above: [0.15, 0.12, 0.15], below: [0.055, 0.04, 0.045], power: 1, dust: [0.34, 0.27, 0.27], sky: [0.02, 0.014, 0.022], gas: [0.045, 0.02, 0.03], dim: 1, key: [1.7, 1.1, 0.6] },
   open: { above: [0.13, 0.12, 0.18], below: [0.05, 0.04, 0.05], power: 1, dust: [0.28, 0.28, 0.38], sky: [0.018, 0.015, 0.03], gas: [0.045, 0.02, 0.045], dim: 1, key: [1, 0.8, 0.6] },
-  nursery: { above: [0.15, 0.065, 0.11], below: [0.06, 0.025, 0.045], power: 1, dust: [0.5, 0.24, 0.34], sky: [0.026, 0.008, 0.018], gas: [0.075, 0.014, 0.04], dim: 0.6, key: [1.5, 0.7, 0.95] },
+  nursery: { above: [0.15, 0.065, 0.11], below: [0.06, 0.025, 0.045], power: 1, dust: [0.5, 0.24, 0.34], sky: [0.010, 0.045, 0.060], gas: [0.020, 0.120, 0.135], dim: 0.9, key: [1.5, 0.7, 0.95] },
   twins: { above: [0.12, 0.17, 0.2], below: [0.05, 0.075, 0.06], power: 1, dust: [0.36, 0.5, 0.46], sky: [0.012, 0.024, 0.032], gas: [0.018, 0.05, 0.05], dim: 0.8, key: [1.2, 1.5, 1.5] },
   slow: { above: [0.13, 0.12, 0.13], below: [0.07, 0.05, 0.035], power: 1, dust: [0.5, 0.4, 0.3], sky: [0.016, 0.02, 0.05], gas: [0.05, 0.022, 0.075], dim: 1, key: [1.3, 0.95, 0.65] },
   stay: { above: [0.13, 0.14, 0.15], below: [0.055, 0.055, 0.055], power: 1, dust: [0.36, 0.36, 0.34], sky: [0.012, 0.014, 0.017], gas: [0.02, 0.022, 0.026], dim: 0.5, key: [0.42, 0.42, 0.42] },
@@ -86,6 +86,7 @@ export function createChapterView() {
     stage.look.set(x, y + size * (1.6 - 5 * (1 - smooth(0.05, 0.6, t))), z - 26 * size * smooth(0.4, 1, t)).lerp(from.set(PORT.center.x, PORT.center.y, PORT.center.z), seen);
   }
   return {
+    make: places.make, paint: places.paint,
     group, cast, heavens: heavens.group, things: things.things, stage, names: tales.names, source,
     recalled: tales.recalled,
     recalledName: tales.recalledName,

@@ -243,6 +243,7 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
       await makeGrain(renderer);
       sky.paint(renderer, settings.get('quality') === 'low' ? 512 : 1024);
       worlds.worlds.husk.paint(renderer);
+      two?.make(renderer);
       const hidden = [];
       scene.traverse((object) => { if (!object.visible) { hidden.push(object); object.visible = true; } });
       // For the picture they are drawn into: for the screen itself they would be other shaders, and all of
@@ -391,7 +392,8 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
       sky.update({ camera, dim: tone.dim * (1 - 0.6 * blazing), state, galaxy: chapter ? chapter.galaxy(state) : undefined });
 
       order.update(camera);
-      if (!chapter) worlds.worlds.storm.paint({ renderer, scene, camera, width: target.width, height: target.height, quality: settings.get('quality') });
+      const how = { renderer, scene, camera, width: target.width, height: target.height, quality: settings.get('quality') };
+      if (chapter) chapter.paint(how); else worlds.worlds.storm.paint(how);
       renderer.setRenderTarget(target);
       renderer.setClearColor(0x000000, 1);
       renderer.clear(true, true, false);

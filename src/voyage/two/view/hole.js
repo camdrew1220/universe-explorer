@@ -71,6 +71,7 @@ export function createHole() {
         vec3 p = (cameraPosition - uHole) / R, v = normalize(vWay);
         float b = dot(p, v), h = b * b - dot(p, p) + OUT * OUT;
         if (h < 0.0 || (b > 0.0 && dot(p, p) > OUT * OUT)) discard;
+        float all = smoothstep(2900.0, 2000.0, length(uHole - cameraPosition)); // from far off one sheet is enough
         float gone = max(0.0, -b - sqrt(h)); // jump to where the whirl begins
         p += v * gone;
         vec3 turning = cross(p, v); float h2 = dot(turning, turning);
@@ -81,7 +82,7 @@ export function createHole() {
           float r = length(p); near = min(near, r);
           if (r < 1.02) { dark = 1.0; break; }
           if ((r > OUT && dot(p, v) > 0.0) || left < 0.01) break;
-          float s = clamp(0.15 * (r - 0.72), 0.05, 2.4);
+          float s = clamp(mix(0.27, 0.19, all) * (r - 0.72), 0.06, 3.4);
           vec3 q = p + v * s;
           float r2 = max(1.0, dot(q, q));
           v = normalize(v - 1.5 * h2 * q / (r2 * r2 * sqrt(r2)) * s);
@@ -92,14 +93,14 @@ export function createHole() {
             // From above the upper sheet comes first, from below the lower one.
             for (int j = 0; j < 3; j++) {
               int k = side.y > 0.0 ? j : 2 - j;
-              if (!through[k]) continue;
+              if (!through[k] || (k != 1 && all < 0.01)) continue;
               float part = side[k] / (side[k] - now[k]);
               vec3 at = mix(p, q, part);
               float d = length(at);
               if (d < 2.3 || d > OUT) continue;
               float foot = (gone + s * part) / uPixels / max(0.12, abs(dot(v, AXIS)));
               vec4 one = whirl(at, d, v, float(k), foot);
-              one *= k == 1 ? 0.9 : 0.55;
+              one *= k == 1 ? 0.9 + 0.2 * (1.0 - all) : 0.55 * all;
               one *= smoothstep(0.15, 1.6, gone + s * part); // never a wall right before the eye
               light += one.rgb * left; left *= 1.0 - one.a;
             }

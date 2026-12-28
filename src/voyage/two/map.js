@@ -152,6 +152,9 @@ export const DEAD = Object.freeze((() => {
   }
   return list;
 })());
+/** Four that were giants. They stand half sunk in the dust, far to the sides, where no way leads. */
+export const GIANTS = Object.freeze([[-1950, -340, -150, 400, 0.71], [2050, -300, -420, 330, 3.3], [-1750, -420, -1650, 270, 5.1], [2450, -330, -1500, 460, 1.9]]
+  .map(([x, y, z, radius, turn]) => Object.freeze({ position: vec(x, y, z), radius, turn })));
 
 /** The dark pillars, from foot to top. They hide the star's light, and with it the wind in my leaves. */
 export const PILLARS = Object.freeze((() => {
@@ -250,7 +253,7 @@ export const MOTES = Object.freeze((() => {
 export const SOLID = Object.freeze([
   { center: PORT.center, radius: PORT.radius + 26 },
   { center: at('nursery-star'), radius: 74 },
-  ...DEAD.map(({ position, radius }) => ({ center: position, radius: radius + 3 })),
+  ...[...DEAD, ...GIANTS].map(({ position, radius }) => ({ center: position, radius: radius + 3 })),
   ...THINGS.filter(({ kind }) => kind === 'dead').map(({ position, radius }) => ({ center: position, radius: radius + 3 })),
 ].map(Object.freeze));
 
