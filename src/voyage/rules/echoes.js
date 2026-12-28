@@ -76,7 +76,7 @@ export const ECHOES = Object.freeze({
         { at: 21, lit: 1, frost: 0.08 }, { at: 27, lit: 0, frost: 1, light: 0.06, open: 0.12 }, { at: 29, light: 0, lit: 0, frost: 1 },
       ),
     }],
-    tells: [{ from: 7.9, until: 11.4, words: 'Far away, a star was going out.' }, { from: 13.6, until: 18.8, words: 'It began to give its light. Then it held on.' }],
+    tells: [{ from: 7.9, until: 11.4, words: 'Far away, a star was going out.' }, { from: 13.6, until: 18.8, words: 'It began to give its light. Then it took it back.' }],
     names: [{ id: 'held', of: 0, from: 1.4, until: 7 }, { id: 'held', of: 0, from: 23.2, until: 28.4, says: 23.6 }],
     // The star far behind it: how bright, 0 to 1. It falters twice before it goes.
     star: { x: -400, y: 420, z: -1900, size: 210, moments: [[0, 1], [7, 1], [8.2, 0.55], [9.6, 0.8], [12, 0.4], [13.4, 0.55], [15.4, 0.12], [16.4, 0]] },
@@ -142,7 +142,7 @@ export const ECHOES = Object.freeze({
     seconds: 30.5, lead: 6.4, // the lights come out over the moon first
     tones: [[0, 'night'], [3, 'dawn'], [21, 'night']], music: [4, 20],
     ships: [], young: true,
-    tells: [{ from: 1.6, until: 6.4, words: 'Long ago, a star rose over this garden.' }, { from: 25.7, until: 30, words: 'The others woke. These two never did.' }],
+    tells: [{ from: 1.6, until: 6.4, words: 'Long ago, a star rose over this garden.' }, { from: 25.7, until: 30, words: 'The others woke. These two slept on.' }],
     names: [{ id: 'leave', of: 'last', from: 18.5, until: 24.4, says: 19.9 }, { id: 'slept', of: 'seeds', from: 18.5, until: 25.5 }],
     star: {
       x: 900, y: 420, z: -1900, size: 230, sun: true,

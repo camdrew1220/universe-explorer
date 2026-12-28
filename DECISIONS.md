@@ -922,3 +922,31 @@ Six rounds of pictures of every place and scene, automatic play in all six order
 **Speed.** Cameron's Mac was offline. In the cloud's software renderer the Nursery takes about 5% longer than before and the Center the same. The clouds are drawn at 42% of the width instead of 45, which their sharpening makes up for.
 
 **Still weak:** passing right through one of the light rings at the black hole washes the view out for a moment; inside thick cloud the Nursery is plain; at the Center many names come one after another; that sharing its light costs the strong one of the Two anything hardly shows. **Not checked:** Safari, the frame rate on a real graphics card, sound by ear, how it feels in the hand.
+
+## Voyage: captions, a race and a puzzle for Chapter 1 (2026-12-28)
+
+Cameron liked Chapter 2's captions and wanted them in Chapter 1, found the storm thin and the Dark Moon without real gameplay, and chose a race through the storm and “Bend the light” from the suggestions.
+
+**Captions**
+
+- **At most two short sentences in a scene, only for what a picture can't say.** The waking and the star's last blaze have none: words there would explain the cycle.
+- **Blind test.** One fresh agent saw only stills and retold all three stories right (sure 4 of 5, and 3 for the garden). “Then it held on” could also mean that the ship persevered, so it is now “Then it took it back.” “These two never did” gave away the end before I try to wake them, so it is now “These two slept on.” The agent would have cut “It gave the small one all its light.” It stays, because only “all” says what it costs. Still unclear to it: what hurt the small ship (lightning strikes between two stills), and who visits the seeds (stills can't show that it is my own ship).
+
+**The race**
+
+- **The older rule against time pressure gives way here,** because Cameron asked for a race. What stays: being caught takes nothing. I am back at the start of that run within about a second, with the light I had. Each catch makes the storm 7% slower, down to 70%, so nobody is stuck. The game does not mention it.
+- **The storm keeps within 170 to 225 meters.** *Reason: a storm that a good start leaves far behind is no race.* It gains only on mistakes: cutting through the cloud, missing a turn, stopping.
+- **The walls are the fast line.** They carry me up to 32% faster, and the cloud behind them slows me to 45%. *Reason: risk and reward from steering alone, with no new key.*
+- **Light shows the turns.** Lightning glows in the wall just around the next corner, and motes of light lead around it. In the first version the sparks floated in the middle, and straight before a wall it was hard to see which way the canyon went.
+- **An arch only opens for whoever flew the canyon,** so flying over or through the clouds does not help. The Storm Giant looks the same from afar, and its scene from the past keeps the old, open valley.
+
+**Bend the light**
+
+- **I turn the glass by looking.** Beside a lit shard I hold Give and turn, and its beam follows. *Reason: the key and the hand movement are already known, and it is the light itself that answers.* Another shard within 7.5 degrees draws the beam to itself, and after three quarters of a second it stays.
+- **Nothing turned is lost,** also when I leave the game. A glass stays as I leave it, and any shining one can be turned again. The ones after it go dark then, but remember where they pointed, so turning it back lights them all.
+- **One wrong way, near the start.** *Reason: without it, “the next glass I can see” is always right and nothing has to be thought about.* The cliffs hide the garden until the last turn.
+- **The garden wakes in the beam by itself,** so that the last turn of the glass is the moment it lights up. The two seeds are still woken by hand.
+
+**Checked.** Automatic players, steady and wandering: the steady one passes nearly every run at the first try, the wandering one after one to three catches; a run takes 22 to 36 seconds, the puzzle 40 to 65. The whole chapter with real keys in a browser. The lazy player fails in both places. In the cloud's software renderer, single views of the canyon take from a tenth less to half longer than the old valley (it varies a lot from run to run), and the moon the same. To pay for more cloud, rays take longer steps deep inside it and stop a little earlier.
+
+**Weak:** straight before a wall of cloud the turn can still be hard to read for a moment. **Not checked:** Safari, the frame rate on a real graphics card, sound by ear, how the race and the glass feel in the hand. The race is the likeliest to need tuning (`race` in `tuning.js`).
