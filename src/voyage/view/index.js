@@ -294,7 +294,8 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
         if (event.type === 'crack') rig.shake(0.7);
         if (event.type === 'hatch') rig.shake(1.6);
         if (event.type === 'bump') rig.shake(event.force * 1.4);
-        if (event.type === 'strike') rig.shake(event.hit ? 2 : 0.6);
+        if (event.type === 'strike') rig.shake(event.hit ? 2 : event.shows ? 0.25 : 0.6);
+        if (event.type === 'caught') rig.shake(2.2);
         if (event.type === 'burst') rig.shake(0.3);
         if (event.type === 'flares') rig.shake(0.9 * event.near);
         if (event.type === 'torn') rig.shake(0.5 + 0.5 * event.force);
@@ -382,8 +383,9 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
       if (state.phase === 'dormant') dark = smooth(fade * 0.45, fade, state.since) * (1 - smooth(fade + drift, fade + drift + wake * 0.8, state.since));
       if (state.phase === 'husk') dark = Math.max(1 - smooth(0.3, 3.6, state.time), waking?.closed ?? 0);
       if (state.phase === 'end') dark = smooth(T.finale.flies, T.finale.flies + T.finale.fade, state.since);
+      if (state.race && state.race.caught !== null && state.race.caught < T.race.takes) dark = Math.max(dark, smooth(T.race.takes * 0.3, T.race.takes * 0.9, state.race.caught));
       dark = Math.max(dark, stage.curtain);
-      black = Math.max(dark, black - dt / (waking ? 0.4 : 1.6));
+      black = Math.max(dark, black - dt / (waking || state.race?.tries ? 0.4 : 1.6));
       veil.material.uniforms.uBlack.value = black;
       const low = 1 - smooth(0.03, T.light.low, state.light / capacityOf(state));
       veil.material.uniforms.uEdge.value += ((['fly', 'dormant'].includes(state.phase) && !stage.on ? low : 0) - veil.material.uniforms.uEdge.value) * toward(dt, 1.8);

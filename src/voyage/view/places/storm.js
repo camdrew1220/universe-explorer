@@ -9,8 +9,9 @@
 
 import * as THREE from 'three';
 import { TUNING as T } from '../../tuning.js';
-import { STAR, STORM, stormSpot, THINGS } from '../../rules/map.js';
+import { RUNS, STAR, STORM, stormSpot, THINGS } from '../../rules/map.js';
 import { createRandom, smooth, toward } from '../../rules/math.js';
+import { pointAt } from '../../rules/race.js';
 import { SHARED } from '../materials.js';
 import { GRAIN } from './grain.js';
 
@@ -19,7 +20,7 @@ const NEAR = 32;
 const R = STORM.radius;
 export const HIGH = 470; // no cloud reaches higher
 const REACH = 420; // meters from the open way that the map can tell apart
-const MAP = 384;
+const MAP = 640;
 const FLASHES = 4;
 const three = ({ x, y, z }) => new THREE.Vector3(x, y, z);
 const CENTER = three(STORM.center);
@@ -28,45 +29,81 @@ const TO_STAR = three(STAR.center).sub(CENTER).normalize();
 const LEVELS = { low: { share: 0.5, steps: 52 }, medium: { share: 0.45, steps: 60 }, high: { share: 0.45, steps: 72 } };
 
 /**
- * How far each spot is from the open way. The whole globe lies flat in one round map with the top in its middle
- * (`topOf` reads it). Whole numbers would be too coarse: they show as terraces in the clouds.
+ * Where the open ways are. The whole globe lies flat in one round map with the top in its middle (`topOf` reads it):
+ * red is how far a spot is from the nearest way today, measured so that the cloud begins at 62 however wide the canyon is there;
+ * green is how far along the race that spot is, in runs; blue is how far it is from the old way, which was straight,
+ * for the scene from the past; alpha says that it is the canyon. Whole numbers would be too coarse: they show as terraces.
  */
 function paintWay() {
   const at = (id) => three(THINGS.find((thing) => thing.id === id).position).sub(CENTER);
-  const way = [three(stormSpot(-80, 40, 90)).sub(CENTER), at('storm-1'), at('storm-2'), at('storm-3'), at('storm-lost'), three(stormSpot(78, 40, 90)).sub(CENTER)];
-  const points = [];
-  way.slice(1).forEach((to, i) => { for (let k = 0; k < 24; k++) points.push(way[i].clone().lerp(to, k / 24).setLength(R + 80)); });
-  // The hidden flower has a pocket of its own beside it.
-  const hidden = at('storm-hidden').setLength(R + 80);
-  const data = new Uint16Array(MAP * MAP);
+  const enter = three(stormSpot(-80, 40, 90)).sub(CENTER);
+  const leave = three(stormSpot(78, 40, 90)).sub(CENTER);
+  const today = new Float32Array(MAP * MAP).fill(REACH);
+  const old = new Float32Array(MAP * MAP).fill(REACH);
+  const along = new Float32Array(MAP * MAP);
+  const canyon = new Float32Array(MAP * MAP);
   const p = new THREE.Vector3();
-  for (let j = 0; j < MAP; j++) {
-    for (let i = 0; i < MAP; i++) {
-      const x = ((i + 0.5) / MAP) * 2 - 1;
-      const z = ((j + 0.5) / MAP) * 2 - 1;
-      const flat = Math.min(1, x * x + z * z);
-      const wide = 2 * Math.sqrt(1 - flat);
-      p.set(x * wide, 1 - 2 * flat, z * wide).setLength(R + 80);
-      let far = hidden.distanceTo(p) + 25;
-      for (const point of points) far = Math.min(far, point.distanceTo(p));
-      data[j * MAP + i] = THREE.DataUtils.toHalfFloat(Math.min(1, far / REACH));
+  const scale = (R + 80) * 4 / MAP; // meters that a pixel is wide near the top
+  /** Lays one open spot into the map. @param run where it is in the race, or null */
+  const open = (map, spot, { stretch = 1, more = 0, run = null } = {}) => {
+    const d = spot.clone().normalize();
+    const shrink = 1 / Math.sqrt(2 + 2 * Math.max(-0.999, d.y));
+    const u = (d.x * shrink * 0.5 + 0.5) * MAP;
+    const v = (d.z * shrink * 0.5 + 0.5) * MAP;
+    const reach = Math.ceil((REACH / stretch / scale) * 1.5);
+    for (let j = Math.max(0, Math.floor(v - reach)); j < Math.min(MAP, v + reach); j++) {
+      for (let i = Math.max(0, Math.floor(u - reach)); i < Math.min(MAP, u + reach); i++) {
+        const x = ((i + 0.5) / MAP) * 2 - 1;
+        const z = ((j + 0.5) / MAP) * 2 - 1;
+        const flat = Math.min(1, x * x + z * z);
+        const wide = 2 * Math.sqrt(1 - flat);
+        const far = p.set(x * wide, 1 - 2 * flat, z * wide).setLength(R + 80).distanceTo(spot) * stretch + more;
+        const n = j * MAP + i;
+        if (far >= map[n]) continue;
+        map[n] = far;
+        if (map === old) continue;
+        canyon[n] = run === null ? 0 : 1;
+        if (run !== null) along[n] = run;
+      }
     }
+  };
+  const straight = (map, ...way) => way.slice(1).forEach((to, i) => { for (let k = 0; k < 24; k++) open(map, way[i].clone().lerp(to, k / 24).setLength(R + 80)); });
+  straight(old, enter, at('storm-1'), at('storm-2'), at('storm-3'), at('storm-lost'), leave);
+  RUNS.forEach(({ points, long }, k) => points.forEach(({ position, s, wide }) => open(today, three(position).sub(CENTER).setLength(R + 80), { stretch: 62 / wide, run: k + s / long })));
+  straight(today, enter, at('storm-1'));
+  straight(today, at('storm-3'), at('storm-lost'), leave);
+  open(today, at('storm-hidden').setLength(R + 80), { more: 25 }); // the hidden flower has a pocket of its own beside the canyon
+  const data = new Uint16Array(MAP * MAP * 4);
+  const half = THREE.DataUtils.toHalfFloat;
+  for (let n = 0; n < MAP * MAP; n++) {
+    data[n * 4] = half(Math.min(1, today[n] / REACH));
+    data[n * 4 + 1] = half(along[n]);
+    data[n * 4 + 2] = half(Math.min(1, old[n] / REACH));
+    data[n * 4 + 3] = half(canyon[n]);
   }
-  const texture = new THREE.DataTexture(data, MAP, MAP, THREE.RedFormat, THREE.HalfFloatType);
+  const texture = new THREE.DataTexture(data, MAP, MAP, THREE.RGBAFormat, THREE.HalfFloatType);
   Object.assign(texture, { magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, needsUpdate: true });
   return texture;
 }
 
 /** The shape of the clouds. `cloudAt(p)`: how many meters deep in the cloud `p` is, measured from the middle of the world. */
 const CLOUD = `
-  uniform sampler2D uWay; uniform float uTime, uWide, uTall;
+  uniform sampler2D uWay; uniform float uTime, uWide, uTall, uOld, uFront, uShut;
   const float R = ${R.toFixed(1)};
   float square(float x) { return x * x; }
-  float topOf(vec3 d, out float tower, out float open) {
-    float off = texture(uWay, d.xz / sqrt(2.0 + 2.0 * max(-0.999, d.y)) * 0.5 + 0.5).r * ${REACH.toFixed(1)};
-    open = smoothstep(uWide + 62.0, uWide + 165.0, off);
+  float topOf(vec3 d, vec2 lumps, out float tower, out float open, out float room) {
+    vec4 way = texture(uWay, d.xz / sqrt(2.0 + 2.0 * max(-0.999, d.y)) * 0.5 + 0.5);
+    float off = mix(way.r, way.b, uOld) * ${REACH.toFixed(1)}, canyon = way.a * (1.0 - uOld);
+    off += canyon * ((lumps.x - 0.42) * 34.0 + (lumps.y - 0.45) * 26.0); // its walls bulge like any cloud
+    open = smoothstep(uWide + mix(62.0, 52.0, canyon), uWide + mix(165.0, 98.0, canyon), off);
     float great = textureLod(uNoise, d * 0.62 + vec3(uTime * 0.00025, 0.3, 0.0), 0.0).b;
     tower = smoothstep(0.42, 0.63, great + 0.15 * exp(-square((off - uWide - 235.0) / 105.0)));
+    // The canyon has steep walls all along, and behind me it is shut.
+    tower = max(tower, canyon * (0.5 + 0.5 * tower) * smoothstep(330.0, 120.0, off));
+    float shut = uShut * canyon * smoothstep(uFront + 0.012, uFront - 0.022, way.g) * smoothstep(260.0, 100.0, off);
+    open = max(open, shut);
+    tower = max(tower, shut * 0.8);
+    room = mix(1e4, max(0.0, 58.0 - off) * 0.9, canyon * smoothstep(0.06, 0.0, shut)); // meters to the wall, at least
     return 14.0 + open * (30.0 + 315.0 * tower * uTall);
   }`;
 
@@ -96,22 +133,23 @@ const MARCH = `
     // nine reads below take out again without a trace.
     int cell = (int(gl_FragCoord.x) % 3) + 3 * (int(gl_FragCoord.y) % 3);
     float jitter = (float(int[9](1, 6, 4, 8, 3, 0, 5, 2, 7)[cell]) + 0.5) / 9.0;
-    float t = from + jitter * 14.0, light = 1.0, uneven = 0.84 + 0.32 * (float(int[9](4, 0, 7, 2, 6, 3, 1, 8, 5)[cell]) + 0.5) / 9.0;
+    float t = from + jitter * 14.0, light = 1.0, within = -1.0, uneven = 0.84 + 0.32 * (float(int[9](4, 0, 7, 2, 6, 3, 1, 8, 5)[cell]) + 0.5) / 9.0;
     vec3 sum = vec3(0.0);
     for (int i = 0; i < 80; i++) {
       if (i >= uSteps || t > until || light < 0.015) break;
       vec3 p = eye + way * t;
       float r = length(p), h = r - R, tower, open;
       vec3 d = p / r;
-      float top = topOf(d, tower, open);
+      vec2 lumps = textureLod(uNoise, p * 0.0021 + vec3(0.0, -uTime * 0.0004, 0.0), 0.0).rg;
+      float room, top = topOf(d, lumps, tower, open, room);
       float swell = (28.0 + 130.0 * tower) * mix(0.4, 1.0, open);
-      float coarse = textureLod(uNoise, p * 0.0021 + vec3(0.0, -uTime * 0.0004, 0.0), 0.0).r;
-      float deep = top - h + (coarse - 0.42) * swell;
+      float deep = top - h + (lumps.r - 0.42) * swell;
       // Thin violet air lies over everything and gives the distance its color.
       float stride;
       float mist = 0.00034 * exp(-max(h, 0.0) / 150.0) * (1.0 - 0.5 * uCalm);
       if (deep < -34.0) {
-        stride = max(11.0 + (t - from) * 0.028 + from * 0.005, -deep * 0.66 - 10.0);
+        within = deep;
+        stride = max(11.0 + (t - from) * 0.028 + from * 0.005, h < 330.0 ? min(-deep * 0.66 - 10.0, 10.0 + room) : -deep * 0.66 - 10.0);
         stride = min(stride * uneven, until - t + 1.0);
         float k = 1.0 - exp(-mist * stride);
         sum += light * k * mix(uBody, uLit, 0.25 + 0.3 * max(0.0, dot(way, uStarWay))) * 0.9;
@@ -123,6 +161,7 @@ const MARCH = `
       deep += (mid.r - 0.42) * 46.0;
       if (t < 900.0) deep -= (1.0 - textureLod(uNoise, TURN_B * p * 0.027 - vec3(0.0, uTime * 0.003, 0.0), clamp(t * 0.005 - 0.7, 0.0, 4.0)).g) * 30.0 * smoothstep(900.0, 300.0, t) * smoothstep(60.0, 0.0, deep);
       if (t < 260.0) deep -= (1.0 - textureLod(uNoise, TURN_A * p * 0.083 + vec3(0.0, uTime * 0.006, 0.0), clamp(t * 0.012 - 0.7, 0.0, 3.0)).g) * 11.0 * smoothstep(260.0, 90.0, t) * smoothstep(40.0, 0.0, deep);
+      within = deep;
       stride = (7.0 + (t - from) * 0.021 + from * 0.005) * uneven;
       float thick = smoothstep(-2.0, 30.0, deep) * 0.03 * (0.14 + 0.86 * smoothstep(30.0, 230.0, t)); // thin right around the eye, so that from inside its shapes still show
       // Deep inside there are hollows and thicker banks, so that flying through it is never one flat color.
@@ -149,6 +188,9 @@ const MARCH = `
       }
       t += stride;
     }
+    // What little would still shine through a thick cloud is cloud too, also where the steps ran out inside it.
+    if (light < 0.03 || (within > 12.0 && t < until && light < 0.6)) { sum /= 1.0 - light; light = 0.0; }
+    if (t < until && length(eye + way * t) - R < 260.0) { sum += light * mix(uBody, uLit, 0.2) * 0.8; light = 0.0; }
     // Below the clouds there is no light at all.
     if (floor_ && !blocked && t > until) { sum += light * uDeep * 0.6; light = 0.0; }
     sum *= 1.0 - 0.78 * uGloom;
@@ -159,7 +201,7 @@ export function createStorm() {
   const object = new THREE.Group();
   object.position.copy(CENTER);
   const uniforms = {
-    uNoise: SHARED.uNoise, uTime: SHARED.uTime, uWay: { value: paintWay() }, uWide: { value: 0 }, uTall: { value: 1 },
+    uNoise: SHARED.uNoise, uTime: SHARED.uTime, uWay: { value: paintWay() }, uWide: { value: 0 }, uTall: { value: 1 }, uOld: { value: 0 }, uFront: { value: 0 }, uShut: { value: 0 },
     uBack: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, uAhead: { value: new THREE.Vector3() }, uNear: { value: NEAR }, uStarWay: { value: TO_STAR }, uSolid: { value: null },
     uDeep: { value: new THREE.Color(0.016, 0.007, 0.05) }, uBody: { value: new THREE.Color(0.15, 0.075, 0.33) }, uLit: { value: new THREE.Color(0.95, 0.42, 0.62) },
     uFlash: { value: Array.from({ length: FLASHES + 1 }, () => new THREE.Vector4()) }, uShip: { value: new THREE.Vector4() },
@@ -223,6 +265,18 @@ export function createStorm() {
   const bolts = Array.from({ length: FLASHES }, (_, i) => ({ wait: 0.6 + i * 0.9, age: 9, strong: 1 }));
   let calmed = 0;
   let bright = 0;
+  /** In the race two of the lights have a task: the first burns in the storm behind me, the second in the wall of the next bend. */
+  const goes = [0, 0];
+  function lightTheWay(flash, i, { race, time }, dt, still) {
+    const { bends, long } = RUNS[race.run];
+    const next = bends.find(({ s }) => s > race.s - 10);
+    const flicker = still ? 0.7 : 0.55 + 0.45 * Math.max(0, Math.sin(time * 9 + i * 2) * Math.sin(time * 23.7 + i)) + 0.7 * Math.max(0, Math.sin(time * 3.1 + i) - 0.75);
+    const wanted = i === 0 ? 1.7 : next ? 1.5 * smooth(420, 190, next.s - race.s) : 0;
+    goes[i] += (wanted - goes[i]) * toward(dt, 3);
+    const at = i === 0 ? pointAt(race.run, Math.max(0, race.front - 20)).position : next?.wall ?? pointAt(race.run, long).position;
+    flash.set(at.x - CENTER.x, at.y - CENTER.y, at.z - CENTER.z, goes[i] * flicker);
+    if (i === 1 && !next) flash.w = 0;
+  }
   const ball = new THREE.Sphere(CENTER, R + HIGH);
   const view = new THREE.Frustum();
   const seen = new THREE.Matrix4();
@@ -236,16 +290,22 @@ export function createStorm() {
       uniforms.uWide.value += ((staged ? 170 : 0) - uniforms.uWide.value) * (staged ? 1 : toward(dt, 2));
       uniforms.uBody.value.setRGB(0.075 + 0.05 * calmed, 0.034 + 0.035 * calmed, 0.17 + 0.03 * calmed);
       uniforms.uLit.value.setRGB(0.62 + 0.25 * calmed, 0.24 + 0.16 * calmed, 0.42 + 0.02 * calmed);
+      uniforms.uOld.value = staged ? 1 : 0;
+      const { race } = state;
+      const racing = race.run !== null && race.caught === null && !staged;
+      if (race.run !== null) uniforms.uFront.value = race.run + race.front / RUNS[race.run].long;
+      uniforms.uShut.value = staged ? 0 : race.shut;
       const flashes = uniforms.uFlash.value;
       const { strike } = state;
       if (strike) flashes[FLASHES].set(strike.position.x - CENTER.x, strike.position.y - CENTER.y, strike.position.z - CENTER.z, 0);
-      if (events.some(({ type }) => type === 'strike')) bright = reducedMotion ? 1 : 4.5;
+      if (events.some(({ type, shows }) => type === 'strike' && !shows)) bright = reducedMotion ? 1 : 4.5;
       bright *= Math.exp(-dt * (reducedMotion ? 2.5 : 6));
       flashes[FLASHES].w = bright + (strike && !strike.struck ? (strike.seconds / T.storm.warning) ** 2 * 1.5 : 0);
       // Far lightning, again and again, in the towers around me.
       const p = state.ship.position;
       bolts.forEach((bolt, i) => {
         bolt.age += dt;
+        if (racing && i < 2) { lightTheWay(flashes[i], i, state, dt, reducedMotion); bolt.wait = 1; return; }
         bolt.wait -= dt;
         if (bolt.wait <= 0) {
           const spot = far < 2600 ? new THREE.Vector3(p.x, p.y, p.z).sub(CENTER) : new THREE.Vector3(random() - 0.5, 0.2 + random(), random() - 0.1).normalize();

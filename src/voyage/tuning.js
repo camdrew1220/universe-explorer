@@ -348,6 +348,7 @@ export const TUNING = {
     fov: 58,
     fovSpeed: 9, // wider at top speed
     fovBurst: 11,
+    fovDraft: 9, // carried along a wall of cloud
     fovGive: -7, // closer while giving
     shake: 0.16,
     starFar: 27, // behind the ship in the star's last blaze, times its size
