@@ -33,20 +33,22 @@ const PAINT = `${NOISE}
     gl_FragColor = vec4(cloud * (0.55 + 0.75 * deep(q * 9.0)), thread, gas, lane);
   }`;
 
-export function createSky() {
+/** @param bent how something heavy bends the sky, as in two/view/lens.js: `{ uniforms, head, came }` */
+export function createSky(bent = { uniforms: {}, head: '', came: 'd' }) {
   const group = new THREE.Group();
   const painted = new THREE.WebGLCubeRenderTarget(16, { type: THREE.UnsignedByteType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
   const dome = new THREE.Mesh(new THREE.SphereGeometry(FAR, 32, 20), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthTest: false,
     uniforms: {
       uSky: { value: painted.texture }, uTint: { value: new THREE.Color(0.02, 0.01, 0.012) }, uGas: { value: new THREE.Color(0.02, 0.01, 0.012) },
-      uWarm: { value: new THREE.Color(0.05, 0.015, 0.008) }, uDim: { value: 1 },
+      uWarm: { value: new THREE.Color(0.05, 0.015, 0.008) }, uDim: { value: 1 }, ...bent.uniforms,
     },
     vertexShader: 'varying vec3 vAt; void main() { vAt = position; gl_Position = projectionMatrix * vec4(mat3(modelViewMatrix) * position, 1.0); }',
     fragmentShader: `
-      varying vec3 vAt; uniform samplerCube uSky; uniform vec3 uTint, uGas, uWarm; uniform float uDim;
+      varying vec3 vAt; uniform samplerCube uSky; uniform vec3 uTint, uGas, uWarm; uniform float uDim;${bent.head}
       void main() {
         vec3 d = normalize(vAt);
+        d = ${bent.came};
         float away = smoothstep(0.72, -0.55, d.z); // nothing at all toward the dark
         vec4 sky = textureCube(uSky, vec3(-d.x, d.y, d.z));
         vec3 c = uTint * (0.12 + 1.5 * sky.r + 2.2 * sky.g) + uGas * (1.5 * sky.b + 1.6 * sky.g * sky.b);

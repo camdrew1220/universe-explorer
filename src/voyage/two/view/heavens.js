@@ -6,6 +6,7 @@ import { BLOSSOMS } from '../../story.js';
 import { createRandom, smooth } from '../../rules/math.js';
 import { SHARED } from '../../view/materials.js';
 import { CROWN } from '../map.js';
+import { LENS, LENS_UNIFORMS } from './lens.js';
 
 const FAR = 17500;
 const COUNT = 1900;
@@ -24,7 +25,7 @@ export function createHeavens() {
   const pole = new THREE.Vector3(CROWN.x, CROWN.y, CROWN.z).normalize();
   const one = new THREE.Vector3(0, 1, 0).cross(pole).normalize();
   const two = pole.clone().cross(one);
-  const uniforms = { uTurn: { value: 0 }, uArc: { value: 0 }, uFade: { value: 1 }, uGone: { value: 0 }, uPole: { value: pole }, uOne: { value: one }, uTwo: { value: two }, uScreen: { value: new THREE.Vector2(1600, 900) } };
+  const uniforms = { uTurn: { value: 0 }, uArc: { value: 0 }, uFade: { value: 1 }, uGone: { value: 0 }, uPole: { value: pole }, uOne: { value: one }, uTwo: { value: two }, uScreen: { value: new THREE.Vector2(1600, 900) }, ...LENS_UNIFORMS };
 
   const geometry = new THREE.InstancedBufferGeometry();
   const corner = [];
@@ -50,19 +51,21 @@ export function createHeavens() {
   geometry.setAttribute('spot', new THREE.InstancedBufferAttribute(new Float32Array(spots), 4));
   geometry.setAttribute('tint', new THREE.InstancedBufferAttribute(new Float32Array(tints), 3));
   geometry.instanceCount = COUNT;
-  const stars = new THREE.Mesh(geometry, new THREE.ShaderMaterial({
+  // Each star twice: beside the black hole it is seen once more, small, on the other side of it.
+  const [stars, twice] = [1, -1].map((other) => new THREE.Mesh(geometry, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms,
-    vertexShader: `
+    vertexShader: `${LENS}
       attribute vec4 spot; attribute vec3 tint;
       uniform float uTurn, uArc, uGone; uniform vec3 uPole, uOne, uTwo; uniform vec2 uScreen;
       varying vec3 vTint; varying vec2 vAt; varying float vLong;
-      vec4 at(float a) {
-        vec3 d = uPole * cos(spot.x) + (uOne * cos(a) + uTwo * sin(a)) * sin(spot.x);
+      vec4 at(float a, out float t, out float stretch) {
+        vec3 d = lensSeen(uPole * cos(spot.x) + (uOne * cos(a) + uTwo * sin(a)) * sin(spot.x), ${other.toFixed(1)}, t, stretch);
         return projectionMatrix * modelViewMatrix * vec4(d * ${FAR.toFixed(1)}, 1.0);
       }
       void main() {
         float a = spot.y + uTurn - uArc * (1.0 - position.x);
-        vec4 p = at(a), q = at(a + 0.002);
+        float t, stretch, u;
+        vec4 q = at(a + 0.002, t, u), p = at(a, t, stretch);
         vec2 way = (q.xy / q.w - p.xy / p.w) * uScreen;
         float step_ = length(way);
         way = step_ > 1e-6 ? way / step_ : vec2(1.0, 0.0);
@@ -75,7 +78,7 @@ export function createHeavens() {
         p.xy += out_ * 2.0 / uScreen * p.w;
         gl_Position = p.w > 0.0 ? p : vec4(2.0, 2.0, 2.0, 1.0);
         float lost = spot.w < 0.3 ? 1.0 - uGone : 1.0; // with the crown some of the others go too
-        vTint = tint * lost / pow(1.0 + 0.16 * vLong, 0.62);
+        vTint = tint * lost / pow(1.0 + 0.16 * vLong, 0.62) * ${other > 0 ? 'min(2.2, 0.55 + 0.45 * stretch)' : 'min(1.6, 2.2 * stretch * stretch) * step(0.004, stretch)'};
       }`,
     fragmentShader: `
       varying vec3 vTint; varying vec2 vAt; varying float vLong; uniform float uFade;
@@ -84,9 +87,8 @@ export function createHeavens() {
         if (d > 1.0) discard;
         gl_FragColor = vec4(vTint * (exp(-d * d * 5.0) + 0.12 * (1.0 - d)) * uFade * 1.5, 1.0);
       }`,
-  }));
-  stars.frustumCulled = false;
-  stars.renderOrder = -9;
+  })));
+  for (const one of [stars, twice]) { one.frustumCulled = false; one.renderOrder = -9; }
 
   // The crown: nine stars, no two alike, in a ring around the pole.
   const bright = new THREE.InstancedBufferGeometry();
@@ -106,9 +108,9 @@ export function createHeavens() {
   bright.setAttribute('light', light);
   bright.instanceCount = CROWNED;
   const crown = new THREE.Mesh(bright, new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, uniforms: { uTime: SHARED.uTime },
-    vertexShader: `attribute vec4 place, light; varying vec2 vAt; varying vec4 vLight;
-      void main() { vAt = position.xy; vLight = light; gl_Position = projectionMatrix * (modelViewMatrix * vec4(place.xyz * ${FAR.toFixed(1)}, 1.0) + vec4(position.xy * place.w * ${(FAR * 0.085).toFixed(1)}, 0.0, 0.0)); }`,
+    transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, uniforms: { uTime: SHARED.uTime, ...LENS_UNIFORMS },
+    vertexShader: `${LENS} attribute vec4 place, light; varying vec2 vAt; varying vec4 vLight;
+      void main() { vAt = position.xy; vLight = light; float t, stretch; gl_Position = projectionMatrix * (modelViewMatrix * vec4(lensSeen(place.xyz, 1.0, t, stretch) * ${FAR.toFixed(1)}, 1.0) + vec4(position.xy * place.w * ${(FAR * 0.085).toFixed(1)}, 0.0, 0.0)); }`,
     fragmentShader: `varying vec2 vAt; varying vec4 vLight; uniform float uTime;
       void main() {
         float d = length(vAt); if (d > 1.0 || vLight.a < 0.002) discard;
@@ -119,7 +121,7 @@ export function createHeavens() {
   }));
   crown.frustumCulled = false;
   crown.renderOrder = -8;
-  group.add(stars, crown);
+  group.add(stars, twice, crown);
 
   return {
     group,
