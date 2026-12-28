@@ -44,7 +44,7 @@ export function createHarp() {
     uniforms: { ...shared, uShine, uRgb: { value: sheaves.map(({ rgb }) => new THREE.Color(...rgb)) } },
     vertexShader: `
       attribute vec4 own; attribute vec3 seed; uniform float uTime, uPixels, uShine[${sheaves.length}]; uniform vec3 uRgb[${sheaves.length}];
-      varying vec3 vRgb, vSeed; varying vec2 vAt; varying float vThin, vShine, vVeil, vSwing;
+      varying vec3 vRgb, vSeed; varying vec2 vAt; varying float vThin, vShine, vVeil, vSwing, vNear;
       vec3 at(float u) { // they bow out from the middle, like the lines around a magnet
         float bow = 1.0 - 0.30 * u * u;
         float sway = 7.0 * sin(uTime * 0.21 + seed.x * 6.0 + u * 2.6) + 16.0 * (seed.y - 0.5) * u;
@@ -59,11 +59,12 @@ export function createHarp() {
         vSwing = abs(sin(3.14159 * u * (2.0 + floor(seed.z * 3.0)) + seed.x)) * vShine;
         float wanted = own.w > 0.5 ? 150.0 : 0.7 + 1.6 * seed.y * seed.y, wide = max(wanted, -a.z / uPixels * 0.95) + (1.0 - own.w) * 7.5 * vSwing * (0.4 + seed.y);
         vThin = own.w > 0.5 ? 1.0 : min(1.0, wanted / max(wanted, -a.z / uPixels * 0.95));
+        vNear = own.w > 0.5 ? smoothstep(150.0, 700.0, -a.z) : smoothstep(30.0, 300.0, -a.z); // whoever flies through them meets no wide bands
         a.xyz += across * side * wide; vAt = vec2(u, side);
         gl_Position = projectionMatrix * a;
       }`,
     fragmentShader: `${GRAIN}
-      uniform float uTime, uShown; varying vec3 vRgb, vSeed; varying vec2 vAt; varying float vThin, vShine, vVeil, vSwing;
+      uniform float uTime, uShown; varying vec3 vRgb, vSeed; varying vec2 vAt; varying float vThin, vShine, vVeil, vSwing, vNear;
       void main() {
         float x = clamp(vAt.y, -1.0, 1.0), ends = pow(max(0.0, 1.0 - vAt.x * vAt.x), 1.4), k;
         if (vVeil > 0.5) {
@@ -75,7 +76,7 @@ export function createHarp() {
           bead = exp(-pow((bead - 0.5) / 0.011, 2.0)) + 0.35 * smoothstep(0.32, 0.5, bead) * step(bead, 0.5);
           k = mix(line_, swung, smoothstep(0.02, 0.35, vSwing)) * vThin * (0.07 + 0.26 * vSeed.y * vSeed.y + 0.55 * bead + 2.4 * vShine);
         }
-        gl_FragColor = vec4(mix(vRgb, vec3(1.0), 0.18 + 0.25 * vShine * (1.0 - vVeil)) * k * ends * uShown * 1.5, 1.0);
+        gl_FragColor = vec4(mix(vRgb, vec3(1.0), 0.18 + 0.25 * vShine * (1.0 - vVeil)) * k * ends * vNear * uShown * 1.5, 1.0);
       }`,
   }));
   threads.frustumCulled = false;
@@ -86,18 +87,19 @@ export function createHarp() {
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: shared,
     vertexShader: 'varying vec2 vAt; varying float vFar; void main() { vAt = position.xz / 1000.0; vec4 p = modelViewMatrix * vec4(position, 1.0); vFar = length(p.xyz); gl_Position = projectionMatrix * p; }',
     fragmentShader: `${GRAIN} varying vec2 vAt; varying float vFar; uniform float uShown, uTime;
+      vec4 soft(vec3 p) { vec3 q = p * 64.0 - 0.5, i = floor(q), f = q - i; return grain((i + f * f * f * (f * (f * 6.0 - 15.0) + 10.0) + 0.5) / 64.0); } // without the corners that large lumps have otherwise
       void main() {
         vec2 p = vAt; float edge = smoothstep(1.0, 0.3, length(p / vec2(${(SEA.wide / 1000).toFixed(2)}, ${(SEA.long / 1000).toFixed(2)})));
         edge *= smoothstep(30.0, 420.0, vFar); // nobody meets a surface: close by there are only stars
-        vec4 broad = grain(vec3(p * vec2(0.16, 0.24), 0.3 + uTime * 0.0006));
-        vec2 q = p + (broad.rg - 0.47) * 0.9; float r = length(q * vec2(1.0, 1.9));
-        vec4 mid = grain(vec3(q * vec2(0.42, 0.62) + broad.rg * 0.35, 0.6)), fine = grain(TURN_A * vec3(q * vec2(1.3, 1.7) + mid.rg * 0.25, 0.1)), thin = grain(TURN_B * vec3(q * vec2(3.3, 3.9) + fine.rg * 0.2, 0.7));
-        float light = 1.05 * exp(-r * 1.5) + 0.42 * exp(-r * 0.6);
+        vec4 broad = soft(vec3(p * vec2(0.16, 0.24), 0.3 + uTime * 0.0006));
+        vec2 q = p + (broad.rg - 0.47) * 0.55; float r = length(q * vec2(1.0, 1.9));
+        vec4 mid = soft(vec3(q * vec2(0.42, 0.62) + broad.rg * 0.35, 0.6)), fine = soft(TURN_A * vec3(q * vec2(1.3, 1.7) + mid.rg * 0.25, 0.1)), thin = grain(TURN_B * vec3(q * vec2(3.3, 3.9) + fine.rg * 0.2, 0.7));
+        float light = 0.62 * exp(-r * 2.6) + 0.5 * exp(-r * 0.75);
         // Two lanes of dust curl into the light, torn along their way.
         float lane = 0.5 + 0.5 * sin(2.0 * atan(q.y * 1.9, q.x) + 4.2 * log(r + 0.18) + 3.0 * (mid.g - 0.47));
         float dust = smoothstep(0.35, 1.05, lane * (0.35 + 0.8 * broad.b) + 0.45 * (mid.b - 0.4) + 0.5 * (fine.b - 0.4) + 0.3 * (thin.b - 0.4)) * smoothstep(0.1, 0.6, r) * 0.92;
-        vec3 gold = mix(vec3(0.62, 0.22, 0.10), vec3(1.0, 0.74, 0.42), smoothstep(0.1, 0.9, light)) * light;
-        vec3 c = gold * (0.6 + 0.5 * fine.b + 0.35 * thin.b) * (1.0 - dust) + vec3(0.16, 0.045, 0.022) * dust * light * 0.8;
+        vec3 gold = mix(vec3(0.62, 0.20, 0.09), vec3(1.0, 0.62, 0.28), smoothstep(0.1, 1.0, light)) * light;
+        vec3 c = gold * (0.12 + 0.9 * mid.b * mid.b + 0.9 * fine.b * fine.b + 0.75 * thin.b * thin.b) * (1.0 - dust) + vec3(0.16, 0.045, 0.022) * dust * light * 0.8;
         c += vec3(0.9, 0.42, 0.16) * light * 0.16 * smoothstep(0.2, 0.5, dust) * smoothstep(0.9, 0.5, dust);
         gl_FragColor = vec4(c * 1.35 * edge * uShown, 0.75 * dust * light * edge * uShown);
       }`,
