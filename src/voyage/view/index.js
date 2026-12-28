@@ -295,7 +295,7 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
         if (event.type === 'hatch') rig.shake(1.6);
         if (event.type === 'bump') rig.shake(event.force * 1.4);
         if (event.type === 'strike') rig.shake(event.hit ? 2 : event.shows ? 0.25 : 0.6);
-        if (event.type === 'caught') rig.shake(2.2);
+        if (event.type === 'swallowed') rig.shake(2.2);
         if (event.type === 'burst') rig.shake(0.3);
         if (event.type === 'flares') rig.shake(0.9 * event.near);
         if (event.type === 'torn') rig.shake(0.5 + 0.5 * event.force);

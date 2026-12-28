@@ -193,6 +193,7 @@ test('a lost ship takes light, from wherever I give it, and never without an ans
   for (const [id, start] of [['ring-lost', 'ring'], ['storm-lost', 'storm']]) {
     const game = beside(id, 150, start);
     for (const flower of ['ring-1', 'ring-3', 'ring-4', 'ring-5']) game.state.things[flower].awake = true;
+    if (start === 'storm') game.state.things['storm-3'].awake = true; // I came through the canyon
     game.state.seen.lessons.give = 'learned';
     game.state.weather.storm = 0;
     run(game, 2, { brake: true });

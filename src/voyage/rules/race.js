@@ -140,7 +140,7 @@ export function moveRace(g, dt) {
     race.tries += 1;
     race.draft = 0;
     state.give.target = state.give.bud = null;
-    emit('caught', { run: k });
+    emit('swallowed', { run: k });
   }
   return { top: (1 + R.carries * smooth(0, 1, race.draft)) * mix(1, R.slow, inside), speed: 0 };
 }
