@@ -7,8 +7,9 @@ import { farMaterial, NOISE, SHARED } from '../materials.js';
 import { BARK } from './bark.js';
 
 /** The uniforms that all wood of one ship shares. */
-export function createLook({ wood = [0.36, 0.21, 0.12], sap = [1, 0.45, 0.1] } = {}) {
+export function createLook({ wood = [0.36, 0.21, 0.12], sap = [1, 0.45, 0.1], core = null } = {}) {
   return {
+    ...(core ? { uCore: { value: new THREE.Color(...core) } } : {}), // the finer finish of Chapter 2's ships: see FINE below
     ...BARK, uTime: SHARED.uTime,
     uWood: { value: new THREE.Color(...wood) },
     uSap: { value: new THREE.Color(...sap) },
@@ -120,6 +121,9 @@ const FRAGMENT_HEAD = `
   uniform vec3 uWood, uSap, uRim, uLift, uLining;
   uniform float uTime, uFill, uPower, uFlow, uAge, uWither, uFrost, uBroken;
   uniform vec3 uTip; uniform float uSeam;
+  #ifdef FINE
+    uniform vec3 uCore;
+  #endif
   varying vec4 vShade; varying vec2 vBarkUv; varying vec3 vAlongAt, vLocal; varying float vFresh, vTip, vRootPhase, vBurn; uniform float uEmber;
   float gSeam, gIce, gCrack;
   ${NOISE}`;
@@ -146,8 +150,10 @@ export function grownMaterial(part, look, level, { rough = 0.82, side = THREE.Fr
       #include <project_vertex>
       vFar = length(mvPosition.xyz);
     }`, uniforms);
-  material.defines = { [`GROWN_${part.toUpperCase()}`]: 1 };
-  material.customProgramCacheKey = () => `voyage-grown-${part}`;
+  // FINE: light runs in thin threads and soaks into the wood beside them, instead of standing in broad even stripes.
+  const fine = Boolean(look.uCore);
+  material.defines = { [`GROWN_${part.toUpperCase()}`]: 1, ...(fine ? { FINE: 1 } : {}) };
+  material.customProgramCacheKey = () => `voyage-grown-${part}${fine ? '-fine' : ''}`;
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
@@ -209,13 +215,38 @@ export function grownMaterial(part, look, level, { rough = 0.82, side = THREE.Fr
         }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float edge = 1.0 - abs(dot(normalize(vViewPosition), normal));
-        totalEmissiveRadiance += uRim * edge * edge * edge * (0.4 + 0.6 * bark.r) + uLift * (0.5 + 0.8 * bark.r);
+        #ifdef FINE
+          // Light from above and behind draws one side of it, and the other falls into shade.
+          float drawn = smoothstep(-0.55, 0.75, dot(normal, normalize(vec3(-0.45, 0.85, -0.15))));
+          totalEmissiveRadiance += uRim * edge * edge * (0.12 + 1.9 * drawn * drawn) * (0.35 + 0.75 * bark.r) + uLift * (0.15 + 1.1 * bark.r * bark.r);
+        #else
+          totalEmissiveRadiance += uRim * edge * edge * edge * (0.4 + 0.6 * bark.r) + uLift * (0.5 + 0.8 * bark.r);
+        #endif
         // Sap shines in the creases, bright up to where the light stands, in slow beats toward the nose.
         float lit = smoothstep(uFill + 0.04, uFill - 0.05, vShade.z);
         float beat = 0.68 + 0.32 * sin(vShade.z * 10.0 - uTime * (1.5 + 5.0 * uFlow));
         float top = exp(-pow((vShade.z - uFill) * 15.0, 2.0)) * step(0.01, uFill);
         float sap = lit * beat * (gSeam * 1.9 + gCrack * 0.22 * smoothstep(0.35, 0.7, patches)) + top * (gSeam * 2.0 + 0.12);
-        totalEmissiveRadiance += uSap * uPower * sap * (1.0 - 0.95 * gIce);
+        #ifdef FINE
+          float pulse = 0.5 + 0.5 * sin(vShade.z * 11.0 - uTime * (0.9 + 5.0 * uFlow) + 4.0 * noise(vLocal * 0.7 + 3.0));
+          pulse *= pulse;
+          #ifdef GROWN_WOOD
+            // The broad creases glow from deep inside; hair-thin threads run between them, each with its own light, here and there.
+            float wander = noise(vLocal * vec3(1.3, 1.3, 0.8) + 7.0);
+            float soaked = pow(clamp(strand, 0.0, 1.0), 9.0) * (0.25 + 0.9 * bark.r) * (0.45 + 0.9 * wander);
+            float thread = smoothstep(1.0 - 0.22 * room - 1.2 * fwidth(strand), 1.0 - 0.05 * room, strand) * smoothstep(0.25, 0.7, wander + 0.25 * pulse);
+            float hairs = vShade.w * 5.0 + 0.7 * sin(vShade.z * 13.0 + floor(vShade.w) * 2.0) + 0.5 * wander;
+            float hair = abs(fract(hairs) - 0.5) * 2.0;
+            thread += 0.55 * smoothstep(1.0 - 1.6 * fwidth(hair) - 0.05, 1.0, hair) * smoothstep(0.5, 0.8, noise(vec3(floor(hairs) * 3.7, vShade.z * 3.0 - uTime * 0.08, 1.0))) * smoothstep(0.4, 0.1, fwidth(hair));
+          #else
+            float soaked = 0.0, thread = 0.0;
+          #endif
+          float net = gCrack * smoothstep(0.3, 0.75, patches);
+          totalEmissiveRadiance += uPower * lit * (1.0 - 0.95 * gIce) * (uSap * (soaked * (0.16 + 0.5 * pulse) + net * (0.1 + 0.55 * pulse)) + mix(uSap, uCore, 0.2 + 0.6 * pulse) * thread * (0.35 + 1.1 * pulse))
+            + uPower * uSap * top * (gSeam * 1.2 + 0.1);
+        #else
+          totalEmissiveRadiance += uSap * uPower * sap * (1.0 - 0.95 * gIce);
+        #endif
         // What has just grown is still full of light.
         totalEmissiveRadiance += mix(uSap, vec3(0.7, 1.0, 0.3), 0.3) * vFresh * 1.6;
         #ifdef GROWN_ROOT

@@ -40,7 +40,7 @@ if (portraits.length) {
         key.position.set(x + Math.sin(a + 0.9) * 60, y + 70, z + Math.cos(a + 0.9) * 60);
         far = away;
       };
-      const pose = (who, more) => { const one = cast.get(who); scene.add(one.group); one.halo.visible = false; return () => one.pose({ x: 0, y: 0, z: 0, turn: 0, lean: 0, spread: 0.85, lit: 1, open: 1, light: 1.15, frost: 0, burn: 0, ember: 0, ...more }, far, { cut: false }); };
+      const pose = (who, more) => { const one = cast.get(who); scene.add(one.group); one.halo.mesh.visible = false; return () => one.pose({ x: 0, y: 0, z: 0, turn: 0, lean: 0, spread: 0.85, lit: 1, open: 1, light: 1.15, frost: 0, burn: 0, ember: 0, ...more }, far, { cut: false }); };
       const steps = [];
       const shine = (rgb, power, x, y, z) => { own.color.setRGB(...rgb); own.intensity = power * 1.2; own.position.set(x, y, z); };
       if (id === 'held') { // closed around its light, in the ice
@@ -52,15 +52,15 @@ if (portraits.length) {
         steps.push(pose('held', { spread: 1, open: 0.3, light: 0.75, frost: 0.5 }));
         shine(BLOSSOMS.ring, 420, 0, 12, 16);
         from(40, 16, 250, 0, 2, -24);
-      } else if (id === 'turned') { steps.push(pose('turned', { spread: 0.62 })); shine(BLOSSOMS.storm, 420, 0, 14, 20); from(38, 14, 240, 0, 2, -22); }
-      else if (id === 'small') { steps.push(pose('small', { spread: 0.62, burn: 1, ember: 0.9 })); shine(BLOSSOMS.sheltered, 380, 0, 14, 18); from(66, -16, 240, 0, -3, -24); }
-      else if (id === 'leave') { steps.push(pose('stayed', { grow: 0.3, spread: 0.25, crest: 1.7, light: 1.25 })); shine(BLOSSOMS.moon, 260, 0, 8, 14); from(38, 12, 184, 0, 6, -15); }
-      else if (id === 'stayed') { steps.push(pose('stayed', { spread: 0.8, light: 0.6, lit: 0.5, open: 0.6, crest: 1.9 })); shine(BLOSSOMS.moon, 1500, 0, 40, 60); from(38, 12, 660, 0, 16, -54); }
-      else if (id === 'know') { steps.push(pose('know', { eye: 1, spread: 0.9 })); shine(BLOSSOMS.know, 420, 0, 12, 40); from(40, 12, 265, 0, 0, -8); }
+      } else if (id === 'turned') { steps.push(pose('turned', { spread: 0.62 })); shine(BLOSSOMS.storm, 420, 0, 14, 20); from(38, 14, 262, 0, 2, -22); }
+      else if (id === 'small') { steps.push(pose('small', { spread: 0.62, burn: 1, ember: 0.9 })); shine(BLOSSOMS.sheltered, 380, 0, 14, 18); from(66, -16, 272, 0, -3, -24); }
+      else if (id === 'leave') { steps.push(pose('stayed', { grow: 0.3, spread: 0.25, crest: 1.7, light: 1.25 })); shine(BLOSSOMS.moon, 260, 0, 8, 14); from(38, 12, 204, 0, 6, -15); }
+      else if (id === 'stayed') { steps.push(pose('stayed', { spread: 0.8, light: 0.6, lit: 0.5, open: 0.6, crest: 1.9 })); shine(BLOSSOMS.moon, 1500, 0, 40, 60); from(38, 12, 700, 0, 16, -54); }
+      else if (id === 'know') { steps.push(pose('know', { eye: 1, spread: 0.9 })); shine(BLOSSOMS.know, 420, 0, 12, 40); from(40, 12, 330, 0, 0, -10); }
       else if (id === 'twins') {
         steps.push(pose('blue', { x: -17, y: 4, z: 0, turn: 16, spread: 0.5 }), pose('green', { x: 17, y: -4, z: 4, turn: -16, spread: 0.5 }));
         shine([0.6, 0.9, 0.8], 300, 0, 10, 30);
-        from(0, 16, 240, 0, 5, -10);
+        from(0, 16, 262, 0, 5, -10);
       } else { // two closed shells, side by side
         const silk = podWood();
         const rgb = lightOf(BLOSSOMS.seeds);
