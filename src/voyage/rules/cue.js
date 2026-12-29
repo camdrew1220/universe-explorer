@@ -13,7 +13,8 @@ export function moveCue(state, goal, busy, dt) {
   const { cue, ship } = state;
   const C = T.cue;
   let wanted = 0;
-  const quiet = !goal || busy || state.phase !== 'fly' || state.echo || state.growing || state.rest.at || state.give.on || distance(goal.position, ship.position) < C.near;
+  const lost = state.glass?.turning && state.glass.astray > T.glass.astray; // I turn the light on the Dark Moon and it finds nothing
+  const quiet = !goal || (busy && !lost) || state.phase !== 'fly' || state.echo || state.growing || state.rest.at || (state.give.on && !lost) || distance(goal.position, ship.position) < C.near;
   if (quiet) cue.seconds = 0;
   else {
     cue.direction = normalize(sub(goal.position, ship.position));

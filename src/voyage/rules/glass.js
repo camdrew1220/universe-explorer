@@ -96,7 +96,7 @@ export function nextShard({ glass }) {
   }
   return FIRST;
 }
-/** Where that one has to send its light, for the automatic player. */
+/** Where that one has to send its light. */
 export const aimOf = (id) => wayFrom(id)?.[1] ?? null;
 
 /**
@@ -138,7 +138,7 @@ export function moveGlass(g, dt, input) {
   // Whom I look at gets it, if it can get there. Those before this one in the light are not asked.
   const before = glass.way.slice(0, glass.way.indexOf(id) + 1);
   let best = null;
-  for (const other of [...SHARDS, GARDEN]) {
+  for (const other of SIGHTS[id]) { // what stands behind the moon or a cliff never draws the light
     if (before.includes(other)) continue;
     const away = sub(at(other), ship.position);
     const off = (Math.acos(clamp(dot(normalize(away), ahead), -1, 1)) * 180) / Math.PI;
@@ -146,8 +146,7 @@ export function moveGlass(g, dt, input) {
   }
   const wanted = normalize(sub(best ? at(best.id) : addScaled(ship.position, ahead, 330), from));
   turning.direction = normalize(addScaled(scale(turning.direction, 1 - toward(dt, 1 / G.turns)), wanted, toward(dt, 1 / G.turns)));
-  const open = best && SIGHTS[id].includes(best.id);
-  const there = open && dot(turning.direction, wanted) > 0.9992;
+  const there = best && dot(turning.direction, wanted) > 0.9992;
   const whom = there ? best.id : null;
   if (whom !== turning.at) { turning.at = whom; turning.seconds = 0; if (whom) emit('meets', { id: whom }); }
   turning.far = whom ? distance(at(whom), from) : reachOf(from, turning.direction, G.reach);
@@ -180,8 +179,7 @@ export function moveGlass(g, dt, input) {
       learned('bend');
       takeBack('astray');
       takeBack('dark');
-      takeBack('again');
-      if (whom !== GARDEN) { if (linksOf(state) > was) lesson('onward'); else lesson('again'); }
+      if (whom !== GARDEN) lesson(SIGHTS[whom].includes(GARDEN) ? 'last' : 'onward');
       if (linksOf(state) > was) glass.lamps += 1;
       if (linksOf(state) > 1) learned('onward');
     }

@@ -3,6 +3,7 @@
 //        node tools/voyage-play.mjs ring,storm,moon     the whole chapter in that order, by keyboard
 //        node tools/voyage-play.mjs nursery,twins,slow  Chapter 2 in that order
 //        node tools/voyage-play.mjs star       from a hidden start to the end (`stay` and so on for Chapter 2)
+//        node tools/voyage-play.mjs sight      the Dark Moon by a player that knows only what can be seen (tests/voyage/seeing.js)
 //        node tools/voyage-play.mjs chapters   choosing a chapter, the look back, and the Memories page
 import assert from 'node:assert/strict';
 import { openVoyage } from './voyage-browser.mjs';
@@ -11,11 +12,11 @@ const [what = 'menu'] = process.argv.slice(2);
 const two = /nursery|twins|slow|stay|center|shore/.test(what); // Chapter 2
 
 /** Turns what the automatic player wants into keys going down and up, as a person's would. */
-async function playByKeys(page, order, seconds = 3600) {
-  return page.evaluate(async ({ order, seconds, two }) => {
+async function playByKeys(page, order, seconds = 3600, bySight = false) {
+  return page.evaluate(async ({ order, seconds, two, bySight }) => {
     const { createAutoplay } = await import('./src/voyage/autoplay.js');
     const { COURSE } = two ? await import('./src/voyage/two/course.js') : {};
-    const bot = createAutoplay(voyage.game, { order, ...(two ? { course: COURSE } : {}) });
+    const bot = bySight ? (await import('./tests/voyage/seeing.js')).createSeeing(voyage.game) : createAutoplay(voyage.game, { order, ...(two ? { course: COURSE } : {}) });
     const { state } = voyage;
     const send = (type, code) => dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true, cancelable: true }));
     const down = new Set();
@@ -36,7 +37,7 @@ async function playByKeys(page, order, seconds = 3600) {
     const areas = new Set();
     let dormant = 0;
     voyage.heard = (event) => { if (event.type === 'finished') finished.push(event.place); if (event.type === 'dormant') dormant += 1; };
-    for (let i = 0; state.phase !== 'end' && state.time < seconds; i++) {
+    for (let i = 0; state.phase !== 'end' && state.time < seconds && !(bySight && state.things['moon-garden'].awake); i++) {
       const input = bot();
       hold('KeyW', input.thrust);
       hold('KeyS', input.brake);
@@ -55,11 +56,11 @@ async function playByKeys(page, order, seconds = 3600) {
       if (i % 600 === 0) await new Promise((resolve) => { setTimeout(resolve); });
     }
     return { phase: state.phase, minutes: state.time / 60, finished, dormant, lines: [...lines], lessons: [...lessons], areas: [...areas], grown: state.grown };
-  }, { order, seconds, two });
+  }, { order, seconds, two, bySight });
 }
 
 const isOrder = what.includes(',');
-const { page, problems, open, url, close } = await openVoyage(isOrder || ['menu', 'chapters'].includes(what) ? `voyage&chapter=${two ? 2 : 1}&paused&quality=low` : `voyage=${what}&paused&quality=low`, { width: 640, height: 360, reduced: what === 'moon' });
+const { page, problems, open, url, close } = await openVoyage(isOrder || ['menu', 'chapters'].includes(what) ? `voyage&chapter=${two ? 2 : 1}&paused&quality=low` : `voyage=${what === 'sight' ? 'moon' : what}&paused&quality=low`, { width: 640, height: 360, reduced: what === 'moon' });
 const state = () => page.evaluate(() => ({ phase: voyage.state.phase, awake: Object.entries(voyage.state.things).filter(([, now]) => now.awake).map(([id]) => id) }));
 try {
   if (what === 'chapters') {
@@ -98,6 +99,10 @@ try {
     await page.keyboard.press('Escape');
     await page.evaluate(() => { for (let i = 0; i < 60; i++) voyage.step(1 / 30, i > 57); });
     await memories.waitFor();
+  } else if (what === 'sight') {
+    const result = await playByKeys(page, [], 400, true);
+    console.log(JSON.stringify(result));
+    assert.ok((await state()).awake.includes('moon-garden'), 'the light reached the garden');
   } else if (what !== 'menu') {
     const result = await playByKeys(page, isOrder ? what.split(',') : two ? ['nursery', 'twins', 'slow'] : ['moon', 'ring', 'storm']);
     console.log(JSON.stringify(result));

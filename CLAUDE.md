@@ -40,7 +40,7 @@ A true-to-scale 3D space explorer: the solar system, the Milky Way and the galax
 - `node tools/voyage-view.mjs [at=ring] [quality=low] [awake=ring-1] [strike=0.05] "eye>look@fov" ...` — Voyage from anywhere, one place at a time: `"ring-1+0,20,60>ring-2"`, or with a final `!` the game's own view (`OUT=folder`)
 - `node tools/voyage.mjs [at=ring] [order=ring,storm,moon] [quality=low] <seconds or event ...>` — pictures of Voyage while it plays itself (Chapter 2: `at=nursery` or `order=nursery,twins,slow`): `12`, `wake:ring-lost+6`, `phase:blaze+3`; `fine=50` for smooth ribbons of light (`OUT=folder`)
 - `node tools/voyage-ship.mjs [at=star] ['3,2,1,0@150,20,2+give' ...]` — my ship in Voyage from any side at any growth: roots, leaves, shield, blossoms @ degrees around, above, ship lengths away; `+light=0.2`, `+give`, `+thrust`, `+storm`
-- `node tools/voyage-play.mjs [ring,storm,moon | nursery,twins,slow | star | chapters]` — real browser: Voyage's menu, saving and leaving; a whole chapter played with real keys; or the choice of chapters and Memories (about a minute each)
+- `node tools/voyage-play.mjs [ring,storm,moon | nursery,twins,slow | star | chapters | sight]` — real browser: Voyage's menu, saving and leaving; a whole chapter played with real keys; the Dark Moon by a player that knows only what can be seen; or the choice of chapters and Memories (about a minute each)
 - `node tools/voyage-sound.mjs [file.wav] [chapter=2] [at=ring] [order=ring,storm,moon] [scene=stay-ship] [from=0] [to=600] [only=music|effects]` — records Voyage while it plays itself, or one scene of Chapter 2, and says how loud each kind of moment is (Chapter 1 80 s, Chapter 2 two minutes; give a stretch to be quicker)
 - `node tools/voyage-portraits.mjs [held ... | chapter-1 | chapter-2]` — takes the pictures on the Memories page and of the chapter choice again (`assets/voyage/`), after a ship or place has changed its look
 - `node tools/voyage-tale.mjs <scene> [quality=high] [grown=4] [fine=1] <second | from..to/step ...>` — a scene of Voyage as the player sees it, with its names, each and on one sheet (trails are only smooth with `fine=1`, which is slow); below 0 is the remembering: `stay-ship -8..75/3`. `cast 'stayed@30,15,2+light=0.1,bow=0.5'` shows a returning ship up close, in any pose (`OUT=folder`)
@@ -236,7 +236,7 @@ A separate story game. **Read `VOYAGE.md` first**: story, rules, and clues that 
 
 **How it connects.** `createGame({ save, start })` gives `{ state, step(dt, input), events }`; its top comment has the input. View, sound and words only read `state` and the events of the frame. One unit is one meter, +Y is up, the star lies toward -Z and the dark toward +Z.
 
-**Adding a step or a place.** Put it in `map.js`, its costs in `tuning.js` and its turn in `path.js`; then `tests/voyage/play.test.js` proves that the chapter can still be finished in every order, and `lazy.test.js` that flying straight is not enough in the storm and on the moon.
+**Adding a step or a place.** Put it in `map.js`, its costs in `tuning.js` and its turn in `path.js`; then `tests/voyage/play.test.js` proves that the chapter can still be finished in every order, and `lazy.test.js` that flying straight is not enough in the storm and on the moon. The automatic player is told what comes next, so it can't show that a puzzle can be solved: `seeing.js` plays the moon by sight.
 
 ## Rendering rules
 

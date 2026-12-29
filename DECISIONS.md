@@ -942,11 +942,20 @@ Cameron liked Chapter 2's captions and wanted them in Chapter 1, found the storm
 
 **Bend the light**
 
-- **I turn the glass by looking.** Beside a lit shard I hold Give and turn, and its beam follows. *Reason: the key and the hand movement are already known, and it is the light itself that answers.* Another shard within 7.5 degrees draws the beam to itself, and after three quarters of a second it stays.
+- **I turn the glass by looking.** Beside a lit shard I hold Give and turn, and its beam follows. *Reason: the key and the hand movement are already known, and it is the light itself that answers.* Another shard that it can reach, within 7.5 degrees, draws the beam to itself, and after three quarters of a second it stays.
 - **Nothing turned is lost,** also when I leave the game. A glass stays as I leave it, and any shining one can be turned again. The ones after it go dark then, but remember where they pointed, so turning it back lights them all.
-- **One wrong way, near the start.** *Reason: without it, “the next glass I can see” is always right and nothing has to be thought about.* The cliffs hide the garden until the last turn.
 - **The garden wakes in the beam by itself,** so that the last turn of the glass is the moment it lights up. The two seeds are still woken by hand.
 
 **Checked.** Automatic players, steady and wandering: the steady one passes nearly every run at the first try, the wandering one after one to three catches; a run takes 22 to 36 seconds, the puzzle 40 to 65. The whole chapter with real keys in a browser. The lazy player fails in both places. In the cloud's software renderer, single views of the canyon take from a tenth less to half longer than the old valley (it varies a lot from run to run), and the moon the same. To pay for more cloud, rays take longer steps deep inside it and stop a little earlier.
 
 **Weak:** straight before a wall of cloud the turn can still be hard to read for a moment. **Not checked:** Safari, the frame rate on a real graphics card, sound by ear, how the race and the glass feel in the hand. The race is the likeliest to need tuning (`race` in `tuning.js`).
+
+## Voyage: no dead ends on the Dark Moon (2026-12-29)
+
+Cameron could not get the light to the last glass: “It's blocked, there is no way to it.”
+
+- **What was wrong.** Two of the seven shards were decoys, right beside the garden but behind cliffs. From one of them even the next glass showed over the cliff, while the light missed by a meter. Whoever chose them had to go back and guess why. Dark shards also stood edge-on, so the right one was a thin line. A player that knows only what can be seen (`tests/voyage/seeing.js`) gets stuck for good there in the old version.
+- **Why no test found it.** The automatic player, also the one with real keys, was told which shard comes next. It proved that a way exists, not that anybody can find it.
+- **Both decoys are gone.** Whatever catches the light leads on to the garden. *Reason: this is a calm place, and a wall that is there on purpose looks just like a fault.* The puzzle is easier now: finding the next glass and turning the light to it.
+- **The next glass shows itself.** Dark shards turn their faces to me. The one that the light has to reach glows, and after a few seconds without finding it, the gold light on the edge of the picture points there. What the light can't reach no longer draws it. No spires stand between me beside one glass and the next, and the canyon before the fifth is wider.
+- **New tests:** no order of choices ends anywhere but in the garden; the seeing player gets there whatever it tries first; the next glass is in plain view from beside the last. `node tools/voyage-play.mjs sight` plays it by sight in a browser with real keys.
