@@ -90,10 +90,9 @@ export function shard(entry, i) {
   const tall = new THREE.Vector3();
   const turn = new THREE.Matrix4();
   const wanted = new THREE.Quaternion();
-  const random = createRandom(i * 7 + 2);
-  const sleeps = new THREE.Vector3(random() - 0.5, 0, random() - 0.5).normalize();
   let lit = 0;
   let meets = 0;
+  let next = 0; // the light has to come here now
   let started = false;
   return {
     object, rgb: LIGHT,
@@ -105,10 +104,12 @@ export function shard(entry, i) {
       const power = starOf(state) * (1 - hushed(state));
       lit += ((shines ? power : 0) - lit) * toward(dt, shines ? 4 : 2.5);
       meets += ((state.glass.turning?.at === entry.id ? 1 : 0) - meets) * toward(dt, 7);
+      next += ((!shines && state.gleam.goal === entry.id ? 1 : 0) - next) * toward(dt, 2);
+      const beat = 0.6 + 0.4 * Math.sin(SHARED.uTime.value * 2.4);
       const goes = shines ? lightOf(state, entry.id) : null;
       const k = state.glass.way.indexOf(entry.id);
       if (k > 0) come.copy(at).sub(AT[state.glass.way[k - 1]]).normalize(); else come.copy(STAR_WAY).negate();
-      if (goes) normal.copy(goes.way).sub(come); else if (shines) normal.copy(come).negate(); else normal.copy(sleeps);
+      if (goes) normal.copy(goes.way).sub(come); else if (shines) normal.copy(come).negate(); else normal.copy(three(state.ship.position)).sub(at); // a dark one turns its face to me, or it would be a thin line
       normal.normalize();
       side.crossVectors(up, normal).normalize();
       tall.crossVectors(normal, side);
@@ -118,9 +119,9 @@ export function shard(entry, i) {
       const float = Math.sin(SHARED.uTime.value * 0.5 + i * 1.7);
       blade.position.copy(up).multiplyScalar(0.9 * float);
       inner.material.uniforms.uLit.value = lit + 0.5 * meets;
-      inner.material.uniforms.uFaint.value = (state.things[GARDEN].awake ? 0.25 : 0.8 + 0.8 * answer) * (1 - hushed(state));
-      spark.material.uniforms.uPower.value = 0.5 * lit + 1.1 * meets;
-      spark.visible = lit + meets > 0.01;
+      inner.material.uniforms.uFaint.value = (state.things[GARDEN].awake ? 0.25 : 0.8 + 0.8 * answer + 2.4 * next * beat) * (1 - hushed(state));
+      spark.material.uniforms.uPower.value = 0.5 * lit + 1.1 * meets + 0.55 * next * beat;
+      spark.visible = lit + meets + next > 0.01;
     },
   };
 }

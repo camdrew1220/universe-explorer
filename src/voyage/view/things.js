@@ -405,7 +405,7 @@ export function createThings({ things: list = THINGS, faces = FACES, more = {} }
         one.answer += (stirs - one.answer) * toward(dt, 2.5);
         // It fades in from far off, and is never smaller on the screen than a bright star.
         one.called = Math.max(0, one.called - dt / T.ring.called);
-        one.sleeping += (((entry.kind === 'shard' ? now.awake && entry.id === state.gleam.goal && !state.glass.turning : !now.awake && ready(entry.id)) ? 1 : 0) - one.sleeping) * toward(dt, 1.5);
+        one.sleeping += (((entry.kind === 'shard' ? entry.id === state.glass.way.at(-1) && !state.glass.turning : !now.awake && ready(entry.id)) ? 1 : 0) - one.sleeping) * toward(dt, 1.5);
         // What comes next is seen from anywhere, and a little brighter: that is how I know where to go.
         one.next += ((entry.id === state.gleam.goal ? 1 : 0) - one.next) * toward(dt, 1.2);
         const seen = T.heartbeat[entry.kind];

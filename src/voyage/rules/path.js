@@ -5,7 +5,7 @@ import { distance, dot, normalize, sub } from '../../core/vec3.js';
 import { TUNING as T } from '../tuning.js';
 import { PLACES, REACH, CENTERS, RUNS, THINGS } from './map.js';
 import { facing } from './math.js';
-import { endOf, GARDEN, isDark, linksOf, nextShard, ROUTE } from './glass.js';
+import { aimOf, endOf, GARDEN, isDark, linksOf, nextShard, ROUTE } from './glass.js';
 import { isRacing, nextRun, startOf, wayOn } from './race.js';
 
 const BY_ID = new Map(THINGS.map((thing) => [thing.id, thing]));
@@ -68,7 +68,12 @@ function whereTo(state, allDone) {
   const open = PLACES.filter((place) => !state.done[place]);
   const here = open.find((place) => distance(ship.position, CENTERS[place]) < REACH[place]);
   // Between seeds going still and the ship growing there is nothing to point at.
-  if (here) return nextStep(state, here);
+  if (here) {
+    const step = nextStep(state, here);
+    // Beside the glass that shines, what comes next is the one that its light has to reach.
+    const isBeside = step?.kind === 'shard' && state.things[step.id].awake && distance(ship.position, step.position) < T.glass.range;
+    return isBeside ? BY_ID.get(aimOf(step.id)) : step;
+  }
   const ahead = facing(ship.yaw, ship.pitch);
   let best = null;
   for (const place of open) {
