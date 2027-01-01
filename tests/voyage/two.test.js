@@ -16,7 +16,7 @@ import { createGame, placeMine } from '../../src/voyage/two/game.js';
 import { ARC, CENTERS, NEST, OPEN, PLACES, placeOf, SLOW, standsAt, STARTS, THINGS, TWINS } from '../../src/voyage/two/map.js';
 import { AWAY } from '../../src/voyage/two/path.js';
 import { sail, starsOf, freshSail } from '../../src/voyage/two/sail.js';
-import { beforeOf, COMES, glowAt, namesOf, partOf, pouredAt, sunAt, TALES, turnsAt } from '../../src/voyage/two/tales.js';
+import { beforeOf, COMES, glowAt, HERE, namesOf, partOf, pouredAt, sunAt, TALES, turnsAt } from '../../src/voyage/two/tales.js';
 
 const ORDERS = [
   ['nursery', 'twins', 'slow'], ['nursery', 'slow', 'twins'], ['twins', 'nursery', 'slow'],
@@ -310,10 +310,10 @@ test('every returning ship is first remembered as it was, under the name it had'
 test('every scene has a name, its time, and cameras that are never inside anybody', () => {
   for (const [id, tale] of Object.entries(TALES)) {
     if (tale.sky) continue;
-    assert.ok(tale.names.length || tale.recall, id);
+    assert.ok(tale.names.length || tale.recall || tale.arc, id);
     for (const { id: name } of tale.names) assert.ok(NAMES[name], name);
     // The seeds stand only in the glimpse of their garden: outside it there is nothing to hang their name under.
-    for (const { of, from, until } of tale.names) if (of === 'seeds' && !tale.arc) assert.ok(tale.glimpses.some((one) => from >= one.from && until <= one.until), id);
+    for (const { of, from, until } of tale.names) if (of === 'seeds') assert.ok(tale.glimpses.some((one) => from >= one.from && until <= one.until), id);
     const long = tale.seconds;
     assert.ok(id === 'stay-ship' || id === 'center-heart' ? long <= 75 : long >= 30 && long <= 50, `${id}: ${long} s`);
     for (const { at } of tale.cues) assert.ok(at >= 0 && at < long, id);
@@ -345,10 +345,25 @@ test('at the center everybody comes, one after another they turn to the dark, an
   assert.ok(Object.values(ARC).every(({ x, z }) => Math.hypot(x, z) > 40), 'nobody stands in the middle');
 });
 
-test('at the center nothing interrupts: one long look at each with its name, and my light begins to fill the empty place', () => {
+test('at the center they stand like friends, not in a line: near and far, high and low, and nobody hides another from me', () => {
+  const all = Object.values(ARC).sort((a, b) => a.x - b.x);
+  const gaps = all.slice(1).map(({ x }, i) => x - all[i].x);
+  assert.ok(Math.max(...gaps) > 2 * Math.min(...gaps), 'uneven');
+  for (const axis of ['y', 'z']) {
+    const steps = all.slice(1).map((one, i) => Math.sign(one[axis] - all[i][axis]));
+    assert.ok(steps.slice(1).filter((way, i) => way !== steps[i]).length >= 3, `no slope and no bowl along ${axis}`);
+  }
+  for (const eye of [HERE, { x: 10, y: 190, z: -660 }, { x: 200, y: 205, z: 490 }]) {
+    const ways = all.map((one) => normalize(sub(one, eye)));
+    for (let i = 0; i < ways.length; i++) for (let j = 0; j < i; j++) assert.ok(Math.acos(Math.min(1, dot(ways[i], ways[j]))) > 0.07);
+  }
+});
+
+test('at the center nothing interrupts: no name and no words but the poem, and my light begins to fill the empty place', () => {
   const tale = TALES['center-heart'];
   assert.equal(tale.glimpses, undefined);
-  for (const { from, until } of tale.names) assert.ok(until - from > 3.2, 'long enough to read');
+  assert.deepEqual([tale.names, tale.tells], [[], undefined]);
+  assert.equal(tale.line.id, 'are');
   const poured = Array.from({ length: Math.ceil(tale.seconds * 10) }, (_, i) => pouredAt('center-heart', i / 10));
   assert.ok(Math.max(...poured) > 0.5 && Math.max(...poured) < 1, 'I begin, and do not finish');
   assert.equal(poured[0], 0);
@@ -371,10 +386,10 @@ test('the dark they face, and into which I sail, is not where I came from', () =
   assert.ok(dot(normalize(sub(ship.position, CENTERS.center)), ahead) > 0.95, 'and there I sail');
 });
 
-test('everybody says one thing, at the end of its scene and again at the center', () => {
+test('everybody says one thing, once, in its own scene', () => {
   const said = (tale) => new Set(tale.names.filter(({ says }) => says !== undefined).map(({ id }) => id));
-  const scenes = new Set(Object.entries({ ...ECHOES, ...TALES }).filter(([id]) => id !== 'center-heart').flatMap(([, tale]) => [...said(tale)]));
-  assert.deepEqual([...scenes].filter((id) => id !== 'leave').sort(), [...said(TALES['center-heart'])].sort());
+  const scenes = new Set(Object.values({ ...ECHOES, ...TALES }).flatMap((tale) => [...said(tale)]));
+  for (const who of ['held', 'turned', 'small', 'know', 'twins', 'stayed']) assert.ok(scenes.has(who), who);
   for (const id of scenes) assert.ok(VOICES[id] && VOICES[id].length < 60, id);
 });
 

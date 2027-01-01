@@ -164,7 +164,12 @@ export function createTales(cast) {
   floor.add(open.mesh);
   const free = { at: new THREE.Vector3(GAP, -9, 0), rgb: lightOf(BLOSSOMS.mine) };
   const spotOf = (id) => ({ at: new THREE.Vector3(ARC[id].x, low(id), ARC[id].z), rgb: lightOf(BLOSSOMS[COLORS[id]]) });
-  const thread = createThread([[...['held', 'turned', 'small', 'know'].map(spotOf), free], [...['green', 'blue', 'slept', 'stayed'].map(spotOf), free]]);
+  /** It hangs between one and the next like a garland. */
+  const hung = (list) => list.flatMap((one, i) => {
+    const two = list[i + 1];
+    return two ? [one, { at: one.at.clone().lerp(two.at, 0.5).setY((one.at.y + two.at.y) / 2 - 0.13 * one.at.distanceTo(two.at)), rgb: one.rgb.map((c, j) => (c + two.rgb[j]) / 2) }] : [one];
+  });
+  const thread = createThread([['held', 'small'], ['turned', 'know'], ['green', 'blue', 'stayed'], ['slept']].map((list) => hung([...list.map(spotOf), free])));
   floor.add(thread.mesh);
   add('center-heart', floor);
   const poured = createGiving(lightOf(BLOSSOMS.mine), lightOf(BLOSSOMS.mine));
@@ -369,12 +374,7 @@ export function createTales(cast) {
       let size = 9;
       const base = stands[id].position;
       if (of === 'recall') continue; // hangs under the ship of the earlier scene; see `recalled`
-      if (of === 'present') { spot.copy(base); size = 48; } else if (TALES[id].arc) {
-        const list = Array.isArray(of) ? of : [of];
-        spot.set(0, 0, 0);
-        for (const each of list) spot.add(each === 'slept' ? seeds.position : cast.get(each).ship.group.position);
-        outOf(spot.divideScalar(list.length), stands[id]);
-        size = list[0] === 'stayed' ? 25 : list[0] === 'know' ? 23 : 17; // clear of the pale roots
+      if (of === 'present') { spot.copy(base); size = 48;
       } else {
         const list = Array.isArray(of) ? of : [of];
         spot.set(0, 0, 0);
@@ -388,7 +388,7 @@ export function createTales(cast) {
         if (id === 'nursery-star' && seconds > 33) size = 34; // a star by now
         spot.applyAxisAngle(UP, stands[id].rotation.y).add(base);
       }
-      names.push({ id: name, share, voice, words, at: spot.clone(), under: size * (TALES[id].arc && Array.isArray(of) && of.length > 1 ? 3.4 : 2.3), above: Boolean(TALES[id].arc) }); // at the center my own ship is below them
+      names.push({ id: name, share, voice, words, at: spot.clone(), under: size * 2.3 });
     }
   }
 

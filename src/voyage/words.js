@@ -75,14 +75,14 @@ export function createWords(root, { over: ending }) {
       const now = names.find((one) => one.id === id);
       tag.style.opacity = now ? now.share.toFixed(3) : 0;
       if (now) tag.style.setProperty('--shown', now.share.toFixed(3));
-      says.style.display = now?.voice === null || (now?.above && !now.voice) ? 'none' : ''; // its room is kept from the start, so that nothing jumps
+      says.style.display = now?.voice === null ? 'none' : ''; // its room is kept from the start, so that nothing jumps
       if (!now) continue;
       const text = VOICES[now.words ?? id] ?? '';
       if (says.textContent !== text) says.textContent = text;
       says.style.opacity = (now.voice ?? 0).toFixed(3);
       const wide = tag.offsetWidth / 2 + 16;
       const x = Math.min(innerWidth - wide, Math.max(wide, now.x));
-      let y = Math.max(40, now.above ? now.y - tag.offsetHeight : now.y);
+      let y = Math.max(40, now.y);
       for (const other of last) if (Math.abs(other.x - x) < wide + other.wide && y - other.y < other.high && other.y - y < tag.offsetHeight + 4) y = other.y + other.high;
       last.push({ x, y, wide, high: tag.offsetHeight + 4 });
       tag.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, 0)`;

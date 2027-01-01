@@ -113,7 +113,7 @@ export const NAMES = Object.freeze({
   held: 'The One Who Held On', turned: 'The One Who Turned Back', small: 'The Small One', leave: 'The Last to Leave', slept: 'The Two Who Slept',
   twins: 'The Two Together', know: 'The One Who Wanted to Know', stayed: 'The Last to Leave', // the same ship, ages later
 });
-/** What each says, once its scene has shown it, and again as it takes its place at the center. It never says what became of anybody. */
+/** What each says, once its scene has shown it, and only then. It never says what became of anybody. */
 export const VOICES = Object.freeze({
   held: 'I thought if I kept my light, I would last.', turned: 'It was so small. I couldn’t leave it.', leave: 'I’ll come back for you.',
   small: 'Someone sheltered me once. Now it’s my turn.', twins: 'Not without you.', know: 'I wanted to see how it ends.', stayed: 'Thank you for carrying them.',

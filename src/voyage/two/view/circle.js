@@ -1,5 +1,5 @@
 // What lies under those who gather at the center: a pool of light for each, in its own color, that ripples
-// when it hums, and one thread of light that runs from pool to pool, from both ends, to the place that is free.
+// when it hums, and threads of light that run from pool to pool, and all of them to the place that is free.
 
 import * as THREE from 'three';
 import { SHARED } from '../../view/materials.js';

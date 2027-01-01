@@ -23,7 +23,7 @@
 // Seconds below 0 belong to the remembering. Every scene has one choice, shows what else the ship could
 // have done, and ends in exactly what is in front of me. Few words: the names, what each says at its end (`says`), and `tells`.
 
-import { BLOSSOMS, VOICES } from '../story.js';
+import { BLOSSOMS } from '../story.js';
 import { TUNING as T } from '../tuning.js';
 import { cameraAt, ease, ECHOES, moments, namesAt, shipAt, shot, tellsOf, trackAt } from '../rules/echoes.js';
 import { add, addScaled, normalize, scale } from '../../core/vec3.js';
@@ -38,26 +38,29 @@ const deep = (value) => { if (value && typeof value === 'object') Object.values(
  * Center is given as if that dark lay toward +Z, like everywhere else, and then turned half around (`turned` in map.js).
  */
 export const HERE = Object.freeze({ x: 12, y: 8, z: -190 });
-/** How they come to the center: one after another out of my own ship, each to its place, where it stops and faces me. `at` is the second. */
+/**
+ * How they come to the center: one after another out of my own ship, each to its place, where it stops, faces me and hums. `at` is the
+ * second. No name and no words: by now I know them by their color, shape and flower.
+ */
 const COMING = deep([
-  { who: ['held'], name: 'held', at: 3.6 }, { who: ['turned'], name: 'turned', at: 10 }, { who: ['small'], name: 'small', at: 15.4 }, { who: ['know'], name: 'know', at: 20.8 },
-  { who: ['blue', 'green'], name: 'twins', at: 26.4 }, { who: ['slept'], name: 'slept', at: 32.2 }, { who: ['stayed'], name: 'stayed', at: 37.2 },
+  { who: ['held'], at: 3.6 }, { who: ['turned'], at: 8.8 }, { who: ['small'], at: 13.6 }, { who: ['know'], at: 18.4 },
+  { who: ['blue', 'green'], at: 23.4 }, { who: ['slept'], at: 28.8 }, { who: ['stayed'], at: 33.4 },
 ]);
-const ALL = 43; // everyone stands
+const ALL = 39.2; // everyone stands
 /** The ships of the center, in the order in which they appear, and the second in which they do. */
 export const COMES = deep(COMING.flatMap(({ who, at }) => who.map((id, i) => [id, at + 0.5 * i])));
 /** One after another they spread their roots and turn to the dark. */
 const TURNS = Object.freeze(Object.fromEntries(['held', 'turned', 'small', 'know', 'stayed', 'slept', 'blue', 'green'].map((id, i) => [id, ALL + 4 + 0.95 * i])));
 const RING = ALL + 14; // the empty place begins to shine
-/** One long flight along all their places, without a cut: at each it waits until the name and the words are read. */
+/** One long flight along all their places, without a cut: at each it waits while it hums. */
 const arrivals = COMING.flatMap(({ who, at }, i) => {
   const [x, y, z] = ['x', 'y', 'z'].map((axis) => who.reduce((sum, id) => sum + ARC[id][axis], 0) / who.length);
   const far = Math.hypot(x - HERE.x, z - HERE.z);
   const [dx, dz] = [(x - HERE.x) / far, (z - HERE.z) / far];
-  const near = { blue: 225, stayed: 215, slept: 140, know: 165 }[who[0]] ?? 130;
-  const back = (away) => [x - dx * away, y + 0.42 * away, z - dz * away];
-  const look = [x, y + 0.13 * near, z]; // it stands low in the picture, with room for its words above
-  return [shot(at + (i ? 2.7 : 3.2), back(near), look), shot((COMING[i + 1]?.at ?? ALL) - 0.3, back(near * 0.9), look)];
+  const near = { blue: 205, stayed: 205, slept: 150, know: 165 }[who[0]] ?? 130;
+  const back = (away) => [x - dx * away, y + 0.3 * away, z - dz * away];
+  const look = [x, y + 0.03 * near, z];
+  return [shot(at + (i ? 2.5 : 3.2), back(near), look), shot((COMING[i + 1]?.at ?? ALL) - 0.3, back(near * 0.9), look)];
 });
 
 /** The way to the edge of the black hole, for the one who goes in and for those who came along: they fly it together. */
@@ -258,7 +261,7 @@ export const TALES = deep({
     ],
   },
 
-  // The empty place takes my light, and one after another they rise out of my own ship, each to its place, with its name and its words.
+  // The empty place takes my light, and one after another they rise out of my own ship, each to its place. Nothing is said.
   // They face me. Then, one by one, they spread their roots and turn to the dark ahead, together. One place beside them is mine. They
   // look back at me, I drift to it, my light begins to pour out, and I pull back.
   'center-heart': {
@@ -267,20 +270,20 @@ export const TALES = deep({
     /** The empty place, and how much of my light has gone into it. */
     ring: [[0, 0.7], [3.4, 0.7], [5, 0.22], [RING, 0.22], [RING + 1.6, 1], [RING + 16.4, 1]],
     pours: { track: [[RING + 4.4, 0], [RING + 9.2, 0.86], [RING + 10.4, 0.86], [RING + 13.8, 0]], start: RING + 4, end: RING + 11.4 },
-    /** When the thread of light runs from both ends to the free place. */
+    /** When the threads of light run from all of them to the free place. */
     ties: [ALL + 9, RING + 0.4],
     /** How far they turn back to look at me, 0 to 1. */
     looks: [[0, 0], [RING + 1.2, 0], [RING + 3.4, 0.86], [RING + 11.8, 0.86], [RING + 14.8, 0]],
-    names: COMING.map(({ who, name, at }, i) => ({ id: name, of: who, from: at + (i ? 1.7 : 2.4), until: (COMING[i + 1]?.at ?? ALL) - 0.02, ...(name in VOICES ? { says: at + (i ? 2.1 : 2.8) } : {}) })),
+    names: [],
     camera: [
       shot(0, [70, 176, -400], [12, -6, -50]), shot(3.8, [48, 150, -370], [12, -4, -50]), // my light goes into the empty place
       ...arrivals,
-      shot(ALL, [26, 372, -790], [2, 22, -40], true), shot(ALL + 3.9, [16, 318, -715], [2, 20, -40]), // all of them look at me
-      shot(ALL + 4, [-150, 34, -200], [-250, 6, -30], true), shot(ALL + 7.8, [-60, 34, -214], [-120, 4, -10]), // and turn, one by one
-      shot(ALL + 7.9, [40, 176, 470], [2, -16, -40], true), shot(RING, [22, 126, 390], [8, -8, -40]), // seen from the dark; I am behind them, where a place is free
+      shot(ALL, [10, 190, -660], [-12, 24, -20], true), shot(ALL + 3.9, [4, 160, -606], [-12, 26, -20]), // all of them look at me
+      shot(ALL + 4, [-196, 74, -262], [-262, 52, -40], true), shot(ALL + 7.8, [-70, 58, -214], [-136, 26, 20]), // and turn, one by one
+      shot(ALL + 7.9, [250, 250, 560], [8, 24, -30], true), shot(RING, [200, 205, 490], [8, 24, -30]), // seen from the dark; I am behind them, where a place is free
       shot(RING + 0.1, [40, 170, -390], [12, -4, -40], true), shot(RING + 4.2, [28, 146, -360], [12, -4, -40]), // the free place, and all who look at me
       shot(RING + 4.3, [84, 70, 190], [12, 0, -70], true), shot(RING + 9.8, [58, 52, 130], [12, 0, -56]), // my light pours out
-      shot(RING + 9.9, [30, 130, -320], [12, -4, -40], true), shot(RING + 16.4, [22, 120, -330], [12, 4, -40]),
+      shot(RING + 9.9, [30, 122, -350], [12, 10, -30], true), shot(RING + 16.4, [22, 116, -372], [12, 18, -30]),
     ],
     cues: [{ at: 0.4, cue: 'heart' }, ...COMING.flatMap(({ who, at }, k) => who.map((id, i) => ({ at: at + 0.5 * i, cue: 'comes', i: i + COMING.slice(0, k).reduce((sum, one) => sum + one.who.length, 0), ...(id === 'green' ? {} : { hums: id === 'blue' ? 'twins' : id }) }))),
       ...Object.values(TURNS).map((at, i) => ({ at, cue: 'turns', i })), { at: ALL + 9.8, cue: 'choir' }, { at: RING, cue: 'empty' }, { at: RING + 4.4, cue: 'pours' }, { at: RING + 9.8, cue: 'pullsBack' }].sort((one, two) => one.at - two.at),
