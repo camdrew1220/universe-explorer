@@ -145,7 +145,7 @@ export const DARK = Object.freeze({ x: 0, y: 0, z: 1 });
 /** Blossom colors, linear RGB. A star has the color of the ship it was. */
 export const BLOSSOMS = Object.freeze({
   mine: [1, 0.52, 0.24],
-  husk: [0.55, 0.75, 1], // the great ship that carried me
+  husk: [0.62, 0.9, 1], // the great ship that carried me: pale ice blue
   ring: [1, 0.76, 0.2], // never became a star
   storm: [0.72, 0.5, 1],
   sheltered: [1, 0.5, 0.72], // the one it turned back for

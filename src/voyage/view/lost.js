@@ -51,7 +51,7 @@ export function createLostShip({ size, blossoms, tint = WOOD, rim = [0.1, 0.09, 
   petals.uAmbient.value.setRGB(0.12, 0.13, 0.17);
   const rgb = BLOSSOMS[blossoms];
   return {
-    group, wood: tree.hull.material,
+    group, tree, wood: tree.hull.material,
     /** @param light 0 to 1: how much of what it was given still shows @param lit 0 to 1: the share of its blossoms already lit */
     glow(light, lit = 0) {
       const time = SHARED.uTime.value;
