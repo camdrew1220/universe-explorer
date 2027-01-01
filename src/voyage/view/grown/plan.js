@@ -144,8 +144,11 @@ function growPlates(builder) {
   return hinges;
 }
 
-function growBlossoms(random, tips, rich) {
+/** Around the two pale flowers of my own ship there is none of mine: whatever would sit nearer than this to its nose sits farther back. */
+const BARE = -0.15;
+function growBlossoms(random, tips, rich, bare) {
   const list = [];
+  const moved = [];
   const COUNT = [6, 13, 22];
   for (let i = 0; i < 22; i++) {
     const level = COUNT.findIndex((n) => i < n);
@@ -154,7 +157,24 @@ function growBlossoms(random, tips, rich) {
     const foot = hullPoint(z, fromTop(z, off), 0);
     const out = v(foot.x, foot.y, 0.35).normalize();
     const high = 0.22 + 0.3 * random();
+    if (bare && z < BARE) moved.push(list.length);
     list.push({ foot, point: foot.clone().addScaledVector(out, high), axis: out, size: 0.46 + 0.22 * random(), born: level + 0.5 * ((i * 0.382) % 1), index: i, phase: random() * 6.28 });
+  }
+  // Each to where there is the most room for it.
+  const stay = list.filter((_, i) => !moved.includes(i));
+  for (const i of moved) {
+    let best = null;
+    for (let k = 0; k < 120; k++) {
+      const z = BARE + 0.25 + 2.6 * ((k * 0.618) % 1);
+      const off = (((k * 0.7549) % 1) - 0.5) * 2.7;
+      const foot = hullPoint(z, fromTop(z, off), 0);
+      const room = Math.min(...stay.map((other) => foot.distanceTo(other.foot)));
+      if (!best || room > best.room) best = { foot, room };
+    }
+    const one = list[i];
+    const out = v(best.foot.x, best.foot.y, 0.35).normalize();
+    Object.assign(one, { foot: best.foot, axis: out, point: best.foot.clone().addScaledVector(out, one.foot.distanceTo(one.point)) });
+    stay.push(one);
   }
   if (rich) {
     tips.forEach(({ point, way, born }, k) => {
@@ -176,10 +196,11 @@ function settle(geometry) {
 const plans = new Map();
 /**
  * @param seed 77 is my own ship @param rich more blossoms, at the ends of the boughs, as grown ships have
+ * @param bare no blossoms near the nose, where my own ship carries the two pale ones
  * @returns `{ hull, boughs, plates, stalks, roots, rootSet, leaves, blossoms }`: geometries and lists of places
  */
-export function growPlan(seed, rich = false) {
-  const key = `${seed}${rich}`;
+export function growPlan(seed, rich = false, bare = false) {
+  const key = `${seed}${rich}${bare}`;
   if (plans.has(key)) return plans.get(key);
   const random = createRandom(seed + 500);
   const between = (a, b) => a + (b - a) * random();
@@ -225,7 +246,7 @@ export function growPlan(seed, rich = false) {
   const hinges = growPlates(plates);
   const plateGeometry = plates.geometry();
   plateGeometry.setAttribute('hinge', new THREE.Float32BufferAttribute(hinges, 4));
-  const blossoms = growBlossoms(random, tips, rich);
+  const blossoms = growBlossoms(random, tips, rich, bare);
   const stalks = createBuilder();
   for (const { foot, point, born } of blossoms) {
     if (foot) stalks.tube([foot.clone().lerp(point, -0.2), foot.clone().lerp(point, 0.3), foot.clone().lerp(point, 0.65), point.clone()], (t) => 0.05 - 0.02 * t, { sides: 5, born: (t) => born - 0.3 + 0.25 * t, fill: () => fillAt(point.z) });

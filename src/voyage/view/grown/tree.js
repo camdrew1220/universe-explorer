@@ -41,10 +41,11 @@ function createHollow() {
  * @param seed the same seed is the same plant @param rich blossoms at the ends of the boughs too
  * @param rgb the color of its blossoms @param wood of its bark @param sap of the light in it
  * @param fine the finer finish of Chapter 2's ships: `{ core, throat, form }`, see wood.js and flowers.js
+ * @param bare no blossoms of its own near its nose, see plan.js
  * @param order the number of each blossom, by which they go out
  */
-export function createTree({ seed = 77, rich = false, rgb, wood, sap, halo = 1, order = null, side = THREE.FrontSide, fine = null }) {
-  const plan = growPlan(seed, rich);
+export function createTree({ seed = 77, rich = false, rgb, wood, sap, halo = 1, order = null, side = THREE.FrontSide, fine = null, bare = false }) {
+  const plan = growPlan(seed, rich, bare);
   const group = new THREE.Group();
   const look = createLook({ wood, sap, core: fine?.core });
   const level = { roots: { value: 0 }, leaves: { value: 0 }, shield: { value: 0 }, blossoms: { value: 0 } };

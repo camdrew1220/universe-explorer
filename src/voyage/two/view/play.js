@@ -157,7 +157,9 @@ export function createGates() {
           float streak = body * (0.16 + 1.5 * thread) + 0.35 * thread * thread;
           float hole = smoothstep(uWide * mix(0.8, 0.93, uNow), uWide * mix(1.7, 1.1, uNow), angle); // soft, where it is not my turn yet
           float frayed = angle + 0.035 * (fine.r - 0.5);
-          float rim = exp(-pow((frayed - uWide) / 0.016, 2.0)) * 1.9 + 0.32 * exp(-pow((frayed - uWide) / 0.085, 2.0));
+          // Right beside me the edge of the opening is a fine strand without a haze, or it would wash out the whole view as I dive through.
+          float beside = smoothstep(40.0, 420.0, far);
+          float rim = exp(-pow((frayed - uWide) / (0.016 * mix(0.14, 1.0, beside)), 2.0)) * mix(0.6, 1.9, beside) + 0.32 * beside * beside * exp(-pow((frayed - uWide) / 0.085, 2.0));
           float edge = pow(1.0 - abs(dot(normalize(vN), normalize(vP))), 2.0);
           float close = 1.0 + 1.8 * exp(-far / 130.0); // a wall, when I am near it
           float past = length(cross(normalize(vP), (viewMatrix * vec4(uHole, 1.0)).xyz));
@@ -165,7 +167,7 @@ export function createGates() {
           vec3 tint = mix(uTint, vec3(0.62, 0.34, 0.95), 0.75 * smoothstep(0.2, 0.95, abs(line)) * smoothstep(0.75, 0.3, thread)); // ember in the middle, violet toward its poles
           streak *= smoothstep(0.0, 0.3, abs(dot(normalize(vN), normalize(vP)))); // it melts away at its rim, or it would end in a hard line
           vec3 c = tint * streak * hole * (0.05 + 0.34 * edge) * close + vec3(1.0, 0.84, 0.54) * 1.35 * uNow * rim * (0.75 + 0.25 * sin(uTime * 2.4));
-          gl_FragColor = vec4(c * uPower * smoothstep(4.0, 110.0, far) * (1.0 + uHit) * (1.0 - behind), 1.0);
+          gl_FragColor = vec4(c * uPower * smoothstep(8.0, 170.0, far) * (1.0 + uHit) * (1.0 - behind), 1.0);
         }`,
     }));
     mesh.position.copy(vec3(SLOW.center));
