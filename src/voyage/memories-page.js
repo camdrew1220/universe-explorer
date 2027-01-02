@@ -97,9 +97,9 @@ export function createMemoriesPage(root, { met, replay, back, listen = () => {},
       const { at, tall, color, becomes, scenes } = MEMORIES.ships[id];
       if (!has(id)) return { id, at, tall, dim: true, shown: 0, chosen: 0 };
       const later = becomes && seen.includes(scenes.at(-1)[0]);
-      return { id: later ? becomes : id, first: id, at, tall, names: [NAMES[id]], scenes, css: lightOfName(id), rgb: BLOSSOMS[color], shown: 0, chosen: 0 };
+      return { id: later ? becomes : id, first: id, at, tall, names: id === 'carried' && !seen.includes('hollow') ? [] : [NAMES[id]], scenes, css: lightOfName(id), rgb: BLOSSOMS[color], shown: 0, chosen: 0 };
     });
-    if (together) nodes.push({ id: 'all', first: 'all', ...MEMORIES.all, names: [], css: cssOf(BLOSSOMS.mine), rgb: BLOSSOMS.mine, shown: 0, chosen: 0, all: true });
+    if (together || seen.includes('hollow')) nodes.push({ id: 'all', first: 'all', ...MEMORIES.all, names: [], css: cssOf(BLOSSOMS.mine), rgb: BLOSSOMS.mine, shown: 0, chosen: 0, all: true });
     const by = (id) => nodes.find((one) => one.first === id);
     links = MEMORIES.links.filter(([a, b]) => by(a) && by(b)).map(([a, b]) => ({ from: by(a), to: by(b), strong: 1 }));
     if (together) links.push(...IDS.filter((id) => !MEMORIES.ships[id].later).map(by).filter(Boolean).map((one) => ({ from: one, to: by('all'), strong: 0.5 })));
@@ -112,7 +112,7 @@ export function createMemoriesPage(root, { met, replay, back, listen = () => {},
       button.addEventListener('focus', () => choose(node));
       button.addEventListener('pointerenter', () => { if (!told.contains(document.activeElement) || chosen !== node) button.focus({ preventScroll: true }); });
       // A second press plays its latest scene.
-      button.addEventListener('click', () => { if (chosen === node && node.ready) replay(told.querySelector('.scenes button:last-child').dataset.scene); node.ready = chosen === node; });
+      button.addEventListener('click', () => { const latest = told.querySelector('.scenes button:last-child'); if (chosen === node && node.ready && latest) replay(latest.dataset.scene); node.ready = chosen === node; });
       if (!node.all) wantPicture(node.id);
       return button;
     }));

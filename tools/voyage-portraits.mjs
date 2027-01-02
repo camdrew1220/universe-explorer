@@ -1,6 +1,6 @@
 // Takes the pictures on the Memories page and of the choice of chapters again, from the game itself. Run it when the ships
 // or places have changed their looks.
-// Usage: node tools/voyage-portraits.mjs [held|turned|small|leave|stayed|slept|twins|know|chapter-1|chapter-2 ...]   (OUT=folder)
+// Usage: node tools/voyage-portraits.mjs [held|turned|small|leave|stayed|slept|twins|know|first|carried|chapter-1|chapter-2|chapter-3 ...]   (OUT=folder)
 //
 // A portrait is one ship on black, so that the page can add its light to the night behind it.
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -8,7 +8,7 @@ import { openVoyage } from './voyage-browser.mjs';
 
 const out = process.env.OUT ?? 'assets/voyage';
 mkdirSync(out, { recursive: true });
-const ALL = ['held', 'turned', 'small', 'leave', 'stayed', 'slept', 'twins', 'know', 'chapter-1', 'chapter-2'];
+const ALL = ['held', 'turned', 'small', 'leave', 'stayed', 'slept', 'twins', 'know', 'first', 'carried', 'chapter-1', 'chapter-2', 'chapter-3'];
 const wanted = process.argv.slice(2).length ? process.argv.slice(2) : ALL;
 const save = (id, url) => { const file = `${out}/${id}.jpg`; const data = Buffer.from(url.split(',')[1], 'base64'); writeFileSync(file, data); console.log(`${file} ${(data.length / 1024).toFixed(0)} KB`); };
 
@@ -57,7 +57,23 @@ if (portraits.length) {
       else if (id === 'leave') { steps.push(pose('stayed', { grow: 0.3, spread: 0.25, crest: 1.7, light: 1.25 })); shine(BLOSSOMS.moon, 260, 0, 8, 14); from(38, 12, 204, 0, 6, -15); }
       else if (id === 'stayed') { steps.push(pose('stayed', { spread: 0.8, light: 0.6, lit: 0.5, open: 0.6, crest: 1.9 })); shine(BLOSSOMS.moon, 1500, 0, 40, 60); from(38, 12, 700, 0, 16, -54); }
       else if (id === 'know') { steps.push(pose('know', { eye: 1, spread: 0.9 })); shine(BLOSSOMS.know, 420, 0, 12, 40); from(40, 12, 330, 0, 0, -10); }
-      else if (id === 'twins') {
+      else if (id === 'first') {
+        const { createLivingShip } = await load('view/lost.js');
+        const one = createLivingShip({ size: 5.2, blossoms: 'first', seed: 3, wood: [0.34, 0.25, 0.18], halo: 0 });
+        scene.add(one.group);
+        steps.push(() => one.pose({ x: 0, y: 0, z: 0, turn: 0, lean: 0, spread: 0.6, lit: 1, open: 1, light: 0.9 }, far, { cut: false }));
+        shine(BLOSSOMS.first, 260, 0, 12, 18);
+        from(40, 14, 172, 0, 1, -14);
+      } else if (id === 'carried') { // with what it carries in its roots
+        const { createOld } = await load('three/view/old.js');
+        const old = createOld();
+        scene.add(...old.objects.filter((one) => one !== old.ship.trails));
+        steps.push(() => old.pose({ x: 0, y: 0, z: 0, turn: 0, lean: 0, spread: 0.35, light: 0.6, hold: 1, heart: 0.8 }, false));
+        air.intensity = 1.1;
+        shine(BLOSSOMS.husk, 9000, 60, 60, 260);
+        from(62, -14, 2050, 0, -10, -150);
+        camera.far = 9000; camera.updateProjectionMatrix();
+      } else if (id === 'twins') {
         steps.push(pose('blue', { x: -17, y: 4, z: 0, turn: 16, spread: 0.5 }), pose('green', { x: 17, y: -4, z: 4, turn: -16, spread: 0.5 }));
         shine([0.6, 0.9, 0.8], 300, 0, 10, 30);
         from(0, 16, 262, 0, 5, -10);
@@ -104,7 +120,7 @@ if (portraits.length) {
 }
 
 // A chapter: my ship before one of its places, as the game shows it, without a word. Each stands in half of the window.
-const SCENES = { 'chapter-1': { at: 'star', seconds: 2 }, 'chapter-2': { at: 'slow', seconds: 10 } };
+const SCENES = { 'chapter-1': { at: 'star', seconds: 2 }, 'chapter-2': { at: 'slow', seconds: 10 }, 'chapter-3': { at: 'silent', seconds: 5 } };
 for (const id of wanted.filter((one) => one in SCENES)) {
   const { at, seconds } = SCENES[id];
   const { page, problems, close } = await openVoyage(`voyage=${process.env.AT ?? at}&paused&quality=high`, { width: 960, height: 1080 });
