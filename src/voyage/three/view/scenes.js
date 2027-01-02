@@ -33,6 +33,7 @@ export function createScenes() {
     return [id, stand];
   }));
   const old = createOld();
+  stands['last-petal'].add(...old.objects); // somewhere in the scene from the start, so that it is made ready while the chapter loads
   const first = createLivingShip({ size: 5.2, blossoms: 'first', seed: 3, wood: [0.34, 0.25, 0.18], halo: 0.35 });
   const lantern = glowSprite([1, 0.78, 0.45], 26); // its window
   stands['first-ship'].add(first.group, first.trails, lantern);

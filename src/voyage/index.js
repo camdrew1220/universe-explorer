@@ -5,7 +5,7 @@
 // last safe place. `?voyage=husk|ring|storm|moon|star`, or in Chapter 2 `shore|nursery|twins|slow|stay|center`,
 // or in Chapter 3 `crossing|first|silent|end|after|seed`, // starts at a place, for testing, and never saves. `&autoplay` lets it play itself, `&paused` waits for
 // `voyage.step(dt)`, `&fps` shows the frame rate, `&quality=low|medium|high` for this visit only. `&bench` is
-// the speed check (bench.js), which goes through Chapter 1 and then opens itself again as `&bench=2`.
+// the speed check (bench.js), which goes through Chapter 1 and then opens itself again as `&bench=2` and `&bench=3`.
 
 import { createEvents } from '../engine/events.js';
 import { createSettings } from '../engine/settings.js';
@@ -55,7 +55,7 @@ export async function startVoyage({ canvas, root, boot, params }) {
   let place = Object.values(PLACE_KEYS).flat().find((id) => id === params.get('voyage')) ?? null;
   const journey = saves.journey();
   const measures = params.has('bench');
-  if (measures) place = params.get('bench') === '2' ? 'shore' : 'husk'; // so nothing is saved
+  if (measures) place = { 2: 'shore', 3: 'crossing' }[params.get('bench')] ?? 'husk'; // so nothing is saved
   const ORDER = (params.get('autoplay') ?? '').split(',');
   const chapterOf = (id) => Number(Object.keys(PLACE_KEYS).find((one) => PLACE_KEYS[one].includes(id)) ?? 0);
   let chapter = chapterOf(place) || (PLACE_KEYS[params.get('chapter')] ? Number(params.get('chapter')) : Math.max(1, ...ORDER.map(chapterOf)));
@@ -314,7 +314,7 @@ export async function startVoyage({ canvas, root, boot, params }) {
   await Promise.all([styles, view.prepare()]);
   if (measures) {
     const { createBench } = await import('./bench.js');
-    bench = createBench(voyage, { root, chapter, course: two?.COURSE, goesOn: chapter === 2, only: params.get('only')?.split(','), readySeconds: (performance.now() - began) / 1000 });
+    bench = createBench(voyage, { root, chapter, course: two?.COURSE, createPlayer: chapter === 3 ? two.createPlayer : null, goesOn: chapter > 1, only: params.get('only')?.split(','), readySeconds: (performance.now() - began) / 1000 });
   }
   controls.block(false);
   canvas.focus({ preventScroll: true });

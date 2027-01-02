@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { openVoyage } from './voyage-browser.mjs';
 import { STOPS } from '../src/voyage/bench.js';
 
-const [what = 'ring,twins'] = process.argv.slice(2);
+const [what = 'ring,twins,end'] = process.argv.slice(2);
 const only = what === 'all' ? '' : `&only=${what}`;
 let over = false;
 const { page, problems, close } = await openVoyage(`voyage&bench&quality=low${only}`, { width: 480, height: 270, storage: { 'universe-explorer.voyage.chapter-1': '{"version":1,"game":{"old":true}}' } });
@@ -21,13 +21,13 @@ try {
   if (process.env.OUT) await page.screenshot({ path: `${process.env.OUT}/bench-start.png` });
   await page.click('.bench .primary');
   if (process.env.OUT) watch();
-  await page.waitForURL(/bench=2/, { timeout: 600000 });
+  await page.waitForURL(/bench=3/, { timeout: 600000 });
   await page.waitForFunction(() => globalThis.voyage?.bench?.report, null, { timeout: 900000 });
   over = true;
   const report = await page.inputValue('.bench textarea');
   console.log(report);
   if (process.env.OUT) await page.screenshot({ path: `${process.env.OUT}/bench.png` });
-  for (const { place, name } of [...STOPS[1], ...STOPS[2]]) assert.equal(report.includes(`\n${name}  `), !only || what.split(',').includes(place), name);
+  for (const { place, name } of Object.values(STOPS).flat()) assert.equal(report.includes(`\n${name}  `), !only || what.split(',').includes(place), name);
   for (const line of report.split('\n').filter((text) => /\d+x\d+ +\d+, \d+%$/.test(text))) assert.match(line, / 0 +\d+x\d+ /, `nothing may be made on the way: ${line}`);
   assert.ok(report.includes('Nothing went wrong.'));
   assert.ok(report.includes('Quality: low'));
