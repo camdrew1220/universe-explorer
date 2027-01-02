@@ -66,7 +66,7 @@ const CROSSING = {
 // The first of all. Measured from where it drifts now; the world lies below it.
 const W = { x: FIRST_HUSK.center.x - HUSK_AT.x, y: FIRST_HUSK.center.y - HUSK_AT.y, z: FIRST_HUSK.center.z - HUSK_AT.z };
 /** From its husk to the world, as it is turned there: its window looks down. */
-const FACES = Object.freeze({ turn: (Math.atan2(W.x, W.z) * 180) / Math.PI, lean: -38 });
+export const FACES = Object.freeze({ turn: (Math.atan2(W.x, W.z) * 180) / Math.PI, lean: -38 });
 const over = (x, y, z) => ({ x: W.x + x, y: W.y + y, z: W.z + z });
 const FIRST = {
   measure: 1, seconds: 44, ends: 'first', tones: [[0, 'dawn'], [19, 'leaves'], [31, 'cold']],

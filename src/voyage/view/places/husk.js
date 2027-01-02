@@ -165,9 +165,9 @@ function createShafts(shared) {
   return mesh;
 }
 
-const FOOT = 21;
-const TALL = 46 / POD_HEIGHT;
-const FAT = 1.2;
+/** My pod in its cradle: where its foot is, how tall it is and how wide. */
+export const CRADLED = Object.freeze({ foot: 21, tall: 46 / POD_HEIGHT, fat: 1.2 });
+const { foot: FOOT, tall: TALL, fat: FAT } = CRADLED;
 const WEAVERS = 8; // roots that wind each way. Even, so that each goes over one and under the next
 const CROSSINGS = 6;
 /** The basket, from the foot of the pod (0) to its open mouth (1): how wide and where. */
@@ -177,7 +177,7 @@ const NEST = Object.freeze({ from: 27, till: -50, wide: (s) => 4.5 + 20 * smooth
  * basket around it, open toward the star. This is how this ship is known again, so nothing else in
  * Voyage may look like it.
  */
-function cradle(wood) {
+export function cradle(wood) {
   const meshes = [];
   const rope = new THREE.CubicBezierCurve3(new THREE.Vector3(0, 52, 62), new THREE.Vector3(0, 34, 78), new THREE.Vector3(0, 0, 74), new THREE.Vector3(0, 0, NEST.from));
   const middle = new THREE.Vector3();
@@ -223,7 +223,7 @@ function cradle(wood) {
   return meshes;
 }
 /** Its wood: in the light of the star, and from within in the light of my heart. */
-function cradleWood() {
+export function cradleWood() {
   return grown({
     tint: [0.2, 0.135, 0.1], rough: 0.86, rim: [0.42, 0.16, 0.09], smooth: true, fiber: true,
     uniforms: { uHeart: { value: 0 } },
@@ -240,6 +240,8 @@ function cradleWood() {
   });
 }
 
+/** The great dead ship. */
+export const GREAT = Object.freeze({ size: 62, blossoms: 'husk', tint: [0.13, 0.095, 0.08], rim: [0.34, 0.12, 0.07], open: 0.2, seed: 44 });
 /** The Husk: my shell, cradled between the roots of a far larger ship. */
 export function createHusk() {
   const object = new THREE.Group();
@@ -276,7 +278,7 @@ export function createHusk() {
   shell.add(shafts);
   object.add(shell);
 
-  const great = createLostShip({ size: 62, blossoms: 'husk', tint: [0.13, 0.095, 0.08], rim: [0.34, 0.12, 0.07], open: 0.2, seed: 44 });
+  const great = createLostShip(GREAT);
   great.group.position.set(HUSK.ship.center.x, HUSK.ship.center.y, HUSK.ship.center.z);
   great.group.add(createBells(great.tree.plan.blossoms, { shade: 0.36 }).group); // hung from its boughs, and never opened
   great.tree.flowers.group.visible = false;
@@ -290,18 +292,22 @@ export function createHusk() {
   pod.mesh.rotation.x = -Math.PI / 2;
   pod.mesh.position.z = FOOT;
   const basket = cradleWood();
-  object.add(pod.mesh, ...cradle(basket));
+  const held = new THREE.Group(); // all that came with the great ship
+  held.add(pod.mesh, ...cradle(basket));
   // A few small ones hang from the cradle itself.
-  object.add(createBells([[0.2, 2.5, 8], [0.36, 3.7, 10], [0.5, 2.75, 8.5], [0.66, 3.45, 9], [0.78, 2.3, 7.5], [0.3, 4.4, 7]].map(([s, a, size], k) => {
+  held.add(createBells([[0.2, 2.5, 8], [0.36, 3.7, 10], [0.5, 2.75, 8.5], [0.66, 3.45, 9], [0.78, 2.3, 7.5], [0.3, 4.4, 7]].map(([s, a, size], k) => {
     const r = NEST.wide(s) + 0.6;
     return { point: new THREE.Vector3(Math.sin(a) * r, Math.cos(a) * r, mix(NEST.from, NEST.till, s)), size, phase: k * 2.1 };
   }), { shade: 0.2, short: true }).group);
+  object.add(held);
   let open = 0;
   let wide = 0;
   const turned = new THREE.Matrix4();
   const out = new THREE.Vector3();
   return {
     object, center: HUSK.center, size: 560, within: 3600,
+    /** In Chapter 3 it is seen how the great ship came here: until it lies still, it and what it holds are not drawn by this place. */
+    lies(on) { held.visible = great.group.visible = on; },
     /** Breaks the shell, once, as soon as there is noise to break it with. */
     paint(renderer) {
       const ball = new THREE.Mesh(new THREE.SphereGeometry(5, 48, 32), new THREE.ShaderMaterial({

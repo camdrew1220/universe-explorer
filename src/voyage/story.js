@@ -156,5 +156,6 @@ export const BLOSSOMS = Object.freeze({
   blue: [0.3, 0.52, 1], // the strong one of the Twins
   green: [0.55, 1, 0.3], // the small one
   know: [0.8, 0.88, 1], // silver
+  first: [0.9, 0.97, 1], // Chapter 3: the first of all
   others: [1, 0.8, 0.6], // strangers
 });

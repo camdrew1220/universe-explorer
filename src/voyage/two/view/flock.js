@@ -13,7 +13,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 /** Colors for those whose names I never learn: none belongs to anyone I meet. */
 const STRANGERS = [[1, 0.42, 0.28], [1, 0.86, 0.52], [0.95, 0.3, 0.38], [1, 0.62, 0.42]];
 /** All leaves and blossoms of one ship in one piece. `kind` is 0 on a leaf and 1 on a petal; `along` is 0 at the foot of either and 1 at its tip, `side` -1 to 1 across it. */
-function crownGeometry(plan) {
+export function crownGeometry(plan) {
   const random = createRandom(12);
   const points = [];
   const normals = [];
@@ -64,7 +64,7 @@ function crownGeometry(plan) {
   return geometry;
 }
 
-const crownMaterial = () => new THREE.ShaderMaterial({
+export const crownMaterial = () => new THREE.ShaderMaterial({
   side: THREE.DoubleSide, uniforms: { uTime: SHARED.uTime },
   vertexShader: `
     attribute vec3 more; uniform float uTime; varying vec3 vN, vV, vMore, vTint;

@@ -52,13 +52,14 @@ export function createShipView() {
   let hit = 0;
 
   return {
-    root, body, look,
+    root, body, look, tree,
     shown,
     /** Lives in the world and not in the ship. */
     trails: trails.mesh,
     /** @param chosen the part picked at a shelter @param full there is no more room for light */
     update({ state, dt, reducedMotion, size, chosen = null, full = false, events = [], tone = null }) {
-      const { ship, grown } = state;
+      const { ship } = state;
+      const grown = state.looks ?? state.grown; // in Chapter 3 parts of it leave me little by little
       const slow = toward(dt, 0.75);
       for (const part of PARTS) {
         shown[part] += (grown[part] - shown[part]) * (started ? slow : 1);

@@ -7,7 +7,7 @@ import { createRandom } from '../rules/math.js';
 import { HUM } from '../story.js';
 
 export const CROSSING = Object.freeze({ center: vec(0, 0, -3200), reach: 4300 });
-export const FIRST_HUSK = Object.freeze({ center: vec(0, 0, -12600), reach: 2100, radius: 430 }); // `radius` of the blue world
+export const FIRST_HUSK = Object.freeze({ center: vec(-1000, -250, -12600), reach: 2100, radius: 430 }); // `radius` of the blue world
 export const SILENT = Object.freeze({ center: vec(0, 0, -18600), reach: 3000, ring: 900 }); // the cradle: a ring of seeds around an empty place
 
 const PLACE = { crossing: CROSSING, first: FIRST_HUSK, silent: SILENT };
@@ -98,7 +98,7 @@ export const MOTES = Object.freeze((() => {
   const random = createRandom(31);
   const along = (from, to, count, wide) => Array.from({ length: count }, (_, i) => add(addScaled(from, sub(to, from), (i + 0.5) / count), vec((random() - 0.5) * wide, (random() - 0.5) * wide, (random() - 0.5) * wide)));
   return [
-    ...along(vec(450, 120, -7500), vec(60, 40, -11500), 30, 260),
-    ...along(vec(-120, 60, -13500), vec(40, 260, -17300), 30, 300),
+    ...along(vec(450, 120, -7500), vec(-700, -100, -11500), 30, 260),
+    ...along(vec(-800, 60, -13500), vec(40, 260, -17300), 30, 300),
   ];
 })());
