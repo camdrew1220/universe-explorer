@@ -63,6 +63,8 @@ export function createChapterView() {
   let kin = null;
   let ending = null;
   const heart = { value: 0 };
+  let pod = 1; // in the pod I light hardly anything
+
   const C = SILENT.center;
   const lamps = [...things.things, ...crossing.things, first.thing];
 
@@ -85,11 +87,12 @@ export function createChapterView() {
       return TONES[state.inPlace ?? 'open'];
     },
     /** How much stronger than usual my own light is: it grows with everything I give. */
-    glow: () => 1 + 2.2 * heart.value,
+    glow: () => pod * (1 + 2.2 * heart.value),
     update({ state, dt, camera, shipView, reducedMotion }) {
       const { path, end } = state;
-      const mine = heartOf(state);
+      const mine = state.phase === 'seed' ? 0 : heartOf(state);
       heart.value += (mine - heart.value) * (Math.abs(mine - heart.value) > 0.5 ? 1 : clamp(dt * 1.2));
+      pod = state.phase === 'seed' ? 0.03 + 0.97 * smooth(0, 3, state.seed.free) : 1;
       const gone = {};
       const next = nextFriend(state);
       for (const who of FRIENDS) {
@@ -128,6 +131,7 @@ export function createChapterView() {
         const d = source.way.length();
         source.way.normalize();
         source.power = 1.9 * Math.min(1, now.sun) * smooth(9000, 700, d);
+        if (state.phase === 'seed') source.power *= 0.03 + 0.97 * smooth(0.5, 5, state.seed.free); // hardly any of it gets into the pod
       } else { source.way.set(0.1, 0.5, 1).normalize(); source.power = 0.5 * smooth(-9000, 500, p.z) + 0.12; }
     },
   };

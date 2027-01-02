@@ -62,7 +62,7 @@ function createWorld() {
           night += ground * vec3(0.8, 0.95, 1.0) * seen * max(0.0, share - 1.0) * 1.5;
           night += vec3(0.16, 0.5, 0.62) * crack * (1.0 - land) * seen * 0.16; // a little light under the ice
         }
-        c += night * (1.0 - 0.9 * uDay * day);
+        c += night * (1.0 - min(1.0, uDay) * (0.72 + 0.22 * max(day, uAlive))); // by day, the dark side is dark
         gl_FragColor = vec4(c, 1.0);
       }`,
   }));
@@ -89,12 +89,12 @@ export function createFirst() {
   const world = createWorld();
   // My shield, when it is theirs: a thin shining skin of petals.
   const veil = createVeil({ petals: 11, rgb: [1, 0.72, 0.42] });
-  veil.mesh.scale.setScalar(R * 1.2);
+  veil.mesh.scale.setScalar(R * 1.09);
   veil.mesh.rotation.x = -Math.PI / 2;
   const under = createVeil({ petals: 11, rgb: [1, 0.62, 0.36] });
-  under.mesh.scale.setScalar(R * 1.2);
+  under.mesh.scale.setScalar(R * 1.09);
   under.mesh.rotation.x = Math.PI / 2;
-  for (const one of [veil, under]) { one.mesh.position.copy(world.object.position); one.mesh.renderOrder = 2; one.uniforms.uFill.value = 0.035; }
+  for (const one of [veil, under]) { one.mesh.position.copy(world.object.position); one.mesh.renderOrder = 2; one.uniforms.uFill.value = 0.02; }
   // While I hold it: in front of me, and large.
   const guard = createVeil({ petals: 7, rgb: [1, 0.72, 0.42] });
   guard.mesh.renderOrder = 7;
@@ -128,7 +128,7 @@ export function createFirst() {
       const S = T.stones;
       const u = world.uniforms;
       const far = camera.position.distanceTo(world.object.position);
-      group.visible = far < 16000 || sun !== null;
+      group.visible = far < 42000 || sun !== null;
       if (sun) { u.uSun.value.copy(sun.way); u.uSunRgb.value.setRGB(...sun.rgb); }
       u.uDay.value = sun?.day ?? 0;
       u.uAlive.value = sun?.alive ?? 0;
@@ -141,7 +141,7 @@ export function createFirst() {
       });
       shielded += ((past ? 0 : stones.veil) - shielded) * toward(dt, 1.6);
       if (past) shielded = 0;
-      for (const one of [veil, under]) { one.mesh.visible = shielded > 0.01; one.uniforms.uShut.value = 0.25 + 0.72 * shielded; one.uniforms.uPower.value = 0.34 * shielded * (1 + 1.6 * (1 - Math.abs(2 * stones.veil - 1))) * dim; }
+      for (const one of [veil, under]) { one.mesh.visible = shielded > 0.01; one.uniforms.uShut.value = 0.25 + 0.72 * shielded; one.uniforms.uPower.value = (0.3 - 0.2 * Math.min(1, u.uDay.value)) * shielded * (1 + 1.6 * (1 - Math.abs(2 * stones.veil - 1))) * dim; }
       const open = past ? 0 : stones.shield * (1 - 0.85 * stones.veil);
       guard.mesh.visible = open > 0.01;
       if (guard.mesh.visible) {
@@ -185,8 +185,8 @@ export function createFirst() {
       if (b) {
         const t = b.seconds;
         burst.position.set(b.position.x, b.position.y, b.position.z);
-        burst.material.uniforms.uSize.value = 160 + 420 * (1 - Math.exp(-t * 1.5));
-        burst.material.uniforms.uPower.value = 2.2 * Math.exp(-t * 1.1);
+        burst.material.uniforms.uSize.value = 120 + 220 * (1 - Math.exp(-t * 1.5));
+        burst.material.uniforms.uPower.value = 1.5 * Math.exp(-t * 1.4);
         made.light = 3 * Math.exp(-t * 0.9);
         made.lampAt.copy(burst.position);
         ways.forEach((w, i) => { const r = 340 * (1 - Math.exp(-t * 0.8)); const k = 1.6 * Math.exp(-t * 0.8) * (0.5 + w.length()); sparks.set(i, burst.position.x + w.x * r, burst.position.y + w.y * r - 4 * t * t, burst.position.z + w.z * r, 0.7 * k, 0.92 * k, k, 7); });

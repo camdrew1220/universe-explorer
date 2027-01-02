@@ -1,12 +1,13 @@
 // Pictures of a scene of Voyage as the player sees it, with the names on it, each and on one sheet.
 // Usage: node tools/voyage-tale.mjs <scene> [quality=high] [size=960x540] [name=tale] [columns=4] [grown=4] [fine=1] <second | from..to/step ...>
-//   Scenes: nursery-star, twins-memory, slow-ship, slow-after, stay-ship, center-heart, and those of Chapter 1.
+//   Scenes: nursery-star, twins-memory, slow-ship, slow-after, stay-ship, center-heart; last-petal, first-ship, hollow (Chapter 3); and those of Chapter 1.
 //   Seconds below 0 belong to the remembering: `stay-ship -8..75/3`. OUT=folder.
 //   `fine=1` draws every frame on the way, for smooth trails of light (slower).
 //   Instead of a scene, `cast`: the ships of Chapter 2 up close. A view is `blue@30,15,2` (degrees around its nose, above, lengths away),
 //   and more of its pose may follow: `stayed@30,15,2+light=0.1,lit=0,crest=0.3,bow=0.5`.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
+import { CHAPTER_OF } from '../src/voyage/story.js';
 import { openVoyage } from './voyage-browser.mjs';
 
 const args = process.argv.slice(2);
@@ -20,10 +21,10 @@ const out = process.env.OUT ?? 'screenshots';
 const [width, height] = (options.size ?? '960x540').split('x').map(Number);
 mkdirSync(out, { recursive: true });
 const old = ['ring-lost', 'storm-lost', 'moon-garden'].includes(scene);
-const { page, problems, close } = await openVoyage(`voyage&chapter=2&paused&autoplay&quality=${options.quality ?? 'high'}`, { width, height });
+const { page, problems, close } = await openVoyage(`voyage&chapter=${Math.max(2, CHAPTER_OF[scene] ?? 2)}&paused&autoplay&quality=${options.quality ?? 'high'}`, { width, height });
 const files = [];
 try {
-  await page.evaluate((grown) => { voyage.step(1 / 30, false); if (grown) Object.assign(voyage.state.done, { nursery: true, twins: true, slow: true }); }, Number(options.grown ?? 1));
+  await page.evaluate((grown) => { voyage.step(1 / 30, false); if (grown && 'nursery' in voyage.state.done) Object.assign(voyage.state.done, { nursery: true, twins: true, slow: true }); }, Number(options.grown ?? 1));
   for (const second of seconds) {
     await page.evaluate(({ scene, second, lead, fine }) => {
       // From a little earlier, so that trails and eased light are as in the game; a scene that is on goes on.

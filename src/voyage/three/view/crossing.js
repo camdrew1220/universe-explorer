@@ -81,7 +81,7 @@ function createLantern(who) {
       glow.material.uniforms.uPower.value = (0.75 + 1.2 * answer) * shown * breath;
       air.material.uniforms.uPower.value = (0.1 + 0.3 * answer) * shown * breath * smooth(200, 900, far);
       // From very far off it is still a point of light of its own color.
-      star.material.uniforms.uSize.value = Math.max(40, far * (0.0062 + 0.022 * answer));
+      star.material.uniforms.uSize.value = Math.max(40, far * (0.0062 + 0.034 * answer));
       star.material.uniforms.uPower.value = (1.5 + 2.8 * answer) * shown * (1 - near); // from so far off, dead shapes no longer hide it
       this.light = 1.5 * shown;
     },

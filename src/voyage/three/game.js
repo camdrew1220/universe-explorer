@@ -375,7 +375,7 @@ export function createGame({ save = null, start = null, before = null, seed = 31
   seem();
 
   return {
-    chapter: 3, state, events: g.events, things: g.byId, isReady: g.isReady, isFinished: () => state.over,
+    chapter: 3, state, events: g.events, things: g.byId, isReady: (id) => g.isReady(g.byId.get(id)), isFinished: () => state.over,
     capacity, size: g.size,
     tally: () => {
       if (state.echo || state.phase !== 'fly') return null;

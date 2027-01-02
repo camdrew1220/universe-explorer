@@ -13,7 +13,7 @@ const PROFILE = new THREE.CatmullRomCurve3([[0.05, 0], [0.19, 0.05], [0.265, 0.2
 /** One bell, 1 long, hanging from 0 toward -Y. `petal` is where a spot lies: across its lobe (-1 to 1) and along. @param lobes fewer than all of them: one petal that has come loose */
 export function bellGeometry(lobes = LOBES) {
   const ROWS = 26;
-  const SIDES = lobes * 8;
+  const SIDES = Math.round(lobes * 8);
   const position = [];
   const petal = [];
   const index = [];

@@ -27,17 +27,17 @@ function createRoots() {
   const curves = [];
   const wild = (k) => new THREE.Vector3((random() - 0.5) * k, (random() - 0.5) * k, (random() - 0.5) * k);
   const tail = () => C.clone().add(new THREE.Vector3((random() - 0.5) * 8, (random() - 0.5) * 8, 20 + 8 * random()));
-  const LONG = 64;
+  const LONG = 46;
   for (let i = 0; i < LONG; i++) {
     const { home } = LIST[Math.floor(((i + random()) / LONG) * LIST.length)];
     const to = new THREE.Vector3(home.x, home.y, home.z);
     const out = to.clone().sub(C);
-    curves.push({ points: [tail(), C.clone().add(new THREE.Vector3(0, 0, 90)).addScaledVector(out, 0.07).add(wild(50)), C.clone().addScaledVector(out, 0.45).add(wild(190)), to], far: 1, wide: 2.1 });
+    curves.push({ points: [tail(), C.clone().add(new THREE.Vector3(0, 0, 90)).addScaledVector(out, 0.07).add(wild(50)), C.clone().addScaledVector(out, 0.45).add(wild(190)), to], far: 1, wide: 1.25 });
   }
   for (let i = 0; i < 120; i++) { // all around, most of them behind me and below, as roots do
     const way = wild(2).add(new THREE.Vector3(0, -0.25, 0.75)).normalize();
     const long = 90 + 260 * random() ** 1.5;
-    curves.push({ points: [tail(), C.clone().add(new THREE.Vector3(0, 0, 34)).addScaledVector(way, long * 0.25), C.clone().add(new THREE.Vector3(0, 0, 30)).addScaledVector(way, long * 0.65).add(wild(60)), C.clone().addScaledVector(way, long).add(wild(110))], far: 0, wide: 1.1 });
+    curves.push({ points: [tail(), C.clone().add(new THREE.Vector3(0, 0, 34)).addScaledVector(way, long * 0.25), C.clone().add(new THREE.Vector3(0, 0, 30)).addScaledVector(way, long * 0.65).add(wild(60)), C.clone().addScaledVector(way, long).add(wild(110))], far: 0, wide: 0.9 });
   }
   const STEPS = 30;
   const [position, before, side, own, index] = [[], [], [], [], []];
@@ -62,7 +62,7 @@ function createRoots() {
         vec4 at = modelViewMatrix * vec4(position, 1.0), was = modelViewMatrix * vec4(before, 1.0);
         vec3 across = cross(normalize(at.xyz - was.xyz + vec3(1e-5, 0.0, 0.0)), normalize(at.xyz)); across /= max(0.05, length(across));
         float pixel = max(0.1, -at.z) / uPixels, wide = own.y * mix(1.5, 0.35, side.y), wanted = max(wide, 1.3 * pixel);
-        vThin = min(1.0, 0.25 + wide / wanted); vAt = side; vOwn = own;
+        vThin = min(1.0, 0.25 + wide / wanted) * smoothstep(15.0, 170.0, -at.z); vAt = side; vOwn = own;
         vGrown = mix(uNear, uFar, own.x) * 1.5 - 0.4 * own.z; // how far along it has grown
         gl_Position = projectionMatrix * vec4(at.xyz + across * side.x * wanted, 1.0);
       }`,
@@ -73,7 +73,7 @@ function createRoots() {
         float d = abs(vAt.x), k = exp(-d * d * 7.0);
         float tip = exp(-left * 26.0) * smoothstep(1.3, 1.0, vGrown);
         float run = pow(0.5 + 0.5 * sin(vAt.y * 15.0 - uClock * 2.1 + vOwn.z * 40.0), 10.0);
-        k *= (0.24 + 0.9 * run * (0.25 + 0.75 * uFlow) + 2.0 * tip) * mix(1.25, 0.75, vAt.y);
+        k *= (0.24 + 0.9 * run * (0.25 + 0.75 * uFlow) + 2.0 * tip) * mix(1.1, 0.8, vAt.y);
         gl_FragColor = vec4(mix(uColor, vec3(1.0, 0.86, 0.62), 0.5 * run) * k * uPower * vThin, 1.0);
       }`,
   }));
@@ -199,6 +199,7 @@ export function createEnding(shipView) {
   calls.position.set(ARCH.position.x, ARCH.position.y, ARCH.position.z);
   group.add(gleam, roots.mesh, sun.group, birth.group, flash, wash, night, ...heart, others.points, cradled, arch, calls);
 
+  let reach = 0;
   let held = 0; // follows the clock of the rules softly, so that letting go is no jolt
   const at = new THREE.Vector3();
   const [eye, look, other, goal] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
@@ -209,6 +210,7 @@ export function createEnding(shipView) {
     /** @param stage where the camera is told to stand */
     update({ state, dt, camera, reducedMotion, stage, heartLight }) {
       const { end, phase, seed } = state;
+      if (camera.far !== reach) { camera.far = reach = 60000; camera.updateProjectionMatrix(); } // the long view back goes farther than any other
       const time = SHARED.uTime.value;
       const lit = phase === 'after' ? end.lit : phase === 'seed' ? 999 : -1;
       const size = shipView.shown.size;
@@ -273,8 +275,8 @@ export function createEnding(shipView) {
       stage.gone = after && !seedPhase && lit > 0.9;
       const away = camera.position.distanceTo(C);
       if (share > 0) {
-        point.material.uniforms.uSize.value = Math.max(L.radius * 3, away * 0.021);
-        point.material.uniforms.uPower.value = 1.25 * share * smooth(L.radius * 9, L.radius * 20, away) * (1 + 0.05 * Math.sin(time * 1.3));
+        point.material.uniforms.uSize.value = Math.max(L.radius * 3, away * 0.025);
+        point.material.uniforms.uPower.value = 1.9 * share * smooth(L.radius * 9, L.radius * 20, away) * (1 + 0.05 * Math.sin(time * 1.3));
       }
       birth.group.visible = after && lit < 16;
       if (birth.group.visible) birth.pose({ center: C, opens: smooth(0.2, 5.5, lit), shine: 1.1 * smooth(0.1, 1.2, lit) * (1 - smooth(7, 15, lit)), age: lit, eye: camera.position });
@@ -293,8 +295,8 @@ export function createEnding(shipView) {
         const leaving = part === 'free';
         pod.pose(leaving ? 0.16 + 0.7 * smooth(0, 3.5, free) : 0.05 * smooth(3, 7, seconds) + 0.11 * crack);
         const breath = 0.8 + 0.2 * Math.sin(time * 1.5);
-        skin.userData.uniforms.uThrough.value.setRGB(1, 0.44, 0.14).multiplyScalar((0.16 + 0.35 * smooth(1, 6, seconds) + 0.5 * crack) * breath * (leaving ? 1 - 0.6 * smooth(0, 4, free) : 1));
-        skin.userData.uniforms.uLift.value.setRGB(0.05, 0.022, 0.01).multiplyScalar(0.3 + smooth(1, 6, seconds));
+        skin.userData.uniforms.uThrough.value.setRGB(1, 0.44, 0.14).multiplyScalar((0.05 + 0.15 * smooth(1, 6, seconds) + 0.35 * crack) * breath * (leaving ? 1 - 0.6 * smooth(0, 4, free) : 1));
+        skin.userData.uniforms.uLift.value.setRGB(0.05, 0.022, 0.01).multiplyScalar(0.3 + 0.7 * smooth(1, 6, seconds));
         const d = camera.position.distanceTo(calls.position);
         calls.material.uniforms.uSize.value = Math.max(70, d * 0.06);
         calls.material.uniforms.uPower.value = 0.75 * (0.75 + 0.25 * Math.sin(time * 1.7));
@@ -335,8 +337,8 @@ export function createEnding(shipView) {
         const t = reducedMotion ? 1 : now.back;
         const k = t * t * (3 - 2 * t);
         // Over the path of lanterns, and on until the star is a point.
-        eye.set(mix(210, 330, k) + 260 * Math.sin(k * 5), mix(340, 1150, smooth(0, 0.5, k)) + 500 * k, mix(C.z + 1900, 4700, k));
-        look.copy(C).lerp(other.set(0, -250, C.z), smooth(0.3, 1, k));
+        eye.set(mix(210, 330, k) + 260 * Math.sin(k * 5), mix(340, 1150, smooth(0, 0.5, k)) + 3400 * k * k, mix(C.z + 1900, 13500, k));
+        look.copy(C).lerp(other.set(0, -900, C.z), smooth(0.3, 1, k));
       }
       stage.eye.copy(eye);
       stage.look.copy(look);

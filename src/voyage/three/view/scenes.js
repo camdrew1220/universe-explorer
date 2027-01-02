@@ -39,13 +39,13 @@ export function createScenes() {
   const { petals: falls } = TALES['last-petal'];
   const leaf = bellGeometry(2.4);
   const petals = falls.map(() => { const mesh = new THREE.Mesh(leaf, bellMaterial(0.9)); stands['last-petal'].add(mesh); return mesh; });
-  const gleams = falls.map(() => { const glow = glowSprite([0.5, 0.82, 1], 70); stands['last-petal'].add(glow); return glow; });
+  const gleams = falls.map(() => { const glow = glowSprite([0.5, 0.82, 1], 44); stands['last-petal'].add(glow); return glow; });
   const suns = {
     'first-ship': createSun({ rgb: [1, 0.8, 0.5], radius: 420 }),
     hollow: createSun({ rgb: [1, 0.46, 0.24], radius: 330 }),
   };
   for (const [id, sun] of Object.entries(suns)) { const [x, y, z] = TALES[id].sun.from; sun.group.position.set(x, y, z); stands[id].add(sun.group); }
-  const kindled = glowSprite([0.75, 0.93, 1], 420); // the light it tries to shine with
+  const kindled = glowSprite([0.75, 0.93, 1], 620); // the light it tries to shine with
   stands.hollow.add(kindled);
 
   const stage = { on: false, mine: false, id: null, part: null, eye: new THREE.Vector3(), look: new THREE.Vector3(), light: new THREE.Vector3(), rgb: ICE, power: 0, cold: 0, curtain: 0, sun: { on: false, way: new THREE.Vector3(), power: 0 }, watch: 0, hush: 0, melt: 0, hides: {}, crown: null, wheel: null, tone: null };
@@ -110,7 +110,7 @@ export function createScenes() {
       mesh.rotation.set(LAST_REST.x + wild * (t * 0.8 + i), LAST_REST.y + wild * t * 0.5, LAST_REST.z + wild * Math.sin(t + i));
       mesh.material.userData.uniforms.uShade.value = 0.9 + 1.2 * Math.exp(-t * 0.6);
       glow.position.copy(spot);
-      glow.material.uniforms.uPower.value = 0.2 + 0.7 * Math.exp(-t * 0.5);
+      glow.material.uniforms.uPower.value = 0.12 + 0.3 * Math.exp(-t * 0.7);
     });
   }
   const LAST_LANDS = 1.6;
@@ -185,7 +185,7 @@ export function createScenes() {
         else {
           warm = { at: new THREE.Vector3(HOLLOW.x + pose.x, HOLLOW.y + pose.y - 40, HOLLOW.z + pose.z), power: trackAt(TALES[id].warm, seconds) };
           kindled.position.set(pose.x, pose.y, pose.z);
-          kindled.material.uniforms.uPower.value = 0.75 * smooth(0.95, 2.1, pose.light);
+          kindled.material.uniforms.uPower.value = 1.1 * smooth(0.95, 2.1, pose.light);
         }
       }
       const power = TALES[id].sun ? sunAt(id, seconds) : 0;
