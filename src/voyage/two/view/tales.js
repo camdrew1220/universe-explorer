@@ -84,6 +84,11 @@ export function createTales(cast) {
   // The sky of long ago, wherever a tale lies far back.
   const longAgo = createAges();
   group.add(longAgo.group);
+  // Every ship is made while the chapter loads, and waits here until a scene needs it. Made on the way, each held up a frame.
+  const waiting = new THREE.Group();
+  waiting.visible = false;
+  waiting.add(...Object.keys(cast.looks).map((who) => cast.get(who).group));
+  group.add(waiting);
 
   stands['center-heart'].rotation.y = Math.PI; // the dark lies ahead there (map.js)
   /** From the world into a scene, and back. */

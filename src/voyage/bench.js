@@ -41,8 +41,8 @@ const one = (x) => x.toFixed(1);
 /** The text to copy. Pure, so Node can test it. @param pages what each chapter found, as `createBench` keeps it */
 export function writeReport(pages) {
   const { about } = pages[0];
-  const head = ['Place', 'fps', 'ms', 'slow ms', 'worst ms', 'over 50 ms', 'code ms', 'drawn at', 'light'];
-  const rows = pages.flatMap(({ places }) => places.map(({ name, times, codeMs, size, light }) => [name, one(times.fps), one(times.median), one(times.slow), one(times.worst), times.late, one(codeMs), size, light]));
+  const head = ['Place', 'fps', 'ms', 'slow ms', 'worst ms', 'over 50 ms', 'code ms', 'made', 'drawn at', 'light'];
+  const rows = pages.flatMap(({ places }) => places.map(({ name, times, codeMs, made, size, light }) => [name, one(times.fps), one(times.median), one(times.slow), one(times.worst), times.late, one(codeMs), made, size, light]));
   const widths = head.map((title, i) => Math.max(title.length, ...rows.map((row) => String(row[i]).length)));
   const line = (cells) => cells.map((cell, i) => (i ? String(cell).padStart(widths[i]) : String(cell).padEnd(widths[i]))).join('  ').trimEnd();
   const problems = pages.flatMap((page) => page.problems.map((text) => `  Chapter ${page.chapter}: ${text}`));
@@ -58,6 +58,7 @@ export function writeReport(pages) {
     '',
     `For looking into problems: ${about.can}`,
     '"ms": half of all frames were quicker, and "slow ms": 19 of 20 were. "code ms": the game\'s own work in each frame, without the graphics card.',
+    '"made": shaders, shapes and pictures that were not ready yet. Each can hold up a frame, so it should be 0.',
     '"light": how bright the picture was on average, 0 to 255, then the share of it that was completely black.',
   ].join('\n');
 }
@@ -131,6 +132,7 @@ export function createBench(voyage, { root, chapter, course = null, goesOn = fal
     };
   });
 
+  const things = () => { const { programs, memory } = view.renderer.info; return programs.length + memory.geometries + memory.textures; };
   async function run(before = []) {
     main.textContent = 'Stop';
     main.className = '';
@@ -139,14 +141,16 @@ export function createBench(voyage, { root, chapter, course = null, goesOn = fal
     step = () => {};
     if (!before.length) sound.start();
     const places = [];
+    await during(0); // the very first picture makes a thing or two
     for (const [i, { place, at, scene, name }] of stops(chapter).entries()) {
       setText(status, `${i + 1 + before.reduce((sum, page) => sum + page.places.length, 0)} of ${count}: ${name}`);
+      const ready = things();
       voyage.visit(place, scene ? 0 : at, (game) => playerFor(game, place, course));
       if (scene) voyage.look(scene, at);
       await during(SETTLE);
       const { times, codeMs } = await during(SECONDS);
       const { width, height } = view.renderer.domElement;
-      places.push({ name, times, codeMs, size: `${width}x${height}`, light: await light() });
+      places.push({ name, times, codeMs, made: things() - ready, size: `${width}x${height}`, light: await light() });
       step = () => {};
     }
     const pages = [...before, { chapter, about: describe(view.renderer, settings), places, problems, hidden, readySeconds, sound: sound.running ? 'on' : 'off' }];

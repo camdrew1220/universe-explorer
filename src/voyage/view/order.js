@@ -77,5 +77,7 @@ export function createOrder({ worlds, things, ship, always }) {
       mine.set(true);
       for (const part of rest) part.set(false, true);
     },
+    /** Everything solid ends the clouds, until the next `update`: to draw all of it once while loading. */
+    all() { for (const { part } of [...balls, ...spots]) part.set(true); mine.set(true); for (const part of rest) part.set(false, true); },
   };
 }

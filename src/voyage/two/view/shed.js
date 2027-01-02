@@ -50,6 +50,7 @@ export function createShed(id, one) {
   const spot = new THREE.Vector3();
   const scale = new THREE.Vector3();
   const color = new THREE.Color();
+  for (let k = 0; k < COUNT; k++) mesh.setColorAt(k, color); // or its shader is made only when the first leaf falls
   return {
     mesh,
     pose(seconds) {

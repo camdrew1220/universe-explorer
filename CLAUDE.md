@@ -227,6 +227,7 @@ A separate story game. **Read `VOYAGE.md` first**: story, rules, and clues that 
 - `storm.js` marches its clouds into a small picture of its own (`paint`), and the rest of the scene is drawn over it. Solid things end the clouds through `SOLID_LAYER`, which `order.js` sets; a material that makes its shape on the graphics card tells the clouds where it stands with `userData.far` (`farMaterial` in `view/materials.js`).
 - The storm's canyon is painted from `RUNS` into a small map that the clouds read, so a changed way changes the clouds by itself. `mirrors.js` has the moon's shards and beam.
 - `husk.js` bakes its cracks into two cube maps once (`paint`). The holes are cut in the shader. `cradle` there weaves the basket of roots, and `view/grown/bells.js` has the bell flowers: the mark of the great dead ship, for it alone.
+- Everything is made while a chapter loads, by drawing all of it once into one pixel (`warm` in `view/index.js`). So build nothing on the way: put it into the scene at the start, hidden. `tools/voyage-bench.mjs all` fails if anything is made later.
 - Never take `pow` of what may be below zero, not even `pow(x, 2.0)`: wrap it in `abs()` or `max(0.0, …)`. Graphics cards differ there, and a test checks it.
 - `view/order.js` decides what stands before the storm's clouds: a new world needs `size` (the radius of all it draws), and its solid and shining parts are then sorted by themselves.
 - On a ribbon or thin sliver, edge smoothing passes values far outside the shape: clamp them, or lines flicker.
