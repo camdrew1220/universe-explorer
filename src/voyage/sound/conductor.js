@@ -189,8 +189,11 @@ export function createConductor({ seed = 11, chapter = FIRST } = {}) {
           play.push({ tool: 'song', at: now + 0.02, song: [[note, seconds + 0.4]], manner: 'mine', level: 0.95 });
           play.push({ tool: 'song', at: now + 0.9, song: [[note, seconds - 0.4]], manner: 'alive', low: who === 'turned', glassy: who === 'held', like: who, level: 0.6, pan: panOf(ship, chapter.lanternOf(state, who)) });
         }
-        // The note that was always missing. It is heard here, and nowhere else in the game; nothing may sound with it.
+        // The note that was always missing. It is heard here for the first time; nothing may sound with it.
         if (type === 'lights') play.push({ tool: 'song', at: now, song: [[MISSING, T.last.alone + 21]], manner: 'lit', level: 1 });
+        // Then the young ones sing all of it together, and my star answers with the end of it as the morning comes.
+        if (type === 'chorus') play.push({ tool: 'song', at: now, song: HUM.map(([one, beats]) => [one, beats * T.last.chorusBeat]), manner: 'alive', like: 'choir', level: 0.85 });
+        if (type === 'morning') play.push({ tool: 'song', at: now, song: [[MISSING, 19]], manner: 'lit', level: 0.8 });
         if (type === 'hum') play.push({ tool: 'song', at: now + 0.9, song: [[note, 5]], manner: 'mine', level: 1 }); // the first note, by someone new
       }
       if (state.phase === 'blaze' && !blazeSung && state.since >= T.star.song - AHEAD) { blazeSung = true; sing(play, now, 'star', 'star', SONG, 1); }

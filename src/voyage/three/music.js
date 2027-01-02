@@ -4,7 +4,7 @@
 // my roots the bass. What grows instead is the choir: less ship, more light. At the end the eight notes of the song come
 // one by one, in the voices of those who taught them to me, over chords that never come home. Then there is real silence.
 // Then my star sings the ninth, alone (`lights` in sound/conductor.js), and only T.last.alone seconds later the first
-// chord on D in the whole game opens beneath it. Nothing else ever plays that note: the star keeps it for itself.
+// chord on D in the whole game opens beneath it. When hundreds are awake they sing the whole song, and the star ends it.
 
 import { TUNING as T } from '../tuning.js';
 import { trackAt } from '../rules/echoes.js';
@@ -88,19 +88,21 @@ function giving({ end }, later) {
 
 /** Home, for the first time. Each chord has its second after my star has lit. */
 const HOME = (() => {
-  const list = [[L.alone, 'D: D F# A'], [18, 'G: G B D'], [24, 'D: D F# A'], [29, 'B: B D F#'], [34, 'G: G B D'], [40, 'A: A C# E'], [L.morning[0], 'D: D F# A'], [54, 'G: G B D'], [59, 'A: A D E'], [L.back[0], 'D: D F# A'], [73, 'G: G B D'], [82, 'B: B D F#'], [91, 'G: G D A'], [L.back[1], 'D: D A'], [L.far + 1, 'D: D A']];
+  const at = (beats) => L.chorus + beats * L.chorusBeat; // under the eight notes of the young ones
+  const sung = [[at(0), 'B: B D F#'], [at(1), 'F#: D F# A'], [at(2), 'G: G B D'], [at(3), 'B: B D F#'], [at(4), 'E: E G B'], [at(5), 'A: A E B'], [at(6), 'A: A C# E']];
+  const list = [[L.alone, 'D: D F# A'], [18, 'G: G B D'], [24, 'D: D F# A'], ...sung, [L.morning[0], 'D: D F# A'], [54, 'G: G B D'], [59, 'A: A D E'], [L.back[0], 'D: D F# A'], [73, 'G: G B D'], [82, 'B: B D F#'], [91, 'G: G D A'], [L.back[1], 'D: D A'], [L.far + 1, 'D: D A']];
   const chords = voiced(list.map(([, text]) => text));
   return list.map(([at], i) => [at, chords[i]]);
 })();
-const FULL = [[0, 0], [L.alone, 0], [L.alone + 5, 0.5], [L.opens[0] + 6, 0.62], [33, 0.86], [43, 1], [L.morning[0], 0.8], [55, 0.95], [L.back[0], 0.8], [82, 0.5], [L.back[1], 0.24], [L.far, 0.16], [L.far + L.fades, 0], [AFTER, 0]];
+const FULL = [[0, 0], [L.alone, 0], [L.alone + 6, 0.8], [L.opens[0] + 6, 0.8], [33, 0.95], [43, 1], [L.morning[0] + 3, 1], [55, 0.95], [L.back[0], 0.8], [82, 0.5], [L.back[1], 0.24], [L.far, 0.16], [L.far + L.fades, 0], [AFTER, 0]];
 function home(lit) {
   const full = trackAt(FULL, lit);
   // The low voices come first, so that the one note stands above them all.
   const step = (after, over) => smooth(L.alone + after, L.alone + after + over, lit);
   return {
     chord: HOME.findLast(([at]) => at <= lit)?.[1] ?? SILENCE, step: null,
-    pads: pads({ pedal: 0.95 * full * step(0, 3), organ: 0.72 * full * step(0.8, 5), choir: full ** 1.2 * step(2, 6), glass: 0.34 * full * step(5, 6), vowel: 0.75 * full, open: 0.65 * full }),
-    players: { ...NO_PLAYERS, harp: 0.75 * smooth(18, 30, lit) * smooth(L.back[1], L.back[1] - 12, lit), strings: 0.8 * smooth(30, 42, lit) * smooth(L.back[0] + 20, L.back[0], lit), bass: 0.6 * smooth(32, 44, lit) * smooth(L.back[0] + 14, L.back[0], lit) },
+    pads: pads({ pedal: 0.95 * full * step(0, 3), organ: 0.9 * full * step(0.8, 5), choir: full ** 1.2 * step(2, 6), glass: 0.34 * full * step(5, 6), vowel: 0.75 * full, open: 0.65 * full }),
+    players: { ...NO_PLAYERS, harp: 0.75 * smooth(18, 30, lit) * smooth(L.back[1], L.back[1] - 12, lit), bass: 0.7 * smooth(24, 36, lit) * smooth(L.back[0] + 14, L.back[0], lit) },
   };
 }
 
@@ -175,6 +177,9 @@ export function createBand() {
       const now = afterAt(lit);
       const high = ladder(chord, 76, 100);
       const list = [];
+      // Bowed strings from the first chord on, and low ones once the young ones sing.
+      const bowed = 0.95 * smooth(L.alone, L.alone + 5, lit) * smooth(L.back[0] + 22, L.back[0], lit);
+      if (beat % 2 === 0 && bowed > 0.02) for (const note of [...chord.organ, ...(lit > 24 ? [chord.pedal[1]] : [])]) list.push({ tool: 'strings', note, at: 0, level: bowed * (lit > 24 ? 1 : 0.7), seconds: 2.6, home: true });
       const many = now.view === 'star' ? now.seeds : now.view === 'world' ? 0.35 : 0;
       if (high.length && many > 0) {
         const each = Math.ceil(5 * many);
@@ -187,7 +192,7 @@ export function createBand() {
       return list;
     },
   };
-  return (now) => (now.chord.tones.length ? PLACES[now.mood]?.(now) ?? [] : []).filter(({ note }) => note === undefined || Math.round(note) % 12 !== 2);
+  return (now) => (now.chord.tones.length ? PLACES[now.mood]?.(now) ?? [] : []).filter(({ note, home: comes }) => note === undefined || comes || Math.round(note) % 12 !== 2); // at home, and only there, a D is welcome
 }
 
 /** What is heard around my ship: behind a wall where the dark drinks my light, and nothing at all in the silence. */

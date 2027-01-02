@@ -1,5 +1,5 @@
-// Listens to the whole of Chapter 3 without a loudspeaker. Here the missing note is found: exactly once, when my star
-// lights, alone, out of silence. See “The song” in VOYAGE.md.
+// Listens to the whole of Chapter 3 without a loudspeaker. Here the missing note is found: when my star lights, alone, out
+// of silence, and nowhere earlier. Only the star ever sings it: once more, to end the song of the young ones. See “The song” in VOYAGE.md.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ANSWERS, CUES } from '../../src/voyage/sound/answers.js';
@@ -45,16 +45,18 @@ const whole = listen();
 const halting = listen({ start: 'end', seed: 2, lets: [3, 30, 66, 72] }); // lets go four times, once in the silence
 const both = [whole, halting];
 
-test('the missing note sounds exactly once in the whole game: when my star lights', () => {
+test('the missing note sounds for the first time when my star lights, and only my star sings it', () => {
   for (const { struck, songs, chords, when } of both) {
     const [lights] = when('lights');
     assert.ok(lights);
     for (const { note, tool, at } of struck) assert.ok(note === undefined || Math.round(note) !== MISSING, `${tool} at ${at}`);
     for (const [time, chord] of chords) assert.ok(!notesOf(chord).includes(MISSING), `chord at ${time}`);
     const found = songs.filter(({ song }) => song.some(([note]) => Math.round(note) === MISSING));
-    assert.equal(found.length, 1);
+    assert.equal(found.length, 2);
+    assert.ok(found.every(({ manner, song }) => manner === 'lit' && song.length === 1));
+    assert.ok(Math.abs(found[1].at - when('morning')[0]) < 0.1);
     assert.ok(Math.abs(found[0].at - lights) < 0.1);
-    assert.ok(songs.every((one) => one === found[0] || one.song.every(([note]) => HUM.some(([own]) => own === note))));
+    assert.ok(songs.every((one) => found.includes(one) || one.song.every(([note]) => HUM.some(([own]) => own === note))));
   }
 });
 
@@ -84,7 +86,7 @@ test('the eight notes come in order, each answered by a friend, however often I 
     const notes = events.filter(({ type }) => type === 'note');
     assert.deepEqual(notes.slice(0, 8).map(({ note }) => note), HUM.map(([note]) => note));
     const from = when('begins')[0];
-    const answers = songs.filter(({ at, manner }) => manner === 'alive' && at > from);
+    const answers = songs.filter(({ at, manner }) => manner === 'alive' && at > from && at < when('lights')[0]);
     assert.equal(answers.length, notes.length);
     assert.deepEqual(answers.slice(0, 8).map(({ like }) => like), MUSIC.answerers);
     for (const { pan } of answers) assert.ok(Math.abs(pan) <= 1);

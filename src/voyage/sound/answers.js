@@ -134,6 +134,7 @@ export const ANSWERS = {
   lights: () => [], // one note, and nothing with it
   resolves: () => [],
   opens: (_, { tones }) => row('chime', tuned([69, 76, 81, 85, 88], tones), 0.3, 0.3),
+  chorus: () => [],
   morning: (_, { tones }) => [hit('crack', 0.12, 1.2, 1.5), hit('crack', 0.1, 1.5, 2.8), ...row('harp', tuned([57, 61, 64, 69, 73, 76, 81], tones), 0.24, 0.4, 0.6)],
   pullsAway: () => [],
   wakes: () => [hit('heart', 0.4, 1, 3), hit('heart', 0.26, 0.92, 3.26)],

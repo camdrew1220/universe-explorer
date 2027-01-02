@@ -255,7 +255,7 @@ export function createPlayer(context, mixer, samples, chapter) {
       tune(now.chord);
       const { flow, share } = now;
       const weight = state.give.target === 'star' ? 1.35 : state.give.target || state.give.bud ? 1 : 0.45;
-      const level = flow * weight * (0.65 + 0.35 * light);
+      const level = flow * weight * (0.65 + 0.35 * light) * (1 - hushed);
       [0.3, 0.04, 0.04, 0.09, 0.07 * share + 0.03, 0.075 * share ** 1.5, 0.05 * share ** 3].forEach((part, i) => glide(gift[i].gain.gain, level * part, flow ? 0.1 : 0.22));
       glide(warmth.frequency, 240 + 760 * flow + 1500 * share * flow, 0.12);
       gift.forEach(({ source }, i) => glide(source.detune, i > 3 ? 5 * Math.sin(state.time * (3 + i)) * flow : 0, 0.05));

@@ -307,6 +307,7 @@ export function createGame({ save = null, start = null, before = null, seed = 31
     ship.speed = ship.thrust = 0;
     if (last < T.last.alone && state.end.lit >= T.last.alone) emit('resolves');
     if (last < T.last.opens[0] && state.end.lit >= T.last.opens[0]) emit('opens');
+    if (last < T.last.chorus && state.end.lit >= T.last.chorus) emit('chorus');
     if (last < T.last.morning[0] && state.end.lit >= T.last.morning[0]) emit('morning');
     if (last < T.last.back[0] && state.end.lit >= T.last.back[0]) emit('pullsAway');
     if (state.end.lit > AFTER) becomeSeed();

@@ -400,6 +400,7 @@ export const TUNING = {
     /** After the star has lit. */
     alone: 7, // how long it sings its note before the harmony comes
     opens: [13, 50], morning: [47, 64], back: [64, 99], far: 121, fades: 6, dark: 3, // the seeds, the blue world, the long way back, how long it stays there, and the end of the picture
+    chorus: 29.9, chorusBeat: 1.9, // when the young ships sing the whole song, and how long a beat is: it ends as the morning comes
     radius: 120, // of my star
     /** The new seed. */
     stirs: 6, breaks: 1.6, small: 0.62, title: [4.5, 12.5], credits: [13.5, 24], arrives: 90, over: 46, out: 4,
