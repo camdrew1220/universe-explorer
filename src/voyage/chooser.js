@@ -9,7 +9,7 @@ export function chooseChapter(root, { journey, begun }) {
     const panel = make('div', 'chapters');
     panel.setAttribute('role', 'group');
     panel.setAttribute('aria-label', 'Choose a chapter');
-    const buttons = [1, 2].map((chapter) => {
+    const buttons = [1, 2, 3].map((chapter) => {
       const button = make('button', '');
       button.type = 'button';
       const picture = make('img', '');
@@ -26,10 +26,12 @@ export function chooseChapter(root, { journey, begun }) {
     panel.addEventListener('keydown', (event) => {
       if (!event.key.startsWith('Arrow')) return;
       event.preventDefault();
-      buttons[['ArrowRight', 'ArrowDown'].includes(event.key) ? 1 : 0].focus();
+      const here = Math.max(0, buttons.indexOf(document.activeElement));
+      buttons[Math.min(2, Math.max(0, here + (['ArrowRight', 'ArrowDown'].includes(event.key) ? 1 : -1)))].focus();
     });
     root.append(panel);
-    const next = begun(journey.last) ? journey.last : journey.ended.includes(1) && !journey.ended.includes(2) ? 2 : journey.last;
+    const following = journey.last + 1;
+    const next = !begun(journey.last) && journey.ended.includes(journey.last) && following <= 3 && !journey.ended.includes(following) ? following : journey.last;
     buttons[next - 1].focus({ preventScroll: true });
   });
 }

@@ -15,11 +15,11 @@ export function createDepths() {
       void main() {
         vec3 d = normalize(vAt);
         vec3 bend = grain(TURN_A * d * 0.31 + 0.1).rgb - 0.5;
-        vec3 q = d + bend * 0.7;
+        vec3 q = d + bend * 0.28;
         float broad = grain(TURN_B * q * 0.42 + 0.37).r, body = grain(TURN_A * q * 0.95 + 0.6).b, fine = grain(TURN_B * q * 2.3).b;
         float cloud = smoothstep(0.3, 0.72, broad * 0.55 + body * 0.35 + fine * 0.15);
         float lane = smoothstep(0.36, 0.62, grain(TURN_A * q * 1.3 + 0.2).r);
-        vec3 c = mix(uCold, uWarm, smoothstep(0.35, 0.65, grain(TURN_A * q * 0.5 + 0.8).r)) * (0.3 + 1.9 * cloud * (0.35 + 0.65 * lane));
+        vec3 c = mix(uCold, uWarm, smoothstep(0.35, 0.65, grain(TURN_A * q * 0.5 + 0.8).r)) * (0.22 + 1.25 * cloud * (0.35 + 0.65 * lane));
         c += uCold * 0.9 * pow(max(0.0, 1.0 - abs(d.y + 0.12 * bend.x * 4.0)), 5.0); // a breath more of it along the way
         gl_FragColor = vec4(c * uPower, 1.0);
       }`,

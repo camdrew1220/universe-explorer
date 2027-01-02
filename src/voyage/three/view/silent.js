@@ -13,9 +13,9 @@ import { GRAIN } from '../../view/places/grain.js';
 import { stoneMaterial } from '../../view/places/grown.js';
 import { CRADLED } from '../../view/places/husk.js';
 import { hullRadius, NOSE, TAIL } from '../../view/shapes.js';
-import { homeOf, isWoven, ringShare, turnsAround } from '../cradle.js';
+import { homeOf, isWoven, ringShare } from '../cradle.js';
 import { opensAt } from '../end.js';
-import { GROUPS, HOLLOW, HOLLOW_TURN, onRing, RING_AXES, SEEDS, SILENT } from '../map.js';
+import { GROUPS, HOLLOW, onRing, RING_AXES, SEEDS, SILENT } from '../map.js';
 import { createLine } from './line.js';
 
 const C = new THREE.Vector3(SILENT.center.x, SILENT.center.y, SILENT.center.z);
@@ -25,10 +25,12 @@ const HIGH = TAIL - NOSE;
 const PALETTE = [[0.45, 0.7, 1], [1, 0.45, 0.6], [0.5, 1, 0.75], [0.8, 0.6, 1], [1, 0.85, 0.45], [0.55, 0.95, 1], [1, 0.62, 0.85], [0.75, 1, 0.5]];
 const ROOT = [1, 0.66, 0.3];
 
-/** All seeds in one list, in the order in which they open: the first is beside the hollow. */
+/** Where on the ring the first seed opens: on the side from which the end is seen (ending.js). */
+const FRONT = (() => { let best = 0; let most = -Infinity; for (let i = 0; i < 360; i++) { const p = onRing((i / 360) * Math.PI * 2); const k = (p.x - C.x) * 0.39 - (p.z - C.z) * 0.92; if (k > most) { most = k; best = p; } } return best; })();
+/** All seeds in one list, in the order in which they open. */
 export const LIST = SEEDS.flatMap((group, k) => group.map((seed) => {
   const from = new THREE.Vector3(seed.home.x, seed.home.y, seed.home.z);
-  return { ...seed, k, near: from.distanceTo(new THREE.Vector3(HOLLOW.x, HOLLOW.y, HOLLOW.z)) };
+  return { ...seed, k, near: from.distanceTo(new THREE.Vector3(FRONT.x, FRONT.y, FRONT.z)) };
 })).sort((a, b) => a.near - b.near);
 export const COUNT = LIST.length;
 
@@ -409,4 +411,3 @@ export function createSilent() {
     },
   };
 }
-export { childAt, turnsAround };

@@ -54,6 +54,7 @@ export function createReplay(list, { two = null, game = null } = {}) {
       } else {
         const { ship } = own;
         two.placeMine(ship, id, now);
+        Object.assign(own, two.remembered?.()); // in Chapter 3, as it is when the scene is told
         own.echo = { id, seconds: now, first: false, staged: now < to };
         own.light = game.state.light * (1 - two.pouredAt(id, now));
         own.paired.glow = tale.pair ? two.glowAt(id, now) : 0;

@@ -93,7 +93,7 @@ export function createMemoriesPage(root, { met, replay, back, listen = () => {},
     const together = seen.includes('center-heart');
     chosen = null;
     told.replaceChildren();
-    nodes = IDS.map((id) => {
+    nodes = IDS.filter((id) => !MEMORIES.ships[id].later || has(id)).map((id) => {
       const { at, tall, color, becomes, scenes } = MEMORIES.ships[id];
       if (!has(id)) return { id, at, tall, dim: true, shown: 0, chosen: 0 };
       const later = becomes && seen.includes(scenes.at(-1)[0]);
@@ -102,7 +102,7 @@ export function createMemoriesPage(root, { met, replay, back, listen = () => {},
     if (together) nodes.push({ id: 'all', first: 'all', ...MEMORIES.all, names: [], css: cssOf(BLOSSOMS.mine), rgb: BLOSSOMS.mine, shown: 0, chosen: 0, all: true });
     const by = (id) => nodes.find((one) => one.first === id);
     links = MEMORIES.links.filter(([a, b]) => by(a) && by(b)).map(([a, b]) => ({ from: by(a), to: by(b), strong: 1 }));
-    if (together) links.push(...IDS.map(by).filter(Boolean).map((one) => ({ from: one, to: by('all'), strong: 0.5 })));
+    if (together) links.push(...IDS.filter((id) => !MEMORIES.ships[id].later).map(by).filter(Boolean).map((one) => ({ from: one, to: by('all'), strong: 0.5 })));
     sky.replaceChildren(...nodes.filter(({ dim }) => !dim).map((node) => {
       const button = node.button = make('button', node.all ? 'ship all' : 'ship');
       button.type = 'button';

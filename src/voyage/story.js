@@ -16,6 +16,11 @@ export const LINES = Object.freeze({
   stay: ['Made weak by time and fate, but strong in will'],
   are: ['that which we are, we are;'],
   leave: ['for my purpose holds', 'To sail beyond the sunset, and the baths', 'Of all the western stars, until I die.'],
+  // Chapter 3
+  deep: ['the deep', 'Moans round with many voices'],
+  noble: ['Some work of noble note, may yet be done'],
+  taken: ['Tho’ much is taken, much abides'],
+  yield: ['To strive, to seek, to find, and not to yield.'],
 });
 
 /** A few words that teach a control the first time it is needed: [key, what it does]. */
@@ -70,19 +75,47 @@ export const LESSONS = Object.freeze({
   slip: ['✦', 'not that one: watch once more'],
   place: ['✦', 'a place is waiting: fly to the ring, and give it light'],
   turn: ['W', 'sail on, past them, into the dark'],
+  // Chapter 3. Each that gives something away says plainly what.
+  drinks: ['✦', 'out here the dark drinks your light: stay where a lantern shines'],
+  petals: ['✦', 'pale petals lie in the dark: follow them'],
+  thread: ['✦', 'a thread ties you to the nearest lantern: where it breaks, its light ends'],
+  'plant-held': ['Space', 'hold to give away the flower of The One Who Held On: it stays here as a lantern'],
+  'plant-turned': ['Space', 'farther on, give away the flower of The One Who Turned Back'],
+  'plant-small': ['Space', 'give away the flower of The Small One'],
+  'plant-slept': ['Space', 'give away the pale flowers of The Two Who Slept'],
+  'plant-know': ['Space', 'give away the flower of The One Who Wanted to Know'],
+  'plant-twins': ['Space', 'give away the flowers of The Two Together'],
+  'plant-stayed': ['Space', 'give away the last flower, of The Last to Leave. Your wave (E) goes with it.'],
+  near: ['✦', 'too close to another lantern: fly a little farther'],
+  takeBack: ['Space', 'beside a lantern, hold to take its flower back'],
+  gap: ['Space', 'the path does not reach the last petal: beside a lantern, hold to take its flower back, and place it better'],
+  petal: ['Space', 'the path is whole: give light to the last petal'],
+  stone: ['Space', 'a stone of ice will fall: wait in the ring on its way, and hold to open your shield'],
+  missed: ['✦', 'it burned up in the sky, and no harm is done: another one comes'],
+  veil: ['Space', 'hold to give this world your shield for good. You will not have it again.'],
+  window: ['Space', 'an old, small husk looks down on the world: give it light'],
+  tie: ['Space', 'hold beside a group of seeds to give away a root. Some of your speed goes with it.'],
+  loop: ['W', 'your root follows you as a thread: fly once around the seeds, and back to its knot'],
+  loose: ['✦', 'the thread came loose, and nothing is lost: tie it again'],
+  hollow: ['Space', 'one place in the ring is empty: give it light'],
+  middle: ['✦', 'the light ahead no longer moves away: fly to it'],
 });
 
 /** These belong to the place I am in, so they don't wait for words that are still there. Those come back after them. */
-export const PRESSING = Object.freeze(['stop', 'race', 'skim', 'caught', 'through', 'bend', 'onward', 'last', 'astray', 'dark', 'into', 'lights', 'follow', 'behind', 'slowly', 'edge', 'ages', 'dead', 'ride', 'calm', 'cross', 'seeds', 'catch', 'bring', 'gates', 'climb', 'heartbeat', 'roots', 'listen', 'repeat', 'slip', 'place']);
+export const PRESSING = Object.freeze(['stop', 'race', 'skim', 'caught', 'through', 'bend', 'onward', 'last', 'astray', 'dark', 'into', 'lights', 'follow', 'behind', 'slowly', 'edge', 'ages', 'dead', 'ride', 'calm', 'cross', 'seeds', 'catch', 'bring', 'gates', 'climb', 'heartbeat', 'roots', 'listen', 'repeat', 'slip', 'place',
+  'drinks', 'near', 'gap', 'petal', 'stone', 'missed', 'veil', 'window', 'tie', 'loop', 'loose', 'hollow', 'middle']);
 
 /** Shown each time I come into an area. */
 export const AREAS = Object.freeze({ husk: 'The Shell', ring: 'The Ringed World', storm: 'The Storm Giant', moon: 'The Dark Moon', star: 'The Dying Star',
-  shore: 'The Dead Shore', nursery: 'The Nursery', twins: 'The Twins', slow: 'The Edge of Time', stay: 'The Dust', center: 'The Center' });
+  shore: 'The Dead Shore', nursery: 'The Nursery', twins: 'The Twins', slow: 'The Edge of Time', stay: 'The Dust', center: 'The Center',
+  crossing: 'The Crossing', first: 'The First Husk', silent: 'The Silent Galaxy' });
 
 /** Shown on black when a chapter is over. */
-export const OVER = Object.freeze({ 1: 'End of Chapter 1', 2: 'End of Chapter 2' });
+export const OVER = Object.freeze({ 1: 'End of Chapter 1', 2: 'End of Chapter 2', 3: '' });
+/** At the very end, while the new seed flies: the title, and a very short credit. */
+export const TITLE = Object.freeze({ name: 'Voyage', credits: ['Created by Cameron', 'With lines from Ulysses by Alfred, Lord Tennyson, 1842'] });
 /** The choice of a chapter: its name, and what stands under it when it is new, begun or finished. */
-export const CHAPTERS = Object.freeze({ 1: 'Chapter 1', 2: 'Chapter 2', begin: 'Begin', on: 'Go on', again: 'Play again' });
+export const CHAPTERS = Object.freeze({ 1: 'Chapter 1', 2: 'Chapter 2', 3: 'Chapter 3', begin: 'Begin', on: 'Go on', again: 'Play again' });
 
 /** The keys, for whoever comes back and has forgotten: [key, what it does, the part it needs]. In the pause menu. */
 export const KEYS = Object.freeze([
@@ -112,11 +145,13 @@ export const HUM_BEAT_SECONDS = 1;
 export const NAMES = Object.freeze({
   held: 'The One Who Held On', turned: 'The One Who Turned Back', small: 'The Small One', leave: 'The Last to Leave', slept: 'The Two Who Slept',
   twins: 'The Two Together', know: 'The One Who Wanted to Know', stayed: 'The Last to Leave', // the same ship, ages later
+  first: 'The First One', carried: 'The One Who Carried Me',
 });
 /** What each says, once its scene has shown it, and only then. It never says what became of anybody. */
 export const VOICES = Object.freeze({
   held: 'I thought if I kept my light, I would last.', turned: 'It was so small. I couldn’t leave it.', leave: 'I’ll come back for you.',
   small: 'Someone sheltered me once. Now it’s my turn.', twins: 'Not without you.', know: 'I wanted to see how it ends.', stayed: 'Thank you for carrying them.',
+  carried: 'I could only carry one.',
   flowers: 'Those flowers…', // the same ship, as it recognizes the two on me
 });
 
@@ -134,10 +169,15 @@ export const MEMORIES = Object.freeze({
     slept: { at: [88, 39], tall: [76, 47], color: 'seeds', scenes: [['moon-garden', 'on the Dark Moon']] },
     twins: { at: [26, 60], tall: [24, 63], color: 'green', scenes: [['twins-memory', 'two stars', 'twins']] },
     know: { at: [74, 60], tall: [76, 67], color: 'know', scenes: [['slow-ship', 'at the black hole', 'know']] },
+    first: { at: [9, 62], tall: [14, 79], color: 'first', later: true, scenes: [['first-ship', 'leaving its world']] },
+    carried: { at: [91, 62], tall: [86, 80], color: 'husk', later: true, scenes: [['last-petal', 'crossing the dark'], ['hollow', 'among the seeds', 'carried']] },
   },
-  links: [['turned', 'small'], ['leave', 'slept']],
-  all: { at: [50, 65], tall: [50, 55], scenes: [['center-heart', 'together']] },
+  links: [['turned', 'small'], ['leave', 'slept'], ['carried', 'all']],
+  all: { at: [50, 65], tall: [50, 55], scenes: [['center-heart', 'together'], ['ending', 'the end']] },
 });
+
+/** In which chapter each scene is played; the rest are of Chapter 1. */
+export const CHAPTER_OF = Object.freeze({ 'nursery-star': 2, 'twins-memory': 2, 'slow-ship': 2, 'stay-ship': 2, 'center-heart': 2, 'last-petal': 3, 'first-ship': 3, hollow: 3, ending: 3 });
 
 /** The part of the sky with no stars in it. Every lost ship faces it. */
 export const DARK = Object.freeze({ x: 0, y: 0, z: 1 });

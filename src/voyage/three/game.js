@@ -43,6 +43,9 @@ export function looksOf(state) {
   };
 }
 
+/** What a scene needs that is seen again: all seeds are at home. */
+export const remembered = () => ({ cradle: { ...freshCradle(), tied: GROUPS.map((_, i) => ({ i, since: 1000, line: [] })) }, stones: freshStones(), path: freshPath(), end: freshEnd() });
+
 export function createGame({ save = null, start = null, before = null, seed = 3141 } = {}) {
   const g = createCore({
     things: THINGS, motes: MOTES, faces: {}, centers: CENTERS, reach: REACH, first: FIRST, firstPlace: 'crossing',
@@ -160,7 +163,14 @@ export function createGame({ save = null, start = null, before = null, seed = 31
   }
 
   // One step --------------------------------------------------------------------------------------
-  function once(dt, input) {
+  /** How I look now: my ship is drawn from this, and not from what has grown. */
+  function seem() {
+    state.looks = state.phase === 'seed' ? { roots: 0, leaves: 0, shield: 0, blossoms: 0 } : looksOf(state);
+    const given = state.path.lanterns.some(({ who }) => who === 'slept');
+    state.paired = given || state.phase === 'seed' ? null : { glow: 0 };
+  }
+  function once(dt, input) { live(dt, input); seem(); }
+  function live(dt, input) {
     state.time += dt;
     state.since += dt;
     if (!state.over) state.played += dt;
@@ -362,19 +372,22 @@ export function createGame({ save = null, start = null, before = null, seed = 31
     }
   }
 
+  seem();
+
   return {
     chapter: 3, state, events: g.events, things: g.byId, isReady: g.isReady, isFinished: () => state.over,
     capacity, size: g.size,
     tally: () => {
       if (state.echo || state.phase !== 'fly') return null;
-      if (!state.done.crossing) return { done: state.path.lanterns.length, all: FRIENDS.length };
-      if (!state.done.first) return state.inPlace === 'first' && !caughtAll(state) ? { done: state.stones.caught.length, all: STONES.length } : null;
-      if (!state.done.silent) return state.inPlace === 'silent' && !isWoven(state) ? { done: state.cradle.tied.length, all: GROUPS.length } : null;
+      if (!state.done.crossing) return { done: state.path.lanterns.length, of: FRIENDS.length };
+      if (!state.done.first) return state.inPlace === 'first' && !caughtAll(state) ? { done: state.stones.caught.length, of: STONES.length } : null;
+      if (!state.done.silent) return state.inPlace === 'silent' && !isWoven(state) ? { done: state.cradle.tied.length, of: GROUPS.length } : null;
       return null;
     },
     nextStep: () => goalOf(state), isOver: () => state.over,
     step: inSteps(once),
-    save: () => ({ ...g.keep(MINE), cradle: { tied: state.cradle.tied.map(({ i, since, line: thread }) => ({ i, since, line: thread.filter((_, k) => k % 3 === 0) })) } }),
+    // Once my star has lit, the story is told: whoever leaves then comes back to a chapter that is over.
+    save: () => ({ ...g.keep(MINE), ended: ['after', 'seed'].includes(state.phase), cradle: { tied: state.cradle.tied.map(({ i, since, line: thread }) => ({ i, since, line: thread.filter((_, k) => k % 3 === 0) })) } }),
   };
 }
 

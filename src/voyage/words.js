@@ -2,7 +2,7 @@
 // a small sign while the ship rests, what each part does while one is chosen or grows, the name of
 // an area on coming in, and the words at the end of the chapter.
 
-import { AREAS, LESSONS, LINES, NAMES, NOTHING_TO_GROW, PARTS_DO, PRESSING, RESTING, VOICES } from './story.js';
+import { AREAS, LESSONS, LINES, NAMES, NOTHING_TO_GROW, PARTS_DO, PRESSING, RESTING, TITLE, VOICES } from './story.js';
 import { lightOfName } from './page.js';
 import { TUNING as T } from './tuning.js';
 
@@ -92,6 +92,20 @@ export function createWords(root, { over: ending }) {
   tells.className = 'tells';
   tells.setAttribute('role', 'status');
   root.append(...Object.values(tags).map(({ tag }) => tag), area, tally, card, tells, poem, lesson, resting, ...Object.values(parts).map(({ shown }) => shown), grew, mouse);
+  // At the very end: a plain sign for one key, and then the title and the credit.
+  const sign = document.createElement('p');
+  sign.className = 'sign';
+  const signed = document.createElement('kbd');
+  sign.append(signed);
+  const title = document.createElement('p');
+  title.className = 'finale';
+  title.textContent = TITLE.name;
+  const credits = document.createElement('p');
+  credits.className = 'finale credits';
+  credits.append(...TITLE.credits.map((text) => { const row = document.createElement('span'); row.textContent = text; return row; }));
+  for (const one of [sign, title, credits]) one.setAttribute('role', 'status');
+  root.append(sign, title, credits);
+  let pressing = 0;
   let rested = 0; // how clearly the sign shows
   const lines = []; // waiting
   let line = null; // { id, age, seconds }
@@ -101,6 +115,14 @@ export function createWords(root, { over: ending }) {
   const ease = (x) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
   return {
     line(id) { lines.push(id); },
+    /** @param key a key to show alone, small and plain, or null @param shown the title and the credit, each 0 to 1 */
+    ending(dt, key, shown) {
+      if (key) signed.textContent = key;
+      pressing = Math.min(1, Math.max(0, pressing + (key ? dt / 1.6 : -dt / 0.6)));
+      sign.style.opacity = (0.72 * ease(pressing)).toFixed(3);
+      title.style.opacity = shown.title.toFixed(3);
+      credits.style.opacity = shown.credits.toFixed(3);
+    },
     lesson(id) {
       if (!PRESSING.includes(id)) { lessons.push(id); return; }
       const after = lessons.findLastIndex((one) => PRESSING.includes(one)) + 1;
@@ -218,6 +240,6 @@ export function createWords(root, { over: ending }) {
       mouse.style.opacity = at && !quiet ? 0.55 : 0;
       if (at) mouse.style.transform = `translate(${(at.x * Math.min(innerWidth, innerHeight) + innerWidth / 2).toFixed(1)}px, ${(innerHeight / 2 - at.y * Math.min(innerWidth, innerHeight)).toFixed(1)}px)`;
     },
-    get showing() { return { line: line?.id ?? null, lesson: teaching?.id ?? null, area: named?.id ?? null, over: Number(card.style.opacity) > 0 }; },
+    get showing() { return { sign: Number(sign.style.opacity) > 0.01 ? signed.textContent : null, title: Number(title.style.opacity) > 0.01, line: line?.id ?? null, lesson: teaching?.id ?? null, area: named?.id ?? null, over: Number(card.style.opacity) > 0 }; },
   };
 }

@@ -62,7 +62,7 @@ function createLantern(who) {
     return made;
   });
   const rgb = colorOf(who);
-  const [glow, air, star] = [glowSprite(rgb, 95), glowSprite(rgb, 620), glowSprite(rgb, 60, { depthTest: true })];
+  const [glow, air, star] = [glowSprite(rgb, 95), glowSprite(rgb, 620), glowSprite(rgb, 60, { depthTest: false })];
   for (const one of [glow, air, star]) { one.renderOrder = 4; object.add(one); }
   // Roots as thin as hair hold it in nothing.
   return {
@@ -82,7 +82,7 @@ function createLantern(who) {
       air.material.uniforms.uPower.value = (0.1 + 0.3 * answer) * shown * breath * smooth(200, 900, far);
       // From very far off it is still a point of light of its own color.
       star.material.uniforms.uSize.value = Math.max(40, far * (0.0062 + 0.022 * answer));
-      star.material.uniforms.uPower.value = (1.5 + 2.8 * answer) * shown * (1 - near * 0.8);
+      star.material.uniforms.uPower.value = (1.5 + 2.8 * answer) * shown * (1 - near); // from so far off, dead shapes no longer hide it
       this.light = 1.5 * shown;
     },
   };
@@ -147,7 +147,7 @@ export function createCrossing() {
     /** For the lamps that light my ship. */
     things: FRIENDS.map((who) => ({ entry: { kind: 'lamp', id: who }, made: lanterns[who], far: 1e9 })),
     /** @param past nothing of mine stands there yet @param answer `[whose, how bright]` @param dim 0 to 1 */
-    update({ state, dt, camera, shipView, past, answer = [null, 0], dim = 1, next }) {
+    update({ state, dt, camera, shipView, past, answer = [null, 0], dim = 1, next, lamp = null }) {
       const { path } = state;
       const eye = camera.position;
       const time = SHARED.uTime.value;
@@ -167,6 +167,7 @@ export function createCrossing() {
       lampAt[LAMPS - 2].copy(LAST_LIGHT); lampRgb[LAMPS - 2].set(...WARM).multiplyScalar(warm);
       shipView.heart(mine);
       lampAt[LAMPS - 1].copy(mine); lampRgb[LAMPS - 1].set(1, 0.7, 0.42).multiplyScalar(past ? 0 : 0.35 * shipView.shown.light);
+      if (lamp) { lampAt[LAMPS - 1].copy(lamp.at); lampRgb[LAMPS - 1].set(...lamp.rgb).multiplyScalar(lamp.power); }
       dusk.material.uniforms.uPower.value = 0.5 * warm * (1 + 0.06 * Math.sin(time));
       ember.material.uniforms.uPower.value = 1.6 * warm;
       arch.visible = !past;

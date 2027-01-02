@@ -51,8 +51,8 @@ const PLAIN = { key: [0.55, 0.2, 0.094], shine: [0, 0, 0] };
 const TINTS = ['above', 'below', 'dust', 'sky', 'gas', 'key', 'shine'];
 const LAMPS = 4; // real lights besides the ship's own and the star's
 
-/** @param chapterTwo its view (two/view/index.js) with `things` and `faces`, only when Chapter 2 is played */
-export function createVoyageView(canvas, settings, events, chapterTwo = null) {
+/** @param chapterTwo its view (two/view/index.js, or that of Chapter 3) with `things` and `faces`, only when it is played @param stars how many orange stars stand in the empty part of the sky */
+export function createVoyageView(canvas, settings, events, chapterTwo = null, { stars = 0 } = {}) {
   const context = canvas.getContext('webgl2', { alpha: false, depth: false, stencil: false, antialias: false, powerPreference: 'high-performance' });
   if (!context) throw new Error('This browser has no WebGL 2.');
   const renderer = new THREE.WebGLRenderer({ canvas, context });
@@ -68,7 +68,7 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
   const scene = new THREE.Scene();
   const rig = createCamera();
   const { camera } = rig;
-  const sky = createSky(chapterTwo?.BENT);
+  const sky = createSky(chapterTwo?.BENT, stars);
   const worlds = createWorlds();
   const stones = createDrift();
   const things = createThings();
@@ -80,6 +80,7 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
   const memories = createMemories();
   scene.add(sky.group, sky.gleam, worlds.group, stones.object, things.group, ship.root, ship.trails, effects.group, dustAndBolts.group, memories.group, worlds.worlds.storm.over);
   if (two) scene.add(two.group, two.heavens);
+  if (two?.also) scene.add(two.also); // what Chapter 3 shows in the places of Chapter 1
   const olden = [worlds.group, stones.object, things.group, memories.group, worlds.worlds.storm.over]; // what only Chapter 1 has
   const order = createOrder({ worlds: worlds.worlds, things: things.things, ship: ship.root, always: [memories.group, effects.group, stones.object] });
 
@@ -297,14 +298,16 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
       const chapter = recalled ? null : two; // Chapter 2 draws the present, and Chapter 1 what happened there
       let [state, ready, finished] = [playing, isReady, isFinished];
       if (recalled) {
-        if (!past) pastAt ??= createPast();
-        state = past?.state ?? pastAt(recalled.id, recalled.seconds, undefined, recalled.glow);
+        if (!past && !recalled.state) pastAt ??= createPast();
+        state = past?.state ?? recalled.state ?? pastAt(recalled.id, recalled.seconds, undefined, recalled.glow);
         ready = () => false;
         finished = true;
       }
       if (two) {
         for (const object of olden) object.visible = !chapter;
         two.group.visible = two.heavens.visible = Boolean(chapter);
+        if (two.also) two.also.visible = Boolean(recalled?.view);
+        worlds.worlds.husk.lies(recalled?.lies !== false);
       }
       if (dt > 0 && dt < 0.5) pace.add(dt);
       steadyNeeded = state.weather.storm > 0.05 || state.inPlace === 'twins' || state.inPlace === 'ring' || state.inPlace === 'storm';
@@ -337,7 +340,7 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
       if (chapter) chapter.update({ state, dt, camera, shipView: ship, reducedMotion });
       else memories.update({ state, dt, events: happened, shipView: ship, reducedMotion });
       const { stage } = chapter ?? memories;
-      if (two && recalled) { stage.curtain = past ? past.curtain ?? stage.curtain : 0; }
+      if (two && recalled) { stage.curtain = past ? past.curtain ?? stage.curtain : recalled.curtain ?? 0; }
       if (curtain !== null) stage.curtain = curtain;
       const melt = past?.melt ?? (chapter ? stage.melt : recalled?.melt) ?? 0;
       melting.visible = melt > 0.001 && Boolean(kept);
@@ -348,9 +351,9 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
       if (remembered) { melting.material.uniforms.uRgb.value.setRGB(...remembered); haze.material.uniforms.uRgb.value.setRGB(...remembered); haze.material.uniforms.uPower.value = 1; }
       setTone(state, dt, chapter);
       rig.update({ state, dt, size: ship.shown.size, reducedMotion, aspect: size.width / size.height, stage });
-      ship.root.visible = (!stage.on || Boolean(stage.mine)) && !this.spy;
+      ship.root.visible = (!stage.on || Boolean(stage.mine)) && !stage.gone && !this.spy;
       if (!ship.root.visible) ship.trails.visible = false;
-      const waking = state.phase === 'husk' && !stage.on ? wakingAt(state.since, reducedMotion) : null; // Chapter 1 begins with a look from outside
+      const waking = recalled?.view ? { outside: recalled.view, closed: 0 } : state.phase === 'husk' && !stage.on ? wakingAt(state.since, reducedMotion) : null; // Chapter 1 begins with a look from outside
       const spy = this.spy ?? waking?.outside;
       if (spy) rig.from(spy, size.width / size.height);
       if (waking?.outside) ship.root.visible = ship.trails.visible = false; // it is inside the pod
@@ -392,7 +395,7 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
 
       const vigor = smooth(0, T.light.low * 1.2, ship.shown.light);
       mine.position.copy(ship.root.position); // inside the hull, so it lights the world and not the ship itself
-      mine.intensity = (14 + 95 * state.light / 100) * (0.2 + 0.8 * vigor) * (1 + 1.1 * effects.flow + 1.3 * ship.shown.beat) * (state.phase === 'husk' ? 0.22 : 1) * (1 + 5 * state.weather.dark);
+      mine.intensity = (14 + 95 * state.light / 100) * (0.2 + 0.8 * vigor) * (1 + 1.1 * effects.flow + 1.3 * ship.shown.beat) * (state.phase === 'husk' ? 0.22 : 1) * (1 + 5 * state.weather.dark) * (chapter?.glow?.() ?? 1);
       const place = chapter ? null : worlds.worlds[stage.on ? stage.id.split('-')[0] : state.inPlace];
       if (place) shine.position.copy(place.center).sub(ship.root.position).normalize().multiplyScalar(100).add(ship.root.position);
       shine.target.position.copy(ship.root.position);
@@ -444,7 +447,8 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
       const list = [];
       let shown = (two?.group.visible ? two : memories).names;
       if (recalledNames) {
-        shown = recalledNames.map(({ id, share, voice, words, x, y, z, of, under }) => {
+        shown = recalledNames.map(({ id, share, voice, words, x, y, z, of, under, at }) => {
+          if (at) return { id, share, voice, words, under, at };
           const { position } = THINGS.find((thing) => thing.id === of);
           return { id, share, voice, words, under, at: new THREE.Vector3(position.x + x, position.y + y, position.z + z) };
         });

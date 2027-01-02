@@ -41,7 +41,7 @@ export function createOld() {
   const rim = new THREE.Color(...GREAT.rim);
   return {
     objects: [ship.group, ship.trails, seed], ship, seed, pod, skin, wood,
-    /** @param now what tales.js says about it @param free where the pod floats by itself: `{ position, share }` @param twist how far it is still turned */
+    /** @param now what tales.js says about it @param free where the pod floats by itself: `{ position, quaternion, share }` @param twist how far it is still turned */
     pose(now, cut, { free = null, twist = 0, red = 0 } = {}) {
       const { hold = 1, heart = 0.5, light } = now;
       ship.pose({ ...now, lit: 0, open: 0 }, cut);
@@ -58,7 +58,7 @@ export function createOld() {
       ship.group.updateMatrix();
       frame.updateMatrix();
       matrix.multiplyMatrices(ship.group.matrix, frame.matrix).decompose(seed.position, seed.quaternion, size);
-      if (free?.share) seed.position.lerp(free.position, free.share);
+      if (free?.share) { seed.position.lerp(free.position, free.share); seed.quaternion.slerp(free.quaternion, free.share); }
       spun.rotation.z = twist;
       pod.pose(0);
       const time = ship.tree.time.value;
