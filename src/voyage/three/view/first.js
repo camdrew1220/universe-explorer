@@ -152,7 +152,7 @@ export function createFirst() {
         guard.mesh.quaternion.setFromUnitVectors(at.set(0, 0, -1), out);
         guard.mesh.scale.setScalar(95 * (0.5 + 0.5 * open));
         guard.uniforms.uShut.value = 0.2 + 0.5 * open;
-        guard.uniforms.uPower.value = 0.9 * open;
+        guard.uniforms.uPower.value = 0.45 * open; // the world stays in sight behind it
       }
       husk.group.visible = !past;
       const told = state.done.first ? 0.25 : state.things['first-ship'].given / T.things.oldest.needs;

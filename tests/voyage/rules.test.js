@@ -500,7 +500,7 @@ test('the far galaxy stands still beside the dead star, comes out slowly, and my
 });
 
 test('an area tells its name every time I come in, and not again and again at its edge', () => {
-  assert.deepEqual(Object.keys(AREAS).sort(), [...Object.keys(CENTERS), ...Object.keys(CENTERS_TWO)].sort());
+  assert.deepEqual(Object.keys(AREAS).sort(), [...Object.keys(CENTERS), ...Object.keys(CENTERS_TWO), 'crossing', 'first', 'silent'].sort());
   const game = createGame({ start: 'ring' });
   const { state } = game;
   const names = () => game.events.splice(0).filter(({ type }) => type === 'entered').map(({ place }) => place);
