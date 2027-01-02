@@ -109,7 +109,7 @@ test('whoever I point at on the Memories page is heard, and never with a D', () 
     const { chord, notes, song } = recallOf(who);
     assert.ok(notes.length > 3, who);
     assert.ok(![...notesOf(chord), ...notes.flatMap(({ note }) => (note === undefined ? [] : [note]))].some(isD), who);
-    assert.equal(song === null, who === 'slept'); // they never learned it
+    assert.equal(song === null, who === 'slept' || who === 'first'); // they never learned it
     if (song) assert.ok(song.song.every(([note]) => Math.round(note) !== MISSING), who);
   }
 });

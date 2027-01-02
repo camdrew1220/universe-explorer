@@ -9,6 +9,7 @@ const MANNERS = {
   alive: { singers: 4, open: 2100, low: 0.3, breath: 0.035, level: 0.34, swell: 0.16 },
   star: { singers: 6, open: 2900, low: 0.6, breath: 0.03, level: 0.5, swell: 0.2 },
   mine: { singers: 3, open: 1700, low: 0.12, breath: 0.03, level: 0.3, swell: 0.5 },
+  lit: { singers: 7, open: 3400, low: 0, breath: 0.022, level: 0.5, swell: 2.6 }, // my star, with its one note
   own: { singers: 2, open: 1200, low: 0, breath: 0.02, level: 0.16, swell: 1.2 },
 };
 // The hollow of the ship rings at these heights: [hertz, sharpness, strength].
@@ -23,6 +24,7 @@ const VOICES = {
   small: { open: 1.9, low: 0, shake: 15, breath: 1.4 }, // light and quick
   twins: { apart: 1, singers: 2, open: 1.2, shake: 7 }, // one on each side
   know: { singers: 1, open: 0.62, low: 0, shake: 1.5, breath: 3 }, // thin, straight and full of air
+  carried: { singers: 2, apart: 0.2, open: 0.5, low: 0.85, shake: 9, breath: 2.6 }, // deep, and very tired
   stayed: { open: 0.55, low: 0.7, shake: 11, breath: 2.4 }, // old
   choir: { singers: 7, apart: 0.9, open: 1.3, low: 0.4 },
 };

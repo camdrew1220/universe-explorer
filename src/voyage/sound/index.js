@@ -147,6 +147,7 @@ export function createPlayer(context, mixer, samples, chapter) {
     wave.start();
     return one;
   });
+  let hushed = 0; // 1 while not even my own wood may be heard
   const more = surround ? createSurround() : null;
   /** Wind in open leaves, the light inside a beam, and the black hole: `surround` says how much of each. */
   function createSurround() {
@@ -165,7 +166,8 @@ export function createPlayer(context, mixer, samples, chapter) {
     return { glow, inside, deep, sail: loop(noise, 'bandpass', 700, 1.1), hole: loop(noise, 'lowpass', 70, 2) };
   }
   function follow(state, chord) {
-    const { sail, flutter, beam, deep, wall: behind } = surround(state);
+    const { sail, flutter, beam, deep, wall: behind, still = 0 } = surround(state);
+    hushed = still;
     glide(more.sail.gain.gain, 0.085 * sail * (0.82 + 0.18 * Math.sin(state.time * 1.7)) + 0.05 * flutter * (0.5 + 0.5 * Math.sin(state.time * 31)), 0.12);
     glide(more.sail.filter.frequency, 420 + 760 * sail + 160 * Math.sin(state.time * 0.6), 0.3);
     glide(more.glow.gain, 0.042 * beam, 0.35);
@@ -229,7 +231,7 @@ export function createPlayer(context, mixer, samples, chapter) {
       const awake = state.phase === 'dormant' ? 0 : 1;
       const burst = clamp(ship.burst * 3);
       const turn = clamp(Math.hypot(ship.yawRate, ship.pitchRate) / 1.4);
-      const fade = state.echo ? 0.25 : 1; // the past has the stage
+      const fade = (state.echo ? 0.25 : 1) * (1 - hushed); // the past has the stage
       glide(around.push.gain.gain, awake * fade * (0.1 * ship.thrust + 0.2 * burst));
       glide(around.push.filter.frequency, 110 + 240 * speed + 320 * burst);
       glide(around.air.gain.gain, awake * fade * (0.03 * speed ** 1.4 + 0.03 * ship.brake * Math.min(1, 3 * speed)));

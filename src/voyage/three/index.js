@@ -12,3 +12,4 @@ export const FACES = Object.freeze({});
 /** As in Chapter 2: nobody pours light in these scenes, and the two pale flowers do not answer. */
 export const pouredAt = () => 0;
 export const glowAt = () => 0;
+export { MUSIC } from './music.js';

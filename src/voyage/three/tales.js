@@ -59,7 +59,7 @@ const CROSSING = {
     shot(29, [640, 190, -1400], [0, 190, -1330]), shot(32.4, [420, 150, -1380], [0, 200, -1300]),
     shot(37.4, [420, 210, -500], [0, 260, -440]), shot(40.6, [150, 50, -210], [0, 90, -60]), shot(46, [120, 24, -150], [0, 0, 0]),
   ],
-  cues: [{ at: 0.4, cue: 'weary' }, { at: 3.5, cue: 'petal', i: 0 }, { at: 7, cue: 'petal', i: 1 }, { at: 11, cue: 'petal', i: 2 }, { at: 16.6, cue: 'loosens' }, { at: 19, cue: 'lighter' }, { at: 24.4, cue: 'looksBack' }, { at: 30.4, cue: 'holdsTight' },
+  cues: [{ at: 0.4, cue: 'weary' }, { at: 3.5, cue: 'petal', i: 0 }, { at: 7, cue: 'petal', i: 1 }, { at: 11, cue: 'petal', i: 2 }, { at: 16.6, cue: 'loosens' }, { at: 19, cue: 'lighter' }, { at: 24.4, cue: 'looksBack' }, { at: 30.4, cue: 'holdsTight', hums: 'carried' },
     { at: 33, cue: 'petal', i: 3 }, { at: 35, cue: 'petal', i: 4 }, { at: 36.4, cue: 'petal', i: 5 }, { at: LAST_FALL, cue: 'petal', i: 6 }, { at: 44, cue: 'lies' }],
 };
 
@@ -142,7 +142,7 @@ const CARRIER = {
     ...(({ outside: { eye, look } }) => [shot(red(16.4), [eye.x, eye.y, eye.z], [look.x, look.y, look.z]), shot(red(19.4), [eye.x, eye.y, eye.z], [look.x, look.y, look.z])])(wakingAt(10, true)),
   ],
   cues: [{ at: 5.8, cue: 'starOut' }, { at: 11.4, cue: 'tries', i: 0 }, { at: 13.9, cue: 'tries', i: 1 }, { at: 16, cue: 'cannot' }, { at: 20, cue: 'warms' }, { at: 25.4, cue: 'lifts' }, { at: 29.6, cue: 'looksBack' }, { at: 31, cue: 'goes' },
-    { at: CROSS_AT + 1.6, cue: 'petal', i: 3 }, { at: CROSS_AT + 3.6, cue: 'petal', i: 4 }, { at: CROSS_AT + 5, cue: 'petal', i: 5 }, { at: red(0.3), cue: 'redStar' }, { at: red(8.6), cue: 'setsDown' }, { at: red(11), cue: 'touches' }, { at: red(13), cue: 'sleeps' }],
+    { at: CROSS_AT + 1.6, cue: 'petal', i: 3 }, { at: CROSS_AT + 3.6, cue: 'petal', i: 4 }, { at: CROSS_AT + 5, cue: 'petal', i: 5 }, { at: red(0.3), cue: 'redStar' }, { at: red(8.6), cue: 'setsDown', hums: 'carried' }, { at: red(11), cue: 'touches' }, { at: red(13), cue: 'sleeps' }],
 };
 export const TALES = deep({ 'last-petal': CROSSING, 'first-ship': FIRST, hollow: CARRIER });
 

@@ -110,6 +110,35 @@ export const ANSWERS = {
   torn: ({ force = 0.5 }) => [air(1700, 260, 0.9, 0.16 + 0.2 * force, 1.2), hit('thud', 0.25 + 0.3 * force, 1.1)],
   heartbeat: ({ near = 0 }) => [hit('heart', 0.24 + 0.6 * near, 0.8), hit('heart', 0.15 + 0.4 * near, 0.72, 0.28)],
   stirs: ({ i = 0 }, { tones }) => [hit('creak', 0.5, 0.42 + 0.03 * i), hit('thud', 0.4, 0.5), ...row('harp', tuned([[45, 52], [49, 57], [52, 61], [57, 64], [61, 69]][i % 5], tones), 0.3, 0.44, 0.2)],
+  // Chapter 3. What I give away leaves with the sound it once came with.
+  lantern: ({ i = 0 }, { tones }) => [hit('bowl', 0.5, 0.9), air(160, 1100, 2.4, 0.16, 1.1), ...row('harp', tuned([45, 52, 57, 61, 64, 69, 73].slice(0, 3 + Math.ceil(i / 2)), tones), 0.11, 0.42), ...row('chime', tuned([76, 81, 88], tones), 0.16, 0.26, 0.4)],
+  tookBack: (_, { tones }) => [air(900, 200, 1.2, 0.1), ...row('harp', tuned([69, 64, 57], tones), 0.1, 0.34)],
+  threadBreaks: () => [hit('crack', 0.12, 2.1), air(1200, 260, 1.1, 0.08, 1.4), note('bass', 42, 0, 0.3)],
+  stone: (_, { tones }) => [air(2600, 900, 3.2, 0.06, 3), ...row('chime', tuned([93, 88], tones), 0.24, 0.22)],
+  shieldOpens: () => [hit('bowl', 0.3, 0.9), air(140, 620, 1.2, 0.12)],
+  missed: (_, { tones }) => [air(2200, 300, 2.4, 0.12, 1), ...row('chime', tuned([97, 93, 88, 85, 81], tones), 0.16, 0.14)],
+  veil: (_, { tones }) => [hit('bowl', 0.8, 0.6), air(90, 800, 4.5, 0.24), ...row('strings', tuned([45, 52, 57, 64], tones), 0.5, 0.7).map((one) => ({ ...one, seconds: 6 })), ...row('harp', tuned([57, 61, 64, 69, 73, 76, 81, 85], tones), 0.2, 0.42, 0.4)],
+  gifts: ({ what }) => (what === 'root' ? [hit('creak', 0.34, 0.8), air(200, 700, 1.4, 0.1)] : []),
+  tied: (_, { tones }) => [hit('creak', 0.26, 1.2), ...row('harp', tuned([45, 52, 57], tones), 0.1, 0.44)],
+  loose: () => [air(800, 200, 1.4, 0.1), hit('creak', 0.14, 1.5), note('bass', 42, 0, 0.26)],
+  joined: ({ i = 0 }, { tones }) => [hit('bowl', 0.5, 0.75 + 0.06 * i), air(120, 900, 3, 0.18), ...row('bell', tuned([57, 61, 64, 69, 73, 76, 81].slice(0, 2 + i), tones), 0.22, 0.36), ...row('chime', tuned([81, 85, 88], tones), 0.2, 0.2, 0.5)],
+  // The gleam has always moved away. Here it waits, and sinks into me.
+  sinks: (_, { tones }) => [hit('bowl', 0.6, 0.5), air(900, 120, 4, 0.1), ...row('harp', tuned([88, 85, 81, 76, 73, 69, 64, 57, 52, 45], tones), 0.34, 0.36), hit('heart', 0.6, 1, 3.9), hit('heart', 0.4, 0.92, 4.16)],
+  begins: ({ again }) => (again ? [] : [hit('heart', 0.6), hit('heart', 0.4, 0.92, 0.26), air(90, 500, 5, 0.12)]),
+  waits: () => [],
+  goesOn: () => [],
+  leaves: () => [air(200, 700, 0.9, 0.05, 1)],
+  note: ({ i = 0 }) => [hit('bowl', 0.16 + 0.02 * i, 0.5)],
+  hush: () => [], // silence
+  returns: (_, { tones }) => [...row('harp', tuned([45, 52, 57], tones), 0.3, 0.3, 0.3)], // back to where it was warm
+  lights: () => [], // one note, and nothing with it
+  resolves: () => [],
+  opens: (_, { tones }) => row('chime', tuned([69, 76, 81, 85, 88], tones), 0.3, 0.3),
+  morning: (_, { tones }) => [hit('crack', 0.12, 1.2, 1.5), hit('crack', 0.1, 1.5, 2.8), ...row('harp', tuned([57, 61, 64, 69, 73, 76, 81], tones), 0.24, 0.4, 0.6)],
+  pullsAway: () => [],
+  wakes: () => [hit('heart', 0.4, 1, 3), hit('heart', 0.26, 0.92, 3.26)],
+  born: () => [hit('crack', 1, 0.62), hit('crack', 0.7, 0.9, 0.09), hit('thud', 0.8, 0.6), air(900, 70, 2.6, 0.5), ...row('harp', [57, 61, 64, 69, 73, 76], 0.13, 0.3, 0.3)],
+  hum: () => [],
   strike: ({ hit: struck }) => (struck ? [hit('thunder', 1, 1.1), hit('thud', 1, 0.6), hit('creak', 0.5, 0.8, 0.1)] : [hit('thunder', 0.62, 0.95)]),
 
   // The story
@@ -186,5 +215,26 @@ export const CUES = {
   pours: () => [air(260, 900, 5, 0.14, 1), ...row('harp', [76, 73, 69, 64, 61, 57], 0.6, 0.36)],
   pullsBack: () => [air(900, 160, 2.6, 0.2), hit('heart', 0.7), hit('heart', 0.45, 0.92, 0.26), hit('creak', 0.3, 0.9)],
   beat: ({ i = 0 }) => { const level = i < 5 ? 0.42 + 0.09 * i : clamp(0.7 - 0.13 * (i - 4), 0.1); return [hit('heart', level), hit('heart', level * 0.6, 0.92, 0.26)]; },
+  // Chapter 3. Each of these is also a moment in three/tales.js
+  weary: () => [hit('creak', 0.34, 0.45), air(300, 90, 5, 0.12)],
+  petal: ({ i = 0 }) => [note('bell', [76, 73, 71, 69, 66, 64, 61][i % 7], 0, 0.34), note('chime', [88, 85, 83, 81, 78, 76, 73][i % 7], 0.06, 0.16), air(900, 260, 1.4, 0.03, 2)],
+  loosens: () => [hit('creak', 0.46, 0.55), hit('creak', 0.3, 0.7, 0.8), air(160, 520, 2.4, 0.1)],
+  lighter: () => [air(200, 1700, 3, 0.26), ...row('harp', [57, 61, 64, 69, 73, 76, 81, 85], 0.11, 0.42)],
+  looksBack: () => [air(600, 180, 2, 0.1), ...row('bell', [69, 66], 0.6, 0.28), hit('heart', 0.5, 1, 1.4), hit('heart', 0.34, 0.92, 1.66)],
+  holdsTight: () => [hit('creak', 0.6, 0.5), hit('creak', 0.4, 0.62, 0.6), hit('heart', 0.7, 1, 1.5), hit('heart', 0.45, 0.92, 1.76)],
+  lies: () => row('chime', [73, 69], 0.7, 0.2),
+  rises: () => [air(90, 700, 6, 0.22), ...row('harp', [45, 52, 57, 61, 64, 69], 0.4, 0.38)],
+  basks: () => [...row('harp', [57, 61, 64, 69, 73, 76, 81, 85], 0.14, 0.42), ...row('chime', [81, 85, 88, 93], 0.3, 0.24, 0.6)],
+  goes: () => [air(220, 900, 3.2, 0.16), ...row('harp', [64, 59, 52], 0.4, 0.32)],
+  sunFades: () => [air(500, 50, 6, 0.24), note('bass', 33, 0.5, 0.5)],
+  windowDark: () => [note('bell', 57, 0, 0.34), air(700, 160, 1, 0.03, 1)],
+  tries: ({ i = 0 }) => [hit('bowl', 0.6, 0.7), air(90, 1300 - 300 * i, 1.6, 0.3), ...row('harp', i ? [52, 57, 61, 64] : [45, 52, 57, 64, 69, 73, 76], 0.1, 0.46)],
+  cannot: () => [air(700, 60, 2.4, 0.2), hit('thud', 0.4, 0.5), ...row('bell', [64, 61, 57], 0.7, 0.26, 0.2)],
+  warms: () => [hit('creak', 0.24, 0.5), ...row('bell', [61, 64, 61, 64], 0.9, 0.26, 0.4)], // what the two seeds answered with
+  lifts: () => [hit('creak', 0.4, 0.55), hit('creak', 0.3, 0.7, 0.5), ...row('harp', [45, 52, 57, 61, 64, 69, 73, 76], 0.18, 0.42, 0.3), hit('heart', 0.6, 1, 1.7), hit('heart', 0.4, 0.92, 1.96)],
+  redStar: () => [air(60, 300, 6, 0.3), hit('bowl', 0.5, 0.5)],
+  setsDown: () => [hit('creak', 0.6, 0.45), hit('creak', 0.4, 0.55, 0.9), hit('thud', 0.5, 0.5, 0.3)],
+  touches: () => [...row('bell', [57, 64, 69, 73, 76], 0.34, 0.3), hit('heart', 0.6, 1, 1.9), hit('heart', 0.4, 0.92, 2.16)],
+  sleeps: () => [note('bell', 57, 0, 0.3), air(400, 50, 4, 0.1)],
   fail: ({ i = 0 }) => [note('bell', [64, 61][i] ?? 61, 0, 0.4), air(500, 90, 1.6, 0.06)],
 };
