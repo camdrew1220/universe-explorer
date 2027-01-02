@@ -97,7 +97,7 @@ export function createFlowers(list, level, rgb, { halo = 1, order = null, detail
           float ring = position.z;
           float rise = mix(1.42, mix(0.42, 0.78, ring), open);
           float bend = rise - (0.35 + 0.75 * open) * t * t + 0.5 * vClosed * t * t * t;
-          float half_ = mix(0.36, 0.33, ring) * pow(max(0.0, sin(3.14159 * pow(min(1.0, t * 0.95 + 0.03), 1.25))), 0.62) * (1.0 - 0.35 * vClosed) * (1.0 - 0.4 * wilt);
+          float half_ = mix(0.36, 0.33, ring) * pow(max(0.0, sin(3.14159 * pow(abs(min(1.0, t * 0.95 + 0.03)), 1.25))), 0.62) * (1.0 - 0.35 * vClosed) * (1.0 - 0.4 * wilt);
           #ifdef FINE
             half_ *= uForm.x * mix(1.0, 1.25 * (1.0 - 0.9 * t * t) * smoothstep(-0.1, 0.35, t), uForm.y) * sqrt(max(0.0, 1.0 - pow(max(0.0, t - 0.82) / 0.18, 2.0)));
             bend -= uForm.w * t * t * open;
@@ -140,7 +140,7 @@ export function createFlowers(list, level, rgb, { halo = 1, order = null, detail
           float body = mix(0.42, 1.0, crease) * (0.8 + 0.2 * line) * (0.72 + 0.28 * facing) * mix(0.62, 1.0, vPetal.z * 0.4 + 0.6 * t);
           vec3 rich = uDeep;
           c = mix(rich, uColor, 0.25 * t * t) * body * (1.5 - 0.6 * t);
-          c += warm * exp(-t * 6.5) * (0.85 + 0.6 * uFlare) + rich * pow(1.0 - facing, 3.0) * 0.5;
+          c += warm * exp(-t * 6.5) * (0.85 + 0.6 * uFlare) + rich * pow(abs(1.0 - facing), 3.0) * 0.5;
           c += uColor * smoothstep(0.86, 1.0, max(abs(vPetal.x), t)) * 0.12; // a fine bright edge
           // Seen large it is no lamp but a petal with light in it: veins that fan out, folds in shade, a thin bright rim.
           if (vBig > 0.0) {
@@ -148,7 +148,7 @@ export function createFlowers(list, level, rgb, { halo = 1, order = null, detail
             float veins = pow(0.5 + 0.5 * cos(fan * 6.2832), 10.0) * smoothstep(1.0, 0.75, t);
             float folds = 0.5 + 0.5 * cos(vPetal.x * 7.5 + 1.4 * sin(t * 4.0));
             float rim = smoothstep(0.78, 1.0, max(abs(vPetal.x), t));
-            c = mix(c, c * (0.12 + 0.46 * folds * folds) * mix(1.5, 0.42, smoothstep(0.05, 0.9, t)) * (1.0 - 0.5 * veins) + rich * (0.22 * pow(1.0 - facing, 2.0) + 0.3 * rim) + warm * 0.5 * exp(-t * 7.0), vBig);
+            c = mix(c, c * (0.12 + 0.46 * folds * folds) * mix(1.5, 0.42, smoothstep(0.05, 0.9, t)) * (1.0 - 0.5 * veins) + rich * (0.22 * pow(abs(1.0 - facing), 2.0) + 0.3 * rim) + warm * 0.5 * exp(-t * 7.0), vBig);
           }
           #ifdef FINE
             // One color wells up from the throat and turns into the other; light comes through where the petal is thin.
@@ -164,11 +164,11 @@ export function createFlowers(list, level, rgb, { halo = 1, order = null, detail
             float freckle = smoothstep(0.72, 0.95, sin(t * 46.0 + 9.0 * vPetal.x) * sin(vPetal.x * 17.0 + t * 8.0)) * smoothstep(0.12, 0.2, t) * smoothstep(0.55, 0.3, t);
             c = mix(c, uThroat * 0.35, 0.7 * freckle * smoothstep(0.1, 0.6, vBig + 0.35));
             c += warm * exp(-t * 9.0) * (0.75 + 0.6 * uFlare);
-            c += mix(uColor, vec3(1.0), 0.25) * smoothstep(0.93, 1.0, max(x, t)) * 0.3 + uDeep * pow(1.0 - facing, 4.0) * 0.55;
+            c += mix(uColor, vec3(1.0), 0.25) * smoothstep(0.93, 1.0, max(x, t)) * 0.3 + uDeep * pow(abs(1.0 - facing), 4.0) * 0.55;
           #endif
           c *= light * (1.0 - 0.45 * vClosed * (1.0 - t));
           vec3 dead = mix(uColor * 0.35 + 0.12, vec3(0.7, 0.85, 1.0), uFrost);
-          c += dead * uAmbient * (0.4 + 0.6 * abs(n.y)) * (0.6 + 0.4 * line) * (1.0 + 2.0 * uFrost * pow(1.0 - facing, 2.0));
+          c += dead * uAmbient * (0.4 + 0.6 * abs(n.y)) * (0.6 + 0.4 * line) * (1.0 + 2.0 * uFrost * pow(abs(1.0 - facing), 2.0));
         }
         c += warm * vFresh * 0.8;
         gl_FragColor = vec4(c, 1.0);

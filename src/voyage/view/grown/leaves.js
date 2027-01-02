@@ -6,7 +6,8 @@ import { LIGHTS } from './wood.js';
 
 const ROWS = [[0, 0.015, 0], [0.13, 0.13, 0.02], [0.34, 0.235, 0.05], [0.58, 0.225, 0.05], [0.8, 0.125, 0.0], [1, 0, -0.09]]; // along, half as wide, arched
 
-function shape() {
+/** One leaf, folded along its middle: six rows of three points, growing along +Y. */
+export function leafShape() {
   const position = [];
   const index = [];
   ROWS.forEach(([along, half, arch], i) => {
@@ -50,7 +51,7 @@ const SHAPE = `
 
 /** @param level `{ value }`, how far the leaves have grown, 0 to 3 */
 export function createLeaves(list, level) {
-  const { position, index } = shape();
+  const { position, index } = leafShape();
   const geometry = new THREE.InstancedBufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
   geometry.setIndex(index);

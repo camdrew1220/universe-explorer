@@ -65,7 +65,7 @@ export function createAurora() {
           ray = smoothstep(0.26, 0.74, ray);
           float foot = smoothstep(0.0, 0.055, vAt.y - 0.05 * ray), up = max(0.0, vAt.y - 0.03);
           float fall = exp(-up * mix(4.6, 1.7, ray));
-          float k = foot * fall * (0.12 + 1.15 * ray * ray) * smoothstep(0.22, 0.62, slow) + 0.45 * exp(-pow((vAt.y - 0.055) / 0.028, 2.0)) * smoothstep(0.35, 0.7, slow) * (0.3 + 0.7 * ray);
+          float k = foot * fall * (0.12 + 1.15 * ray * ray) * smoothstep(0.22, 0.62, slow) + 0.45 * exp(-pow(abs((vAt.y - 0.055) / 0.028), 2.0)) * smoothstep(0.35, 0.7, slow) * (0.3 + 0.7 * ray);
           k *= smoothstep(1.0, 0.72, vAt.y) * smoothstep(0.0, 0.16, vAt.x) * smoothstep(1.0, 0.45, vAt.x);
           float off = smoothstep(700.0, 2300.0, distance(cameraPosition, uMiddle)); // from far off a whole fold is only a few pixels wide
           // Right on edge it melts away, or it would end in a hard line: from far off over the whole breadth of the fold.

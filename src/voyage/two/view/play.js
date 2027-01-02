@@ -157,15 +157,17 @@ export function createGates() {
           float streak = body * (0.16 + 1.5 * thread) + 0.35 * thread * thread;
           float hole = smoothstep(uWide * mix(0.8, 0.93, uNow), uWide * mix(1.7, 1.1, uNow), angle); // soft, where it is not my turn yet
           float frayed = angle + 0.035 * (fine.r - 0.5);
-          float rim = exp(-pow((frayed - uWide) / 0.016, 2.0)) * 1.9 + 0.32 * exp(-pow((frayed - uWide) / 0.085, 2.0));
-          float edge = pow(1.0 - abs(dot(normalize(vN), normalize(vP))), 2.0);
+          // Right beside me the edge of the opening is a fine strand without a haze, or it would wash out the whole view as I dive through.
+          float beside = smoothstep(40.0, 420.0, far);
+          float rim = exp(-pow(abs((frayed - uWide) / (0.016 * mix(0.14, 1.0, beside))), 2.0)) * mix(0.6, 1.9, beside) + 0.32 * beside * beside * exp(-pow(abs((frayed - uWide) / 0.085), 2.0));
+          float edge = pow(abs(1.0 - abs(dot(normalize(vN), normalize(vP)))), 2.0);
           float close = 1.0 + 1.8 * exp(-far / 130.0); // a wall, when I am near it
           float past = length(cross(normalize(vP), (viewMatrix * vec4(uHole, 1.0)).xyz));
           float behind = step(length(uHole - cameraPosition), far) * smoothstep(${(2.75 * R).toFixed(1)}, ${(2.5 * R).toFixed(1)}, past);
           vec3 tint = mix(uTint, vec3(0.62, 0.34, 0.95), 0.75 * smoothstep(0.2, 0.95, abs(line)) * smoothstep(0.75, 0.3, thread)); // ember in the middle, violet toward its poles
           streak *= smoothstep(0.0, 0.3, abs(dot(normalize(vN), normalize(vP)))); // it melts away at its rim, or it would end in a hard line
           vec3 c = tint * streak * hole * (0.05 + 0.34 * edge) * close + vec3(1.0, 0.84, 0.54) * 1.35 * uNow * rim * (0.75 + 0.25 * sin(uTime * 2.4));
-          gl_FragColor = vec4(c * uPower * smoothstep(4.0, 110.0, far) * (1.0 + uHit) * (1.0 - behind), 1.0);
+          gl_FragColor = vec4(c * uPower * smoothstep(8.0, 170.0, far) * (1.0 + uHit) * (1.0 - behind), 1.0);
         }`,
     }));
     mesh.position.copy(vec3(SLOW.center));
@@ -240,8 +242,8 @@ function createRoots() {
           float back = 1.0 - vT; // from the tip to the ship
           float come = smoothstep(uLit * 1.15, uLit * 1.15 - 0.12, back) * step(0.001, uLit);
           float veins = smoothstep(0.52, 0.8, noise(vF * vec3(1.1, 0.06, 1.1))) + 0.4 * smoothstep(0.5, 0.8, noise(vF * vec3(3.1, 0.12, 3.1) + 3.0));
-          float front = exp(-pow((back - uLit * 1.15) / 0.05, 2.0)) * step(uLit, 0.98) * step(0.001, uLit);
-          float pulse = uBeat * exp(-pow((fract(back * 0.5 + uTime * 0.0) - 0.25) / 0.4, 2.0));
+          float front = exp(-pow(abs((back - uLit * 1.15) / 0.05), 2.0)) * step(uLit, 0.98) * step(0.001, uLit);
+          float pulse = uBeat * exp(-pow(abs((fract(back * 0.5 + uTime * 0.0) - 0.25) / 0.4), 2.0));
           float face = abs(dot(normalize(vN), normalize(vV)));
           float k = come * veins * (0.42 + 0.5 * uBeat) + front * 1.6 + 0.12 * pulse * veins;
           gl_FragColor = vec4(uRgb * k * (0.35 + 0.65 * face), 1.0);
@@ -400,7 +402,7 @@ function createMurk() {
           float angle = acos(clamp(dot(way, toHeart), -1.0, 1.0));
           // The heartbeat: light swells where it is, and a ring of it runs out through the dust.
           float glow = exp(-angle * angle * 7.0) * uBeat + 0.25 * exp(-angle * angle * 34.0) * uBeat;
-          float ring = exp(-pow((angle - uWave * 0.95) / 0.13, 2.0)) * exp(-uWave * 1.5);
+          float ring = exp(-pow(abs((angle - uWave * 0.95) / 0.13), 2.0)) * exp(-uWave * 1.5);
           // Light from above comes through it in long leaning shafts.
           vec2 fall = vWorld.xz + vWorld.y * vec2(0.34, 0.20);
           float shaft = smoothstep(0.42, 0.80, noise(vec3(fall * 0.0062, 0.2)) * 0.6 + noise(vec3(fall * 0.021, 0.6)) * 0.4);

@@ -80,7 +80,7 @@ export function iceMaterial({ tint = [0.6, 0.72, 0.86], clear = 0.66, glow = [0,
       outgoingLight /= 1.0 + 0.9 * max(0.0, max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)) - 0.45);
       vec3 iceEye = normalize(cameraPosition - vWorldAt);
       vec3 iceUp = inverseTransformDirection(normal, viewMatrix);
-      float iceEdge = 1.0 - max(0.0, dot(iceUp, iceEye));
+      float iceEdge = 1.0 - clamp(dot(iceUp, iceEye), 0.0, 1.0);
       vec3 toPlanet = normalize(uRingAt - vWorldAt), toStar = normalize(uStarAt - vWorldAt);
       // What its faces mirror: the pale world on one side, the last fire on the other.
       vec3 mirrored = reflect(-iceEye, iceUp);

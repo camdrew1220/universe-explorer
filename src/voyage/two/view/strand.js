@@ -61,7 +61,7 @@ export function createStrand(one, two) {
         float go = fract(vAlong * 1.5 - uTime * 0.35 * (mod(vOwn, 2.0) < 0.5 ? 1.0 : -1.0) + vOwn * 0.37) - 0.5;
         float bead = exp(-go * go * 1100.0);
         float k = exp(-d * d * 3.0) * (0.55 + 1.6 * bead) + 0.12 * exp(-d * 1.2);
-        float hot = uTorn * exp(-pow((abs(vAlong - 0.5) - gap - 0.05) / 0.03, 2.0)) * (1.0 - uTorn) * 5.0; // where it tears
+        float hot = uTorn * exp(-pow(abs((abs(vAlong - 0.5) - gap - 0.05) / 0.03), 2.0)) * (1.0 - uTorn) * 5.0; // where it tears
         gl_FragColor = vec4((c * k + vec3(1.0) * (0.5 * bead * exp(-d * d * 4.0) + hot * exp(-d * d))) * left * uPower, 1.0);
       }`,
   }));

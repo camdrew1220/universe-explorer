@@ -23,7 +23,7 @@
 // Seconds below 0 belong to the remembering. Every scene has one choice, shows what else the ship could
 // have done, and ends in exactly what is in front of me. Few words: the names, what each says at its end (`says`), and `tells`.
 
-import { BLOSSOMS, VOICES } from '../story.js';
+import { BLOSSOMS } from '../story.js';
 import { TUNING as T } from '../tuning.js';
 import { cameraAt, ease, ECHOES, moments, namesAt, shipAt, shot, tellsOf, trackAt } from '../rules/echoes.js';
 import { add, addScaled, normalize, scale } from '../../core/vec3.js';
@@ -38,26 +38,29 @@ const deep = (value) => { if (value && typeof value === 'object') Object.values(
  * Center is given as if that dark lay toward +Z, like everywhere else, and then turned half around (`turned` in map.js).
  */
 export const HERE = Object.freeze({ x: 12, y: 8, z: -190 });
-/** How they come to the center: one after another out of my own ship, each to its place, where it stops and faces me. `at` is the second. */
+/**
+ * How they come to the center: one after another out of my own ship, each to its place, where it stops, faces me and hums. `at` is the
+ * second. No name and no words: by now I know them by their color, shape and flower.
+ */
 const COMING = deep([
-  { who: ['held'], name: 'held', at: 3.6 }, { who: ['turned'], name: 'turned', at: 10 }, { who: ['small'], name: 'small', at: 15.4 }, { who: ['know'], name: 'know', at: 20.8 },
-  { who: ['blue', 'green'], name: 'twins', at: 26.4 }, { who: ['slept'], name: 'slept', at: 32.2 }, { who: ['stayed'], name: 'stayed', at: 37.2 },
+  { who: ['held'], at: 3.6 }, { who: ['turned'], at: 8.8 }, { who: ['small'], at: 13.6 }, { who: ['know'], at: 18.4 },
+  { who: ['blue', 'green'], at: 23.4 }, { who: ['slept'], at: 28.8 }, { who: ['stayed'], at: 33.4 },
 ]);
-const ALL = 43; // everyone stands
+const ALL = 39.2; // everyone stands
 /** The ships of the center, in the order in which they appear, and the second in which they do. */
 export const COMES = deep(COMING.flatMap(({ who, at }) => who.map((id, i) => [id, at + 0.5 * i])));
 /** One after another they spread their roots and turn to the dark. */
 const TURNS = Object.freeze(Object.fromEntries(['held', 'turned', 'small', 'know', 'stayed', 'slept', 'blue', 'green'].map((id, i) => [id, ALL + 4 + 0.95 * i])));
 const RING = ALL + 14; // the empty place begins to shine
-/** One long flight along all their places, without a cut: at each it waits until the name and the words are read. */
+/** One long flight along all their places, without a cut: at each it waits while it hums. */
 const arrivals = COMING.flatMap(({ who, at }, i) => {
   const [x, y, z] = ['x', 'y', 'z'].map((axis) => who.reduce((sum, id) => sum + ARC[id][axis], 0) / who.length);
   const far = Math.hypot(x - HERE.x, z - HERE.z);
   const [dx, dz] = [(x - HERE.x) / far, (z - HERE.z) / far];
-  const near = { blue: 225, stayed: 215, slept: 140, know: 165 }[who[0]] ?? 130;
-  const back = (away) => [x - dx * away, y + 0.42 * away, z - dz * away];
-  const look = [x, y + 0.13 * near, z]; // it stands low in the picture, with room for its words above
-  return [shot(at + (i ? 2.7 : 3.2), back(near), look), shot((COMING[i + 1]?.at ?? ALL) - 0.3, back(near * 0.9), look)];
+  const near = { blue: 205, stayed: 205, slept: 150, know: 165 }[who[0]] ?? 130;
+  const back = (away) => [x - dx * away, y + 0.3 * away, z - dz * away];
+  const look = [x, y + 0.03 * near, z];
+  return [shot(at + (i ? 2.5 : 3.2), back(near), look), shot((COMING[i + 1]?.at ?? ALL) - 0.3, back(near * 0.9), look)];
 });
 
 /** The way to the edge of the black hole, for the one who goes in and for those who came along: they fly it together. */
@@ -103,52 +106,63 @@ export const TALES = deep({
     ],
   },
 
-  // Two who fly together. The strong one could be a star now. It has begun when it sees the other fall back into the dark, and it stops.
+  // Two who fly together. The strong one could be a great star. It has begun, larger than either of them is today, when it sees the other
+  // fall back into the dark, and it stops. Giving costs it: it dims, its leaves fall and its flowers close. Half way it stops, spent, and
+  // looks back to where it shone. It could keep the rest. It turns to the small one again and gives on, until little is left. So its own
+  // star is small today, and the other's the larger.
   'twins-memory': {
-    seconds: 40, ends: 'twins', turned: true, tones: [[0, 'pairDark'], [33, 'pair']],
+    seconds: 47, ends: 'twins', turned: true, tones: [[0, 'pairDark'], [40, 'pair']],
     ships: [{
       size: 9.5, color: 'blue', seed: 41, hull: 0,
       moments: moments(
-        { at: 0, x: -20, y: 40, z: -330, turn: 0, light: 1.5, spread: 0.1 }, { at: 5.8, x: -30, y: 0, z: 0, turn: 0, spread: 0.25 },
-        { at: 8, spread: 1, light: 2.3 }, { at: 11.6, light: 3 }, { at: 12.6, light: 3 },
-        { at: 14.6, light: 2.6, turn: 118 }, { at: 16.8, light: 1.5, spread: 0.4 }, { at: 17.4, spread: 0.15, turn: 118 }, // it stops
-        { at: 20.4, x: 42, y: -58, z: 42, turn: 97, spread: 0.3 }, { at: 21.4, spread: 0.5, light: 1.8 }, { at: 27.6, light: 0.5, lit: 0.55 }, // it gives, and grows dim
-        { at: 31.4, x: -34, y: -8, z: 0, turn: 360, light: 1.6, lit: 1, spread: 0.3 }, { at: 32.6, spread: 1, light: 2.3 }, { at: 34.4, light: 3.2 }, { at: 40, x: -TWINS.apart, y: 0, light: 3.2 },
+        { at: 0, x: -20, y: 40, z: -330, turn: 0, light: 1.5, spread: 0.1, leaves: 1 }, { at: 5.8, x: -30, y: 0, z: 0, turn: 0, spread: 0.25 },
+        { at: 8, spread: 1, light: 2.4 }, { at: 11.8, x: -58, y: 6, z: -20, light: 3.4 }, { at: 13, light: 3.4 },
+        { at: 15, light: 2.6, turn: 118 }, { at: 17, light: 1.9, spread: 0.4 }, { at: 17.4, spread: 0.15, turn: 118 }, // it stops
+        { at: 20.6, x: 98, y: -72, z: 60, turn: 97, spread: 0.3 }, { at: 21.4, spread: 0.5, light: 2 }, // it gives
+        { at: 25.4, light: 0.95, lit: 0.66, open: 0.62, leaves: 0.5 }, { at: 26.4, y: -79, turn: 62, lean: -15, light: 0.8, spread: 0.7 }, { at: 28.2, turn: 58, lean: -15, light: 0.78 }, // spent. It could keep the rest
+        { at: 29.6, y: -73, turn: 97, lean: 0, light: 0.95, spread: 0.5 }, { at: 34.4, light: 0.34, lit: 0.16, open: 0.14, leaves: 0.06 }, // and gives on
+        { at: 38.2, x: -34, y: -8, z: 0, turn: 360, light: 0.62, lit: 0.3, open: 0.3, leaves: 0, spread: 0.3 }, { at: 39.6, spread: 1, light: 1 }, { at: 41.4, light: 1.7 }, { at: 47, x: -TWINS.apart, y: 0, light: 1.7 },
       ),
     }, {
       size: 9, color: 'green', seed: 42, hull: 0,
       moments: moments(
         { at: 0, x: 44, y: 28, z: -350, turn: 0, light: 0.8, lit: 0.5, spread: 0.1, grow: 0.42 }, { at: 5.8, x: 40, y: -4, z: 0, turn: 0, spread: 0.25 },
-        { at: 7.4, spread: 0.95, light: 1.8 }, { at: 8.3, light: 0.25, lit: 0.3 }, { at: 9.2, light: 1.4 }, { at: 10.1, light: 0.15, lit: 0.12, spread: 0.6 }, { at: 12.4, x: 82, y: -30, z: 8 }, // it tries, and cannot
-        { at: 17, x: 116, y: -74, z: 40, lean: -24, light: 0.12, lit: 0.06, open: 0.3, spread: 0.3 }, { at: 21, x: 128, y: -78, z: 44, turn: 0, lean: -20 },
-        { at: 27.6, y: -70, light: 1.6, lit: 1, open: 1, lean: 0, grow: 0.94 },
-        { at: 31.4, x: 38, y: -8, z: 0, turn: 0, light: 1.6, spread: 0.3 }, { at: 32.6, spread: 1, light: 2.3 }, { at: 34.4, light: 3.2 }, { at: 40, x: TWINS.apart, y: 0, light: 3.2 },
+        { at: 7.4, spread: 0.95, light: 1.8 }, { at: 8.3, light: 0.25, lit: 0.3 }, { at: 9.2, light: 1.4 }, { at: 10.1, light: 0.15, lit: 0.12, spread: 0.6 }, { at: 12.4, x: 128, y: -52, z: 34 }, // it tries, and cannot
+        { at: 17, x: 168, y: -88, z: 58, lean: -24, light: 0.12, lit: 0.06, open: 0.3, spread: 0.3 }, { at: 21, x: 182, y: -92, z: 62, turn: 0, lean: -20 },
+        { at: 25.4, light: 0.75, lit: 0.5, open: 0.6, lean: -10, grow: 0.64 }, { at: 29.6, light: 0.62 },
+        { at: 34.4, y: -84, light: 1.7, lit: 1, open: 1, lean: 0, grow: 0.96 },
+        { at: 38.2, x: 38, y: -8, z: 0, turn: 0, light: 1.7, spread: 0.3 }, { at: 39.6, spread: 1, light: 2.5 }, { at: 41.4, light: 3.4 }, { at: 47, x: TWINS.apart, y: 0, light: 3.4 },
       ),
     }],
+    /** `swell`: how large the star is at each moment, 1 being what it is today. */
     suns: [
-      { who: 'blue', ship: 0, fire: 34.7, moments: [[0, 0], [9.9, 0], [12, 0.56], [14.4, 0.56], [16.8, 0], [32.6, 0], [34.8, 0.5], [38, 1], [40, 1]] },
-      { who: 'green', ship: 1, fire: 34.9, moments: [[0, 0], [32.6, 0], [34.8, 0.5], [38, 1], [40, 1]] },
+      { who: 'blue', ship: 0, fire: 41.9, moments: [[0, 0], [9.9, 0], [12.2, 0.72], [14.6, 0.72], [17, 0], [39.6, 0], [42, 0.5], [45, 1], [47, 1]], swell: [[0, 3], [20, 3], [21, 1], [47, 1]] },
+      { who: 'green', ship: 1, fire: 41.7, moments: [[0, 0], [39.6, 0], [41.8, 0.5], [45, 1], [47, 1]] },
     ],
-    gifts: [{ from: 0, to: 1, start: 21.4, end: 28.2, reach: 1 }],
-    past: { gone: [[0, 0.3], [28, 0.42], [40, 1]], power: [[0, 0.85], [33, 0.85], [36, 0.2], [40, 0]], turns: 0.004 },
+    gifts: [{ from: 0, to: 1, start: 21.4, end: 26, reach: 1 }, { from: 0, to: 1, start: 29.4, end: 35.2, reach: 1 }],
+    /** Leaves and petals that it loses while it gives. */
+    sheds: { ship: 0, from: 21.8, until: 34.4, calm: [25.6, 29.4] },
+    past: { gone: [[0, 0.3], [35, 0.42], [47, 1]], power: [[0, 0.85], [40, 0.85], [43, 0.2], [47, 0]], turns: 0.004 },
     twirls: [
       { from: 0, until: 6, fades: [0, 1.6], way: { x: 0, y: -0.11, z: 1 }, wide: 25, angle: Math.PI, each: 5.6, first: 0.1 },
-      { from: 28, until: 32.4, fades: [1.8, 1.5], way: { x: -0.86, y: 0.32, z: -0.36 }, wide: 31, angle: 0, each: 3.6, first: 0.1 },
+      { from: 34.8, until: 39.3, fades: [1.8, 1.5], way: { x: -0.86, y: 0.32, z: -0.36 }, wide: 31, angle: 0, each: 3.6, first: 0.1 },
     ],
-    strand: [[0, 0], [10.6, 0], [11.6, 0.35], [13.2, 1], [25.6, 1], [28, 0]],
-    sparks: [{ from: 34, until: 40 }],
-    names: [{ id: 'twins', of: [0, 1], from: 1, until: 6 }, { id: 'twins', of: [0, 1], from: 34.8, until: 39.6, says: 35.4 }],
-    tells: [{ from: 10.4, until: 16.2, words: 'One was strong enough to become a star. The other was not.' }],
+    strand: [[0, 0], [10.6, 0], [11.6, 0.35], [13.2, 1], [31.6, 1], [34.6, 0]],
+    sparks: [{ from: 41, until: 47 }],
+    names: [{ id: 'twins', of: [0, 1], from: 1, until: 6 }, { id: 'twins', of: [0, 1], from: 41.8, until: 46.6, says: 42.4 }],
+    tells: [{ from: 10.4, until: 16.6, words: 'One began to be a great star. The other was too weak.' }, { from: 25.9, until: 29.9, words: 'It could have kept the rest of its light.' }],
     camera: [
       shot(0, [96, 34, -196], [6, 32, -330]), shot(5.6, [70, 24, 150], [4, 0, 0]),
-      shot(5.8, [16, 16, 172], [6, -2, 0], true), shot(12.2, [58, 22, 250], [22, -8, 0]), // the strong one begins, and the other falls back
-      shot(12.4, [212, -84, 132], [22, -30, 6], true), shot(17.2, [196, -80, 116], [40, -38, 14]), // from beside the small one
-      shot(17.4, [88, -36, 196], [80, -62, 40], true), shot(28.2, [84, -40, 172], [84, -64, 42]),
-      shot(28.4, [44, -34, 200], [62, -46, 26], true), shot(31.6, [10, 20, 196], [2, -4, 0]), shot(33.8, [6, 26, 210], [2, -4, 0]), shot(40, [0, 150, 860], [0, 0, 0]),
+      shot(5.8, [16, 16, 172], [6, -2, 0], true), shot(9.4, [30, 18, 220], [6, -4, 0]), shot(12.6, [96, 34, 470], [8, -12, 0]), // the strong one begins, and the other falls back
+      shot(12.8, [262, -112, 168], [44, -26, 14], true), shot(17.2, [250, -106, 146], [72, -44, 26]), // from beside the small one
+      shot(17.4, [146, -48, 214], [138, -76, 58], true), shot(25.7, [142, -56, 190], [140, -78, 60]),
+      shot(25.8, [64, -52, 148], [100, -74, 58], true), shot(29.5, [70, -56, 138], [104, -76, 58]), // the strong one, spent
+      shot(29.6, [150, -40, 210], [136, -78, 60], true), shot(35.2, [146, -46, 192], [138, -76, 60]),
+      shot(35.4, [90, -44, 214], [106, -56, 34], true), shot(38.4, [14, 18, 196], [2, -4, 0]), shot(40.8, [8, 26, 216], [2, -4, 0]), shot(47, [0, 150, 860], [0, 0, 0]),
     ],
     cues: [
-      { at: 0.5, cue: 'together' }, { at: 7.6, cue: 'kindle' }, { at: 11.6, cue: 'falter' }, { at: 14.6, cue: 'stops' }, { at: 17.6, cue: 'goesBack' }, { at: 21.4, cue: 'offer' },
-      { at: 25.4, cue: 'rise' }, { at: 32.4, cue: 'both' }, { at: 34.6, cue: 'bloom' },
+      { at: 0.5, cue: 'together' }, { at: 7.6, cue: 'kindle' }, { at: 11.6, cue: 'falter' }, { at: 14.8, cue: 'stops' }, { at: 17.6, cue: 'goesBack' }, { at: 21.4, cue: 'offer' },
+      { at: 25.5, cue: 'spent' }, { at: 29.4, cue: 'givesOn' }, { at: 32.4, cue: 'rise' }, { at: 39.4, cue: 'both' }, { at: 41.6, cue: 'bloom' },
     ],
   },
 
@@ -258,7 +272,7 @@ export const TALES = deep({
     ],
   },
 
-  // The empty place takes my light, and one after another they rise out of my own ship, each to its place, with its name and its words.
+  // The empty place takes my light, and one after another they rise out of my own ship, each to its place. Nothing is said.
   // They face me. Then, one by one, they spread their roots and turn to the dark ahead, together. One place beside them is mine. They
   // look back at me, I drift to it, my light begins to pour out, and I pull back.
   'center-heart': {
@@ -267,20 +281,20 @@ export const TALES = deep({
     /** The empty place, and how much of my light has gone into it. */
     ring: [[0, 0.7], [3.4, 0.7], [5, 0.22], [RING, 0.22], [RING + 1.6, 1], [RING + 16.4, 1]],
     pours: { track: [[RING + 4.4, 0], [RING + 9.2, 0.86], [RING + 10.4, 0.86], [RING + 13.8, 0]], start: RING + 4, end: RING + 11.4 },
-    /** When the thread of light runs from both ends to the free place. */
+    /** When the threads of light run from all of them to the free place. */
     ties: [ALL + 9, RING + 0.4],
     /** How far they turn back to look at me, 0 to 1. */
     looks: [[0, 0], [RING + 1.2, 0], [RING + 3.4, 0.86], [RING + 11.8, 0.86], [RING + 14.8, 0]],
-    names: COMING.map(({ who, name, at }, i) => ({ id: name, of: who, from: at + (i ? 1.7 : 2.4), until: (COMING[i + 1]?.at ?? ALL) - 0.02, ...(name in VOICES ? { says: at + (i ? 2.1 : 2.8) } : {}) })),
+    names: [],
     camera: [
       shot(0, [70, 176, -400], [12, -6, -50]), shot(3.8, [48, 150, -370], [12, -4, -50]), // my light goes into the empty place
       ...arrivals,
-      shot(ALL, [26, 372, -790], [2, 22, -40], true), shot(ALL + 3.9, [16, 318, -715], [2, 20, -40]), // all of them look at me
-      shot(ALL + 4, [-150, 34, -200], [-250, 6, -30], true), shot(ALL + 7.8, [-60, 34, -214], [-120, 4, -10]), // and turn, one by one
-      shot(ALL + 7.9, [40, 176, 470], [2, -16, -40], true), shot(RING, [22, 126, 390], [8, -8, -40]), // seen from the dark; I am behind them, where a place is free
+      shot(ALL, [10, 190, -660], [-12, 24, -20], true), shot(ALL + 3.9, [4, 160, -606], [-12, 26, -20]), // all of them look at me
+      shot(ALL + 4, [-196, 74, -262], [-262, 52, -40], true), shot(ALL + 7.8, [-70, 58, -214], [-136, 26, 20]), // and turn, one by one
+      shot(ALL + 7.9, [250, 250, 560], [8, 24, -30], true), shot(RING, [200, 205, 490], [8, 24, -30]), // seen from the dark; I am behind them, where a place is free
       shot(RING + 0.1, [40, 170, -390], [12, -4, -40], true), shot(RING + 4.2, [28, 146, -360], [12, -4, -40]), // the free place, and all who look at me
-      shot(RING + 4.3, [84, 70, 190], [12, 0, -70], true), shot(RING + 9.8, [58, 52, 130], [12, 0, -56]), // my light pours out
-      shot(RING + 9.9, [30, 130, -320], [12, -4, -40], true), shot(RING + 16.4, [22, 120, -330], [12, 4, -40]),
+      shot(RING + 4.3, [38, 82, 196], [6, 2, -70], true), shot(RING + 9.8, [14, 62, 138], [6, 2, -56]), // my light pours out
+      shot(RING + 9.9, [30, 122, -350], [12, 10, -30], true), shot(RING + 16.4, [22, 116, -372], [12, 18, -30]),
     ],
     cues: [{ at: 0.4, cue: 'heart' }, ...COMING.flatMap(({ who, at }, k) => who.map((id, i) => ({ at: at + 0.5 * i, cue: 'comes', i: i + COMING.slice(0, k).reduce((sum, one) => sum + one.who.length, 0), ...(id === 'green' ? {} : { hums: id === 'blue' ? 'twins' : id }) }))),
       ...Object.values(TURNS).map((at, i) => ({ at, cue: 'turns', i })), { at: ALL + 9.8, cue: 'choir' }, { at: RING, cue: 'empty' }, { at: RING + 4.4, cue: 'pours' }, { at: RING + 9.8, cue: 'pullsBack' }].sort((one, two) => one.at - two.at),
@@ -383,5 +397,7 @@ export function namesOf(id, seconds) {
 export const tellsAt = (id, seconds) => tellsOf(TALES[id], seconds);
 /** How far `who` is a star at a moment of a tale. */
 export const sunAt = (id, who, seconds) => { const sun = TALES[id].suns?.find((one) => one.who === who); return sun ? trackAt(sun.moments, seconds) : null; };
+/** How large that star is then, against today. */
+export const sizeAt = (id, who, seconds) => { const sun = TALES[id].suns.find((one) => one.who === who); return sun.swell ? trackAt(sun.swell, seconds) : 1; };
 /** How my two pale flowers shine in a tale, for whoever plays it again. */
 export const glowAt = (id, seconds) => trackAt(TALES[id].pair, seconds);

@@ -92,7 +92,7 @@ export function createRing() {
         vec3 lit = c * uKey * day * 1.35 * (1.0 - 0.8 * shade);
         lit += c * uShine * (0.2 + 0.16 * silk) * (0.35 + 0.65 * facing);
         // Air: a thin bright edge, gold toward the star and blue everywhere else.
-        float rim = pow(1.0 - facing, 3.2);
+        float rim = pow(abs(1.0 - facing), 3.2);
         lit += rim * (uShine * 0.55 + uKey * vec3(1.0, 0.86, 0.7) * 1.5 * smoothstep(-0.35, 0.5, sun));
         vec4 hidden = dustOver(cameraPosition, vWorldAt);
         gl_FragColor = vec4(lit * 0.72 * (1.0 - hidden.w) + hidden.rgb, 1.0);
@@ -105,7 +105,7 @@ export function createRing() {
       void main() {
         vec3 n = normalize(vWorldAt - uRingAt), eye = normalize(cameraPosition - vWorldAt);
         float deep = max(0.0, -dot(n, eye)); // from 0 at the outer edge
-        float k = pow(deep / 0.34, 2.6) * step(deep, 0.36);
+        float k = pow(abs(deep / 0.34), 2.6) * step(deep, 0.36);
         gl_FragColor = vec4((uShine * 0.3 + uKey * 0.9 * smoothstep(-0.3, 0.6, dot(n, uStarWay))) * min(k, 1.0), 1.0);
       }`,
   }));

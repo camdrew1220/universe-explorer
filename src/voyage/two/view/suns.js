@@ -38,7 +38,7 @@ export function createSun({ rgb, radius }) {
         c += high * 2.2 * flare;
         c *= 0.35 + 0.65 * pow(facing, 0.55);
         c += high * 0.12 * facing * facing; // one looks deepest in the middle, where it blinds
-        c += (uColor * 0.8 + 0.2) * 1.5 * pow(1.0 - facing, 3.5);
+        c += (uColor * 0.8 + 0.2) * 1.5 * pow(abs(1.0 - facing), 3.5);
         gl_FragColor = vec4(c * 2.0 * uLife, 1.0);
       }`,
   }));
@@ -67,7 +67,7 @@ export function createSun({ rgb, radius }) {
         vec2 loop = vec2((fract(a) - 0.5) * 0.571 * (0.85 + 0.15 * own), off - 0.01);
         float bow = length(loop / vec2(0.05 + 0.15 * own, high_));
         float torn = smoothstep(0.25, 0.7, grain(vec3(way * 2.6, off * 3.0 - uTime * 0.02)).r);
-        k += (exp(-pow((bow - 0.9) / 0.13, 2.0)) * 1.5 + 0.25 * smoothstep(1.0, 0.4, bow)) * torn * step(1.0, r) * smoothstep(0.35, 0.6, own) * uBall;
+        k += (exp(-pow(abs((bow - 0.9) / 0.13), 2.0)) * 1.5 + 0.25 * smoothstep(1.0, 0.4, bow)) * torn * step(1.0, r) * smoothstep(0.35, 0.6, own) * uBall;
         k *= mix(0.6 + 0.4 * r * r, smoothstep(0.75, 1.0, r), uBall); // over the ball itself there is none
         k *= smoothstep(${CROWN.toFixed(1)}, 2.0, r);
         k *= 0.12 + 0.88 * smoothstep(0.3, 0.9, dot(normalize(vSeen), normalize(vStar))); // no fog of light for whoever looks away from it

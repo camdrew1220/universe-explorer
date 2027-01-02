@@ -328,6 +328,7 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
       const waking = state.phase === 'husk' && !stage.on ? wakingAt(state.since, reducedMotion) : null; // Chapter 1 begins with a look from outside
       const spy = this.spy ?? waking?.outside;
       if (spy) rig.from(spy, size.width / size.height);
+      if (waking?.outside) ship.root.visible = ship.trails.visible = false; // it is inside the pod
 
       const frame = { state, dt, events: happened, camera, outside: Boolean(waking?.outside), shipView: ship, reducedMotion, tone, finished, staged: stage.id === 'storm-lost', gloom: stage.id === 'storm-lost' ? 1 : smooth(0.4, 1, worlds.worlds.star.look.uOut.value) };
       if (chapter) chapter.draw({ ...frame, size, dim: tone.dim, ready });

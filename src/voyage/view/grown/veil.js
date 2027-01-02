@@ -24,9 +24,9 @@ export function createVeil({ petals = 7, rgb = [0.55, 0.4, 1] } = {}) {
         float u = down / reach; // 0 in front, 1 at a petal's tip
         float wide = 1.02 * pow(max(0.0, 1.0 - pow(u, 2.6)), 0.6);
         float d = wide - abs(a);
-        float line = exp(-pow(d / (0.045 + soft), 2.0)) * step(u, 1.02);
+        float line = exp(-pow(abs(d / (0.045 + soft)), 2.0)) * step(u, 1.02);
         float inside = smoothstep(0.0, 0.1 + soft, d) * step(u, 1.0);
-        float vein = exp(-pow(a / (0.03 + soft), 2.0)) + 0.5 * exp(-pow((fract(u * 7.0 - abs(a) * 1.6 - uTime * 0.35) - 0.5) / 0.09, 2.0)) * smoothstep(0.02, 0.2, abs(a));
+        float vein = exp(-pow(abs(a / (0.03 + soft)), 2.0)) + 0.5 * exp(-pow(abs((fract(u * 7.0 - abs(a) * 1.6 - uTime * 0.35) - 0.5) / 0.09), 2.0)) * smoothstep(0.02, 0.2, abs(a));
         return vec3(line, inside, vein * inside) * smoothstep(0.06, 0.4, down);
       }
       void main() {
@@ -43,7 +43,7 @@ export function createVeil({ petals = 7, rgb = [0.55, 0.4, 1] } = {}) {
         float k = 0.55 * a.x + 0.7 * b.x + (0.14 * a.z + 0.16 * b.z) * shimmer + (a.y + b.y) * (uFill + 0.4 * edge * edge * edge * edge) * shimmer;
         float run = acos(clamp(dot(d, uHitAt), -1.0, 1.0));
         float front = (1.0 - uHit) * 2.4;
-        float struck = uHit * (exp(-pow((run - front) / 0.13, 2.0)) * 1.8 + 1.4 * exp(-run * run * 9.0) * uHit);
+        float struck = uHit * (exp(-pow(abs((run - front) / 0.13), 2.0)) * 1.8 + 1.4 * exp(-run * run * 9.0) * uHit);
         k += struck * (0.35 + a.y * 0.5 + a.z + b.z);
         vec3 c = mix(uColor, vec3(1.0, 0.9, 1.0), clamp(0.35 * struck + 0.25 * b.x, 0.0, 0.8));
         gl_FragColor = vec4(c * k * uPower, 1.0);

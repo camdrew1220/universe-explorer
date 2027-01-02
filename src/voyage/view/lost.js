@@ -51,7 +51,7 @@ export function createLostShip({ size, blossoms, tint = WOOD, rim = [0.1, 0.09, 
   petals.uAmbient.value.setRGB(0.12, 0.13, 0.17);
   const rgb = BLOSSOMS[blossoms];
   return {
-    group, wood: tree.hull.material,
+    group, tree, wood: tree.hull.material,
     /** @param light 0 to 1: how much of what it was given still shows @param lit 0 to 1: the share of its blossoms already lit */
     glow(light, lit = 0) {
       const time = SHARED.uTime.value;
@@ -142,8 +142,8 @@ export function createLivingShip({ size, blossoms, seed = 9, open = 0, wood = WO
     group, trails: trails.mesh, look, tree, crest: antlers, petals, leaves,
     /** How fast it flies, 0 to 1. */
     get rush() { return smooth(0.3, 6, speed); },
-    /** @param cut it was not here a moment ago */
-    pose({ x = 0, y = 0, z = 0, turn = 0, lean = 0, spread, lit, open: opened, light, frost = 0, burn = 0, ember = 0, crest: worn = light, bank = lean / 2 }, cut = false) {
+    /** @param cut it was not here a moment ago. In the pose, `leaves` is the share of its leaves that it still has. */
+    pose({ x = 0, y = 0, z = 0, turn = 0, lean = 0, spread, lit, open: opened, light, frost = 0, burn = 0, ember = 0, crest: worn = light, bank = lean / 2, leaves: left = 1 }, cut = false) {
       const time = SHARED.uTime.value;
       const dt = clamp(time - lastTime, 0, 0.2);
       group.position.set(x, y, z);
@@ -177,7 +177,7 @@ export function createLivingShip({ size, blossoms, seed = 9, open = 0, wood = WO
       petals.uFrost.value = frost;
       petals.uWither.value = wither;
       petals.uAmbient.value.setRGB(0.12, 0.13, 0.17);
-      leaves.uniforms.uWither.value = wither;
+      leaves.uniforms.uWither.value = Math.max(wither, 1 - left);
       leaves.uniforms.uClock.value = clock.leaves;
       leaves.uniforms.uGust.value = 0.15 + 0.7 * rush;
       leaves.uniforms.uGlow.value.setRGB(0.55, 0.5, 0.4).multiplyScalar(light);

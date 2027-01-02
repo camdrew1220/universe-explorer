@@ -20,7 +20,7 @@ export function glassMaterial({ waves = 0.07, scale = 0.011, rim = [0.012, 0.022
       // Fine ripples break what it mirrors into flakes of light, as water does. From far off they are too small to see.
       vec3 ripple = (grain(TURN_A * vWorldAt * 0.083).rgb - 0.5) + 0.7 * (grain(TURN_B * vWorldAt * 0.31).rgb - 0.5);
       vec3 broken = normalize(back + (viewMatrix * vec4(ripple, 0.0)).xyz * 0.34 * smoothstep(900.0, 60.0, length(here)));
-      float grazing = pow(1.0 - max(0.0, dot(normal, eyeWay)), 5.0);
+      float grazing = pow(abs(1.0 - max(0.0, dot(normal, eyeWay))), 5.0);
       float mirror = 0.1 + 0.9 * grazing;
       vec3 around = vec3(0.0), image = vec3(0.0);
       outgoingLight -= 0.92 * reflectedLight.directSpecular + 0.75 * reflectedLight.directDiffuse; // what it mirrors is worked out here instead, broken up

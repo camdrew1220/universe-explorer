@@ -6,13 +6,14 @@
 import * as THREE from 'three';
 import { TUNING as T } from '../../tuning.js';
 import { HUSK, STAR } from '../../rules/map.js';
-import { createRandom, smooth, toward } from '../../rules/math.js';
+import { createRandom, mix, smooth, toward } from '../../rules/math.js';
 import { createPod, podWood, POD_HEIGHT } from '../garden.js';
 import { hullRadius, TAIL } from '../shapes.js';
 import { createLostShip } from '../lost.js';
 import { SHARED } from '../materials.js';
 import { smoothTube } from './forms.js';
 import { barkMaterial, grown, relief } from './grown.js';
+import { createBells } from '../grown/bells.js';
 import { GRAIN } from './grain.js';
 
 const PIECES = 19;
@@ -167,25 +168,75 @@ function createShafts(shared) {
 const FOOT = 21;
 const TALL = 46 / POD_HEIGHT;
 const FAT = 1.2;
-/** Roots of the great ship that come down to the foot of my pod and wind around it, as a hand holds an egg. */
-function cradle() {
-  const wood = barkMaterial({ tint: [0.13, 0.095, 0.08], rim: [0.34, 0.12, 0.07] });
-  return [-2.7, -1.7, -0.7, 0.3, 1.3, 2.3].map((side, k) => {
-    const long = 0.62 + 0.13 * ((k * 5) % 3); // share of the pod that this one reaches along
-    const thick = 1.9 + 0.35 * (k % 3);
-    const points = Array.from({ length: 65 }, (_, i) => {
-      const t = i / 64;
-      const on = Math.max(0, t - 0.36) / 0.64; // how far along the pod
-      const a = side + 1.5 * on + 0.18 * Math.sin(on * 9 + k);
-      const r = hullRadius(TAIL - POD_HEIGHT * on * long) * TALL * FAT + thick * 0.55 * (1 - on);
-      const held = new THREE.Vector3(Math.sin(a) * r, Math.cos(a) * r, FOOT - 46 * on * long);
-      const from = new THREE.Vector3(Math.sin(side) * 5, 44 + Math.cos(side) * 4, 47);
-      const down = new THREE.Vector3(Math.sin(side) * 7, 14 + Math.cos(side) * 7, 38);
-      const u = Math.min(1, t / 0.42);
-      const fall = from.multiplyScalar((1 - u) ** 2).addScaledVector(down, 2 * u * (1 - u)).addScaledVector(held, u * u);
-      return fall;
+const WEAVERS = 8; // roots that wind each way. Even, so that each goes over one and under the next
+const CROSSINGS = 6;
+/** The basket, from the foot of the pod (0) to its open mouth (1): how wide and where. */
+const NEST = Object.freeze({ from: 27, till: -50, wide: (s) => 4.5 + 20 * smooth(-0.22, 0.62, s) - 1.7 - 4.5 * smooth(0.62, 1, s) });
+/**
+ * The cradle: roots of the great ship come down to my pod as one twisted rope, part, and weave a deep
+ * basket around it, open toward the star. This is how this ship is known again, so nothing else in
+ * Voyage may look like it.
+ */
+function cradle(wood) {
+  const meshes = [];
+  const rope = new THREE.CubicBezierCurve3(new THREE.Vector3(0, 52, 62), new THREE.Vector3(0, 34, 78), new THREE.Vector3(0, 0, 74), new THREE.Vector3(0, 0, NEST.from));
+  const middle = new THREE.Vector3();
+  const ahead = new THREE.Vector3();
+  const over = new THREE.Vector3();
+  const X = new THREE.Vector3(1, 0, 0);
+  for (const way of [1, -1]) {
+    for (let k = 0; k < WEAVERS; k++) {
+      const first = (k / WEAVERS) * Math.PI * 2; // the same for both ways, or they would not meet where one lies high and one low
+      const thick = 1.25 + 0.5 * ((k * 3 + (way > 0 ? 0 : 1)) % 4) / 3;
+      const ROPE = 34;
+      const WOVEN = 120;
+      const points = [];
+      for (let i = 0; i < ROPE; i++) { // wound around each other
+        const t = i / ROPE;
+        rope.getPoint(t, middle);
+        rope.getTangent(t, ahead);
+        over.crossVectors(ahead, X).normalize();
+        const a = first + 2.6 * (1 - t) ** 1.2 * (way > 0 ? 1 : 0.7);
+        const r = mix(way > 0 ? 6.5 : 4, NEST.wide(0) + way * 0.8, t ** 2) + 1.5 * Math.sin(Math.PI * t);
+        points.push(middle.clone().addScaledVector(X, Math.sin(a) * r).addScaledVector(over, -Math.cos(a) * r));
+      }
+      for (let i = 0; i <= WOVEN; i++) {
+        const s = i / WOVEN;
+        const c = s * CROSSINGS; // how many of the others it has met
+        const a = first + (way * c * Math.PI) / WEAVERS;
+        const r = NEST.wide(s) + way * Math.cos(Math.PI * c) * (0.8 + 0.75 * Math.min(1, s * 4)) + 0.4 * Math.sin(s * 7 + a);
+        points.push(new THREE.Vector3(Math.sin(a) * r, Math.cos(a) * r, mix(NEST.from, NEST.till, s) + 1.6 * Math.sin(a * 3 + 1) * s * s));
+      }
+      meshes.push(new THREE.Mesh(smoothTube(points, (t) => thick * (1.15 - 0.5 * t) * (1 - 0.5 * smooth(0.97, 1, t)), 9), wood));
+    }
+  }
+  // Three run around the mouth and tie it, twisted like a cord.
+  for (const k of [0, 1, 2]) {
+    const points = Array.from({ length: 161 }, (_, i) => {
+      const a = (i / 160) * Math.PI * 2;
+      const turn = a * 14 + (k / 3) * Math.PI * 2;
+      const r = NEST.wide(1) + 1.1 * Math.cos(turn);
+      return new THREE.Vector3(Math.sin(a) * r, Math.cos(a) * r, NEST.till + 1.6 * Math.sin(a * 3 + 1) + 1.1 * Math.sin(turn));
     });
-    return new THREE.Mesh(smoothTube(points, (t) => thick * (1 - t) ** 0.6 + 0.2, 10), wood);
+    meshes.push(new THREE.Mesh(smoothTube(points, () => 0.95, 8), wood));
+  }
+  return meshes;
+}
+/** Its wood: in the light of the star, and from within in the light of my heart. */
+function cradleWood() {
+  return grown({
+    tint: [0.2, 0.135, 0.1], rough: 0.86, rim: [0.42, 0.16, 0.09], smooth: true, fiber: true,
+    uniforms: { uHeart: { value: 0 } },
+    head: 'uniform float uHeart;',
+    shape: `
+      vec3 woodAt = vFiber * vec3(0.62, 0.05, 0.62);
+      ${relief('grain(at).b * 0.75 + grain(at * vec3(2.9, 2.0, 2.9) + 0.3).b * 0.4', 'woodAt', '0.02', '1.5')}
+      vec4 wood = grain(woodAt), woodFine = grain(woodAt * vec3(2.9, 2.0, 2.9) + 0.3);`,
+    paint: 'float furrow = smoothstep(0.3, 0.66, wood.b * 0.6 + woodFine.b * 0.4); diffuseColor.rgb *= 0.12 + 1.3 * furrow; roughnessFactor = 0.95 - 0.25 * furrow;',
+    light: `
+      vec3 toHeart = vec3(0.0, 0.0, clamp(vOwnAt.z, -22.0, 16.0)) - vOwnAt;
+      float facesHeart = max(0.0, dot(normalize(normal), normalize((viewMatrix * vec4(toHeart, 0.0)).xyz)));
+      outgoingLight += (diffuseColor.rgb + 0.03) * vec3(1.0, 0.5, 0.16) * uHeart * (0.12 + facesHeart) * 260.0 / (60.0 + dot(toHeart, toHeart));`,
   });
 }
 
@@ -227,6 +278,8 @@ export function createHusk() {
 
   const great = createLostShip({ size: 62, blossoms: 'husk', tint: [0.13, 0.095, 0.08], rim: [0.34, 0.12, 0.07], open: 0.2, seed: 44 });
   great.group.position.set(HUSK.ship.center.x, HUSK.ship.center.y, HUSK.ship.center.z);
+  great.group.add(createBells(great.tree.plan.blossoms, { shade: 0.36 }).group); // hung from its boughs, and never opened
+  great.tree.flowers.group.visible = false;
   object.add(great.group);
 
   // From outside it is a pod like those of the garden, foot to the great ship and tip to the star.
@@ -236,7 +289,13 @@ export function createHusk() {
   pod.mesh.scale.set(TALL * FAT, TALL, TALL * FAT);
   pod.mesh.rotation.x = -Math.PI / 2;
   pod.mesh.position.z = FOOT;
-  object.add(pod.mesh, ...cradle());
+  const basket = cradleWood();
+  object.add(pod.mesh, ...cradle(basket));
+  // A few small ones hang from the cradle itself.
+  object.add(createBells([[0.2, 2.5, 8], [0.36, 3.7, 10], [0.5, 2.75, 8.5], [0.66, 3.45, 9], [0.78, 2.3, 7.5], [0.3, 4.4, 7]].map(([s, a, size], k) => {
+    const r = NEST.wide(s) + 0.6;
+    return { point: new THREE.Vector3(Math.sin(a) * r, Math.cos(a) * r, mix(NEST.from, NEST.till, s)), size, phase: k * 2.1 };
+  }), { shade: 0.2, short: true }).group);
   let open = 0;
   let wide = 0;
   const turned = new THREE.Matrix4();
@@ -265,10 +324,11 @@ export function createHusk() {
       shell.visible = far < 1200 && !outside;
       open = free ? Math.min(60, open + dt) : 0;
       pod.mesh.visible = free || outside;
-      pod.pose(free ? smooth(0, 2.2, open) : 0);
+      pod.pose(free ? 0.4 * smooth(0, 2.2, open) : 0); // no wider than the basket is
       // My heart shines through it, and beats.
       const beat = free ? 0 : 0.3 + 0.55 * Math.sin(SHARED.uTime.value * 2.4) ** 8;
       skin.userData.uniforms.uThrough.value.setRGB(1, 0.55, 0.16).multiplyScalar(beat);
+      basket.userData.uniforms.uHeart.value = 0.35 * Number(!free) + 0.9 * beat;
       skin.userData.uniforms.uLift.value.setRGB(0.06, 0.028, 0.018);
       const step = Math.floor(state.crack * T.husk.cracks) / T.husk.cracks;
       wide += ((free ? 0.012 : 0.013 + 0.05 * step + 0.008 * state.crack) - wide) * (free ? 1 : toward(dt, 14));

@@ -42,7 +42,7 @@ function createBloom(uniforms) {
         float lng = uLong * (1.0 - 0.17 * own.y);
         vec3 p = spine(t, open, out_), along = normalize(spine(t + 0.02, open, out_) - spine(t - 0.02, open, out_));
         vec3 up = normalize(cross(along, across));
-        float wide = 0.34 * pow(max(0.0, sin(3.1416 * pow(min(1.0, t * 0.985 + 0.015), 0.95))), 0.85);
+        float wide = 0.34 * pow(max(0.0, sin(3.1416 * pow(abs(min(1.0, t * 0.985 + 0.015)), 0.95))), 0.85);
         p += across * position.x * wide + up * (0.1 * position.x * position.x + 0.015 * sin(position.x * 3.0 + t * 5.0 + own.z * 20.0) * t * (1.0 - t)) * -1.0;
         vec4 at = modelViewMatrix * vec4(p * lng, 1.0);
         vAt = position.xy; vRing = own.y;
@@ -57,9 +57,9 @@ function createBloom(uniforms) {
         float fan = vAt.x * (2.4 + 3.4 * t);
         float veins = pow(0.5 + 0.5 * cos(fan * 6.2832), 14.0) * smoothstep(1.0, 0.7, t) * smoothstep(0.02, 0.16, t);
         float rib = exp(-x * x * 420.0);
-        float rim = exp(-pow((1.0 - x) * 8.0, 2.0)) * smoothstep(0.03, 0.2, t) ;
+        float rim = exp(-pow(abs((1.0 - x) * 8.0), 2.0)) * smoothstep(0.03, 0.2, t) ;
         float run = 0.55 + 0.45 * sin(t * 9.0 - uTime * 3.4 + vRing * 2.0); // light runs outward in it
-        float k = 0.03 + 0.09 * pow(1.0 - facing, 2.0) + 0.22 * rim + (0.13 * veins + 0.12 * rib) * run + 0.2 * exp(-t * 5.0);
+        float k = 0.03 + 0.09 * pow(abs(1.0 - facing), 2.0) + 0.22 * rim + (0.13 * veins + 0.12 * rib) * run + 0.2 * exp(-t * 5.0);
         gl_FragColor = vec4(mix(uColor * uColor * 0.7 + uColor * 0.3, uCore, 0.35 * rim * run + 0.6 * exp(-t * 7.0)) * k * uPower * (1.0 - 0.45 * t) * smoothstep(1.0, 0.8, t), 1.0);
       }`,
   }));

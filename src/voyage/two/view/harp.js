@@ -73,7 +73,7 @@ export function createHarp() {
         } else {
           float line_ = pow(max(0.0, 1.0 - x * x), 2.0), swung = 0.35 * line_ + 0.5 * pow(abs(x), 6.0) * smoothstep(1.0, 0.9, abs(x));
           float bead = fract(vAt.x * 0.7 * (vSeed.x > 0.5 ? 1.0 : -1.0) - uTime * (0.018 + 0.02 * vSeed.y) + vSeed.z * 9.0);
-          bead = exp(-pow((bead - 0.5) / 0.011, 2.0)) + 0.35 * smoothstep(0.32, 0.5, bead) * step(bead, 0.5);
+          bead = exp(-pow(abs((bead - 0.5) / 0.011), 2.0)) + 0.35 * smoothstep(0.32, 0.5, bead) * step(bead, 0.5);
           k = mix(line_, swung, smoothstep(0.02, 0.35, vSwing)) * vThin * (0.07 + 0.26 * vSeed.y * vSeed.y + 0.55 * bead + 2.4 * vShine);
         }
         gl_FragColor = vec4(mix(vRgb, vec3(1.0), 0.18 + 0.25 * vShine * (1.0 - vVeil)) * k * ends * vNear * uShown * 1.5, 1.0);
@@ -131,7 +131,7 @@ export function createHarp() {
         vRgb = mix(mix(vec3(1.0, 0.46, 0.20), vec3(1.0, 0.80, 0.52), smoothstep(0.0, 0.6, kind.y)), vec3(0.72, 0.84, 1.0), smoothstep(0.93, 0.96, kind.y)) * k * uShown;
       }`,
     fragmentShader: `varying vec3 vRgb; varying float vStar;
-      void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; float r2 = dot(q, q); if (r2 > 1.0) discard; float k = pow(1.0 - r2, 2.0 + 3.0 * vStar); gl_FragColor = vec4(vRgb * k * (1.3 + 2.0 * vStar), 1.0); }`,
+      void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; float r2 = dot(q, q); if (r2 > 1.0) discard; float k = pow(abs(1.0 - r2), 2.0 + 3.0 * vStar); gl_FragColor = vec4(vRgb * k * (1.3 + 2.0 * vStar), 1.0); }`,
   }));
   stars.renderOrder = -6;
   stars.frustumCulled = false;

@@ -84,8 +84,8 @@ const IN_SCENES = Object.freeze(Object.fromEntries(Object.entries({
   'twins-memory': (at) => [
     ['twins', [[at('together'), 0], [at('together') + 0.2, 0.7], [at('kindle'), 0.5], [at('kindle') + 0.2, 0]]],
     ['blue', [[at('kindle'), 0], [at('kindle') + 0.2, 0.6], [at('stops') - 0.6, 0.9], [at('stops') - 0.2, 0]]],
-    ['green', [[at('kindle') + 0.6, 0], [at('kindle') + 1, 0.55], [at('falter'), 0.3], [at('stops') + 2, 0.1], [at('offer'), 0.08], [at('offer') + 0.4, 0.2], [at('rise'), 0.5], [at('both') - 0.6, 0.5], [at('both') - 0.4, 0]]],
-    ['twins', [[at('both') - 0.4, 0], [at('both') - 0.2, 0.55], [at('bloom') + 1, 1], [38.4, 0.7], [40, 0]]],
+    ['green', [[at('kindle') + 0.6, 0], [at('kindle') + 1, 0.55], [at('falter'), 0.3], [at('stops') + 2, 0.1], [at('offer'), 0.08], [at('offer') + 0.4, 0.2], [at('spent'), 0.22], [at('rise'), 0.5], [at('both') - 0.6, 0.5], [at('both') - 0.4, 0]]],
+    ['twins', [[at('both') - 0.4, 0], [at('both') - 0.2, 0.55], [at('bloom') + 1, 1], [45.4, 0.7], [47, 0]]],
   ],
   // The clocks run, and run down. One comes back, because somebody comes.
   'slow-ship': (at) => [

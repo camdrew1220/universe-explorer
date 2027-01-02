@@ -67,7 +67,7 @@ function createPupil(rgb, throat, uniforms) {
         float luck = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
         float stars = exp(-dot(in_ - 0.6 * (vec2(luck, fract(luck * 17.0)) - 0.5), in_ - 0.6 * (vec2(luck, fract(luck * 17.0)) - 0.5)) * 90.0) * step(0.45, luck) * (0.6 + 0.4 * sin(uTime * 1.5 + luck * 30.0)) * smoothstep(1.0, 0.7, r);
         vec3 c = mix(uThroat, uColor, exp(-r * 5.0)) * (arms * 0.9 + 1.3 * exp(-r * r * 60.0)) + uColor * stars * 1.6;
-        c += mix(uThroat, uColor, 0.6) * pow(1.0 - facing, 3.5) * 1.1;
+        c += mix(uThroat, uColor, 0.6) * pow(abs(1.0 - facing), 3.5) * 1.1;
         c += vec3(1.0) * pow(max(0.0, dot(reflect(-v, n), normalize(vec3(-0.4, 0.75, 0.55)))), 60.0) * 1.5; // it is wet
         gl_FragColor = vec4(c * (0.12 + 0.88 * uPower), 1.0);
       }`,

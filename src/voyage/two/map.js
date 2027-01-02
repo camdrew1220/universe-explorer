@@ -11,7 +11,7 @@ export const NURSERY = Object.freeze({ center: vec(-2500, 0, -3900), reach: 1250
 export const TWINS = Object.freeze({
   center: vec(150, 330, -5050), reach: 1250,
   apart: 300, // from the middle to each
-  radii: Object.freeze([118, 104]), seconds: 96, // of one turn
+  radii: Object.freeze([62, 106]), seconds: 96, // of one turn. The strong one is the smaller star today: it gave most of itself away (tales.js)
 });
 /** The black hole. `edge`: no light comes back from inside. `floor`: no nearer than this. */
 export const SLOW = Object.freeze({ center: vec(2500, -60, -3900), reach: 1350, edge: 95, floor: 205 });
@@ -34,13 +34,15 @@ export const REACH = Object.freeze(Object.fromEntries(Object.entries(PLACE).map(
 export const FIRST = vec(0, 10, 330);
 const HUB = vec(0, 40, -2150);
 /**
- * Everyone who comes to the center, in the arc they form, measured from its middle: a wide bowl around the free place, its ends high and nearer to me. All face the dark. The place in the middle is empty.
+ * Where everyone who comes to the center stands, measured from its middle. Friends, not a parade: some near and some far ahead, some
+ * high and some low, in small groups with open space between them. The Two are side by side, and the two who slept lie close to the one
+ * who kept its light for them. All face the dark. The place in the middle is empty.
  * Here alone the dark lies ahead, on the side I do not know yet: whatever is measured from this middle is `turned` before it is placed.
  */
 export const GAP = 12; // the free place among them, to the side
 export const ARC = Object.freeze({
-  held: vec(-372, 126, -176), turned: vec(-292, 64, -84), small: vec(-190, 20, -52), know: vec(-90, 4, 6),
-  stayed: vec(114, 2, -4), slept: vec(214, 30, -58), blue: vec(304, 82, -104), green: vec(374, 114, -178),
+  held: vec(-324, -31, -82), turned: vec(-228, 133, 90), small: vec(-117, -22, -57), know: vec(-94, 89, 73),
+  stayed: vec(102, 8, 13), slept: vec(201, -63, -49), blue: vec(262, 112, 78), green: vec(338, 76, 22),
 });
 export const turned = ({ x, y, z }) => vec(-x, y, -z);
 /** The place of `who` in the arc, or the free one. */

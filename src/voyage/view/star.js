@@ -69,17 +69,17 @@ const SURFACE = `${GRAIN}${VARYINGS}
     c += ember(0.45 + 0.42 * uHeat) * torn * (0.1 + 0.75 * uHeat) * (0.4 + 0.9 * small.r) * limb;
     c += vec3(1.0, 0.3, 0.1) * uBeat * (0.03 + 0.34 * fire + 0.3 * torn) * (1.0 - 0.9 * plates);
     // A thin skin of red light along its edge.
-    c += uColor * pow(1.0 - facing, 4.0) * (0.1 + 0.7 * uHeat) * (0.5 + 0.8 * small.r) * (1.0 - uThin);
+    c += uColor * pow(abs(1.0 - facing), 4.0) * (0.1 + 0.7 * uHeat) * (0.5 + 0.8 * small.r) * (1.0 - uThin);
 
     // Where my light has reached it burns gold, with a bright edge that moves on as I give.
     float around = acos(clamp(dot(d, uTouch), -1.0, 1.0)) + ((cells - 0.5) * 0.7 + (small.r - 0.5) * 0.12) * smoothstep(0.0, 0.5, uFront);
     float gold = smoothstep(uFront, uFront - 0.12, around) * step(0.001, uFront);
-    float edge = exp(-pow((around - uFront) / 0.045, 2.0)) * smoothstep(0.0, 0.06, uFront);
+    float edge = exp(-pow(abs((around - uFront) / 0.045), 2.0)) * smoothstep(0.0, 0.06, uFront);
     float lit = pow(fire, 1.3) + 0.7 * threads + 0.15 * torn;
     vec3 honey = mix(mix(vec3(0.16, 0.022, 0.006), vec3(0.86, 0.26, 0.035), smoothstep(0.04, 0.62, lit)), vec3(1.9, 1.02, 0.34), pow(smoothstep(0.5, 1.45, lit), 1.3));
     c = mix(c, honey * (0.5 + 0.5 * facing), gold);
     c += vec3(1.0, 0.62, 0.24) * edge * (0.35 + 0.55 * uGlow) * (0.6 + 0.8 * small.r);
-    c += vec3(1.0, 0.66, 0.3) * uGlow * exp(-pow(acos(clamp(dot(d, uTouch), -1.0, 1.0)) / 0.1, 2.0)) * 0.9;
+    c += vec3(1.0, 0.66, 0.3) * uGlow * exp(-pow(abs(acos(clamp(dot(d, uTouch), -1.0, 1.0)) / 0.1), 2.0)) * 0.9;
     c *= 1.0 - vec3(0.4, 0.62, 0.7) * uGlow * gold; // it holds its breath while I give, so that my light can be seen
     // The blaze is the color of the blossoms it once had, gold in the threads of its fire.
     vec3 bright = mix(uColor * vec3(0.4, 0.2, 0.3), uColor * vec3(1.05, 0.85, 0.5), smoothstep(0.1, 0.65, lit)) + vec3(1.0, 0.46, 0.1) * pow(smoothstep(0.4, 1.4, lit), 1.5) * (0.4 + 0.7 * facing);
@@ -91,10 +91,10 @@ const SURFACE = `${GRAIN}${VARYINGS}
     c *= mix(vec3(1.0), vec3(0.8, 0.24, 0.12), smoothstep(0.0, 0.5, uOut)); // through red, as a fire goes out
     c = mix(c, dead, uOut);
     // Its fire opens in holes with burning edges that run together, and stays only along its rim.
-    float hold = 0.5 * broad.b + 0.3 * mid.b + 0.2 * small.b + 0.62 * pow(1.0 - facing, 2.4) - 0.12 * facing;
+    float hold = 0.5 * broad.b + 0.3 * mid.b + 0.2 * small.b + 0.62 * pow(abs(1.0 - facing), 2.4) - 0.12 * facing;
     float limitOpen = mix(0.0, 0.74, uThin);
     float alpha = mix(1.0, smoothstep(limitOpen - 0.02, limitOpen + 0.09, hold), step(0.001, uThin));
-    c += vec3(1.3, 0.55, 0.16) * exp(-pow((hold - limitOpen - 0.02) / 0.028, 2.0)) * smoothstep(0.0, 0.2, uThin) * (1.0 - uOut);
+    c += vec3(1.3, 0.55, 0.16) * exp(-pow(abs((hold - limitOpen - 0.02) / 0.028), 2.0)) * smoothstep(0.0, 0.2, uThin) * (1.0 - uOut);
     gl_FragColor = vec4(c, alpha);
   }`;
 

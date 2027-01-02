@@ -32,7 +32,7 @@ const SHAPE = `${BLOCK}
       float t = dot(p - uFoot[i].xyz, way) / dot(way, way), up = clamp(t, 0.0, 1.0), wide = uFoot[i].w, below = (1.0 - up) * length(way);
       vec3 off = p - uFoot[i].xyz - way * up;
       // A broad foot that runs out into the sea of cloud, a waist, and a round head that has shaded what is below it.
-      float r = wide * (0.74 + 0.16 * exp(-pow((below - 70.0) / 75.0, 2.0)) - 0.1 * exp(-pow((below - 230.0) / 90.0, 2.0)) + 0.3 * smoothstep(250.0, 750.0, below) + 0.55 * smoothstep(230.0, 60.0, p.y + 760.0));
+      float r = wide * (0.74 + 0.16 * exp(-pow(abs((below - 70.0) / 75.0), 2.0)) - 0.1 * exp(-pow(abs((below - 230.0) / 90.0), 2.0)) + 0.3 * smoothstep(250.0, 750.0, below) + 0.55 * smoothstep(230.0, 60.0, p.y + 760.0));
       float d = r - length(off) + wide * (0.7 * (broad.r - 0.46) + 2.1 * lumps);
       // Fingers of dust reach out of its head toward the light.
       d = max(d, wide * 0.2 - length(off - way / length(way) * 60.0 - vec3(sin(float(i) * 2.4), 0.0, cos(float(i) * 2.4)) * wide * 0.34) * 0.62 + wide * 0.8 * lumps);
@@ -63,6 +63,12 @@ const WALK = `${BLOCK}
   uniform sampler3D uShape, uLight; uniform vec3 uStar, uStarRgb, uShip, uShipRgb; uniform float uShown; uniform int uSteps;
   float shapeAt(vec3 p) { return (textureLod(uShape, cellOf(p), 0.0).r * 2.0 - 1.0) * DEEP; }
   vec3 foldAt(vec3 p) { return TURN_A * (p * vec3(1.0, 0.72, 1.0) * 0.0052) + vec3(0.0, -uTime * 0.0005, 0.0); }
+  // In the midst of a thick cloud one would see only fog. So the cloud opens around the eye into caves and arches, one behind the other, with
+  // bright edges: above 0 is wall, below 0 is open, in meters. It is there only while the eye is in the cloud, always with a clearing around it, and closes again farther off.
+  float caveAt(vec3 p, float lod) {
+    vec4 broad = textureLod(uNoise, TURN_B * p * 0.00125 + vec3(0.0, uTime * 0.0004, 0.2), 0.0), mid = textureLod(uNoise, TURN_A * (p * 0.0034 + (broad.rgb - 0.45) * 0.16), lod);
+    return (broad.r - 0.47) * 430.0 + (mid.r - 0.46) * 190.0;
+  }
   // The color of the gas: rose around the star, then amber, sea green, and night blue at the rim.
   vec3 gasRgb(float away, float hue) {
     away += 330.0 * (hue - 0.45);
@@ -79,6 +85,8 @@ const WALK = `${BLOCK}
     float t = from + uneven * 16.0, left = 1.0, toMiddle = dot(uStar - eye, way), passed = 0.0;
     float  wobble = 0.86 + 0.28 * uneven, seen = 0.0;
     vec3 sum = vec3(0.0);
+    vec2 here = (textureLod(uShape, cellOf(eye), 0.0).rg * 2.0 - 1.0) * DEEP;
+    float within = all(lessThan(abs(eye - uCenter), HALF)) ? smoothstep(-75.0, 55.0, here.x) : 0.0, inPillar = smoothstep(-60.0, 20.0, here.y);
     for (int i = 0; i < 128; i++) {
       if (i >= uSteps || t > until || left < 0.02) break;
       if (passed < 0.5) { inFront = pow(max(0.0, left - 0.05) / 0.95, 1.4); passed = step(toMiddle, t); }
@@ -103,10 +111,17 @@ const WALK = `${BLOCK}
       float calm = 0.45 + 0.55 * smoothstep(-420.0, -180.0, p.y); // the bank below is smoother
       float folds = ((mid.r - 0.46) * 84.0 - mid.b * 10.0 + 4.0) * calm; // wall_ below has the same
       deep += folds;
+      float caves = within * smoothstep(900.0, 420.0, t), cave = 0.0, clearing = 0.0;
+      if (caves > 0.004) {
+        float solid = (1.0 - inPillar) * smoothstep(-70.0, 10.0, shape.y); // the pillars stay nearly whole: my ship can't fly through them
+        clearing = (230.0 - 90.0 * solid) * exp(-t * t / 40000.0) - 110.0 * solid;
+        cave = caveAt(p, clamp(t * 0.003 - 0.4, 0.0, 3.0)) + folds * 0.5 - clearing;
+        deep = mix(deep, min(deep, cave), caves);
+      }
       float fine = 0.46;
       if (t < 1150.0 && deep > -34.0) { // ragged edges and small heads, down to what one pixel can show; farther out they could not reach the cloud
         fine = textureLod(uNoise, TURN_B * p * 0.0145, clamp(t * 0.0032 - 0.6, 0.0, 3.0)).r;
-        deep += (fine - 0.46) * mix(30.0, 44.0, smoothstep(160.0, 420.0, t)) * smoothstep(1150.0, 700.0, t) * calm;
+        deep += (fine - 0.46) * mix(30.0, 44.0, smoothstep(160.0, 420.0, t)) * smoothstep(1150.0, 700.0, t) * max(calm, 1.35 * caves);
       }
       if (t < 190.0 && deep > -18.0) deep += (textureLod(uNoise, TURN_A * p * 0.043, clamp(t * 0.011 - 0.6, 0.0, 3.0)).b - 0.4) * 9.0 * smoothstep(190.0, 60.0, t);
       float stride = (6.0 + t * 0.011) * wobble * (deep < -22.0 ? 1.8 : 1.0);
@@ -135,6 +150,11 @@ const WALK = `${BLOCK}
         c += star * vec3(1.6, 1.0, 0.7) * light * skin * 2.0 * pow(ahead, 5.0); // edges burn before the star
         vec3 toShip = p - uShip;
         c += uShipRgb * vec3(1.0, 0.72, 0.62) * (0.10 * skin + 0.02) * 4200.0 / (dot(toShip, toShip) + 2600.0) * (0.3 + 1.2 * mid.r * mid.r);
+        if (caves > 0.004) { // the star is somewhere behind all this: what faces it catches its light, and thin edges glow through
+          float faces = clamp(0.5 + (cave + clearing - caveAt(p + toStar * 34.0, 0.0) - folds * 0.5) / 76.0, 0.0, 1.0), thin = exp(-max(0.0, deep) * 0.055);
+          vec3 glow = mix(around * vec3(0.5, 0.75, 0.8), star * vec3(1.35, 0.72, 0.42) + around * 0.25, faces * faces);
+          c += caves * glow * (0.05 + 0.5 * faces * thin + 0.42 * thin * thin * (0.35 + ahead)) * (0.35 + 1.15 * mid.r) * (0.4 + 1.3 * fine) * (0.5 + 0.5 * smoothstep(1300.0, 300.0, away));
+        }
         sum += left * k * c;
         left *= 1.0 - k;
         if (seen < 0.5 && left < 0.62) { seen = 1.0; far = t; }

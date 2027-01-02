@@ -19,7 +19,7 @@ import { createVeil } from './grown/veil.js';
 
 const PARTS = ['roots', 'leaves', 'shield', 'blossoms'];
 const FLOWERS = [0, 6, 13, 22];
-/** The two flowers that carry the light of the two seeds: side by side behind the window, a little larger than mine. */
+/** The two flowers that carry the light of the two seeds: side by side behind the window, a little larger than mine, and none of mine beside them. */
 const PAIR = [-1, 1].map((side, i) => {
   const point = new THREE.Vector3(side * 0.78, hullRadius(-1.35) + 0.3, -1.35);
   return { point, axis: new THREE.Vector3(side * 0.75, 1, 0.12).normalize(), size: 0.88, born: 0, index: 0, phase: i * 0.6 };
@@ -30,7 +30,7 @@ export function createShipView() {
   const root = new THREE.Group();
   const body = new THREE.Group(); // breathes and shivers inside `root`
   root.add(body);
-  const tree = createTree({ seed: 77, rgb: BLOSSOMS.mine, wood: [0.35, 0.205, 0.115], sap: [1, 0.44, 0.1] });
+  const tree = createTree({ seed: 77, rgb: BLOSSOMS.mine, wood: [0.35, 0.205, 0.115], sap: [1, 0.44, 0.1], bare: true });
   body.add(tree.group);
   const { look, level, pose, leaves, flowers } = tree;
   const petals = flowers.uniforms;

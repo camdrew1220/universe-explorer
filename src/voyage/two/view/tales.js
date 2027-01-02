@@ -12,12 +12,13 @@ import { createVeil } from '../../view/grown/veil.js';
 import { createLivingShip } from '../../view/lost.js';
 import { glowPoints, glowSprite, lightOf, SHARED } from '../../view/materials.js';
 import { ARC, at, CROWN, GAP, NEST, TWINS } from '../map.js';
-import { COMES, glimpseAt, glimpseMelt, HERE as MINE, namesOf, partOf, poseOf, pouredAt, presentView, sunAt, TALES, turnsAt } from '../tales.js';
+import { COMES, glimpseAt, glimpseMelt, HERE as MINE, namesOf, partOf, poseOf, pouredAt, presentView, sizeAt, sunAt, TALES, turnsAt } from '../tales.js';
 import { createAges } from './ages.js';
 import { createNest, createPink } from './places.js';
 import { createBirth } from './birth.js';
 import { createPool, createThread } from './circle.js';
 import { createFlock } from './flock.js';
+import { createShed } from './shed.js';
 import { createStrand } from './strand.js';
 import { createSun } from './suns.js';
 
@@ -96,6 +97,7 @@ export function createTales(cast) {
     const one = births.find((each) => each.id === id && each.sun.who === who);
     const share = sunAt(id, who, seconds);
     seen.copy(stage.eye).sub(stands[id].position).applyAxisAngle(UP, -stands[id].rotation.y);
+    one.made.group.scale.setScalar(sizeAt(id, who, seconds));
     one.made.pose({ center, eye: seen, opens: smooth(0.02, 0.6, share), shine: smooth(0.01, 0.2, share) * (1 - smooth(0.62, 1, share)), age: seconds - one.sun.fire });
   }
 
@@ -114,7 +116,8 @@ export function createTales(cast) {
   const twins = TALES['twins-memory'].suns.map(({ who }, i) => createSun({ rgb: BLOSSOMS[who], radius: TWINS.radii[i] }));
   const between = createGiving(lightOf(BLOSSOMS.blue), lightOf(BLOSSOMS.green));
   const strand = createStrand(lightOf(BLOSSOMS.blue), lightOf(BLOSSOMS.green));
-  add('twins-memory', ...twins.map((one) => one.group), ...between.objects, strand.mesh);
+  const shed = createShed('twins-memory', cast.get('blue'));
+  add('twins-memory', ...twins.map((one) => one.group), ...between.objects, strand.mesh, shed.mesh);
   TALES['twins-memory'].suns.forEach(({ who }, i) => birth('twins-memory', who, BLOSSOMS[who], { radius: TWINS.radii[i] * 0.62, core: i ? [1, 1, 0.8] : [0.88, 0.95, 1] }));
   // The Slow Place.
   const others = createFlock(TALES['slow-ship'].flock);
@@ -164,7 +167,12 @@ export function createTales(cast) {
   floor.add(open.mesh);
   const free = { at: new THREE.Vector3(GAP, -9, 0), rgb: lightOf(BLOSSOMS.mine) };
   const spotOf = (id) => ({ at: new THREE.Vector3(ARC[id].x, low(id), ARC[id].z), rgb: lightOf(BLOSSOMS[COLORS[id]]) });
-  const thread = createThread([[...['held', 'turned', 'small', 'know'].map(spotOf), free], [...['green', 'blue', 'slept', 'stayed'].map(spotOf), free]]);
+  /** It hangs between one and the next like a garland. */
+  const hung = (list) => list.flatMap((one, i) => {
+    const two = list[i + 1];
+    return two ? [one, { at: one.at.clone().lerp(two.at, 0.5).setY((one.at.y + two.at.y) / 2 - 0.13 * one.at.distanceTo(two.at)), rgb: one.rgb.map((c, j) => (c + two.rgb[j]) / 2) }] : [one];
+  });
+  const thread = createThread([['held', 'small'], ['turned', 'know'], ['green', 'blue', 'stayed'], ['slept']].map((list) => hung([...list.map(spotOf), free])));
   floor.add(thread.mesh);
   add('center-heart', floor);
   const poured = createGiving(lightOf(BLOSSOMS.mine), lightOf(BLOSSOMS.mine));
@@ -221,12 +229,13 @@ export function createTales(cast) {
     },
     'twins-memory'(seconds, poses, view) {
       const script = TALES['twins-memory'];
-      twins.forEach((one, i) => { one.group.position.copy(heart[i]); one.set(sunAt('twins-memory', i ? 'green' : 'blue', seconds), view); });
+      twins.forEach((one, i) => { const who = i ? 'green' : 'blue'; one.group.position.copy(heart[i]); one.group.scale.setScalar(sizeAt('twins-memory', who, seconds)); one.set(sunAt('twins-memory', who, seconds), view); });
       for (const [i, one] of ['blue', 'green'].entries()) bear('twins-memory', one, heart[i], seconds);
-      strand.pose(spot.copy(heart[0]), goal.copy(heart[1]), { torn: trackAt(script.strand, seconds), slack: 4 + 0.05 * heart[0].distanceTo(heart[1]), power: 0.85 * (1 - smooth(34.4, 36, seconds)) });
-      const [gift] = script.gifts;
+      strand.pose(spot.copy(heart[0]), goal.copy(heart[1]), { torn: trackAt(script.strand, seconds), slack: 4 + 0.05 * heart[0].distanceTo(heart[1]), power: 0.85 * (1 - smooth(41.4, 43, seconds)) });
+      const gift = script.gifts.findLast(({ start }) => start <= seconds) ?? script.gifts[0];
+      shed.pose(seconds);
       between.pose(heart[0], heart[1], (seconds - gift.start) / (gift.end - gift.start), seconds - gift.start);
-      shower(sparks[1], heart[0].clone().lerp(heart[1], 0.5), smooth(33.6, 35, seconds) * (1 - smooth(37.5, 39, seconds)), seconds, [0.6, 0.85, 0.8], 70);
+      shower(sparks[1], heart[0].clone().lerp(heart[1], 0.5), smooth(40.6, 42, seconds) * (1 - smooth(44.5, 46, seconds)), seconds, [0.6, 0.85, 0.8], 70);
       stage.light.copy(poses[0].light >= poses[1].light ? heart[0] : heart[1]);
       stage.power = Math.max(poses[0].light, poses[1].light) * 1.2;
     },
@@ -369,12 +378,7 @@ export function createTales(cast) {
       let size = 9;
       const base = stands[id].position;
       if (of === 'recall') continue; // hangs under the ship of the earlier scene; see `recalled`
-      if (of === 'present') { spot.copy(base); size = 48; } else if (TALES[id].arc) {
-        const list = Array.isArray(of) ? of : [of];
-        spot.set(0, 0, 0);
-        for (const each of list) spot.add(each === 'slept' ? seeds.position : cast.get(each).ship.group.position);
-        outOf(spot.divideScalar(list.length), stands[id]);
-        size = list[0] === 'stayed' ? 25 : list[0] === 'know' ? 23 : 17; // clear of the pale roots
+      if (of === 'present') { spot.copy(base); size = 48;
       } else {
         const list = Array.isArray(of) ? of : [of];
         spot.set(0, 0, 0);
@@ -384,11 +388,11 @@ export function createTales(cast) {
         size = TALES[id].ships[list[0]].size * grow;
         if (list.length > 1) size += 0.3 * apart(id, list, seconds); // under both, not across the lower one
         if (id === 'slow-ship') size *= 2.3; // clear of its pale roots
-        if (list.length > 1 && seconds > 33) size = 60; // two stars by now
+        if (list.length > 1 && seconds > 40) size = 60; // two stars by now
         if (id === 'nursery-star' && seconds > 33) size = 34; // a star by now
         spot.applyAxisAngle(UP, stands[id].rotation.y).add(base);
       }
-      names.push({ id: name, share, voice, words, at: spot.clone(), under: size * (TALES[id].arc && Array.isArray(of) && of.length > 1 ? 3.4 : 2.3), above: Boolean(TALES[id].arc) }); // at the center my own ship is below them
+      names.push({ id: name, share, voice, words, at: spot.clone(), under: size * 2.3 });
     }
   }
 

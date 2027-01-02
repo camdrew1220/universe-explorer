@@ -62,7 +62,7 @@ export function createAges() {
       attribute vec3 tint; attribute vec2 own; uniform float uGone, uPower, uTime, uPixels; varying vec3 vTint;
       void main() {
         float t = uGone * 1.12 - own.y;
-        float left = (1.0 - smoothstep(0.0, 0.05, t)) * (1.0 + 1.8 * exp(-pow((t + 0.012) / 0.014, 2.0)) * step(0.001, uGone)); // each flares once before it goes
+        float left = (1.0 - smoothstep(0.0, 0.05, t)) * (1.0 + 1.8 * exp(-pow(abs((t + 0.012) / 0.014), 2.0)) * step(0.001, uGone)); // each flares once before it goes
         vTint = tint * left * uPower * (0.88 + 0.12 * sin(uTime * (1.0 + 2.0 * own.y) + own.y * 90.0));
         gl_Position = left > 0.01 ? projectionMatrix * modelViewMatrix * vec4(position, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
         gl_PointSize = own.x * max(1.0, uPixels / 750.0);
