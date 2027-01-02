@@ -293,7 +293,7 @@ export const TALES = deep({
       shot(ALL + 4, [-196, 74, -262], [-262, 52, -40], true), shot(ALL + 7.8, [-70, 58, -214], [-136, 26, 20]), // and turn, one by one
       shot(ALL + 7.9, [250, 250, 560], [8, 24, -30], true), shot(RING, [200, 205, 490], [8, 24, -30]), // seen from the dark; I am behind them, where a place is free
       shot(RING + 0.1, [40, 170, -390], [12, -4, -40], true), shot(RING + 4.2, [28, 146, -360], [12, -4, -40]), // the free place, and all who look at me
-      shot(RING + 4.3, [84, 70, 190], [12, 0, -70], true), shot(RING + 9.8, [58, 52, 130], [12, 0, -56]), // my light pours out
+      shot(RING + 4.3, [38, 82, 196], [6, 2, -70], true), shot(RING + 9.8, [14, 62, 138], [6, 2, -56]), // my light pours out
       shot(RING + 9.9, [30, 122, -350], [12, 10, -30], true), shot(RING + 16.4, [22, 116, -372], [12, 18, -30]),
     ],
     cues: [{ at: 0.4, cue: 'heart' }, ...COMING.flatMap(({ who, at }, k) => who.map((id, i) => ({ at: at + 0.5 * i, cue: 'comes', i: i + COMING.slice(0, k).reduce((sum, one) => sum + one.who.length, 0), ...(id === 'green' ? {} : { hums: id === 'blue' ? 'twins' : id }) }))),

@@ -41,8 +41,8 @@ const HUB = vec(0, 40, -2150);
  */
 export const GAP = 12; // the free place among them, to the side
 export const ARC = Object.freeze({
-  held: vec(-318, 22, -128), turned: vec(-262, 104, 34), small: vec(-140, -18, -56), know: vec(-96, 62, 104),
-  stayed: vec(124, 8, 34), slept: vec(178, -12, -72), blue: vec(262, 112, 78), green: vec(338, 76, 22),
+  held: vec(-324, -31, -82), turned: vec(-228, 133, 90), small: vec(-117, -22, -57), know: vec(-94, 89, 73),
+  stayed: vec(102, 8, 13), slept: vec(201, -63, -49), blue: vec(262, 112, 78), green: vec(338, 76, 22),
 });
 export const turned = ({ x, y, z }) => vec(-x, y, -z);
 /** The place of `who` in the arc, or the free one. */
