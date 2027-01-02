@@ -90,7 +90,7 @@ function createBreath(uniforms) {
 }
 
 /** Petals that catch fire and sail out into the dark. */
-function createEmbers(uniforms) {
+function createEmbers(uniforms, size) {
   const random = createRandom(47);
   const geometry = new THREE.InstancedBufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute([0, -1, 0, 0.42, -0.1, 0.12, 0, 1, 0.1, -0.42, -0.1, 0.12, 0, -0.1, -0.1], 3));
@@ -104,16 +104,16 @@ function createEmbers(uniforms) {
   geometry.setAttribute('own', new THREE.InstancedBufferAttribute(new Float32Array(own.flat()), 4));
   geometry.instanceCount = EMBERS;
   const mesh = new THREE.Mesh(geometry, new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { ...uniforms, uAge: { value: 0 }, uPower: { value: 0 }, uRadius: { value: 1 } },
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { ...uniforms, uAge: { value: 0 }, uPower: { value: 0 }, uRadius: { value: 1 }, uSize: { value: size } },
     vertexShader: `
-      attribute vec4 own; uniform float uAge, uRadius, uPower; varying float vShine, vHot;
+      attribute vec4 own; uniform float uAge, uRadius, uPower, uSize; varying float vShine, vHot;
       void main() {
         float late = own.w * 1.5, t = max(0.0, uAge - late), life = 5.0 + 3.5 * fract(own.w * 7.0);
         float far = uRadius * (0.55 + (2.2 + 2.6 * fract(own.w * 13.0)) * (1.0 - exp(-t * 0.55)));
         float swirl = 0.5 * (1.0 - exp(-t * 0.4)) * (0.4 + own.w);
         vec3 way = vec3(own.x * cos(swirl) - own.z * sin(swirl), own.y, own.x * sin(swirl) + own.z * cos(swirl));
         vec3 center = way * far + vec3(sin(t * 0.9 + own.w * 40.0), cos(t * 0.7 + own.w * 60.0), sin(t * 0.8 + own.w * 20.0)) * uRadius * 0.06 * t;
-        float a = t * (0.8 + 2.4 * own.w) + own.w * 30.0, b = t * 1.3 + own.w * 50.0, size = uRadius * (0.03 + 0.045 * fract(own.w * 29.0));
+        float a = t * (0.8 + 2.4 * own.w) + own.w * 30.0, b = t * 1.3 + own.w * 50.0, size = uSize * uRadius * (0.03 + 0.045 * fract(own.w * 29.0));
         vec3 p = position * size;
         p = vec3(p.x * cos(a) - p.y * sin(a), p.x * sin(a) + p.y * cos(a), p.z);
         p = vec3(p.x, p.y * cos(b) - p.z * sin(b), p.y * sin(b) + p.z * cos(b));
@@ -128,12 +128,12 @@ function createEmbers(uniforms) {
 }
 
 /** @param rgb the color of its blossoms @param core the hottest light in it @param radius of the star it becomes */
-export function createBirth({ rgb, core = [1, 0.95, 0.88], radius, petals = true }) {
+export function createBirth({ rgb, core = [1, 0.95, 0.88], radius, petals = true, embers: size = 1 }) {
   const uniforms = { uTime: SHARED.uTime, uNoise: SHARED.uNoise, uColor: { value: new THREE.Color(...rgb) }, uCore: { value: new THREE.Color(...core) }, uOpen: { value: 0 }, uLong: { value: 1 }, uPower: { value: 0 } };
   const group = new THREE.Group();
   const bloom = petals ? createBloom(uniforms) : null;
   const breath = createBreath(uniforms);
-  const embers = createEmbers(uniforms);
+  const embers = createEmbers(uniforms, size);
   if (bloom) group.add(bloom);
   group.add(breath, embers);
   const way = new THREE.Vector3();

@@ -1,11 +1,11 @@
 // Voyage: starts the story game and runs it. Loaded by src/main.js only for `?voyage`, and then
 // Explore is never started, so none of its memory is in use.
 //
-// Address: `?voyage` asks which chapter to play, and `&chapter=1` or `2` goes straight there, on from the
+// Address: `?voyage` asks which chapter to play, and `&chapter=1`, `2` or `3` goes straight there, on from the
 // last safe place. `?voyage=husk|ring|storm|moon|star`, or in Chapter 2 `shore|nursery|twins|slow|stay|center`,
-// starts at a place, for testing, and never saves. `&autoplay` lets it play itself, `&paused` waits for
+// or in Chapter 3 `crossing|first|silent|end|after|seed`, // starts at a place, for testing, and never saves. `&autoplay` lets it play itself, `&paused` waits for
 // `voyage.step(dt)`, `&fps` shows the frame rate, `&quality=low|medium|high` for this visit only. `&bench` is
-// the speed check (bench.js), which goes through Chapter 1 and then opens itself again as `&bench=2`.
+// the speed check (bench.js), which goes through Chapter 1 and then opens itself again as `&bench=2` and `&bench=3`.
 
 import { createEvents } from '../engine/events.js';
 import { createSettings } from '../engine/settings.js';
@@ -23,10 +23,10 @@ import { createEdge } from './edge.js';
 import { createWords } from './words.js';
 import { ECHOES, tellsOf } from './rules/echoes.js';
 import { createGame } from './rules/game.js';
-import { OVER } from './story.js';
+import { CHAPTER_OF, OVER } from './story.js';
 import { TUNING as T } from './tuning.js';
 
-const PLACE_KEYS = { 1: ['husk', 'ring', 'storm', 'moon', 'star'], 2: ['shore', 'nursery', 'twins', 'slow', 'stay', 'center'] };
+const PLACE_KEYS = { 1: ['husk', 'ring', 'storm', 'moon', 'star'], 2: ['shore', 'nursery', 'twins', 'slow', 'stay', 'center'], 3: ['crossing', 'first', 'silent', 'end', 'after', 'seed'] };
 const LONGEST = 0.1; // seconds one frame may move the game on; a slow start must not cost light
 
 function loadStyles() {
@@ -55,17 +55,20 @@ export async function startVoyage({ canvas, root, boot, params }) {
   let place = Object.values(PLACE_KEYS).flat().find((id) => id === params.get('voyage')) ?? null;
   const journey = saves.journey();
   const measures = params.has('bench');
-  if (measures) place = params.get('bench') === '2' ? 'shore' : 'husk'; // so nothing is saved
+  if (measures) place = { 2: 'shore', 3: 'crossing' }[params.get('bench')] ?? 'husk'; // so nothing is saved
   const ORDER = (params.get('autoplay') ?? '').split(',');
-  let chapter = Number(params.get('chapter')) === 2 || PLACE_KEYS[2].includes(place) || ORDER.some((id) => PLACE_KEYS[2].includes(id)) ? 2 : 1;
+  const chapterOf = (id) => Number(Object.keys(PLACE_KEYS).find((one) => PLACE_KEYS[one].includes(id)) ?? 0);
+  let chapter = chapterOf(place) || (PLACE_KEYS[params.get('chapter')] ? Number(params.get('chapter')) : Math.max(1, ...ORDER.map(chapterOf)));
   if (!place && !params.has('chapter') && !params.has('paused') && !params.has('autoplay')) {
     await styles;
     chapter = await chooseChapter(root, { journey, begun: (one) => Boolean(saves.load(one)) });
     history.replaceState(null, '', `?voyage&chapter=${chapter}`);
   }
-  // Chapter 2 is only loaded when it is played.
-  const two = chapter === 2 ? await import('./two/index.js') : null;
-  const view = createVoyageView(canvas, settings, events, two);
+  // Chapters 2 and 3 are only loaded when they are played. `two` is either of them.
+  const two = chapter === 2 ? await import('./two/index.js') : chapter === 3 ? await import('./three/index.js') : null;
+  const options = saves.options();
+  // One orange star in the empty part of the sky for each time I have finished the game.
+  const view = createVoyageView(canvas, settings, events, two, { stars: params.has('stars') ? Number(params.get('stars')) : journey.stars });
   const words = createWords(root, { over: OVER[chapter] });
   const bar = createBar(root);
   const edge = createEdge(root);
@@ -86,7 +89,7 @@ export async function startVoyage({ canvas, root, boot, params }) {
   function begin(save) {
     game = two ? two.createGame({ save, start: place, before: journey.before }) : createGame({ save, start: place });
     // Whoever has not played Chapter 1 sees a little of it first.
-    if (two && !save && !place && !journey.before && !params.has('autoplay') && !params.has('paused')) look(createLookBack());
+    if (two && !save && !place && !journey.before && !journey.ended.length && !params.has('autoplay') && !params.has('paused')) look(createLookBack());
     view.cut();
   }
   const store = () => {
@@ -99,6 +102,8 @@ export async function startVoyage({ canvas, root, boot, params }) {
     }
     saves.keepJourney(journey);
   };
+  /** My star has lit. It stays, in every game to come. */
+  const kindle = () => { if (place || replay) return; journey.stars += 1; if (!journey.met.includes('ending')) journey.met.push('ending'); if (!journey.ended.includes(3)) journey.ended.push(3); store(); };
   const restart = () => { location.search = place ? `?voyage=${place}` : `?voyage&chapter=${chapter}`; };
 
   function look(next) {
@@ -126,7 +131,7 @@ export async function startVoyage({ canvas, root, boot, params }) {
     location.search = '';
   }
   /** Whoever has read the last words may go on at once. */
-  const isRead = () => over !== null && over > T.finale.fade + T.finale.wait + 1;
+  const isRead = () => chapter !== 3 && over !== null && over > T.finale.fade + T.finale.wait + 1;
 
   function pause(on) {
     if (paused === on) return;
@@ -145,11 +150,17 @@ export async function startVoyage({ canvas, root, boot, params }) {
     startOver: () => { saves.clear(chapter); place = null; canStore = false; restart(); },
     leave: () => { store(); location.search = ''; },
     has: (part) => game.state.grown[part] > 0,
+    ending: chapter !== 3 ? null : { get taps() { return options.taps; }, set taps(on) { options.taps = on; saves.keepOptions(options); } },
   });
 
   const page = createMemoriesPage(root, {
     met: () => journey.met,
-    replay(id) { backTo = id; page.hide(); sound.pause(false); look(createReplay([[id]], { two, game })); },
+    replay(id) {
+      // The end is not watched but done, by hand, and then again and again: it is never saved from there.
+      if (id === 'ending') { store(); canStore = false; location.search = '?voyage=end'; return; }
+      const where = CHAPTER_OF[id];
+      if (where && where !== chapter) { store(); canStore = false; location.search = `?voyage&chapter=${where}&memory=${id}`; return; }
+      backTo = id; page.hide(); sound.pause(false); look(createReplay([[id]], { two, game })); },
     back: () => { page.hide(); menu.show(); },
     // Whoever is pointed at brings back a trace of its music.
     async listen(who) {
@@ -199,7 +210,7 @@ export async function startVoyage({ canvas, root, boot, params }) {
     const moving = paused ? 0 : Math.min(dt, LONGEST);
     const typed = controls.read(moving);
     if (!paused) {
-      game.step(moving, play ? play() : voyage.input ?? typed);
+      game.step(moving, { ...(play ? play() : voyage.input ?? typed), taps: options.taps });
       time += moving;
     }
     const happened = game.events.splice(0);
@@ -210,17 +221,19 @@ export async function startVoyage({ canvas, root, boot, params }) {
       if (event.type === 'save') store();
       if (event.type === 'echoed' && event.id !== 'slow-after' && !place && !journey.met.includes(event.id)) { journey.met.push(event.id); store(); }
       if (event.type === 'entered') words.entered(event.place);
-      if (event.type === 'over') { over = 0; sound.fadeOut(T.finale.fade); }
+      if (event.type === 'lights') kindle();
+      if (event.type === 'over') { over = 0; sound.fadeOut(chapter === 3 ? T.last.out : T.finale.fade); }
       voyage.heard?.(event);
     }
     unsaved += moving;
     if (unsaved > 10) { unsaved = 0; store(); }
     if (over !== null) over += moving;
-    words.update(moving, { area: state.area, tally: game.tally?.() ?? null, over, telling: Boolean(two && state.echo && state.echo.id !== 'slow-after'),
+    words.update(moving, { area: state.area, tally: game.tally?.() ?? null, over: chapter === 3 ? null : over, telling: Boolean(two && state.echo && state.echo.id !== 'slow-after'),
       busy: state.phase === 'husk' ? state.time < T.area.first : state.phase !== 'fly' || Boolean(state.echo || state.growing),
       mouse: play ? null : controls.mouse, quiet: paused || state.phase === 'dormant',
       rest: state.rest.at && state.phase === 'fly' && !state.growing ? (state.light < game.capacity() - 0.5 ? 'filling' : 'full') : null,
       why: state.rest.nothing, choices: view.choices(state), growing: state.growing && { part: state.growing.part, first: state.growing.level === 1 && state.growing.part !== 'leaves' } });
+    if (chapter === 3) words.ending(moving, paused ? null : signOf(state), two.wordsAt(state));
     bar.update(moving, state, happened.some(({ type }) => type === 'full'));
     sound.update({ state, happened, ready: game.isReady });
     unseen.push(...happened);
@@ -228,9 +241,12 @@ export async function startVoyage({ canvas, root, boot, params }) {
     if (draw) view.render({ state, dt: undrawn, time, happened: unseen.splice(0), ready: game.isReady, finished: game.isFinished(), shipSize: game.size(), reducedMotion: settings.get('reducedMotion') });
     if (draw) { undrawn = 0; words.names(view.names()); words.tells(tellsIn(state)); edge.show(state.cue.share, view.aside(state.cue.direction), time); }
     const { fade, wait, card, leaves } = T.finale;
-    if (over !== null && over > fade + wait + card + leaves) finish();
+    if (over !== null && over > (chapter === 3 ? T.last.out : fade + wait + card + leaves)) finish();
     voyage.frame?.(dt);
   }
+  /** The last signs of the game: one key, and no word. */
+  const signOf = ({ phase, end, seed }) => (phase === 'seed' ? (seed.ready && seed.part === 'asleep' ? 'W' : null)
+    : phase === 'fly' && ((end.part === 'asks' && (!end.first || end.seconds > T.last.line)) || (end.part === 'gives' && !end.on && end.let > 1.2)) ? 'Space' : null);
   const tellsIn = ({ echo }) => (!echo ? null : echo.id in ECHOES ? tellsOf(ECHOES[echo.id], echo.seconds) : two?.tellsAt(echo.id, echo.seconds) ?? null);
   const replaySize = () => (replay?.clip in (two?.TALES ?? {}) ? two.sizeIn(replay.clip) : game.size());
   /** One frame of a scene that is played again. */
@@ -281,8 +297,8 @@ export async function startVoyage({ canvas, root, boot, params }) {
 
   begin(place ? null : saves.load(chapter));
   if (params.has('autoplay')) {
-    const { createAutoplay } = await import('./autoplay.js');
-    const order = ORDER.filter((id) => (two ? two.COURSE.places : ['ring', 'storm', 'moon']).includes(id));
+    const { createAutoplay } = chapter === 3 ? { createAutoplay: two.createPlayer } : await import('./autoplay.js');
+    const order = ORDER.filter((id) => (two?.COURSE ? two.COURSE.places : ['ring', 'storm', 'moon']).includes(id));
     play = createAutoplay(game, { course: two?.COURSE, order: order.length === 3 ? order : undefined });
   }
   if (params.has('fps')) {
@@ -298,12 +314,21 @@ export async function startVoyage({ canvas, root, boot, params }) {
   await Promise.all([styles, view.prepare()]);
   if (measures) {
     const { createBench } = await import('./bench.js');
-    bench = createBench(voyage, { root, chapter, course: two?.COURSE, goesOn: chapter === 2, only: params.get('only')?.split(','), readySeconds: (performance.now() - began) / 1000 });
+    bench = createBench(voyage, { root, chapter, course: two?.COURSE, createPlayer: chapter === 3 ? two.createPlayer : null, goesOn: chapter > 1, only: params.get('only')?.split(','), readySeconds: (performance.now() - began) / 1000 });
   }
   controls.block(false);
   canvas.focus({ preventScroll: true });
   voyage.ready = true;
   if (!params.has('paused')) loop.start();
+  // Sent here from the Memories page of another chapter, to see one of this one.
+  const wantedScene = params.get('memory');
+  if (wantedScene && CHAPTER_OF[wantedScene] === chapter && journey.met.includes(wantedScene)) {
+    history.replaceState(null, '', `?voyage&chapter=${chapter}`);
+    pause(true);
+    menu.hide();
+    backTo = wantedScene;
+    look(createReplay([[wantedScene]], { two, game }));
+  }
   // Coming from the title, sound may go on at once where the browser allows it. Otherwise it waits for a key.
   if (document.referrer.startsWith(location.origin) && !params.has('paused')) sound.start();
   return voyage;

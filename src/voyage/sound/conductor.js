@@ -15,7 +15,8 @@ import {
 
 /**
  * What is particular to Chapter 1. two/music.js has the same for Chapter 2, which also has `color`, to lean a moment to
- * what happens in a place, and `createBand` for more players, asked once a beat (two/band.js).
+ * what happens in a place, and `createBand` for more players, asked once a beat (two/band.js). three/music.js also has
+ * `momentOf`, for moods that only Chapter 3 has, and who answers each note of its ending.
  */
 const FIRST = Object.freeze({
   things: THINGS, hums: THINGS.filter(({ kind }) => kind === 'lost'), moodOf, memoryOf: memoryMoment, sings: SINGS, manners: Object.freeze({}),
@@ -30,6 +31,7 @@ const RESTED = 3; // leaving after a shorter rest is not worth a sound
 const SONG = Object.freeze(HUM.map(([note, beats]) => Object.freeze([note, beats * HUM_BEAT_SECONDS])));
 export const SONG_SECONDS = SONG.reduce((sum, [, seconds]) => sum + seconds, 0);
 
+const MISSING = 74; // D5: see “The song” in VOYAGE.md
 const HEARTBEAT = 1.2; // seconds between two beats of mine
 const GLOW = 2.4; // how quickly what sleeps glows and fades; see BEATS in view/things.js
 /** Each place stirs by itself now and then: [fewest seconds, most, what]. */
@@ -41,6 +43,9 @@ const STIRS = {
   nursery: [5, 10, (random) => ({ tool: 'bowl', level: 0.05 + 0.05 * random(), rate: [0.75, 1.125, 1.5][Math.floor(3 * random())] })],
   slow: [6, 12, (random) => ({ tool: 'bowl', level: 0.08 + 0.06 * random(), rate: [0.375, 0.5][Math.floor(2 * random())] })],
   stay: [5, 11, (random) => ({ tool: 'creak', level: 0.06 + 0.1 * random(), rate: 0.3 + 0.15 * random() })],
+  crossing: [5, 12, (random) => ({ tool: 'bowl', level: 0.05 + 0.06 * random(), rate: [0.375, 0.5, 0.5625][Math.floor(3 * random())] })],
+  first: [4, 10, (random) => ({ tool: 'crack', level: 0.03 + 0.06 * random(), rate: 0.9 + 0.9 * random() })],
+  silent: [7, 15, (random) => ({ tool: 'bowl', level: 0.04 + 0.05 * random(), rate: [0.5, 0.75][Math.floor(2 * random())] })],
   moon: [6, 13, (random) => ({ tool: 'bowl', level: 0.05 + 0.05 * random(), rate: [0.5, 0.75, 1.125][Math.floor(3 * random())] })],
 };
 
@@ -133,6 +138,8 @@ export function createConductor({ seed = 11, chapter = FIRST } = {}) {
       /** The music at any time: also a little ahead, for the players. */
       const plain = (time) => {
         const later = time - now;
+        const own = chapter.momentOf?.(mood, { state, later });
+        if (own) return own;
         if (mood === 'memory') return chapter.memoryOf(state.echo.id, state.echo.seconds + later);
         if (mood === 'blaze') return blazeMoment(state.since + later);
         if (mood === 'end') return endMoment(time - dark);
@@ -175,6 +182,20 @@ export function createConductor({ seed = 11, chapter = FIRST } = {}) {
         quietUntil = Math.max(quietUntil, now + seconds + HUM_REST);
         nextHum = Math.max(nextHum, quietUntil);
       }
+      // The end of Chapter 3. I sing each note, and far off along the Crossing a lantern answers in the voice of whoever taught it to me.
+      for (const { type, i, note, seconds } of happened) {
+        if (type === 'note') {
+          const who = chapter.answerers[i];
+          play.push({ tool: 'song', at: now + 0.02, song: [[note, seconds + 0.4]], manner: 'mine', level: 0.95 });
+          play.push({ tool: 'song', at: now + 0.9, song: [[note, seconds - 0.4]], manner: 'alive', low: who === 'turned', glassy: who === 'held', like: who, level: 0.6, pan: panOf(ship, chapter.lanternOf(state, who)) });
+        }
+        // The note that was always missing. It is heard here for the first time; nothing may sound with it.
+        if (type === 'lights') play.push({ tool: 'song', at: now, song: [[MISSING, T.last.alone + 21]], manner: 'lit', level: 1 });
+        // Then the young ones sing all of it together, and my star answers with the end of it as the morning comes.
+        if (type === 'chorus') play.push({ tool: 'song', at: now, song: HUM.map(([one, beats]) => [one, beats * T.last.chorusBeat]), manner: 'alive', like: 'choir', level: 0.85 });
+        if (type === 'morning') play.push({ tool: 'song', at: now, song: [[MISSING, 19]], manner: 'lit', level: 0.8 });
+        if (type === 'hum') play.push({ tool: 'song', at: now + 0.9, song: [[note, 5]], manner: 'mine', level: 1 }); // the first note, by someone new
+      }
       if (state.phase === 'blaze' && !blazeSung && state.since >= T.star.song - AHEAD) { blazeSung = true; sing(play, now, 'star', 'star', SONG, 1); }
       if (mood === 'end' && !endSung && now - dark >= END_FROM - AHEAD) { endSung = true; sing(play, now, 'mine', 'mine', END_SONG, 0.75); }
       if (state.phase === 'fly' && near && !state.growing && now >= nextHum && !voice && mood === 'lost' && now - next.since > 2.5) {
@@ -216,7 +237,7 @@ export function createConductor({ seed = 11, chapter = FIRST } = {}) {
       if (now > stirAt) {
         const [least, most, sound] = STIRS[state.phase === 'husk' ? 'husk' : state.inPlace] ?? [3, 3, null];
         stirAt = now + least + (most - least) * random();
-        if (sound && !state.echo && ['husk', 'fly'].includes(state.phase)) play.push({ ...sound(random, state), at: now + 0.01, pan: 1.6 * random() - 0.8 });
+        if (sound && !state.echo && state.end?.part !== 'gives' && ['husk', 'fly'].includes(state.phase)) play.push({ ...sound(random, state), at: now + 0.01, pan: 1.6 * random() - 0.8 });
       }
 
       // Answers ------------------------------------------------------------------------------

@@ -65,7 +65,7 @@ function voice(text, song, before) {
     free: ![...tones, NAMES[root]].includes(MISSING % 12),
   });
 }
-function voiced(list, song = []) {
+export function voiced(list, song = []) {
   let before = null;
   return Object.freeze(list.map((text, i) => (before = voice(text, song[i] ?? null, before))));
 }
@@ -102,6 +102,12 @@ export const HARMONY = Object.freeze(Object.fromEntries(Object.entries({
   stay: ['G: G D', 'F#: F# A', 'E: E B', 'A: A E', 'F#: F# C#', 'G: G B', 'E: E G', 'F#: F# C#', 'F#: F# C#'],
   // Everybody.
   center: ['A: A D E', 'F#: D F# A', 'G: G B D', 'F#: F# A C#', 'B: B D F#', 'E: E G B', 'A: A C# E', 'A: A C# E', 'A: A E'],
+  // Chapter 3. Where no star is: wide and hollow.
+  crossing: ['B: B D F#', 'B: B E A', 'G: G B', 'F#: F# A', 'B: B F#', 'E: E G B', 'A: A E', 'F#: F# C#', 'F#: F# C#'],
+  // Ice, and something under it.
+  first: ['G: G B D', 'A: A E', 'E: E G B', 'F#: F# A C#', 'B: B D F#', 'E: E G B', 'A: A C# E', 'F#: F# A C#', 'F#: F# C# E'],
+  // Many that sleep.
+  silent: ['G: G D', 'F#: F# A', 'E: E B', 'A: A E', 'B: B F#', 'G: G B', 'A: A C# E', 'A: A C# E', 'A: A E'],
   // A shelter: warm, and in the end not quite home.
   rest: ['B: B D F#', 'F#: D F# A', 'G: G B D', 'F#: D F# A', 'B: B D F#', 'G: G B D', 'A: A C# E', 'A: A C# E', 'A: A E'],
 }).map(([name, list]) => [name, voiced(list, SLOW_SONG)])));
@@ -155,6 +161,9 @@ const LEANS = Object.freeze({
   slow: { pedal: 1.6, organ: 0.5, choir: 0.9, glass: 1.4, harp: 0.35, bass: 0.4, strings: 0.6 },
   stay: { pedal: 0.8, organ: 0.35, choir: 0.4, glass: 0.6, harp: 0.3, bass: 0.35, strings: 0.45, high: 0.4 },
   center: { pedal: 1.2, organ: 0.9, choir: 1.2, glass: 1.2, harp: 0.6 },
+  crossing: { pedal: 1.3, organ: 0.6, choir: 0.8, glass: 0.7, harp: 0.5, bass: 0.6, strings: 0.7, high: 0.9, sparks: 0.2 },
+  first: { pedal: 0.9, organ: 0.6, choir: 0.9, glass: 1.6, harp: 0.6, bass: 0.6, strings: 0.8, sparks: 0.9 },
+  silent: { pedal: 1.2, organ: 0.9, choir: 1.2, glass: 0.8, harp: 0.8, sparks: 0.4 },
   rest: { organ: 1.15, choir: 1.1, harp: 0.85, bass: 0.7 },
 });
 

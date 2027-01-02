@@ -52,6 +52,9 @@ export const TRACES = Object.freeze({
   green: { beats: 4, bends: true, notes: [69, 73, 76].map((note, i) => [1 + i * 0.75, 'bell', note, 0.4, 0.55]) }, // it is late, and never gets to the end
   // Two notes, and a long silence.
   slept: { beats: 6, notes: [[0, 'bell', PAIR[0], 0.5, -0.3], [1, 'bell', PAIR[1], 0.44, 0.3]] },
+  // Chapter 3: a music box under the ice, and somebody who walks slowly with something in its arms.
+  first: { beats: 8, bends: true, notes: [[0, 'chime', 81, 0.5], [1, 'chime', 85, 0.3, 0.3], [2, 'chime', 88, 0.4, -0.3], [4, 'chime', 93, 0.3, 0.2], [5, 'chime', 85, 0.26, -0.2]] },
+  carried: { beats: 8, bends: true, notes: [[0, 'bass', 42, 0.6], [0, 'bell', 54, 0.44], [2, 'bell', 57, 0.34, 0.2], [4, 'bass', 42, 0.5], [4, 'bell', 61, 0.4, -0.2], [6, 'bell', 57, 0.3]] },
   // The morning in the garden, slowly.
   stayed: { beats: 8, notes: [[0, 'harp', 66, 0.7], [0.75, 'harp', 69, 0.6], [1.5, 'harp', 71, 0.6], [2.25, 'harp', 73, 0.7], [3, 'harp', 76, 0.7], [4, 'harp', 78, 0.75], [4, 'chime', 90, 0.2], [5.5, 'harp', 73, 0.45]] },
 });
@@ -300,12 +303,12 @@ export function color(before, { state, mood }) {
 export const nearHole = (state) => (isTold(state.echo) ? (state.echo.id === 'slow-ship' ? 0.8 : 0) : 1 - smooth(SLOW.floor * 1.4, SLOW.reach, distance(state.ship.position, SLOW.center)));
 
 /** The chord that belongs to each, for the Memories page. */
-const AT_HOME = Object.freeze({ held: 'A: A C# E', turned: 'E: E G B', small: 'A: A C# E', know: 'F#: F# A C#', twins: 'E: E A B', slept: 'F#: F# C#', leave: 'F#: F# A C#', stayed: 'F#: F# A C#', all: 'A: A E' });
+const AT_HOME = Object.freeze({ held: 'A: A C# E', turned: 'E: E G B', small: 'A: A C# E', know: 'F#: F# A C#', twins: 'E: E A B', slept: 'F#: F# C#', leave: 'F#: F# A C#', first: 'E: E G B', carried: 'F#: F# A C#', stayed: 'F#: F# A C#', all: 'A: A E' });
 const ALIKE = Object.freeze({ leave: 'stayed' });
-/** What is heard when I point at somebody on the Memories page: `{ chord, notes, song }`, in seconds from now. The two that slept never sing. */
+/** What is heard when I point at somebody on the Memories page: `{ chord, notes, song }`, in seconds from now. The two that slept and the first of all never sing. */
 export function recallOf(who) {
   const chord = chordOf(AT_HOME[who]);
   const all = who === 'all' ? ['held', 'small', 'twins', 'know'] : [ALIKE[who] ?? who];
   const notes = Array.from({ length: 8 }, (_, n) => all.flatMap((one) => traceBeat(one, n, (n < 4 ? 0.8 : 0.45) / Math.sqrt(all.length), chord)).map((note) => ({ ...note, at: note.at + n }))).flat().filter(({ note }) => !isD(note));
-  return { chord, notes, song: who === 'slept' ? null : { song: HUM.slice(0, 4).map(([note, beats]) => [note, beats * HUM_BEAT_SECONDS]), like: { leave: 'stayed', all: 'choir' }[who] ?? who, low: who === 'turned', glassy: who === 'held' } };
+  return { chord, notes, song: who === 'slept' || who === 'first' ? null : { song: HUM.slice(0, 4).map(([note, beats]) => [note, beats * HUM_BEAT_SECONDS]), like: { leave: 'stayed', all: 'choir' }[who] ?? who, low: who === 'turned', glassy: who === 'held' } };
 }

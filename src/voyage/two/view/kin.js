@@ -56,8 +56,8 @@ export function createKin(look) {
 
   return {
     group,
-    /** @param grown has the last stage come? @param light 0 to 1, of my ship @param rush how fast it flies, 0 to 1 @param comes who comes out of its flower now, `{ who: 0 to 1 }` */
-    update({ grown, light, rush, dt, comes = {}, at }) {
+    /** @param grown has the last stage come? @param light 0 to 1, of my ship @param rush how fast it flies, 0 to 1 @param comes who comes out of its flower now, `{ who: 0 to 1 }` @param gone whose flower I have given away, 0 to 1 */
+    update({ grown, light, rush, dt, comes = {}, at, gone = null }) {
       level.value = at ?? (grown ? Math.min(LAST, level.value + dt * 0.42) : 0);
       group.visible = level.value > 0;
       if (!group.visible) return;
@@ -69,6 +69,13 @@ export function createKin(look) {
         one.hair.uniforms.uPower.value = (0.2 + 0.7 * light) * smooth(1.6, LAST, level.value) * (1 + one.flare);
         one.hair.rush(rush);
         one.hair.mesh.visible = level.value > 1.6;
+        if (!gone) continue;
+        const left = 1 - (gone[who] ?? 0);
+        uniforms.uPower.value *= left;
+        one.hair.uniforms.uPower.value *= left;
+        uniforms.uOpen.value = 0.85 * left;
+        one.flower.group.visible = left > 0.02;
+        one.hair.mesh.visible &&= left > 0.02;
       }
     },
     /** Where the flower of `who` is in the world. */

@@ -211,6 +211,92 @@ Each is shown once, as in Chapter 1.
 2. **Three threads, only after Cameron says go:** (1) the six places, each stunning and unlike anything in Chapter 1 or Explore; (2) the ships, the scenes, remembering, the last stage of growth and the gathering; (3) music, sound, names, the Memories page and the choice of chapters. Each returning ship brings back a trace of the music from where I first met it.
 3. **One thread, only after Cameron says go:** play it repeatedly in different orders, critique pictures of every place and scene for at least six rounds, repeat the blind test, fix the weakest, check Chapter 1 and Explore, and post an honest list of anything still weak.
 
+## Chapter 3
+
+The final chapter, by Cameron (2027-01-02). Where it conflicts with an earlier rule, it wins.
+
+**The little stories are the heart of this game, and this is what all of them led to.** The ending must be clear without explanation, feel like my own choice, and make me want to sit quietly afterward. The last ten minutes get more care than anything else.
+
+**The question.** Chapter 1 asked what happened to them. Chapter 2 asked why they did it. Chapter 3 asks: what is my reason?
+
+**The answer (never say it outright).** At the Center I could have filled the empty place, but I had no reason yet. Now I follow a trail into the dark and learn where I came from. A ship found thousands of sleeping seeds where every star had died. It no longer had enough light to become a star, only enough to cross the dark once, carrying one seed. It carried me to the last weak star it could find, and that light woke me. I was its reason. The others are still asleep, and they become mine.
+
+### Progress runs backward
+
+- I begin fully grown. In each place I choose to give a part of myself away for a good reason. It is never taken from me.
+- Less ship, more light: with each gift the light in my heart grows stronger and warmer.
+- Each loss changes how I fly, but flying always feels good. The light bar never shrinks as a punishment.
+- Just before the end I have nearly the bare shape I had when I first woke, but large and glowing.
+- I am told plainly what I am about to give away before I give it.
+
+About 20 to 25 minutes: three places, then the end. Dark, vast and quiet, but always beautiful. Darkness has depth, color and faint shapes, and is never just a black screen.
+
+### The places of Chapter 3
+
+1. **The Crossing** (gives: my friends' flowers, and with them the wave). The part of the sky with no stars. Immense dead shapes, barely visible. My own flowers are the brightest things here.
+   - **What I do:** make a path of lanterns. The dark drains light quickly, except near a lantern. I give away my friends' seven flowers one at a time and choose where each will stand, around shapes that I can only see once they are lit. A flower takes root only where the light of another still reaches it; a thread of light to that one shows it. I can take a flower back and move it until the path is finished, so there are no dead ends. Flying straight is never enough. Looking back, I see seven colors through the dark, for whoever comes next.
+   - **Seven flowers, eight voices.** The Two Together share one flower of two colors, and my pale pair, The Two Who Slept, is one of the seven. So at the end each of the eight notes has its own voice, and the flowers stand along the Crossing in the order in which their ships sang at the Center.
+   - **What I find:** fallen, pale ice-blue, bell-shaped petals. Someone crossed here before me, the other way.
+   - **The scene:** an old, exhausted ship crosses the dark with something small held in its roots. It could let go and travel lightly. It curls its roots tighter and goes on, losing its petals one by one. What it carries is never seen clearly. No name yet. It ends on the last petal, in front of me.
+2. **The First Husk** (gives: my shield). A small, frozen blue world circling nothing, seas under ice, in near-darkness. Above it drifts the oldest and smallest husk of all. Its window faces the world.
+   - **What I do:** shelter it. Stones of ice fall toward the world from different sides, glowing before they come. I place myself between them and the world and open my shield. Each one caught bursts into soft light and shows more of the world. Missed ones burn up harmlessly as shooting stars, and another comes. Calm, not a test of speed. My shield then stays around the world as a thin, shining veil.
+   - **The scene:** long ago, when this world had a sun, the first small ship rises from it. It could stay in the warm light. It looks back once, then goes into the dark. Its window is lit from within, and then it isn't.
+   - **As told:** its sun stands in the picture while it flies around once in the warm light, and while it looks back. The picture then goes dark for a moment: a long time has passed. The sun is small, and goes out. The ship has come home, and hangs above its world as the ice closes, until the light in its window is gone.
+   - **Name:** The First One. It says nothing. Never show a person, a city or a machine, and never explain the window.
+3. **The Silent Galaxy** (gives: my roots, and with them speed and burst). A vast, dark galaxy where every star went out and no one became a new one. Its shape shows only as faint silver dust. In its middle drift thousands of sleeping seeds, slowly scattering.
+   - **What I do:** weave a cradle. I give my roots one at a time. Each becomes a glowing thread that follows wherever I fly. I loop threads around groups of seeds and join them, and they gently draw together, until all of them rest in one great ring around an empty place. Any order works, and a loose thread can be flown again. From then on I move slowly and gracefully, and my light no longer drains.
+   - **What I find:** among the seeds, one empty hollow, exactly the shape of the pod I woke in.
+   - **The scene, the emotional center of the chapter** (up to 60 seconds): the old ship, pale ice-blue and bell-flowered, stands among the sleeping seeds as the last star here goes out. It tries to shine and can't. It could spend its last light staying close and keeping them warm. Instead it lifts one, looks back at the rest, and leaves. We recognize the Crossing, then the red star from Chapter 1. It sets its roots around the pod, turns it toward the light, and goes dark. The red light touches the pod. It ends on the same view as the opening of Chapter 1, then comes back to the empty hollow in front of me. These recognitions are part of one continuous story, not flashbacks, and match the earlier places exactly.
+   - **Captions, no more than these:** “There wasn't enough light left for a star.” “There was enough to carry one.”
+   - **Name:** The One Who Carried Me. Its line: “I could only carry one.”
+   - The seeds then glow very faintly toward me and wait.
+
+### The end
+
+- The gleam that has moved away from me all game now stands still, in the empty place at the center of the ring. When I reach it, it sinks into me.
+- Nothing pushes me. I can fly around as long as I like, and the game saves here.
+- When I come to rest in that place, the last words of the game show. After them no words until the title, only a small, plain sign for Space.
+- **I hold Space, the same key as always.** It takes about 70 seconds. My light goes out to the seeds. My last leaves open and drift away. My body spreads and roots itself in light, in the pose of every ship before me, facing the dark.
+- The lost ships' song plays slowly with it. At each of the eight notes one of my friends' lanterns answers, far away along the Crossing, in the same order as at the Center.
+- I can let go at any time before the last note. Everything waits, warm and patient, and nothing is lost. A setting makes it a tap instead of a hold.
+- **After the eighth note: silence, and almost complete darkness.** Only my heart glows. I must keep holding for about five seconds. This is the moment of choice. Whoever lets go here is back at the eighth note, warm and safe.
+- **Then my star lights, in my own warm orange, and the missing note sounds for the first time in the whole game.** The star sings it alone. The harmony resolves beneath it only afterward. Nothing in the game may be as beautiful as this.
+
+### Afterward
+
+No controls needed, no words.
+
+- The light travels outward. Seeds begin to glow and open, one, then a few, then hundreds. Young ships rise, each in its own color, and some circle me before they leave.
+- Morning comes to the small blue world. The ice shines, and the sea turns blue.
+- The view pulls back along the path of lanterns, farther and farther, until my star is one small orange point in a great darkness, with only a few others. It didn't save everything. Hold this for a long time.
+- Fade to black. Then a weak glow, in orange. I am a new seed, in a pod, in the ring around that star. I have the controls again, only turning and flying. I break free. I hum the song's first note. As I fly toward an arch with a faint gleam in it, the title “Voyage” appears, then a very short credit: “Created by Cameron” and “With lines from Ulysses by Alfred, Lord Tennyson, 1842”.
+- **My star stays.** In every later playthrough one orange star shines in the empty part of the sky, and each finished game adds one. It also shows beside Voyage where I choose between Explore and Voyage. Nothing else changes there, and nothing in Explore.
+
+### The lines of Chapter 3
+
+| When | Line |
+| --- | --- |
+| The Crossing, after the scene | the deep / Moans round with many voices |
+| The First Husk | Some work of noble note, may yet be done |
+| The Silent Galaxy | Tho' much is taken, much abides |
+| At rest in the empty place | To strive, to seek, to find, and not to yield. |
+
+### Rules of Chapter 3
+
+- All rules above hold: one clear choice per scene, short captions, one name forever, no short flashbacks, nothing that blocks the view, no dead ends, no time pressure, no enemies, no game over. No activity repeats one from Chapters 1 or 2.
+- D5, and the silence around it, stay protected by the tests until my star lights. It sounds exactly there and nowhere earlier. From then on D is free.
+- Only my star ever sings it. About half a minute after it lights, the young ships sing the whole song together for the first time, and my star ends it with the missing note once more, as morning comes to the blue world.
+- The new scenes are in Memories, with a line of light from The One Who Carried Me to my own ship. The ending can be seen again there only after it has been finished once.
+- Old saves keep working. New players start Chapter 3 the same way as Chapter 2.
+- Reduced motion and mute work, and the ending is clear without sound.
+- Blind tests for every scene and the whole ending, with fresh agents who see only pictures with the words on screen. For the ending: what did this ship do, why here, could it have done something else, what happened because of it, and who is the new seed? A lazy player that flies straight must fail in every place, and a player that knows only what can be seen must succeed. Letting go of Space is tested at every moment of the ending.
+
+### Phases of Chapter 3
+
+1. **One thread: the whole chapter, rough but playable,** from the Crossing to the new seed. Simple surroundings, but real effort on the three scenes, the ending's timing and the missing note. Ways to start at each place and at the ending. Then stop and wait for Cameron's notes.
+2. **Three threads, only after Cameron says go:** (1) the places, the birth of the star, the morning on the blue world and the long view back; (2) my ship as it gives itself away, the other ships, the scenes, the seeds opening and the new seed; (3) music, sound, words, Memories, the title and the stars that stay.
+3. **One thread, only after Cameron says go:** play all three chapters in a row several times, at least six rounds of critique of every place and scene and at least ten of the ending, repeat the blind tests, fix the weakest, check that Chapters 1 and 2 and Explore are unchanged, and post an honest list of anything still weak.
+
 ## Technical rules
 
 - Voyage lives in its own folders and loads only when chosen. Explore is paused and its memory freed while Voyage runs. Reuse the ship, clouds, music and drawing code where it helps, without changing how Explore looks or works.

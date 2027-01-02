@@ -24,7 +24,7 @@ export function createBar(root) {
       const most = capacityOf(state);
       const share = Math.min(1, state.light / most);
       shown = shown === null ? share : shown + (share - shown) * toward(dt, 8);
-      const flying = (state.phase === 'fly' || state.phase === 'dormant') && !isStaged(state.echo);
+      const flying = (state.phase === 'fly' || state.phase === 'dormant') && !isStaged(state.echo) && !state.done?.silent; // after the Silent Galaxy, my light no longer drains
       show += ((flying ? 1 : 0) - show) * toward(dt, 3);
       glow = full ? 1 : Math.max(0, glow - dt / T.bloom);
       const low = share < T.light.low ? 0.5 + 0.5 * Math.sin(state.time * 5) : 0;

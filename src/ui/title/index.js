@@ -32,6 +32,13 @@ function titleLetters() {
   return h('h1', { 'aria-label': TITLE }, ...words.flatMap((word) => [word, ' ']));
 }
 
+/** Whoever has finished Voyage became a star: one small orange light beside its name for each time. */
+function keptStars() {
+  let many = 0;
+  try { many = Number(JSON.parse(localStorage.getItem('universe-explorer.voyage.journey'))?.game?.stars) || 0; } catch { /* nothing is kept here */ }
+  return many > 0 ? [h('em.stars', { 'aria-hidden': 'true' }, ...Array.from({ length: Math.min(many, 7) }, () => h('i', {})))] : [];
+}
+
 /** Draws the text at the opacities in `title.text`. `root` is the #title element. */
 export function createTitleScreen({ title, audio, settings, events }, root, go = (search) => { location.search = search; }) {
   const name = titleLetters();
@@ -43,6 +50,7 @@ export function createTitleScreen({ title, audio, settings, events }, root, go =
   const choice = (name, about, act) => h('button.choice', { onclick: act }, h('b', {}, name), h('span', {}, about));
   const explore = choice('Explore', 'The real universe, at its true size.', () => startExplore());
   const voyage = choice('Voyage', 'A story about a small ship and its light.', () => startVoyage());
+  voyage.append(...keptStars());
   const choices = h('div.choices', { role: 'group', 'aria-label': 'What to play' }, explore, voyage);
   const imagined = truthMark('imagined');
   const soundText = h('span', {});

@@ -28,10 +28,17 @@ export const STOPS = Object.freeze({
     { place: 'stay', at: 22, name: 'The dust' }, { place: 'stay', scene: 'stay-ship', at: 20, name: 'The dust, its scene' },
     { place: 'center', at: 14, name: 'The Center' }, { place: 'center', scene: 'center-heart', at: 39.5, name: 'The Center, everyone' }, { place: 'center', scene: 'center-heart', at: 56, name: 'The Center, my gift' },
   ],
+  3: [
+    { place: 'crossing', at: 14, name: 'The Crossing' }, { place: 'crossing', at: 60, name: 'The Crossing, with lanterns' }, { place: 'crossing', scene: 'last-petal', at: 20, name: 'The Crossing, its scene' },
+    { place: 'first', at: 14, name: 'The First Husk' }, { place: 'first', scene: 'first-ship', at: 22, name: 'The First Husk, its scene' },
+    { place: 'silent', at: 20, name: 'The Silent Galaxy' }, { place: 'silent', scene: 'hollow', at: 20, name: 'The Silent Galaxy, its scene' },
+    { place: 'end', at: 50, name: 'The end, giving' }, { place: 'after', at: 16, name: 'The end, a star' }, { place: 'after', at: 48, name: 'The end, the seeds' }, { place: 'after', at: 84, name: 'The end, from far away' }, { place: 'seed', at: 12, name: 'The end, a seed' },
+  ],
 });
 
 /** Plays this place first, whatever it would do on its own. */
-export function playerFor(game, place, course = null) {
+export function playerFor(game, place, course = null, createPlayer = null) {
+  if (createPlayer) return createPlayer(game);
   const order = [...(course?.places ?? ['ring', 'storm', 'moon'])].sort((a, b) => (b === place) - (a === place));
   return createAutoplay(game, { order, ...(course && { course }) });
 }
@@ -78,10 +85,10 @@ function describe(renderer, settings) {
 }
 
 /** @param voyage see index.js @param chapter which this page plays @param only names of places, for tools/voyage-bench.mjs */
-export function createBench(voyage, { root, chapter, course = null, goesOn = false, only = null, readySeconds = 0 }) {
+export function createBench(voyage, { root, chapter, course = null, createPlayer = null, goesOn = false, only = null, readySeconds = 0 }) {
   const { view, settings, loop, sound } = voyage;
   const stops = (k) => STOPS[k].filter(({ place }) => !only || only.includes(place));
-  const count = stops(1).length + stops(2).length;
+  const count = stops(1).length + stops(2).length + stops(3).length;
   const problems = [];
   const note = (text) => { if (problems.length < 8 && !problems.includes(text)) problems.push(text); };
   let step = null; // called with each frame
@@ -95,7 +102,7 @@ export function createBench(voyage, { root, chapter, course = null, goesOn = fal
   const levels = h('span.choices', {}, ...['low', 'medium', 'high'].map((level) => h('button', { type: 'button', onclick: () => { settings.set('quality', level); show(); }, 'data-level': level }, level[0].toUpperCase() + level.slice(1))));
   const show = () => { for (const button of levels.children) button.setAttribute('aria-pressed', String(button.dataset.level === settings.get('quality'))); };
   show();
-  const intro = h('p', {}, `Voyage plays itself at ${count} moments of both chapters, which takes about ${Math.ceil((count * (SETTLE + SECONDS + 1)) / 60)} minutes. Make the window as large as you usually play with, keep it in front, and leave the mouse and keyboard alone until it is done. Your saves are not touched.`);
+  const intro = h('p', {}, `Voyage plays itself at ${count} moments of all three chapters, which takes about ${Math.ceil((count * (SETTLE + SECONDS + 1)) / 60)} minutes. Make the window as large as you usually play with, keep it in front, and leave the mouse and keyboard alone until it is done. Your saves are not touched.`);
   const status = h('p', { role: 'status' });
   const main = h('button.primary', { type: 'button', onclick: () => (step ? leave() : run()) }, 'Start');
   const copy = h('button.primary', { type: 'button', hidden: true, onclick: copyAll }, 'Copy results');
@@ -145,7 +152,7 @@ export function createBench(voyage, { root, chapter, course = null, goesOn = fal
     for (const [i, { place, at, scene, name }] of stops(chapter).entries()) {
       setText(status, `${i + 1 + before.reduce((sum, page) => sum + page.places.length, 0)} of ${count}: ${name}`);
       const ready = things();
-      voyage.visit(place, scene ? 0 : at, (game) => playerFor(game, place, course));
+      voyage.visit(place, scene ? 0 : at, (game) => playerFor(game, place, course, createPlayer));
       if (scene) voyage.look(scene, at);
       await during(SETTLE);
       const { times, codeMs } = await during(SECONDS);
@@ -154,11 +161,11 @@ export function createBench(voyage, { root, chapter, course = null, goesOn = fal
       step = () => {};
     }
     const pages = [...before, { chapter, about: describe(view.renderer, settings), places, problems, hidden, readySeconds, sound: sound.running ? 'on' : 'off' }];
-    if (chapter === 1) {
+    if (chapter < 3) {
       sessionStorage.setItem(KEPT, JSON.stringify(pages));
-      setText(status, 'On to Chapter 2 …');
+      setText(status, `On to Chapter ${chapter + 1} …`);
       const next = new URLSearchParams(location.search);
-      next.set('bench', '2');
+      next.set('bench', String(chapter + 1));
       location.search = String(next);
       return;
     }

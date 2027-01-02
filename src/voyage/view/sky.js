@@ -34,7 +34,11 @@ const PAINT = `${NOISE}
   }`;
 
 /** @param bent how something heavy bends the sky, as in two/view/lens.js: `{ uniforms, head, came }` */
-export function createSky(bent = { uniforms: {}, head: '', came: 'd' }) {
+/** Where the stars of those who finished the game stand, as a share of the way to the sky, in the dark: [across, up]. The first one is the brightest. */
+const KEPT = [[0.16, 0.2], [-0.2, 0.1], [0.3, -0.05], [-0.07, 0.32], [-0.34, 0.24], [0.06, -0.16], [0.4, 0.26], [-0.27, -0.14], [0.24, 0.4], [-0.45, 0.04]];
+
+/** @param kept how many orange stars stand where there are no others */
+export function createSky(bent = { uniforms: {}, head: '', came: 'd' }, kept = 0) {
   const group = new THREE.Group();
   const painted = new THREE.WebGLCubeRenderTarget(16, { type: THREE.UnsignedByteType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
   const dome = new THREE.Mesh(new THREE.SphereGeometry(FAR, 32, 20), new THREE.ShaderMaterial({
@@ -78,6 +82,16 @@ export function createSky(bent = { uniforms: {}, head: '', came: 'd' }) {
     stars.set(i, Math.cos(a) * r * FAR * 0.9, Math.sin(a) * r * FAR * 0.9, z * FAR * 0.9, tint[0] * k, tint[1] * k, tint[2] * k, 26 + 70 * random() ** 5);
   }
   stars.done();
+  const mine = glowPoints({ count: Math.max(1, kept), sizeMin: 6 });
+  mine.points.renderOrder = -9;
+  mine.points.visible = false;
+  for (let i = 0; i < kept; i++) {
+    const [x, y] = KEPT[i] ?? [(random() - 0.5) * 1.1, (random() - 0.4) * 0.9];
+    const far = Math.hypot(x, y, 1) / (FAR * 0.9);
+    const k = i ? 1.1 : 1.6;
+    mine.set(i, x / far, y / far, 1 / far, BLOSSOMS.mine[0] * k, BLOSSOMS.mine[1] * k, BLOSSOMS.mine[2] * k, i ? 420 : 560);
+  }
+  mine.done();
 
   // The gleam: a small cross of light, hidden only by what is close.
   const gleam = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
@@ -121,7 +135,7 @@ export function createSky(bent = { uniforms: {}, head: '', came: 'd' }) {
   }));
   galaxy.scale.setScalar(5200);
   galaxy.frustumCulled = false;
-  group.add(dome, stars.points, galaxy);
+  group.add(dome, stars.points, mine.points, galaxy);
 
   return {
     group,
@@ -144,6 +158,11 @@ export function createSky(bent = { uniforms: {}, head: '', came: 'd' }) {
       dome.material.uniforms.uSide.value = dark;
       stars.material.uniforms.uFade.value = dim;
       stars.points.visible = dim > 0.01 && other === undefined;
+      // They stand in the dark, wherever that is, and fade while it changes sides.
+      mine.points.visible = kept > 0 && Math.abs(dark) > 0.05;
+      mine.points.rotation.y = dark < 0 ? Math.PI : 0;
+      mine.material.uniforms.uFade.value = Math.abs(dark) * (0.55 + 0.45 * Math.min(1, dim * 1.6));
+      stars.points.rotation.y = dark < 0 ? Math.PI : 0; // Chapter 3 sails the other way
       galaxy.scale.setScalar(5200 * (other?.size ?? 1));
       galaxy.material.uniforms.uStrong.value = other?.power ?? 1;
       const dawn = other === undefined ? state.dawn : other?.share ?? 0;

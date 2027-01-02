@@ -79,6 +79,10 @@ export const TUNING = {
     seedling: { needs: 6, range: 95, returns: 0, glow: 0 }, // a seed asleep among the pillars
     root: { needs: 9, range: 120, returns: 0, glow: 0 }, // the tip of a great root
     ring: { needs: 5, range: 1000, returns: 3, glow: 200 }, // where one of the others will stand
+    // Chapter 3
+    petal: { needs: 9, range: 170, returns: 0, glow: 0 }, // the last of the fallen ones
+    oldest: { needs: 12, range: 190, returns: 0, glow: 0 }, // the first husk of all
+    hollow: { needs: 12, range: 190, returns: 0, glow: 0 }, // where my own pod lay
   },
 
   rest: {
@@ -216,7 +220,7 @@ export const TUNING = {
   gleam: { ahead: 950, near: 230, turn: 0.8 },
 
   /** Everything that sleeps and can be woken has the same slow warm heartbeat. From how far away it is seen. */
-  heartbeat: { blossom: 1500, shelter: 1300, shard: 900, lamp: 460, garden: 600, seed: 170, lost: 330, dead: 1500, memory: 1000, soul: 460, elder: 620, seedling: 330, root: 260, ring: 1 },
+  heartbeat: { blossom: 1500, shelter: 1300, shard: 900, lamp: 460, garden: 600, seed: 170, lost: 330, dead: 1500, memory: 1000, soul: 460, elder: 620, seedling: 330, root: 260, ring: 1, petal: 500, oldest: 700, hollow: 900 },
 
   /** How much brighter what comes next glows. */
   next: 0.6,
@@ -351,6 +355,57 @@ export const TUNING = {
   /** I drift past the last star, my leaves open in its light, and the camera swings from the two of us to the way ahead. */
   arriving: { from: 400, speed: [12, 58], seconds: 12.5, line: 1.2, opens: 2.2, turns: [4.6, 10], galaxy: [9, 13.8], words: 10 },
   leaving: { from: 300, seconds: 27, line: 5, turns: [1, 9], push: 26, most: 85 },
+
+  // Chapter 3 ------------------------------------------------------------------------------------
+
+  /** The Crossing (three/lanterns.js). In meters, seconds, and light a second. */
+  lantern: {
+    reach: 1450, // how far the light of a flower goes, where no dead shape is in the way
+    apart: 260, // so far from the others each must stand
+    beside: 120, // and from so near I can take one back
+    gives: 1.7, takes: 1.1, slows: 2.4, // seconds to give one and to take it back, and how quickly I come to a stop meanwhile
+    drinks: 17, // what the dark takes
+    fills: 9, // what a lantern gives back
+    spares: 0.35, // seconds after which the dark counts at all: a gap between two lights costs nothing
+  },
+  /** The stones of ice at the First Husk (three/stones.js). */
+  stones: {
+    near: 1900, // so near the world they come
+    from: 2600, waits: 820, // from so far off a stone comes, and where I should wait for it: meters from the middle of the world
+    glows: 7, speed: 125, // seconds that it glows before, and how fast it falls
+    catches: 150, deep: 70, // how near its way I must be, and how thick my shield is along it
+    opens: 4, slows: 1.5, gives: 3.4, // how quickly the shield opens, how it slows me, and seconds to give it away
+    between: 3.5, fills: 12,
+  },
+  /** Gathering the seeds with my roots (three/cradle.js). */
+  cradle: {
+    ties: 430, // so near the middle of a group I can tie a root to it
+    gives: 1.6, step: 16, // seconds to give one, and how often the thread keeps where I flew
+    joins: 130, // so near its knot the thread closes
+    circles: 330, // how wide the automatic player flies around
+    tears: 1100, most: 700, // farther off, or longer than so many steps, it comes loose
+    draws: 11, // seconds until the seeds are home
+    slowest: 62, // my speed without any root
+  },
+  /** The last ten minutes (three/end.js), in seconds. */
+  last: {
+    sinks: 150, sinking: 4, // so near the gleam comes to me, and how long it takes to sink in
+    place: 130, rests: 2.4, slow: 9, // how near the middle, how long and how slowly I must rest until the last line shows
+    line: 9, // how long it stands alone before the sign for Space comes
+    first: 6, beat: 9.3333, whole: 70, // the first of the eight notes, how long a beat of their song is here, and when the eighth has gone
+    hush: 5, // silence and darkness, in which I must go on holding
+    before: 61.2, // where I am again after letting go there: just before the eighth note
+    eases: 1.4, // how quickly everything comes to wait when I let go, and goes on
+    leaves: 1.6, // seconds after letting go until W takes me out of the place again
+    /** After the star has lit. */
+    alone: 7, // how long it sings its note before the harmony comes
+    opens: [13, 50], morning: [47, 64], back: [64, 99], far: 121, fades: 6, dark: 3, // the seeds, the blue world, the long way back, how long it stays there, and the end of the picture
+    chorus: 29.9, chorusBeat: 1.9, // when the young ships sing the whole song, and how long a beat is: it ends as the morning comes
+    radius: 120, // of my star
+    /** The new seed. */
+    stirs: 6, breaks: 1.6, small: 0.62, title: [4.5, 12.5], credits: [13.5, 24], arrives: 90, over: 46, out: 4,
+  },
+
   /** The short look back for whoever has not played Chapter 1: seconds each scene melts into the next. */
   back: { melt: 1.1 },
 

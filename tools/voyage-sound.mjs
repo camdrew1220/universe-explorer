@@ -1,6 +1,6 @@
 // Records Voyage while it plays itself, faster than real time, and checks loudness and the song.
-// Usage: node tools/voyage-sound.mjs [file.wav] [at=husk|ring|storm|moon|star, or a place of Chapter 2] [order=ring,storm,moon] [from=0] [to=600] [only=music|effects]
-//   chapter=2 plays Chapter 2; order=nursery,twins,slow does too. scene=stay-ship records one of its scenes.
+// Usage: node tools/voyage-sound.mjs [file.wav] [at=husk|ring|storm|moon|star, or a place of Chapter 2 or 3] [order=ring,storm,moon] [from=0] [to=600] [only=music|effects]
+//   chapter=3 plays Chapter 3 (at=end from=60 to=130: the eighth note, the silence and the star). chapter=2 plays Chapter 2; order=nursery,twins,slow does too. scene=stay-ship records one of its scenes.
 //   Prints how loud each kind of moment is. The file holds everything between `from` and `to` seconds.
 import { writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -11,7 +11,8 @@ const options = Object.fromEntries(args.filter((arg) => arg.includes('=')).map((
 const file = args.find((arg) => !arg.includes('='));
 const RATE = 32000;
 const SECOND = ['shore', 'nursery', 'twins', 'slow', 'stay', 'center'];
-const chapter = options.chapter === '2' || SECOND.some((id) => [options.at, ...(options.order ?? '').split(','), options.scene?.split('-')[0]].includes(id)) ? 2 : 1;
+const THIRD = ['crossing', 'first', 'silent', 'end', 'after', 'seed', 'last-petal', 'first-ship', 'hollow'];
+const chapter = options.chapter === '3' || THIRD.includes(options.at) || THIRD.includes(options.scene) ? 3 : options.chapter === '2' || SECOND.some((id) => [options.at, ...(options.order ?? '').split(','), options.scene?.split('-')[0]].includes(id)) ? 2 : 1;
 const { chromium } = createRequire(import.meta.url)('playwright');
 const server = await serve(0);
 const browser = await chromium.launch();
@@ -26,10 +27,10 @@ const report = await page.evaluate(async ({ base, rate, at, order, from, to, onl
   const load = (path) => import(`${base}src/${path}`);
   const [{ createMixer }, { createPlayer }, { makeSamples }, { createGame }, { createAutoplay }, { DEFAULT_SETTINGS }] = await Promise.all(
     ['audio/mixer.js', 'voyage/sound/index.js', 'voyage/sound/samples.js', 'voyage/rules/game.js', 'voyage/autoplay.js', 'engine/settings.js'].map(load));
-  const two = chapter === 2 ? Object.assign({}, ...await Promise.all(['game', 'map', 'course', 'tales', 'music'].map((name) => load(`voyage/two/${name}.js`)))) : null;
+  const two = chapter === 2 ? Object.assign({}, ...await Promise.all(['game', 'map', 'course', 'tales', 'music'].map((name) => load(`voyage/two/${name}.js`)))) : chapter === 3 ? Object.assign({ pouredAt: () => 0, glowAt: () => 0, FACES: {} }, ...await Promise.all(['game', 'map', 'player', 'tales', 'music'].map((name) => load(`voyage/three/${name}.js`)))) : null;
   const setUp = () => {
     const game = (two?.createGame ?? createGame)({ start: at });
-    return { game, bot: createAutoplay(game, { course: two?.COURSE, order: order?.split(',') }) };
+    return { game, bot: chapter === 3 ? two.createPlayer(game) : createAutoplay(game, { course: two?.COURSE, order: order?.split(',') }) };
   };
   if (scene) { // straight to its remembering
     const { createReplay } = await load('voyage/replay.js');
@@ -44,13 +45,14 @@ const report = await page.evaluate(async ({ base, rate, at, order, from, to, onl
   const STEP = 1 / 30;
   // Once without sound, to know how long it takes.
   let { game, bot } = setUp();
-  while (!game.isOver() && game.state.time < to) { game.step(STEP, bot()); game.events.length = 0; }
+  const over = () => (chapter === 3 ? game.isFinished() : game.isOver());
+  while (!over() && game.state.time < to) { game.step(STEP, bot()); game.events.length = 0; }
   const seconds = Math.min(to, game.state.time + 14);
   ({ game, bot } = setUp());
   while (game.state.time < from) { game.step(STEP, bot()); game.events.length = 0; }
 
   return record(seconds - from, (_, time) => {
-    while (game.state.time < from + time && !game.isOver()) game.step(STEP, bot());
+    while (game.state.time < from + time && !over()) game.step(STEP, bot());
     return { state: game.state, happened: game.events.splice(0), ready: game.isReady };
   });
 

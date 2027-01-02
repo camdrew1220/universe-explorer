@@ -987,3 +987,31 @@ Seven things from Cameron, and only those.
 - **Now all of it happens while a chapter loads:** everything is drawn once into a single pixel (`warm` in `view/index.js`). The pictures are the same to the last pixel. Loading took about half a second longer in the cloud's slow renderer.
 - **The speed check has a new column, “made”,** for whatever was not ready in time. It should be 0 everywhere, and `tools/voyage-bench.mjs` fails otherwise.
 - The storm's scene stays as it is: 51 frames a second at full sharpness is even enough, and sharpness matters more.
+
+## Voyage: Chapter 3, Phase 1 (2027-01-02)
+
+The last chapter from the Crossing to the new seed, rough but playable. Cameron's message is the plan, and VOYAGE.md has it in full. These are the choices that it left open.
+
+- **The Crossing.** Eight dead shapes stand in the way. A flower takes root wherever the light of another still falls. Its own light reaches 1,450 m, and stops at a dead shape. So the way bends, and flying straight never works. Beside a flower the same key takes it back. *Reason: no dead ends, and no list of right answers.*
+- **The First Husk.** A ring of light stands on the way of each stone for seven seconds before it falls, so that I know where to wait. A missed one burns up, and another comes.
+- **The Silent Galaxy.** Six groups of seeds, one root each. A thread closes when it has gone once around a group, from any side, and comes near its own beginning. With every joined group I fly a little slower, and from then on my light does not drain.
+- **Leaves.** The last ones thin out as the gleam sinks into me, so that I am nearly as bare as when I first woke. The rest go while I give.
+- **The ending waits.** Letting go stops everything softly within a second and a half, and nothing runs back, with one exception: letting go in the silence brings me back to just before the eighth note. *Reason: otherwise a slip of the finger there would be a choice.* With “tap Space”, a second tap in the silence is the choice.
+- **The song afterward.** The star sings its note alone for seven seconds, then the harmony comes home beneath it. Half a minute later the young ships sing the whole song, and my star ends it. Nobody else ever has that note.
+- **The new seed's way leads across the ring, past the star that woke it.** At first it flew outward with the star behind it, and the agents could not say whether it was me again.
+- **Two more captions,** “It could let go, and travel lightly.” and “It could have stayed in the warm light.” *Reason: a choice only shows if the other way is shown.*
+- **The stars that stay** are counted when my star lights, so leaving during the long view costs nothing. They stand in the empty part of the sky in all chapters, and as small orange lights beside Voyage on the title.
+- **Found on the way:** a low bowl of the Silent Galaxy could sound by chance in the silence before the star. The test caught it when a scene became longer. Now no place stirs by itself while I give.
+
+**Blind tests,** fresh agents who saw only stills with the words on screen; the project's notes may have been in their sight, and they said so.
+
+| Scene | Agents | Told right |
+| --- | --- | --- |
+| The Crossing | 1 | Yes: it carries something precious, could drop it, holds on tighter and pays with its flowers. What it carries stayed unclear, as it should |
+| The First One | 1, then 1 | First no: the sun was never in the picture, so nobody could say what it gave up or why the world froze. Told again: it leaves the warm light, a long time passes, the sun goes out, the world freezes, and the last light in the ship goes out. Why it left and came back is open, on purpose |
+| The One Who Carried Me | 3 | Yes, all three, and all three knew the beginning of Chapter 1 in it |
+| The ending | 4 | Yes: it became a star, here because this place lost its own and the seeds still wait, it could have flown on, the seeds and the blue world woke, and not everything was saved. The new seed was “me or a new one” for three of them; after its way was changed, the fourth saw another ship (7 of 10) |
+
+**Checked.** All tests; the chapter to the end with real keys; letting go and tapping; the lazy player fails in every place; the seeing player succeeds; old saves; Memories; Chapters 1 and 2 against the live version: 22 pictures of all their places and three of their scenes, the same to the last pixel but for one scene, where 29 of half a million pixels differ; Explore's smoke test and title. The speed check now goes on through Chapter 3, and nothing is made on the way. **Not checked:** Safari, real frame rate, sound by ear, feel in the hand.
+
+**Weak, for Phase 2:** the surroundings are simple, the shapes of the Crossing are lumps, the blue world looks like a marble in glass, the seeds are angular close up, the opened flowers look cut out, the long view back is a small heap of lights, and the new seed's pod is plain from inside. The picking up of the one seed is half hidden.

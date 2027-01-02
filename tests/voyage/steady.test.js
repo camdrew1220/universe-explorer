@@ -9,7 +9,12 @@ const three = new URL('../../vendor/three/three.module.js', import.meta.url).hre
 register(`data:text/javascript,${encodeURIComponent(`export const resolve = (name, context, next) => (name === 'three' ? { url: '${three}', shortCircuit: true } : next(name, context));`)}`);
 const THREE = await import('three');
 const { ECHOES, shipAt } = await import('../../src/voyage/rules/echoes.js');
-const { poseOf, TALES } = await import('../../src/voyage/two/tales.js');
+const { poseOf: poseTwo, TALES: TWO } = await import('../../src/voyage/two/tales.js');
+const { TALES: THREE_TALES } = await import('../../src/voyage/three/tales.js');
+// The last scene of Chapter 3 goes on in the place where I woke.
+const RED = { ...THREE_TALES.hollow, seconds: 19, ships: [{ ...THREE_TALES.hollow.ships[0], moments: THREE_TALES.hollow.red.ship }] };
+const TALES = { ...TWO, ...THREE_TALES, red: RED };
+const poseOf = (id, k, seconds) => (id in TWO ? poseTwo(id, k, seconds) : shipAt(TALES[id].ships[k], seconds));
 const { rootAt } = await import('../../src/voyage/view/grown/roots.js');
 const { createLivingShip } = await import('../../src/voyage/view/lost.js');
 const { SHARED } = await import('../../src/voyage/view/materials.js');

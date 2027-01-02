@@ -7,17 +7,21 @@ import { createGame } from '../../src/voyage/rules/game.js';
 import { COURSE } from '../../src/voyage/two/course.js';
 import { createGame as createTwo } from '../../src/voyage/two/game.js';
 import { TALES } from '../../src/voyage/two/tales.js';
+import { createGame as createThree } from '../../src/voyage/three/game.js';
+import { createPlayer } from '../../src/voyage/three/player.js';
+import { TALES as LAST } from '../../src/voyage/three/tales.js';
 
-test('the speed check goes to every place of both chapters, and plays there', () => {
+test('the speed check goes to every place of all three chapters, and plays there', () => {
   assert.deepEqual([...new Set(STOPS[1].map(({ place }) => place))], ['husk', 'ring', 'storm', 'moon', 'star']);
   assert.deepEqual([...new Set(STOPS[2].map(({ place }) => place))], ['shore', ...COURSE.places, 'stay', 'center']);
-  for (const chapter of [1, 2]) {
+  assert.deepEqual([...new Set(STOPS[3].map(({ place }) => place))], ['crossing', 'first', 'silent', 'end', 'after', 'seed']);
+  for (const chapter of [1, 2, 3]) {
     for (const { place, at, scene, name } of STOPS[chapter]) {
-      if (scene) { assert.ok(at + 7 < (ECHOES[scene] ?? TALES[scene]).seconds, `${name}: long enough to be timed`); continue; }
-      const game = (chapter === 2 ? createTwo : createGame)({ start: place });
-      const play = playerFor(game, place, chapter === 2 ? COURSE : null);
+      if (scene) { assert.ok(at + 7 < (ECHOES[scene] ?? TALES[scene] ?? LAST[scene]).seconds, `${name}: long enough to be timed`); continue; }
+      const game = [createGame, createTwo, createThree][chapter - 1]({ start: place });
+      const play = playerFor(game, place, chapter === 2 ? COURSE : null, chapter === 3 ? createPlayer : null);
       for (let t = 0; t < at + 3; t += 1 / 30) { game.step(1 / 30, play()); game.events.length = 0; }
-      if (game.state.phase === 'fly') assert.equal(game.state.inPlace, place, name);
+      if (game.state.phase === 'fly') assert.equal(game.state.inPlace, place === 'end' ? 'silent' : place, name);
       assert.equal(game.state.echo, null, `${name}: no scene has begun`);
     }
   }
