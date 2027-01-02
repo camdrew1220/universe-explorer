@@ -39,7 +39,7 @@ function createRoots() {
     const long = 90 + 260 * random() ** 1.5;
     curves.push({ points: [tail(), C.clone().add(new THREE.Vector3(0, 0, 34)).addScaledVector(way, long * 0.25), C.clone().add(new THREE.Vector3(0, 0, 30)).addScaledVector(way, long * 0.65).add(wild(60)), C.clone().addScaledVector(way, long).add(wild(110))], far: 0, wide: 0.9 });
   }
-  const STEPS = 30;
+  const STEPS = 64;
   const [position, before, side, own, index] = [[], [], [], [], []];
   curves.forEach(({ points, far, wide }, k) => {
     const curve = new THREE.CubicBezierCurve3(...points);
@@ -70,7 +70,7 @@ function createRoots() {
       varying vec2 vAt; varying vec3 vOwn; varying float vThin, vGrown; uniform vec3 uColor; uniform float uPower, uFlow, uClock;
       void main() {
         float left = vGrown - vAt.y; if (left < 0.0) discard;
-        float d = abs(vAt.x), k = exp(-d * d * 7.0);
+        float d = abs(vAt.x) / max(0.02, smoothstep(0.0, 0.12, left)), k = exp(-d * d * 7.0);
         float tip = exp(-left * 26.0) * smoothstep(1.3, 1.0, vGrown);
         float run = pow(0.5 + 0.5 * sin(vAt.y * 15.0 - uClock * 2.1 + vOwn.z * 40.0), 10.0);
         k *= (0.24 + 0.9 * run * (0.25 + 0.75 * uFlow) + 2.0 * tip) * mix(1.1, 0.8, vAt.y);
@@ -116,7 +116,7 @@ function createLeaves(plan) {
         float far = 1.3 * free + 0.035 * free * free, a = free * (0.5 + own.z) + own.y * 20.0, b = free * 0.7 + own.z * 30.0;
         vec3 p = from + out_ * far + side * (1.2 * sin(free * 0.6 + own.y * 9.0) * smoothstep(0.0, 4.0, free)) + vec3(0.0, 0.05 * free, -0.28 * free * own.y);
         float size = own.w * smoothstep(-3.0, 0.0, t) * smoothstep(life, life * 0.55, free);
-        float x = position.x * 0.36 * sin(3.1416 * pow(position.y * 0.94 + 0.03, 0.8)), y = position.y - 0.5, z = 0.28 * y * y + 0.18 * position.x * position.x;
+        float x = position.x * 0.36 * sin(3.1416 * pow(abs(position.y * 0.94 + 0.03), 0.8)), y = position.y - 0.5, z = 0.28 * y * y + 0.18 * position.x * position.x;
         vec3 q = vec3(x, y * cos(b) - z * sin(b), y * sin(b) + z * cos(b));
         q = vec3(q.x * cos(a) + q.z * sin(a), q.y, -q.x * sin(a) + q.z * cos(a));
         vAt = position.xy; vTurn = abs(sin(a)) ; vShine = smoothstep(-2.0, 1.5, t) * smoothstep(life, life * 0.5, free);
@@ -161,8 +161,8 @@ export function createEnding(shipView) {
   const sun = createSun({ rgb: MINE, radius: L.radius });
   sun.group.position.copy(C);
   const point = sun.group.children[2]; // how it looks from very far off
-  const birth = createBirth({ rgb: MINE, core: [1, 0.9, 0.74], radius: L.radius });
-  const flash = glowSprite([1, 0.7, 0.42], 700, { depthTest: false });
+  const birth = createBirth({ rgb: MINE, core: [1, 0.9, 0.74], radius: L.radius, embers: 0.4 });
+  const flash = glowSprite([1, 0.5, 0.22], 700, { depthTest: false });
   flash.position.copy(C);
   const wash = glowSprite([1, 0.56, 0.26], 1700); // its light in the dust around it
   wash.position.copy(C);
@@ -281,7 +281,7 @@ export function createEnding(shipView) {
       birth.group.visible = after && lit < 16;
       if (birth.group.visible) birth.pose({ center: C, opens: smooth(0.2, 5.5, lit), shine: 1.1 * smooth(0.1, 1.2, lit) * (1 - smooth(7, 15, lit)), age: lit, eye: camera.position });
       flash.visible = after && lit < 6;
-      if (flash.visible) { flash.material.uniforms.uSize.value = 120 + 1500 * (1 - Math.exp(-lit * 1.3)); flash.material.uniforms.uPower.value = 2.4 * now.flash; }
+      if (flash.visible) { flash.material.uniforms.uSize.value = 120 + 1500 * (1 - Math.exp(-lit * 1.3)); flash.material.uniforms.uPower.value = 1.5 * now.flash; }
       wash.visible = share > 0.01;
       wash.material.uniforms.uPower.value = 0.2 * share * smooth(600, 1500, away);
       const back = after && !seedPhase ? now.view === 'back' : false;
@@ -299,10 +299,10 @@ export function createEnding(shipView) {
         skin.userData.uniforms.uLift.value.setRGB(0.05, 0.022, 0.01).multiplyScalar(0.3 + 0.7 * smooth(1, 6, seconds));
         const d = camera.position.distanceTo(calls.position);
         calls.material.uniforms.uSize.value = Math.max(70, d * 0.06);
-        calls.material.uniforms.uPower.value = 0.75 * (0.75 + 0.25 * Math.sin(time * 1.7));
+        calls.material.uniforms.uPower.value = 0.75 * (leaving ? smooth(0, 1.5, free) : 0) * (0.75 + 0.25 * Math.sin(time * 1.7));
       }
 
-      Object.assign(this.now, { age: seedPhase ? 40 : lit, sun: share * (1 + 1.5 * (now?.flash ?? 0)), given: given.light * (1 - given.dark), morning: null });
+      Object.assign(this.now, { age: seedPhase ? 40 : lit, sun: share * (seedPhase ? 0.5 : 1 + 1.5 * (now?.flash ?? 0)), given: given.light * (1 - given.dark), morning: null });
       if (after && !seedPhase && now.view !== 'star') this.now.morning = { way: goal.copy(C).sub(W).normalize(), rgb: [1, 0.66, 0.4], day: 0.25 + 1.1 * now.morning, alive: 0.75 * smooth(0.3, 1, now.morning) };
       if (seedPhase) this.now.morning = { way: goal.copy(C).sub(W).normalize(), rgb: [1, 0.66, 0.4], day: 1.35, alive: 0.75 };
 

@@ -47,7 +47,7 @@ const SCORES = Object.fromEntries([
   })),
   scored('first-ship', (at) => ({
     chords: [[-1, 'A: A E'], [at('basks'), 'A: A C# E'], [14, 'E: E G B'], [18, 'A: A C# E'], [at('looksBack'), 'F#: F# A C#'], [at('goes'), 'E: E B'], [at('sunFades'), 'F#: F# C#'], [at('windowDark'), 'F#: F#']],
-    swell: [[-1, 0.1], [3, 0.35], [at('basks') + 2, 0.8], [18, 0.7], [at('looksBack') + 1, 0.3], [at('goes') + 2, 0.4], [at('sunFades') + 3, 0.16], [at('windowDark'), 0.1], [at('windowDark') + 1.4, 0], [44, 0]],
+    swell: [[-1, 0.1], [3, 0.35], [at('basks') + 2, 0.8], [18, 0.7], [at('looksBack') + 1, 0.3], [at('goes') + 2, 0.4], [at('sunFades') + 3, 0.16], [at('windowDark'), 0.1], [at('windowDark') + 1.4, 0], [49, 0]],
     high: [[0, 0.4], [at('basks') + 2, 0.7], [at('looksBack'), 0.3], [at('sunFades'), 0.2], [at('windowDark'), 0]],
     players: { harp: [[0.5, 0], [2, 0.5], [at('basks'), 0.9], [at('looksBack') - 0.3, 0.6], [at('looksBack'), 0], [at('goes'), 0], [at('goes') + 1, 0.3], [at('sunFades') + 2, 0]], strings: [[at('basks') - 1, 0], [at('basks') + 1, 0.7], [at('looksBack'), 0.2], [at('goes') + 1, 0]] },
   })),

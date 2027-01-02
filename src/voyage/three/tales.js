@@ -68,34 +68,37 @@ const W = { x: FIRST_HUSK.center.x - HUSK_AT.x, y: FIRST_HUSK.center.y - HUSK_AT
 /** From its husk to the world, as it is turned there: its window looks down. */
 export const FACES = Object.freeze({ turn: (Math.atan2(W.x, W.z) * 180) / Math.PI, lean: -38 });
 const over = (x, y, z) => ({ x: W.x + x, y: W.y + y, z: W.z + z });
+const BLINK = 34.6; // the picture goes dark for a moment: a long time has passed
 const FIRST = {
-  measure: 1, seconds: 44, ends: 'first', tones: [[0, 'dawn'], [19, 'leaves'], [31, 'cold']],
+  measure: 1, seconds: 49, ends: 'first', tones: [[0, 'dawn'], [18, 'leaves'], [BLINK, 'cold']],
+  parts: [{ at: 0, stage: 'here', from: 0 }, { at: BLINK, stage: 'here', from: BLINK }],
   ships: [{
     size: 5.2, color: 'first', seed: 3, first: true,
     moments: moments(
-      { at: 0, ...over(110, 400, 250), turn: 100, lean: 50, bank: 0, spread: 0.1, light: 0, window: 0 },
-      { at: 3, ...over(130, 440, 290), light: 1, window: 0.6 }, { at: 8, ...over(330, 620, 330), turn: 120, lean: 24, light: 1.2, window: 1 },
-      { at: 12, ...over(520, 700, 60), turn: 190, lean: 4 }, { at: 16, ...over(330, 760, -130), turn: 262, lean: 0, light: 1.25 }, // around once in the warm light
-      { at: 19, ...over(150, 800, -20), turn: 310, lean: -4 },
-      { at: 21, ...over(110, 820, 60), turn: 310 }, { at: 23.4, ...over(100, 830, 90), turn: 190, lean: -30, light: 1.1 }, // it looks back, once
-      { at: 25.2, ...over(100, 832, 95), turn: 190, lean: -30 }, { at: 27.6, ...over(60, 850, 150), turn: 336, lean: 2, light: 0.9 },
-      { at: 32.5, ...over(-80, 900, 560), turn: 340, lean: 0, light: 0.55, window: 1 }, // and into the dark
-      { at: 36, x: 0, y: 6, z: 10, turn: 360 + FACES.turn, lean: FACES.lean, light: 0.25, spread: 0.7, window: 1 },
-      { at: 39.4, x: 0, y: 0, z: 0, turn: 360 + FACES.turn, light: 0.05, spread: 1, window: 0.9 }, { at: 41.2, light: 0, window: 0 }, { at: 44, light: 0 },
+      { at: 0, ...over(10, 330, 80), turn: 130, lean: 50, bank: 0, spread: 0.1, light: 0, window: 0 },
+      { at: 3.5, ...over(-20, 480, 110), light: 1, window: 0.6 }, { at: 8, ...over(-62, 610, 117), lean: 12, light: 1.2, window: 1 },
+      { at: 12, ...over(-72, 622, -5), turn: 240, lean: 4 }, { at: 15.5, ...over(-167, 628, 12), turn: 320, lean: -2, light: 1.25 }, // around once in the warm light
+      { at: 18.5, ...over(-420, 560, 170), turn: 297 }, { at: 21, ...over(-620, 500, 300), turn: 297, lean: 0 },
+      { at: 23.4, ...over(-645, 496, 314), turn: 120, lean: -8, light: 1.1 }, // it looks back, once, at its world and its sun
+      { at: 25.4, ...over(-648, 496, 316), turn: 120 }, { at: 27.8, ...over(-700, 502, 345), turn: 296, lean: 2, light: 0.95 },
+      { at: 30.5, ...over(-930, 530, 470) }, { at: BLINK, ...over(-1750, 620, 880), light: 0.6, window: 1 }, // and into the dark
+      { at: BLINK + 0.05, cut: true, x: -74, y: 4, z: 76, turn: 140, lean: -14, light: 0.3, spread: 0.55, window: 1 },
+      { at: 40, x: 0, y: 0, z: 0, turn: FACES.turn, lean: FACES.lean, light: 0.16, spread: 1 }, { at: 44.6, light: 0.05, window: 0.95 }, { at: 46.6, light: 0, window: 0 }, { at: 49, light: 0 },
     ),
   }],
   /** Its sun: where it stands, and how bright it still is. */
-  sun: { from: [5200, 1500, -2600], power: [[0, 1], [27, 1], [37.5, 0.04], [39, 0]] },
-  world: { alive: [[0, 1], [29, 1], [38.5, 0]] },
-  tells: [{ from: 11.5, until: 17, words: 'It could have stayed in the warm light.' }],
-  names: [{ id: 'first', of: 0, from: 38.6, until: 43.4 }],
+  sun: { from: [5200, 1500, -2600], power: [[0, 1], [BLINK - 0.4, 1], [BLINK + 0.1, 0.4], [37.6, 0.26], [39.6, 0]] },
+  world: { alive: [[0, 1], [BLINK, 1], [BLINK + 0.1, 0.55], [41.5, 0]] },
+  tells: [{ from: 10, until: 16.5, words: 'It could have stayed in the warm light.' }],
+  names: [{ id: 'first', of: 0, from: 42.6, until: 48.2 }],
   camera: [
-    shot(0, [W.x + 1150, W.y + 760, W.z + 1000], [W.x + 60, W.y + 210, W.z + 60]), shot(4, [W.x + 620, W.y + 640, W.z + 720], [W.x + 130, W.y + 430, W.z + 270]),
-    shot(10, [W.x + 640, W.y + 800, W.z + 520], [W.x + 330, W.y + 600, W.z + 140]), shot(16, [W.x + 480, W.y + 880, W.z + 240], [W.x + 250, W.y + 700, W.z - 120]),
-    shot(21, [W.x + 210, W.y + 890, W.z + 190], [W.x + 90, W.y + 770, W.z + 20]), shot(25.4, [W.x + 190, W.y + 900, W.z + 210], [W.x + 80, W.y + 790, W.z + 40]),
-    shot(31, [W.x + 120, W.y + 960, W.z + 110], [W.x - 60, W.y + 890, W.z + 520]), shot(36, [46, 74, 96], [-4, -30, -30]), shot(44, [34, 58, 84], [0, -4, -6]),
+    shot(0, [W.x + 1050, W.y + 760, W.z + 950], [W.x + 40, W.y + 180, W.z + 40]), shot(4, [W.x + 560, W.y + 740, W.z + 780], [W.x, W.y + 470, W.z + 90]),
+    shot(9.2, [W.x - 160, W.y + 655, W.z + 290], [W.x + 10, W.y + 640, W.z + 60]), shot(16.5, [W.x - 290, W.y + 660, W.z + 270], [W.x - 70, W.y + 640, W.z + 60]), // against its sun
+    shot(20.6, [W.x - 728, W.y + 530, W.z + 465], [W.x - 400, W.y + 515, W.z + 190]), shot(26.2, [W.x - 742, W.y + 534, W.z + 472], [W.x - 430, W.y + 515, W.z + 205]), // all that it leaves
+    shot(29.2, [W.x - 748, W.y + 538, W.z + 486], [W.x - 830, W.y + 520, W.z + 412]), shot(31.4, [W.x - 760, W.y + 540, W.z + 500], [W.x - 1080, W.y + 540, W.z + 560]), shot(BLINK, [W.x - 800, W.y + 545, W.z + 520], [W.x - 1750, W.y + 620, W.z + 880]),
+    shot(BLINK + 0.05, [-286, -130, 367], [48, -92, -4], true), shot(39.4, [-216, -84, 284], [60, -52, -10]), shot(43.4, [30, 58, 86], [0, -4, -6]), shot(49, [38, 56, 80], [0, -4, -6]),
   ],
-  cues: [{ at: 0.5, cue: 'rises' }, { at: 8, cue: 'basks' }, { at: 21.6, cue: 'looksBack' }, { at: 26.4, cue: 'goes' }, { at: 33, cue: 'sunFades' }, { at: 39.9, cue: 'windowDark' }],
+  cues: [{ at: 0.5, cue: 'rises' }, { at: 9, cue: 'basks' }, { at: 22, cue: 'looksBack' }, { at: 27, cue: 'goes' }, { at: 36, cue: 'sunFades' }, { at: 45.2, cue: 'windowDark' }],
 };
 
 const CROSS_AT = 32.4; // when the Crossing shows, and from which second of its own scene

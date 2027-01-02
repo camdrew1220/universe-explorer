@@ -237,7 +237,7 @@ export function createConductor({ seed = 11, chapter = FIRST } = {}) {
       if (now > stirAt) {
         const [least, most, sound] = STIRS[state.phase === 'husk' ? 'husk' : state.inPlace] ?? [3, 3, null];
         stirAt = now + least + (most - least) * random();
-        if (sound && !state.echo && ['husk', 'fly'].includes(state.phase)) play.push({ ...sound(random, state), at: now + 0.01, pan: 1.6 * random() - 0.8 });
+        if (sound && !state.echo && state.end?.part !== 'gives' && ['husk', 'fly'].includes(state.phase)) play.push({ ...sound(random, state), at: now + 0.01, pan: 1.6 * random() - 0.8 });
       }
 
       // Answers ------------------------------------------------------------------------------

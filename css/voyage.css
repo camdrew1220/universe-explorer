@@ -146,6 +146,6 @@
 /* The end of the game: one key alone, and then the title. */
 .is-voyage .sign { position: absolute; left: 0; right: 0; bottom: 9vh; margin: 0; text-align: center; opacity: 0; }
 .is-voyage .sign kbd { margin: 0; }
-.is-voyage .finale { position: absolute; left: 0; right: 0; top: 24vh; margin: 0; text-align: center; opacity: 0; font-size: clamp(40px, 10vmin, 104px); font-weight: 300; letter-spacing: .34em; text-indent: .34em; text-shadow: 0 0 .5em rgb(255 150 70 / .5), 0 0 .1em rgb(0 0 0 / .6); }
-.is-voyage .finale.credits { top: auto; bottom: 15vh; display: grid; gap: .55em; font-size: clamp(16px, 2.5vmin, 26px); font-weight: 400; letter-spacing: .07em; text-indent: 0; text-shadow: 0 0 .5em #000, 0 0 1em #000; }
+.is-voyage .finale { position: absolute; left: 0; right: 0; top: 9vh; margin: 0; text-align: center; opacity: 0; font-size: clamp(40px, 10vmin, 104px); font-weight: 300; letter-spacing: .34em; text-indent: .34em; text-shadow: 0 0 .5em rgb(255 150 70 / .5), 0 0 .1em rgb(0 0 0 / .6); }
+.is-voyage .finale.credits { max-width: none; top: auto; bottom: 6vh; display: grid; gap: .55em; font-size: clamp(16px, 2.5vmin, 26px); font-weight: 400; letter-spacing: .07em; text-indent: 0; text-shadow: 0 0 .5em #000, 0 0 1em #000; }
 .is-voyage.is-paused :is(.sign, .finale), .is-voyage.is-replaying :is(.sign, .finale) { visibility: hidden; }

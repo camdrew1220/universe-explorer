@@ -16,6 +16,7 @@ import { hullRadius, NOSE, TAIL } from '../../view/shapes.js';
 import { homeOf, isWoven, ringShare } from '../cradle.js';
 import { opensAt } from '../end.js';
 import { GROUPS, HOLLOW, onRing, RING_AXES, SEEDS, SILENT } from '../map.js';
+import { POD } from '../seed.js';
 import { createLine } from './line.js';
 
 const C = new THREE.Vector3(SILENT.center.x, SILENT.center.y, SILENT.center.z);
@@ -59,12 +60,13 @@ function createSeeds() {
   const uniforms = {
     uTime: SHARED.uTime, uNoise: SHARED.uNoise, uHome: { value: GROUPS.map(() => 0) }, uStirs: { value: GROUPS.map(() => 0) }, uAge: { value: -1 }, uSun: { value: 0 },
     uWarm: { value: 0 }, uWarmAt: { value: new THREE.Vector3() }, uWait: { value: 0 }, uGiven: { value: 0 }, uMine: { value: new THREE.Vector3() }, uMinePower: { value: 0 }, uNight: { value: new THREE.Color(0.022, 0.028, 0.042) }, uFace: { value: 0 },
+    uPod: { value: new THREE.Vector3(POD.position.x, POD.position.y, POD.position.z).sub(C) }, uRoom: { value: 0 },
   };
   const mesh = new THREE.Mesh(geometry, new THREE.ShaderMaterial({
     side: THREE.DoubleSide, uniforms,
     vertexShader: `
       attribute vec4 from, home, own; attribute vec3 tint;
-      uniform float uTime, uHome[6], uStirs[6], uAge, uFace; uniform vec3 uMine;
+      uniform float uTime, uHome[6], uStirs[6], uAge, uFace, uRoom; uniform vec3 uMine, uPod;
       varying vec3 vN, vW, vTint, vSkin; varying float vOpen, vStirs, vAway, vOwn;
       const float PROFILE[${RINGS + 1}] = float[${RINGS + 1}](${PROFILE.map((r) => r.toFixed(3)).join(', ')});
       float profile(float t) { float i = clamp(t, 0.0, 1.0) * ${RINGS.toFixed(1)}; int k = int(min(i, ${(RINGS - 1).toFixed(1)})); return mix(PROFILE[k], PROFILE[k + 1], i - float(k)); }
@@ -93,6 +95,7 @@ function createSeeds() {
         vW = w.xyz; vTint = tint; vSkin = vec3(u, t, position.z + own.x * 3.0); vStirs = uStirs[k]; vOwn = own.z;
         vAway = length(center - uMine);
         gl_Position = projectionMatrix * viewMatrix * w;
+        if (distance(center, uPod) < uRoom) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       }`,
     fragmentShader: `${GRAIN}
       varying vec3 vN, vW, vTint, vSkin; varying float vOpen, vStirs, vAway, vOwn;
@@ -348,6 +351,7 @@ export function createSilent() {
       u.uMine.value.copy(mine).sub(C);
       u.uMinePower.value = past || age >= 0 ? 0 : 0.5 + 0.5 * shipView.shown.light;
       u.uAge.value = age;
+      u.uRoom.value = state.phase === 'seed' ? 230 : 0; // nothing stands in the way of the new seed
       u.uSun.value = sun;
       u.uGiven.value = given;
       u.uWarm.value = warm?.power ?? 0;
@@ -406,7 +410,7 @@ export function createSilent() {
       if (beside) { hint.position.set(next.position.x, next.position.y, next.position.z); const d = camera.position.distanceTo(hint.position); hint.material.uniforms.uSize.value = Math.max(230, d * 0.11); hint.material.uniforms.uPower.value = 0.16 + 0.12 * Math.sin(time * 2.4); }
       for (const line of ring) {
         line.mesh.visible = !past && whole > 0.01 && far < 20000;
-        line.uniforms.uPower.value = (0.42 * whole * (1 + 0.8 * given)) * (1 - 0.55 * sun) * (0.9 + 0.1 * Math.sin(time * 1.1));
+        line.uniforms.uPower.value = (0.42 * whole * (1 + 0.8 * given)) * (1 - smooth(5, 13, age)) * (1 - 0.55 * sun) * (0.9 + 0.1 * Math.sin(time * 1.1));
       }
     },
   };

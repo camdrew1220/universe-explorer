@@ -35,7 +35,7 @@ function createWorld() {
         float snow = grain(TURN_A * (d + bend * 0.2) * 3.1).b, fine = grain(TURN_B * d * 7.0).b;
         // Cracks in the ice of the sea, where the dark water shows.
         vec3 q = d * 2.2 + bend * 0.5;
-        float crack = pow(1.0 - abs(2.0 * grain(TURN_A * q).b - 1.0), 14.0) + 0.5 * pow(1.0 - abs(2.0 * grain(TURN_B * q * 2.3).b - 1.0), 16.0);
+        float crack = pow(max(0.0, 1.0 - abs(2.0 * grain(TURN_A * q).b - 1.0)), 14.0) + 0.5 * pow(max(0.0, 1.0 - abs(2.0 * grain(TURN_B * q * 2.3).b - 1.0)), 16.0);
         vec3 ice = mix(vec3(0.3, 0.5, 0.66), vec3(0.62, 0.78, 0.88), snow) * (0.6 + 0.6 * fine);
         ice = mix(ice, vec3(0.03, 0.12, 0.22), min(1.0, crack * 1.3) * (1.0 - land));
         ice = mix(ice, vec3(0.5, 0.56, 0.62) * (0.5 + 0.7 * fine), land);
@@ -74,7 +74,7 @@ function createWorld() {
         float k = max(0.0, -dot(normalize(vN), normalize(vV)));
         float thin = smoothstep(0.0, 0.34, k) * (1.0 - smoothstep(0.3, 0.75, k));
         float day = smoothstep(-0.35, 0.5, dot(vD, uSun));
-        vec3 c = mix(vec3(0.12, 0.3, 0.6), vec3(0.9, 0.5, 0.26), pow(1.0 - abs(dot(vD, uSun)), 6.0) * 0.6) * thin * day * uDay * (0.5 + 0.9 * uAlive) * uSunRgb + vec3(0.02, 0.045, 0.085) * thin;
+        vec3 c = mix(vec3(0.12, 0.3, 0.6), vec3(0.9, 0.5, 0.26), pow(max(0.0, 1.0 - abs(dot(vD, uSun))), 6.0) * 0.6) * thin * day * uDay * (0.5 + 0.9 * uAlive) * uSunRgb + vec3(0.02, 0.045, 0.085) * thin;
         gl_FragColor = vec4(c, 1.0);
       }`,
   }));

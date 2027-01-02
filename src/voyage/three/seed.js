@@ -8,11 +8,14 @@ import { HUM } from '../story.js';
 import { HOLLOW_TURN, onRing } from './map.js';
 
 const L = T.last;
-const middle = onRing(HOLLOW_TURN - 0.62);
-const out = normalize(sub(middle, onRing(HOLLOW_TURN - 0.62, 100)));
-/** The arch stands farther out, so that the light of the star falls through it from behind me. */
-export const ARCH = Object.freeze({ position: Object.freeze(add(middle, add(scale(out, 1500), { x: 0, y: 130, z: 0 }))), yaw: yawOf(out) });
-const way = normalize(sub(ARCH.position, middle));
+const TURN = HOLLOW_TURN - 0.62;
+const middle = onRing(TURN);
+const inward = normalize(sub(onRing(TURN, 100), middle));
+const along = normalize(sub(onRing(TURN + 0.01), middle));
+/** The way leads across the ring, past the star that woke it, and out between the others on the far side: so it is seen where I am, and that the star is not me any more. */
+const ASIDE = 0.56;
+const way = normalize(add(scale(inward, Math.cos(ASIDE)), scale(along, Math.sin(ASIDE))));
+export const ARCH = Object.freeze({ position: Object.freeze(add(middle, scale(way, 1760))), yaw: yawOf(way) });
 export const POD = Object.freeze({ position: Object.freeze(middle), yaw: yawOf(way), pitch: pitchOf(way), way: Object.freeze(way) });
 
 export const freshSeed = () => ({ part: 'asleep', seconds: 0, crack: 0, free: 0, flown: 0, over: false }); // `free`: seconds since it broke out, `flown`: meters
