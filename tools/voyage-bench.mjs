@@ -28,6 +28,7 @@ try {
   console.log(report);
   if (process.env.OUT) await page.screenshot({ path: `${process.env.OUT}/bench.png` });
   for (const { place, name } of [...STOPS[1], ...STOPS[2]]) assert.equal(report.includes(`\n${name}  `), !only || what.split(',').includes(place), name);
+  for (const line of report.split('\n').filter((text) => /\d+x\d+ +\d+, \d+%$/.test(text))) assert.match(line, / 0 +\d+x\d+ /, `nothing may be made on the way: ${line}`);
   assert.ok(report.includes('Nothing went wrong.'));
   assert.ok(report.includes('Quality: low'));
   assert.equal(await page.evaluate(() => localStorage.getItem('universe-explorer.voyage.chapter-1')), '{"version":1,"game":{"old":true}}', 'saves are not touched');

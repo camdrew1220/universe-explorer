@@ -193,6 +193,31 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
     post.setSize(w, h);
   }
 
+  /**
+   * Draws everything once, all of it into a single pixel, while nobody waits for a frame. Shapes and pictures go to the
+   * graphics card only when they are first drawn, and so do the clouds' own shaders: coming upon the Storm Giant
+   * held Safari up for a third of a second. Everything must be visible.
+   */
+  function warm() {
+    const culled = [];
+    scene.traverse((object) => { if (object.frustumCulled) { culled.push(object); object.frustumCulled = false; } });
+    if (two) for (const one of olden) one.visible = false; // Chapter 2 only looks back at these, if at all
+    order.all();
+    camera.updateMatrixWorld();
+    const how = { renderer, scene, camera, width: 16, height: 9, quality: settings.get('quality') };
+    worlds.worlds.storm.paint(how);
+    two?.paint(how);
+    target.scissor.set(0, 0, 1, 1);
+    target.scissorTest = true;
+    renderer.setRenderTarget(target);
+    renderer.render(scene, camera);
+    target.scissor.set(0, 0, target.width, target.height);
+    target.scissorTest = false;
+    keep();
+    for (const object of culled) object.frustumCulled = true;
+    if (two) for (const one of olden) one.visible = true;
+  }
+
   function setTone(state, dt, chapter) {
     const ended = state.phase === 'dark' || state.phase === 'end';
     const { echo } = state;
@@ -255,7 +280,7 @@ export function createVoyageView(canvas, settings, events, chapterTwo = null) {
       // For the picture they are drawn into: for the screen itself they would be other shaders, and all of
       // these would have to be made again on the way.
       renderer.setRenderTarget(target);
-      try { await renderer.compileAsync(scene, camera, null); } finally { for (const object of hidden) object.visible = false; renderer.setRenderTarget(null); }
+      try { await renderer.compileAsync(scene, camera, null); warm(); } finally { for (const object of hidden) object.visible = false; renderer.setRenderTarget(null); }
     },
     cut: () => rig.cut(),
     /** My ship is this large at once, instead of growing to it. */

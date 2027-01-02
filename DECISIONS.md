@@ -979,4 +979,11 @@ Seven things from Cameron, and only those.
 
 **Blind tests.** Two fresh agents for each scene, with nothing but stills. The Two Together: both told that the blue one gives up being a great star, loses light, leaves and flowers, could have stopped and keeps giving, and ends as the smaller star. Both stumbled over the two captions, which are plainer since. Unsure: whether the green one is hurt or only weak. The Center: both recognized every ship without a name, mostly by color, and found the group natural. One thought the view from straight ahead a little too even, and missed the gold ship in two stills, so the places were worked out once more afterward. That last version was checked in pictures, not with agents again. Nobody could say whose the free place is, which is right.
 
-**Checked.** All tests, both chapters to the end in a real browser with real keys, the Dark Moon by sight, the menu, saving and the choice of chapters, Explore's smoke test, and pictures from before and after. **Not checked:** Safari itself, the frame rate on a real graphics card (that is what the speed check is for), sound by ear.
+**Checked.** All tests, both chapters to the end in a real browser with real keys, the Dark Moon by sight, the menu, saving and the choice of chapters, Explore's smoke test, and pictures from before and after. **Not checked:** sound by ear. Safari and the frame rate: see Cameron's speed check below.
+
+**Cameron's speed check (2027-01-01, Safari 26.6, High, 3024x1794).** 58 to 60 frames a second at 24 of 26 moments (60 is Safari's limit), nothing went wrong, and the scenes are as bright there as in Chromium at the same second, the Dark Moon included (two thirds of that picture are black, on purpose). Lowest: the storm's scene, 51.5. One frame in the storm took 288 ms.
+
+- **Why.** The storm's clouds were only made ready when they first came into view, and every shape went to the graphics card when it was first drawn. Chapter 2's ships were even built on the way.
+- **Now all of it happens while a chapter loads:** everything is drawn once into a single pixel (`warm` in `view/index.js`). The pictures are the same to the last pixel. Loading took about half a second longer in the cloud's slow renderer.
+- **The speed check has a new column, “made”,** for whatever was not ready in time. It should be 0 everywhere, and `tools/voyage-bench.mjs` fails otherwise.
+- The storm's scene stays as it is: 51 frames a second at full sharpness is even enough, and sharpness matters more.

@@ -25,7 +25,7 @@ test('the speed check goes to every place of both chapters, and plays there', ()
 
 test('the speed check writes down what it found, and what went wrong', () => {
   const times = { fps: 59.9, median: 16.7, slow: 17.1, worst: 33.2, late: 0 };
-  const page = (chapter, problems = []) => ({ chapter, problems, hidden: false, readySeconds: 3.21, sound: 'on', about: { date: 'today', browser: 'Safari 20', card: 'Apple GPU', quality: 'high', window: '1440x900', can: 'x yes' }, places: [{ name: `Place ${chapter}`, times, codeMs: 1.5, size: '2880x1800', light: '40, 2%' }] });
+  const page = (chapter, problems = []) => ({ chapter, problems, hidden: false, readySeconds: 3.21, sound: 'on', about: { date: 'today', browser: 'Safari 20', card: 'Apple GPU', quality: 'high', window: '1440x900', can: 'x yes' }, places: [{ name: `Place ${chapter}`, times, codeMs: 1.5, made: 0, size: '2880x1800', light: '40, 2%' }] });
   const text = writeReport([page(1), page(2)]);
   for (const part of ['Safari 20', 'Quality: high', 'Place 1', 'Place 2', '59.9', '2880x1800', 'Nothing went wrong.']) assert.ok(text.includes(part), part);
   assert.match(writeReport([page(1), page(2, ['no clouds'])]), /Something went wrong:\n {2}Chapter 2: no clouds/);
