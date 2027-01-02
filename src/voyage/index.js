@@ -4,7 +4,8 @@
 // Address: `?voyage` asks which chapter to play, and `&chapter=1` or `2` goes straight there, on from the
 // last safe place. `?voyage=husk|ring|storm|moon|star`, or in Chapter 2 `shore|nursery|twins|slow|stay|center`,
 // starts at a place, for testing, and never saves. `&autoplay` lets it play itself, `&paused` waits for
-// `voyage.step(dt)`, `&fps` shows the frame rate, `&quality=low|medium|high` for this visit only.
+// `voyage.step(dt)`, `&fps` shows the frame rate, `&quality=low|medium|high` for this visit only. `&bench` is
+// the speed check (bench.js), which goes through Chapter 1 and then opens itself again as `&bench=2`.
 
 import { createEvents } from '../engine/events.js';
 import { createSettings } from '../engine/settings.js';
@@ -53,6 +54,8 @@ export async function startVoyage({ canvas, root, boot, params }) {
 
   let place = Object.values(PLACE_KEYS).flat().find((id) => id === params.get('voyage')) ?? null;
   const journey = saves.journey();
+  const measures = params.has('bench');
+  if (measures) place = params.get('bench') === '2' ? 'shore' : 'husk'; // so nothing is saved
   const ORDER = (params.get('autoplay') ?? '').split(',');
   let chapter = Number(params.get('chapter')) === 2 || PLACE_KEYS[2].includes(place) || ORDER.some((id) => PLACE_KEYS[2].includes(id)) ? 2 : 1;
   if (!place && !params.has('chapter') && !params.has('paused') && !params.has('autoplay')) {
@@ -173,8 +176,21 @@ export async function startVoyage({ canvas, root, boot, params }) {
     },
   });
   addEventListener('pointerup', () => { if (replay && !backTo) replay.skip(); if (isRead() && !paused) finish(); else sound.start(); });
+  // Safari lets sound begin only shortly after a press, and a button held to fly may be let go much later.
+  addEventListener('pointerdown', () => { if (!paused) sound.start(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
   addEventListener('pagehide', () => { if (canStore) store(); });
+  // Going back in the browser would show this page as it was left, maybe dark at its end, and with an older save in mind.
+  addEventListener('pageshow', ({ persisted }) => { if (persisted) { canStore = false; location.reload(); } });
+  // If the browser takes the graphics card away, everything made on it is gone: on from the last save, but never in a circle.
+  canvas.addEventListener('webglcontextlost', () => {
+    if (measures || performance.now() < 20000) return;
+    store();
+    canStore = false;
+    location.reload();
+  });
+  // Safari forgets what a site keeps if it is not used for a week, unless it grants this. Firefox would ask, so it is left alone.
+  if (!measures && !/Firefox/.test(navigator.userAgent)) navigator.storage?.persist?.().catch(() => {});
   events.on('settings:changed', () => { sound.setVolumes(); menu.draw(); });
 
   function step(dt, draw = true) {
@@ -232,14 +248,28 @@ export async function startVoyage({ canvas, root, boot, params }) {
     }
     if (replay.done) lookedBack();
   }
-  const loop = createLoop((frame) => step(frame.dt));
+  let bench = null;
+  const loop = createLoop((frame) => { step(frame.dt); bench?.frame(frame.dt); });
   const voyage = {
-    view, sound, words, settings, loop, controls,
+    view, sound, words, settings, loop, controls, canvas,
     get game() { return game; },
     get state() { return game.state; },
     get paused() { return paused; },
     pause,
     look: (id, from) => look(createReplay([[id, from]], { two, game })),
+    /** For the speed check: this place from the beginning, played so many seconds ahead by `makePlayer(game)`, which then goes on. */
+    visit(id, seconds, makePlayer) {
+      if (replay) lookedBack();
+      place = id;
+      begin(null);
+      play = makePlayer(game);
+      for (let t = 0; t < seconds; t += 1 / 30) { game.step(1 / 30, play()); time += 1 / 30; }
+      game.events.length = 0;
+      over = null;
+      view.settle(game.size());
+      view.cut();
+    },
+    get bench() { return bench; },
     lookBack: () => look(createLookBack()),
     get replay() { return replay; },
     /** Move on by hand while the loop is stopped. `draw` false only plays. */
@@ -263,8 +293,13 @@ export async function startVoyage({ canvas, root, boot, params }) {
     let since = 0;
     voyage.frame = (dt) => { count += 1; since += dt; if (since >= 0.5) { shown.textContent = Math.round(count / since); count = since = 0; } };
   }
+  const began = performance.now();
   sound.prepare();
   await Promise.all([styles, view.prepare()]);
+  if (measures) {
+    const { createBench } = await import('./bench.js');
+    bench = createBench(voyage, { root, chapter, course: two?.COURSE, goesOn: chapter === 2, only: params.get('only')?.split(','), readySeconds: (performance.now() - began) / 1000 });
+  }
   controls.block(false);
   canvas.focus({ preventScroll: true });
   voyage.ready = true;

@@ -61,7 +61,7 @@ function createGround(uniforms) {
         float thin = smoothstep(72.0, 34.0, h), at1 = uSince * 330.0;
         vec3 c = vec3(0.105, 0.112, 0.125) * (0.55 + 0.75 * broad.r) * (vec3(0.11, 0.13, 0.17) + vec3(0.42, 0.44, 0.48) * pow(max(0.0, dot(n, normalize(vec3(-0.72, -0.2, -0.5)))), 1.5));
         for (int i = 0; i < ${SHAFTS.length}; i++) { vec4 s = uShafts[i]; float d = length(vAt - s.xy) / s.z; c += vec3(0.20, 0.17, 0.13) * s.w * exp(-d * d * 0.8) * (0.12 + thin); }
-        c += uRgb * (0.10 + 0.5 * uBeat) * exp(-r / 210.0) * (0.15 + thin) + uRgb * exp(-pow((r - at1) / 60.0, 2.0)) * exp(-uSince * 0.95) * 0.35 * (0.1 + thin);
+        c += uRgb * (0.10 + 0.5 * uBeat) * exp(-r / 210.0) * (0.15 + thin) + uRgb * exp(-pow(abs((r - at1) / 60.0), 2.0)) * exp(-uSince * 0.95) * 0.35 * (0.1 + thin);
         gl_FragColor = vec4(c, smoothstep(uClear * 1.7, uClear * 0.8, far) * edgeAt(r, broad.r) * smoothstep(4.0, 60.0, far) * uShown);
       }
       void main() {
@@ -69,7 +69,7 @@ function createGround(uniforms) {
         if (to.y < 0.0) { below(to, far); return; }
         float e = max(0.35, far * 0.0018), h = high(vAt);
         vec4 fine = grain(vec3(vAt * 0.06, 0.2)), broad = grain(vec3(vAt * 0.0019, 0.6));
-        float keeps = 1.0 / (1.0 + pow(far * 0.0011, 2.0) * 1.5); // far off the furrows run together
+        float keeps = 1.0 / (1.0 + pow(abs(far * 0.0011), 2.0) * 1.5); // far off the furrows run together
         vec3 n = normalize(vec3((h - high(vAt + vec2(e, 0.0))) * keeps, e * 1.5, (h - high(vAt + vec2(0.0, e))) * keeps) + (fine.rgb - 0.5).xzy * vec3(0.4, 0.0, 0.4) * e);
         float r = length(vAt), lit = max(0.0, dot(n, -uFalls));
         vec3 side = normalize(vec3(-0.72, 0.34, -0.5));
@@ -79,7 +79,7 @@ function createGround(uniforms) {
         // The heart: it shines on what is right below, and each beat runs out from ring to ring.
         float ridge = pow(clamp(h / 4.4, 0.0, 1.0), 3.0), at1 = uSince * 330.0, at2 = max(0.0, uSince - 0.28) * 330.0;
         light += uRgb * (0.45 + 2.2 * uBeat) * exp(-r / 190.0);
-        float wave = exp(-pow((r - at1) / 46.0, 2.0)) + 0.55 * step(0.28, uSince) * exp(-pow((r - at2) / 40.0, 2.0)), trail = smoothstep(at1, at1 - 380.0, r) * step(r, at1);
+        float wave = exp(-pow(abs((r - at1) / 46.0), 2.0)) + 0.55 * step(0.28, uSince) * exp(-pow(abs((r - at2) / 40.0), 2.0)), trail = smoothstep(at1, at1 - 380.0, r) * step(r, at1);
         c = c * light + uRgb * (wave * 1.2 + 0.12 * trail) * (0.08 + 1.2 * ridge) * exp(-uSince * 0.95) * (0.5 + broad.g);
         float seen = smoothstep(uClear, uClear * 0.45, far) * edgeAt(r, broad.r);
         gl_FragColor = vec4(c, seen * uShown);

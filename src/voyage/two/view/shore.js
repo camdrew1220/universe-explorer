@@ -112,7 +112,7 @@ const huskMaterial = (instanced) => new THREE.ShaderMaterial({
       else c += (light * vec3(0.10, 0.09, 0.085) + vec3(0.5, 0.09, 0.02) * still * breath) * lip * lip * (0.4 + fine.r);
       // A breath of dust around each, that shows only against its light.
       vec3 toPort = normalize(uPort - vWorld);
-      float edge = pow(1.0 - abs(dot(vN, eye)), 4.0);
+      float edge = pow(abs(1.0 - abs(dot(vN, eye))), 4.0);
       c += uPortRgb * edge * max(0.0, dot(vN, toPort) + 0.25) * 0.75 / (1.0 + dot(uPort - vWorld, uPort - vWorld) / 700000.0);
       c += vec3(1.0, 0.5, 0.2) * uOwnWarm * (0.03 + 0.4 * edge + 1.6 * pow(smoothstep(0.66, 1.0, mid.a), 2.0) + 0.7 * pow(smoothstep(0.72, 1.0, fine.a), 2.0)); // it takes my light in through its cracks
       // Those that stand in the sea sink into its mist.
@@ -187,7 +187,7 @@ function createSea() {
             float shine = pow(max(0.0, dot(n, normalize(way + eye))), 90.0) + 0.16 * pow(max(0.0, dot(n, normalize(way + eye))), 14.0);
             sum += (i < 0 ? uPortRgb : uWokenRgb[i]) * strong * shine * 2.6 / (1.0 + off * off / (i < 0 ? 900000.0 : 160000.0));
           }
-          c += sum * (0.35 + 0.9 * pow(1.0 - max(0.0, eye.y), 3.0));
+          c += sum * (0.35 + 0.9 * pow(abs(1.0 - max(0.0, eye.y)), 3.0));
         }
         gl_FragColor = vec4(c, coverAt(p, broad, thin, abs(eye.y), far));
       }`,

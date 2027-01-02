@@ -147,7 +147,7 @@ function stretch() {
       varying float vAlong, vSide, vFar, vWide; varying vec3 vAt;
       void main() {
         float s = clamp(abs(vSide), 0.0, 1.0), thin = clamp((0.9 + vFar * 0.0012) / vWide, 0.02, 1.0);
-        float core = exp(-pow(s / thin, 2.0)), body = exp(-pow(s / 0.3, 2.0)), haze = pow(1.0 - s, 3.0);
+        float core = exp(-pow(abs(s / thin), 2.0)), body = exp(-pow(abs(s / 0.3), 2.0)), haze = pow(abs(1.0 - s), 3.0);
         vec3 way = normalize(uTo - uFrom);
         float dust = texture(uNoise, vAt * 0.006 - way * uTime * 0.012).r, glitter = texture(uNoise, vAt * 0.05 - way * uTime * 0.05).g;
         float k = 1.5 * core + 0.42 * body * (0.35 + 1.1 * dust) + 0.2 * haze * (0.3 + dust) + 0.7 * body * smoothstep(0.68, 0.86, glitter);

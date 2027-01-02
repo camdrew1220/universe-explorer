@@ -32,7 +32,7 @@ const SHAPE = `${BLOCK}
       float t = dot(p - uFoot[i].xyz, way) / dot(way, way), up = clamp(t, 0.0, 1.0), wide = uFoot[i].w, below = (1.0 - up) * length(way);
       vec3 off = p - uFoot[i].xyz - way * up;
       // A broad foot that runs out into the sea of cloud, a waist, and a round head that has shaded what is below it.
-      float r = wide * (0.74 + 0.16 * exp(-pow((below - 70.0) / 75.0, 2.0)) - 0.1 * exp(-pow((below - 230.0) / 90.0, 2.0)) + 0.3 * smoothstep(250.0, 750.0, below) + 0.55 * smoothstep(230.0, 60.0, p.y + 760.0));
+      float r = wide * (0.74 + 0.16 * exp(-pow(abs((below - 70.0) / 75.0), 2.0)) - 0.1 * exp(-pow(abs((below - 230.0) / 90.0), 2.0)) + 0.3 * smoothstep(250.0, 750.0, below) + 0.55 * smoothstep(230.0, 60.0, p.y + 760.0));
       float d = r - length(off) + wide * (0.7 * (broad.r - 0.46) + 2.1 * lumps);
       // Fingers of dust reach out of its head toward the light.
       d = max(d, wide * 0.2 - length(off - way / length(way) * 60.0 - vec3(sin(float(i) * 2.4), 0.0, cos(float(i) * 2.4)) * wide * 0.34) * 0.62 + wide * 0.8 * lumps);

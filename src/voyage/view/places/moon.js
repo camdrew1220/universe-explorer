@@ -100,7 +100,7 @@ export function createMoon() {
       void main() { vec4 at = modelMatrix * vec4(position, 1.0); vN = normalize(position); vV = normalize(cameraPosition - at.xyz); gl_Position = projectionMatrix * viewMatrix * at; }`,
     fragmentShader: `varying vec3 vN, vV; uniform float uPower;
       void main() {
-        float f = 1.0 - max(0.0, dot(normalize(vN), normalize(vV)));
+        float f = 1.0 - clamp(dot(normalize(vN), normalize(vV)), 0.0, 1.0);
         float lit = smoothstep(-0.5, 0.9, dot(normalize(vN), normalize(vec3(-0.4, 0.25, -0.88))));
         vec3 c = mix(vec3(0.1, 0.24, 0.3), vec3(0.85, 0.5, 0.36), lit * lit);
         gl_FragColor = vec4(c * (pow(f, 9.0) * (0.5 + 1.6 * lit) + 0.1 * pow(f, 3.0)) * uPower, 1.0);

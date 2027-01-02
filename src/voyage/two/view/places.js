@@ -116,7 +116,7 @@ function createHeat() {
     vertexShader: 'varying vec3 vN, vV, vAt; varying float vFar; void main() { vAt = position; vec4 p = modelViewMatrix * vec4(position, 1.0); vFar = length(p.xyz); vN = normalize(normalMatrix * normal); vV = normalize(-p.xyz); gl_Position = projectionMatrix * p; }',
     fragmentShader: `${GRAIN} varying vec3 vN, vV, vAt; varying float vFar; uniform float uPower, uTime; uniform vec3 uColor;
       void main() {
-        float e = 1.0 - abs(dot(normalize(vN), normalize(vV)));
+        float e = max(0.0, 1.0 - abs(dot(normalize(vN), normalize(vV))));
         // A thin skin of torn light: lace, with holes in it, and bright only where one looks along it.
         vec4 broad = grain(TURN_A * vAt * 0.55 + uTime * 0.004), fine = grain(TURN_B * (vAt + (broad.rgb - 0.5) * 0.25) * 1.7 - uTime * 0.006);
         float lace = pow(smoothstep(0.7, 1.0, fine.a), 2.0) + 0.12 * smoothstep(0.3, 0.75, fine.b);

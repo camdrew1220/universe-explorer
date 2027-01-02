@@ -71,7 +71,7 @@ export function createBraid() {
         // Heartbeats on their way, faster and closer to white the nearer they are.
         float wave = pow(0.5 + 0.5 * cos(6.28318 * (uBeats - t * 1.25)), 7.0);
         float run = 0.55 + 0.45 * sin(t * (24.0 + 30.0 * vAt.z) - uTime * (7.0 + 5.0 * vAt.z) + vAt.z * 40.0);
-        float front = exp(-pow((t - uHead + 0.04) / 0.035, 2.0)) * step(uHead, 0.999);
+        float front = exp(-pow(abs((t - uHead + 0.04) / 0.035), 2.0)) * step(uHead, 0.999);
         bool core = vStrand < 0.5;
         float light = core ? 0.22 + 0.75 * wave : 0.4 * run + 1.1 * wave;
         vec3 c = mix(uStart, uGoal, smoothstep(0.45, 1.0, t) * 0.75);

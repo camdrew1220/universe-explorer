@@ -35,9 +35,9 @@ export function createThread() {
         float line = vAt.x * 0.004;
         vec4 g = grain(vec3(line - uTime * 0.05, vAt.y * 0.16, 0.3)), f = grain(vec3(line * 2.3 - uTime * 0.08, vAt.y * 0.5, 0.7));
         float y = vAt.y + 0.5 * (g.r - 0.5);
-        float strand = exp(-pow(y / 0.13, 2.0)) * 1.6 + exp(-pow((y - 0.75 * (f.r - 0.5)) / 0.07, 2.0)) + 0.16 * exp(-pow(y / 0.42, 2.0)) * (0.5 + f.b);
+        float strand = exp(-pow(abs(y / 0.13), 2.0)) * 1.6 + exp(-pow(abs((y - 0.75 * (f.r - 0.5)) / 0.07), 2.0)) + 0.16 * exp(-pow(abs(y / 0.42), 2.0)) * (0.5 + f.b);
         float ends = smoothstep(0.0, 70.0, vAt.x) * smoothstep(6.0, 190.0, uLong - vAt.x);
-        vec3 c = mix(vec3(1.0, 0.5, 0.2), vec3(1.0, 0.84, 0.54), exp(-pow(y / 0.2, 2.0)));
+        vec3 c = mix(vec3(1.0, 0.5, 0.2), vec3(1.0, 0.84, 0.54), exp(-pow(abs(y / 0.2), 2.0)));
         gl_FragColor = vec4(c * strand * ends * uPower * (0.6 + 2.6 * uFlare) * smoothstep(3.0, 40.0, vFar) * (1.0 - vHid), 1.0);
       }`,
   }));

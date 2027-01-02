@@ -138,3 +138,7 @@
 .voyage #ui.is-replaying { background: none; }
 .is-voyage.is-replaying.is-paused .ship-name { visibility: visible; }
 .is-voyage.is-replaying .voyage-menu { display: none; }
+
+/* The speed check: see src/voyage/bench.js. Its looks are those of Explore's. */
+#ui.is-voyage .bench { --edge: 20px; font-family: system-ui, sans-serif; text-shadow: none; }
+#ui.is-voyage.is-measured .voyage-menu { display: none; }

@@ -65,7 +65,7 @@ export function createEffects({ things = THINGS, faces = FACES } = {}) {
       fragmentShader: `${NOISE}
         varying vec3 vN, vV, vAt; uniform float uPower, uTime; uniform vec3 uColor;
         void main() {
-          float e = 1.0 - abs(dot(normalize(vN), normalize(vV)));
+          float e = max(0.0, 1.0 - abs(dot(normalize(vN), normalize(vV))));
           float threads = layers(vAt * vec3(5.0, 5.0, 5.0) + vec3(0.0, uTime * 0.25, 0.0));
           float k = pow(e, 4.0) * smoothstep(1.0, 0.72, e) * (0.25 + 2.2 * smoothstep(0.42, 0.72, threads)) + 0.03 * smoothstep(0.5, 0.7, threads);
           gl_FragColor = vec4(uColor * k * uPower, 1.0);
@@ -111,7 +111,7 @@ export function createEffects({ things = THINGS, faces = FACES } = {}) {
     fragmentShader: `varying vec3 vN, vV, vAt; uniform float uPower;
       void main() {
         vec3 n = normalize(vN);
-        float edge = 1.0 - abs(dot(n, normalize(vV)));
+        float edge = max(0.0, 1.0 - abs(dot(n, normalize(vV))));
         float down = clamp(0.5 - vAt.y * 0.75, 0.0, 1.0);
         float grain = 0.7 + 0.3 * sin(atan(vAt.z, vAt.x) * 9.0 + vAt.y * 26.0 + 2.0 * sin(vAt.y * 11.0));
         vec3 wood = vec3(0.3, 0.135, 0.05) * (0.35 + 0.65 * (0.5 + 0.5 * n.y)) * grain;

@@ -97,7 +97,7 @@ const PARTS = {
     vec3 grownNormal = sideways * cos(position.x) + upward * sin(position.x);
     float thick = main_
       ? (0.25 * pow(max(1.0 - s, 0.0), 0.85) + 0.012) * smoothstep(-0.13, -0.03, t) * (1.0 + 0.12 * sin(s * 21.0 + root.z * 9.0))
-      : 0.4 * (0.25 * pow(1.0 - more.z, 0.85)) * pow(max(1.0 - s, 0.0), 0.8) + 0.006;
+      : 0.4 * (0.25 * pow(abs(1.0 - more.z), 0.85)) * pow(max(1.0 - s, 0.0), 0.8) + 0.006;
     thick *= more.x * (0.74 + 0.1 * uLevel) * smoothstep(0.0, 0.12, g);
     thick = mix(thick, main_ ? 0.34 * pow(max(1.0 - s, 0.0), 0.38) * smoothstep(-0.13, -0.03, t) * (1.0 + 0.2 * sin(s * 34.0)) : 0.0, gBurn); // a charred stump, and no side roots
     vec3 grownAt = middle + grownNormal * thick;
@@ -225,7 +225,7 @@ export function grownMaterial(part, look, level, { rough = 0.82, side = THREE.Fr
         // Sap shines in the creases, bright up to where the light stands, in slow beats toward the nose.
         float lit = smoothstep(uFill + 0.04, uFill - 0.05, vShade.z);
         float beat = 0.68 + 0.32 * sin(vShade.z * 10.0 - uTime * 1.5 - 5.0 * uRun);
-        float top = exp(-pow((vShade.z - uFill) * 15.0, 2.0)) * step(0.01, uFill);
+        float top = exp(-pow(abs((vShade.z - uFill) * 15.0), 2.0)) * step(0.01, uFill);
         float sap = lit * beat * (gSeam * 1.9 + gCrack * 0.22 * smoothstep(0.35, 0.7, patches)) + top * (gSeam * 2.0 + 0.12);
         #ifdef FINE
           float pulse = 0.5 + 0.5 * sin(vShade.z * 11.0 - uTime * 0.9 - 5.0 * uRun + 4.0 * noise(vLocal * 0.7 + 3.0));

@@ -108,7 +108,7 @@ export function createHole() {
           gone += s; side = now; p = q;
         }
         // The thin ring of light that went around it, more than once.
-        light += vec3(1.0, 0.84, 0.66) * left * (1.0 - dark) * (1.5 * exp(-pow((near - 1.52) / 0.045, 2.0)) + 0.16 * exp(-pow((near - 1.6) / 0.3, 2.0)));
+        light += vec3(1.0, 0.84, 0.66) * left * (1.0 - dark) * (1.5 * exp(-pow(abs((near - 1.52) / 0.045), 2.0)) + 0.16 * exp(-pow(abs((near - 1.6) / 0.3), 2.0)));
         gl_FragColor = vec4(light * uPower, 1.0 - left * (1.0 - dark));
       }`,
   }));
@@ -155,7 +155,7 @@ export function createFalling() {
       // It falls as slowly as it must to go around many times: d to the power 1.5 shrinks evenly.
       vec3 fall(float t, out float d) {
         const float FROM = ${(24 ** 1.5).toFixed(2)}, TO = ${(2.7 ** 1.5).toFixed(2)};
-        d = pow(mix(FROM, TO, t), 0.66667);
+        d = pow(abs(mix(FROM, TO, t)), 0.66667);
         float a = seed.y * 6.28318 - 8.0 * log(d);
         float high = (seed.z - 0.5) * (seed.w > 0.75 ? 0.42 : 0.12) * d;
         return uHole + (ACROSS * cos(a) + OVER * sin(a)) * d * ${R.toFixed(3)} + AXIS * high * ${R.toFixed(3)};
@@ -231,7 +231,7 @@ export function createTorn() {
         vec3 n = normalize(normalize(vN) + (broad.rgb - 0.45) * 0.7 + (fine.rgb - 0.5) * 0.6);
         vec3 to = uHole - vWorld; float far = length(to); to /= far;
         vec3 eye = normalize(cameraPosition - vWorld);
-        float lit = max(0.0, dot(n, to) * 0.85 + 0.15), edge = pow(1.0 - max(0.0, dot(normalize(vN), eye)), 3.0);
+        float lit = max(0.0, dot(n, to) * 0.85 + 0.15), edge = pow(abs(1.0 - max(0.0, dot(normalize(vN), eye))), 3.0);
         float near = 520.0 / far;
         vec3 c = vec3(0.10, 0.085, 0.09) * (0.3 + 1.1 * fine.r) * (lit * vec3(1.9, 1.05, 0.55) * near * near + vec3(0.07, 0.08, 0.17));
         c += vec3(1.0, 0.5, 0.22) * edge * max(0.0, dot(normalize(vN), to) + 0.45) * 0.55 * near;
