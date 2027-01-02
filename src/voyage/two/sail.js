@@ -20,7 +20,7 @@ export function starsOf(state) {
   return [
     { id: 'port', center: PORT.center, radius: PORT.radius, light: 1, reach: 1500, weight: 1 },
     { id: 'pink', center: positionOf('nursery-star'), radius: 60, light: 0.95, reach: 980, weight: 0.8, shaded: true },
-    ...[0, 1].map((which) => ({ id: which ? 'green' : 'blue', center: twinAt(which, state.turned), radius: TWINS.radii[which], light: 0.9, reach: 1250, weight: 1.15 })),
+    ...[0, 1].map((which) => ({ id: which ? 'green' : 'blue', center: twinAt(which, state.turned), radius: TWINS.radii[which], light: which ? 0.95 : 0.8, reach: 1250, weight: 1.15 })),
     { id: 'hole', center: SLOW.center, radius: SLOW.edge * 1.25, light: 0.55, reach: 1150, weight: 1.7, around: 8 },
   ];
 }

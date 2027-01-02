@@ -106,52 +106,63 @@ export const TALES = deep({
     ],
   },
 
-  // Two who fly together. The strong one could be a star now. It has begun when it sees the other fall back into the dark, and it stops.
+  // Two who fly together. The strong one could be a great star. It has begun, larger than either of them is today, when it sees the other
+  // fall back into the dark, and it stops. Giving costs it: it dims, its leaves fall and its flowers close. Half way it stops, spent, and
+  // looks back to where it shone. It could keep the rest. It turns to the small one again and gives on, until little is left. So its own
+  // star is small today, and the other's the larger.
   'twins-memory': {
-    seconds: 40, ends: 'twins', turned: true, tones: [[0, 'pairDark'], [33, 'pair']],
+    seconds: 47, ends: 'twins', turned: true, tones: [[0, 'pairDark'], [40, 'pair']],
     ships: [{
       size: 9.5, color: 'blue', seed: 41, hull: 0,
       moments: moments(
-        { at: 0, x: -20, y: 40, z: -330, turn: 0, light: 1.5, spread: 0.1 }, { at: 5.8, x: -30, y: 0, z: 0, turn: 0, spread: 0.25 },
-        { at: 8, spread: 1, light: 2.3 }, { at: 11.6, light: 3 }, { at: 12.6, light: 3 },
-        { at: 14.6, light: 2.6, turn: 118 }, { at: 16.8, light: 1.5, spread: 0.4 }, { at: 17.4, spread: 0.15, turn: 118 }, // it stops
-        { at: 20.4, x: 42, y: -58, z: 42, turn: 97, spread: 0.3 }, { at: 21.4, spread: 0.5, light: 1.8 }, { at: 27.6, light: 0.5, lit: 0.55 }, // it gives, and grows dim
-        { at: 31.4, x: -34, y: -8, z: 0, turn: 360, light: 1.6, lit: 1, spread: 0.3 }, { at: 32.6, spread: 1, light: 2.3 }, { at: 34.4, light: 3.2 }, { at: 40, x: -TWINS.apart, y: 0, light: 3.2 },
+        { at: 0, x: -20, y: 40, z: -330, turn: 0, light: 1.5, spread: 0.1, leaves: 1 }, { at: 5.8, x: -30, y: 0, z: 0, turn: 0, spread: 0.25 },
+        { at: 8, spread: 1, light: 2.4 }, { at: 11.8, x: -58, y: 6, z: -20, light: 3.4 }, { at: 13, light: 3.4 },
+        { at: 15, light: 2.6, turn: 118 }, { at: 17, light: 1.9, spread: 0.4 }, { at: 17.4, spread: 0.15, turn: 118 }, // it stops
+        { at: 20.6, x: 98, y: -72, z: 60, turn: 97, spread: 0.3 }, { at: 21.4, spread: 0.5, light: 2 }, // it gives
+        { at: 25.4, light: 0.95, lit: 0.66, open: 0.62, leaves: 0.5 }, { at: 26.4, y: -79, turn: 62, lean: -15, light: 0.8, spread: 0.7 }, { at: 28.2, turn: 58, lean: -15, light: 0.78 }, // spent. It could keep the rest
+        { at: 29.6, y: -73, turn: 97, lean: 0, light: 0.95, spread: 0.5 }, { at: 34.4, light: 0.34, lit: 0.16, open: 0.14, leaves: 0.06 }, // and gives on
+        { at: 38.2, x: -34, y: -8, z: 0, turn: 360, light: 0.62, lit: 0.3, open: 0.3, leaves: 0, spread: 0.3 }, { at: 39.6, spread: 1, light: 1 }, { at: 41.4, light: 1.7 }, { at: 47, x: -TWINS.apart, y: 0, light: 1.7 },
       ),
     }, {
       size: 9, color: 'green', seed: 42, hull: 0,
       moments: moments(
         { at: 0, x: 44, y: 28, z: -350, turn: 0, light: 0.8, lit: 0.5, spread: 0.1, grow: 0.42 }, { at: 5.8, x: 40, y: -4, z: 0, turn: 0, spread: 0.25 },
-        { at: 7.4, spread: 0.95, light: 1.8 }, { at: 8.3, light: 0.25, lit: 0.3 }, { at: 9.2, light: 1.4 }, { at: 10.1, light: 0.15, lit: 0.12, spread: 0.6 }, { at: 12.4, x: 82, y: -30, z: 8 }, // it tries, and cannot
-        { at: 17, x: 116, y: -74, z: 40, lean: -24, light: 0.12, lit: 0.06, open: 0.3, spread: 0.3 }, { at: 21, x: 128, y: -78, z: 44, turn: 0, lean: -20 },
-        { at: 27.6, y: -70, light: 1.6, lit: 1, open: 1, lean: 0, grow: 0.94 },
-        { at: 31.4, x: 38, y: -8, z: 0, turn: 0, light: 1.6, spread: 0.3 }, { at: 32.6, spread: 1, light: 2.3 }, { at: 34.4, light: 3.2 }, { at: 40, x: TWINS.apart, y: 0, light: 3.2 },
+        { at: 7.4, spread: 0.95, light: 1.8 }, { at: 8.3, light: 0.25, lit: 0.3 }, { at: 9.2, light: 1.4 }, { at: 10.1, light: 0.15, lit: 0.12, spread: 0.6 }, { at: 12.4, x: 128, y: -52, z: 34 }, // it tries, and cannot
+        { at: 17, x: 168, y: -88, z: 58, lean: -24, light: 0.12, lit: 0.06, open: 0.3, spread: 0.3 }, { at: 21, x: 182, y: -92, z: 62, turn: 0, lean: -20 },
+        { at: 25.4, light: 0.75, lit: 0.5, open: 0.6, lean: -10, grow: 0.64 }, { at: 29.6, light: 0.62 },
+        { at: 34.4, y: -84, light: 1.7, lit: 1, open: 1, lean: 0, grow: 0.96 },
+        { at: 38.2, x: 38, y: -8, z: 0, turn: 0, light: 1.7, spread: 0.3 }, { at: 39.6, spread: 1, light: 2.5 }, { at: 41.4, light: 3.4 }, { at: 47, x: TWINS.apart, y: 0, light: 3.4 },
       ),
     }],
+    /** `swell`: how large the star is at each moment, 1 being what it is today. */
     suns: [
-      { who: 'blue', ship: 0, fire: 34.7, moments: [[0, 0], [9.9, 0], [12, 0.56], [14.4, 0.56], [16.8, 0], [32.6, 0], [34.8, 0.5], [38, 1], [40, 1]] },
-      { who: 'green', ship: 1, fire: 34.9, moments: [[0, 0], [32.6, 0], [34.8, 0.5], [38, 1], [40, 1]] },
+      { who: 'blue', ship: 0, fire: 41.9, moments: [[0, 0], [9.9, 0], [12.2, 0.72], [14.6, 0.72], [17, 0], [39.6, 0], [42, 0.5], [45, 1], [47, 1]], swell: [[0, 3], [20, 3], [21, 1], [47, 1]] },
+      { who: 'green', ship: 1, fire: 41.7, moments: [[0, 0], [39.6, 0], [41.8, 0.5], [45, 1], [47, 1]] },
     ],
-    gifts: [{ from: 0, to: 1, start: 21.4, end: 28.2, reach: 1 }],
-    past: { gone: [[0, 0.3], [28, 0.42], [40, 1]], power: [[0, 0.85], [33, 0.85], [36, 0.2], [40, 0]], turns: 0.004 },
+    gifts: [{ from: 0, to: 1, start: 21.4, end: 26, reach: 1 }, { from: 0, to: 1, start: 29.4, end: 35.2, reach: 1 }],
+    /** Leaves and petals that it loses while it gives. */
+    sheds: { ship: 0, from: 21.8, until: 34.4, calm: [25.6, 29.4] },
+    past: { gone: [[0, 0.3], [35, 0.42], [47, 1]], power: [[0, 0.85], [40, 0.85], [43, 0.2], [47, 0]], turns: 0.004 },
     twirls: [
       { from: 0, until: 6, fades: [0, 1.6], way: { x: 0, y: -0.11, z: 1 }, wide: 25, angle: Math.PI, each: 5.6, first: 0.1 },
-      { from: 28, until: 32.4, fades: [1.8, 1.5], way: { x: -0.86, y: 0.32, z: -0.36 }, wide: 31, angle: 0, each: 3.6, first: 0.1 },
+      { from: 34.8, until: 39.3, fades: [1.8, 1.5], way: { x: -0.86, y: 0.32, z: -0.36 }, wide: 31, angle: 0, each: 3.6, first: 0.1 },
     ],
-    strand: [[0, 0], [10.6, 0], [11.6, 0.35], [13.2, 1], [25.6, 1], [28, 0]],
-    sparks: [{ from: 34, until: 40 }],
-    names: [{ id: 'twins', of: [0, 1], from: 1, until: 6 }, { id: 'twins', of: [0, 1], from: 34.8, until: 39.6, says: 35.4 }],
-    tells: [{ from: 10.4, until: 16.2, words: 'One was strong enough to become a star. The other was not.' }],
+    strand: [[0, 0], [10.6, 0], [11.6, 0.35], [13.2, 1], [31.6, 1], [34.6, 0]],
+    sparks: [{ from: 41, until: 47 }],
+    names: [{ id: 'twins', of: [0, 1], from: 1, until: 6 }, { id: 'twins', of: [0, 1], from: 41.8, until: 46.6, says: 42.4 }],
+    tells: [{ from: 10.4, until: 16.6, words: 'One began to be a great star. The other was too weak.' }, { from: 25.9, until: 29.9, words: 'It could have kept the rest of its light.' }],
     camera: [
       shot(0, [96, 34, -196], [6, 32, -330]), shot(5.6, [70, 24, 150], [4, 0, 0]),
-      shot(5.8, [16, 16, 172], [6, -2, 0], true), shot(12.2, [58, 22, 250], [22, -8, 0]), // the strong one begins, and the other falls back
-      shot(12.4, [212, -84, 132], [22, -30, 6], true), shot(17.2, [196, -80, 116], [40, -38, 14]), // from beside the small one
-      shot(17.4, [88, -36, 196], [80, -62, 40], true), shot(28.2, [84, -40, 172], [84, -64, 42]),
-      shot(28.4, [44, -34, 200], [62, -46, 26], true), shot(31.6, [10, 20, 196], [2, -4, 0]), shot(33.8, [6, 26, 210], [2, -4, 0]), shot(40, [0, 150, 860], [0, 0, 0]),
+      shot(5.8, [16, 16, 172], [6, -2, 0], true), shot(9.4, [30, 18, 220], [6, -4, 0]), shot(12.6, [96, 34, 470], [8, -12, 0]), // the strong one begins, and the other falls back
+      shot(12.8, [262, -112, 168], [44, -26, 14], true), shot(17.2, [250, -106, 146], [72, -44, 26]), // from beside the small one
+      shot(17.4, [146, -48, 214], [138, -76, 58], true), shot(25.7, [142, -56, 190], [140, -78, 60]),
+      shot(25.8, [64, -52, 148], [100, -74, 58], true), shot(29.5, [70, -56, 138], [104, -76, 58]), // the strong one, spent
+      shot(29.6, [150, -40, 210], [136, -78, 60], true), shot(35.2, [146, -46, 192], [138, -76, 60]),
+      shot(35.4, [90, -44, 214], [106, -56, 34], true), shot(38.4, [14, 18, 196], [2, -4, 0]), shot(40.8, [8, 26, 216], [2, -4, 0]), shot(47, [0, 150, 860], [0, 0, 0]),
     ],
     cues: [
-      { at: 0.5, cue: 'together' }, { at: 7.6, cue: 'kindle' }, { at: 11.6, cue: 'falter' }, { at: 14.6, cue: 'stops' }, { at: 17.6, cue: 'goesBack' }, { at: 21.4, cue: 'offer' },
-      { at: 25.4, cue: 'rise' }, { at: 32.4, cue: 'both' }, { at: 34.6, cue: 'bloom' },
+      { at: 0.5, cue: 'together' }, { at: 7.6, cue: 'kindle' }, { at: 11.6, cue: 'falter' }, { at: 14.8, cue: 'stops' }, { at: 17.6, cue: 'goesBack' }, { at: 21.4, cue: 'offer' },
+      { at: 25.5, cue: 'spent' }, { at: 29.4, cue: 'givesOn' }, { at: 32.4, cue: 'rise' }, { at: 39.4, cue: 'both' }, { at: 41.6, cue: 'bloom' },
     ],
   },
 
@@ -386,5 +397,7 @@ export function namesOf(id, seconds) {
 export const tellsAt = (id, seconds) => tellsOf(TALES[id], seconds);
 /** How far `who` is a star at a moment of a tale. */
 export const sunAt = (id, who, seconds) => { const sun = TALES[id].suns?.find((one) => one.who === who); return sun ? trackAt(sun.moments, seconds) : null; };
+/** How large that star is then, against today. */
+export const sizeAt = (id, who, seconds) => { const sun = TALES[id].suns.find((one) => one.who === who); return sun.swell ? trackAt(sun.swell, seconds) : 1; };
 /** How my two pale flowers shine in a tale, for whoever plays it again. */
 export const glowAt = (id, seconds) => trackAt(TALES[id].pair, seconds);

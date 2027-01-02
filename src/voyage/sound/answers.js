@@ -158,6 +158,9 @@ export const CUES = {
   together: () => row('harp', [57, 61, 64, 69], 0.24, 0.34),
   stops: () => [air(900, 90, 2.4, 0.2), hit('thud', 0.3, 0.6)],
   goesBack: () => [air(180, 700, 2.8, 0.16), ...row('harp', [64, 59, 57, 52], 0.3, 0.34)],
+  // The strong one has given half, and wavers. Then it gives on.
+  spent: () => [hit('creak', 0.34, 0.7), air(420, 130, 2.6, 0.12), ...row('bell', [64, 61, 57], 0.6, 0.24)],
+  givesOn: () => [air(240, 1100, 3.6, 0.11, 1), ...row('harp', [52, 57, 61, 64, 69, 73], 0.5, 0.42)],
   both: () => row('harp', [45, 52, 57, 64, 69, 73], 0.18, 0.46),
   edge: () => [air(50, 110, 6, 0.3, 1.2), hit('bowl', 0.4, 0.375)],
   turnAway: () => [air(500, 1300, 2.4, 0.12), ...row('bell', [73, 69, 66], 0.3, 0.2)],

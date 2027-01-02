@@ -11,7 +11,7 @@ export const NURSERY = Object.freeze({ center: vec(-2500, 0, -3900), reach: 1250
 export const TWINS = Object.freeze({
   center: vec(150, 330, -5050), reach: 1250,
   apart: 300, // from the middle to each
-  radii: Object.freeze([118, 104]), seconds: 96, // of one turn
+  radii: Object.freeze([62, 106]), seconds: 96, // of one turn. The strong one is the smaller star today: it gave most of itself away (tales.js)
 });
 /** The black hole. `edge`: no light comes back from inside. `floor`: no nearer than this. */
 export const SLOW = Object.freeze({ center: vec(2500, -60, -3900), reach: 1350, edge: 95, floor: 205 });

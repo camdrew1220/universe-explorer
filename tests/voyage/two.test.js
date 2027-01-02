@@ -16,7 +16,7 @@ import { createGame, placeMine } from '../../src/voyage/two/game.js';
 import { ARC, CENTERS, NEST, OPEN, PLACES, placeOf, SLOW, standsAt, STARTS, THINGS, TWINS } from '../../src/voyage/two/map.js';
 import { AWAY } from '../../src/voyage/two/path.js';
 import { sail, starsOf, freshSail } from '../../src/voyage/two/sail.js';
-import { beforeOf, COMES, glowAt, HERE, namesOf, partOf, pouredAt, sunAt, TALES, turnsAt } from '../../src/voyage/two/tales.js';
+import { beforeOf, COMES, glowAt, HERE, namesOf, partOf, pouredAt, sizeAt, sunAt, TALES, turnsAt } from '../../src/voyage/two/tales.js';
 
 const ORDERS = [
   ['nursery', 'twins', 'slow'], ['nursery', 'slow', 'twins'], ['twins', 'nursery', 'slow'],
@@ -331,11 +331,27 @@ test('every scene has a name, its time, and cameras that are never inside anybod
 test('each scene ends in what stands in front of me', () => {
   assert.equal(sunAt('nursery-star', 'pink', TALES['nursery-star'].seconds), 1);
   for (const who of ['blue', 'green']) assert.equal(sunAt('twins-memory', who, TALES['twins-memory'].seconds), 1);
-  const ends = TALES['twins-memory'].ships.map((ship) => shipAt(ship, 40).x);
+  const ends = TALES['twins-memory'].ships.map((ship) => shipAt(ship, TALES['twins-memory'].seconds).x);
   assert.deepEqual(ends, [-TWINS.apart, TWINS.apart]);
   const old = shipAt(TALES['stay-ship'].ships[0], TALES['stay-ship'].seconds);
   assert.deepEqual([old.x, old.y, old.z, old.light, old.grow], [0, 0, 0, 0, 1]);
   assert.equal(NEST.length, 5);
+});
+
+test('sharing costs the strong one: a great star first, then dim, bare and closed, and the smaller star for good', () => {
+  const { ships: [strong], gifts, seconds, suns } = TALES['twins-memory'];
+  const first = Math.max(...Array.from({ length: 180 }, (_, i) => sizeAt('twins-memory', 'blue', i / 10) * sunAt('twins-memory', 'blue', i / 10)));
+  assert.ok(first > 2, `its first blaze would have been ${first.toFixed(1)} times as large as its star is`);
+  assert.equal(sizeAt('twins-memory', 'blue', seconds), 1);
+  assert.ok(TWINS.radii[0] < 0.7 * TWINS.radii[1], 'and so they are today');
+  const before = shipAt(strong, gifts[0].start);
+  const after = shipAt(strong, gifts[1].end);
+  for (const what of ['light', 'lit', 'open', 'leaves']) assert.ok(after[what] < 0.3 * before[what], what);
+  // It stops half way, looks away, and then turns back and goes on.
+  const spent = shipAt(strong, (gifts[0].end + gifts[1].start) / 2);
+  assert.ok(gifts[1].start - gifts[0].end > 2 && Math.abs(spent.turn - before.turn) > 25 && spent.light > 2 * after.light);
+  assert.ok(suns[1].swell === undefined);
+  for (const [id, tale] of Object.entries(TALES)) for (const { who } of tale.suns ?? []) for (let t = 0; t < tale.seconds; t += 1) assert.ok(sizeAt(id, who, t) > 0, `${id} ${who}`);
 });
 
 test('at the center everybody comes, one after another they turn to the dark, and one place is empty', () => {
