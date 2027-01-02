@@ -241,6 +241,7 @@ About 20 to 25 minutes: three places, then the end. Dark, vast and quiet, but al
 2. **The First Husk** (gives: my shield). A small, frozen blue world circling nothing, seas under ice, in near-darkness. Above it drifts the oldest and smallest husk of all. Its window faces the world.
    - **What I do:** shelter it. Stones of ice fall toward the world from different sides, glowing before they come. I place myself between them and the world and open my shield. Each one caught bursts into soft light and shows more of the world. Missed ones burn up harmlessly as shooting stars, and another comes. Calm, not a test of speed. My shield then stays around the world as a thin, shining veil.
    - **The scene:** long ago, when this world had a sun, the first small ship rises from it. It could stay in the warm light. It looks back once, then goes into the dark. Its window is lit from within, and then it isn't.
+   - **As told:** its sun stands in the picture while it flies around once in the warm light, and while it looks back. The picture then goes dark for a moment: a long time has passed. The sun is small, and goes out. The ship has come home, and hangs above its world as the ice closes, until the light in its window is gone.
    - **Name:** The First One. It says nothing. Never show a person, a city or a machine, and never explain the window.
 3. **The Silent Galaxy** (gives: my roots, and with them speed and burst). A vast, dark galaxy where every star went out and no one became a new one. Its shape shows only as faint silver dust. In its middle drift thousands of sleeping seeds, slowly scattering.
    - **What I do:** weave a cradle. I give my roots one at a time. Each becomes a glowing thread that follows wherever I fly. I loop threads around groups of seeds and join them, and they gently draw together, until all of them rest in one great ring around an empty place. Any order works, and a loose thread can be flown again. From then on I move slowly and gracefully, and my light no longer drains.
@@ -284,6 +285,7 @@ No controls needed, no words.
 
 - All rules above hold: one clear choice per scene, short captions, one name forever, no short flashbacks, nothing that blocks the view, no dead ends, no time pressure, no enemies, no game over. No activity repeats one from Chapters 1 or 2.
 - D5, and the silence around it, stay protected by the tests until my star lights. It sounds exactly there and nowhere earlier. From then on D is free.
+- Only my star ever sings it. About half a minute after it lights, the young ships sing the whole song together for the first time, and my star ends it with the missing note once more, as morning comes to the blue world.
 - The new scenes are in Memories, with a line of light from The One Who Carried Me to my own ship. The ending can be seen again there only after it has been finished once.
 - Old saves keep working. New players start Chapter 3 the same way as Chapter 2.
 - Reduced motion and mute work, and the ending is clear without sound.

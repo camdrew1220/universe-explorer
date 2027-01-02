@@ -82,14 +82,14 @@ export function createSky(bent = { uniforms: {}, head: '', came: 'd' }, kept = 0
     stars.set(i, Math.cos(a) * r * FAR * 0.9, Math.sin(a) * r * FAR * 0.9, z * FAR * 0.9, tint[0] * k, tint[1] * k, tint[2] * k, 26 + 70 * random() ** 5);
   }
   stars.done();
-  const mine = glowPoints({ count: Math.max(1, kept), sizeMin: 2.4 });
+  const mine = glowPoints({ count: Math.max(1, kept), sizeMin: 6 });
   mine.points.renderOrder = -9;
   mine.points.visible = false;
   for (let i = 0; i < kept; i++) {
     const [x, y] = KEPT[i] ?? [(random() - 0.5) * 1.1, (random() - 0.4) * 0.9];
     const far = Math.hypot(x, y, 1) / (FAR * 0.9);
-    const k = i ? 1.5 : 2.4;
-    mine.set(i, x / far, y / far, 1 / far, BLOSSOMS.mine[0] * k, BLOSSOMS.mine[1] * k, BLOSSOMS.mine[2] * k, i ? 130 : 170);
+    const k = i ? 1.1 : 1.6;
+    mine.set(i, x / far, y / far, 1 / far, BLOSSOMS.mine[0] * k, BLOSSOMS.mine[1] * k, BLOSSOMS.mine[2] * k, i ? 420 : 560);
   }
   mine.done();
 
